@@ -1,5 +1,93 @@
 window.TSSR_NEWS = [
   {
+    "title": "Les Anneaux de pouvoir saison 3 : pourquoi la scène du Balrog fait hurler une partie des fans",
+    "summary": "Une séquence enflamme la communauté du Seigneur des Anneaux depuis la mise en ligne, ce mercredi 25 novembre 2026, de l’épisode 7 de la saison 3 des Anneaux de pouvoir sur Prime Video. La série d’Amazon s’attire les foudres d’une partie des fans, lettre de J.R.R. Tolkien à l’appui, au sujet du Balrog.",
+    "url": "https://www.numerama.com/pop-culture/2385665-les-anneaux-de-pouvoir-saison-3-pourquoi-la-scene-du-balrog-fait-hurler-une-partie-des-fans.html",
+    "date": "2026-11-28",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Essai McLaren Artura : l’électrique en fait une meilleure supercar, mais la marque ne veut pas aller plus loin",
+    "summary": "Sur la piste de Dunsfold, ancien terrain de jeu de Top Gear, nous avons testé l'Artura, la supercar hybride rechargeable de McLaren. Son moteur électrique gomme le temps de réponse des turbos et rend la voiture plus vive et plus lisible. Pourtant, selon son ingénieur en chef, les clients de ce niveau veulent le drame d'un moteur thermique, pas celui d'une électrique.",
+    "url": "https://www.numerama.com/vroom/2384895-essai-mclaren-artura-lelectrique-en-fait-une-meilleure-supercar-mais-la-marque-ne-veut-pas-aller-plus-loin.html",
+    "date": "2026-11-28",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "GTA 6 sur PC, Superintelligence et hypothèse de Riemann – le récap tech de la semaine",
+    "summary": "Dans une semaine très axée Black Friday, le monde de la tech a fait parler de lui avec les récentes grandes découvertes de l'intelligence artificielle. En parallèle, la lutte pour faire tourner sur GTA 6 sur PC s'est accélérée : le jeu fonctionne désormais dans une version piratée et illégale.",
+    "url": "https://www.numerama.com/tech/2386809-gta-6-sur-pc-superintelligence-et-hypothese-de-riemann-le-recap-tech-de-la-semaine.html",
+    "date": "2026-11-28",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Netflix : les meilleures séries comiques de la plateforme pour vous redonner le sourire",
+    "summary": "Avec l’hiver et les vacances de fin d’année qui se profilent à l’horizon, l’envie de préparer sa liste de visionnage sous le plaid commence déjà à se faire sentir. Pour vous éviter de passer vos prochaines soirées à faire défiler le catalogue sans rien lancer, voici 8 séries comiques incontournables sur Netflix, de l’absurde britannique aux pépites françaises.",
+    "url": "https://www.numerama.com/pop-culture/2383695-netflix-les-meilleures-series-comiques-de-la-plateforme-pour-vous-redonner-le-sourire.html",
+    "date": "2026-11-28",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "GTA VI utilise son retour haptique dans tout le jeu, et la manette DualSense tombe à 48,99 € pour le Black Friday",
+    "summary": "[Deal du jour] GTA VI est sorti sur PS5 il y a huit jours, et il exploite à fond la manette de la console. Pour le Black Friday, Joybuy vend la DualSense de Sony à 48,99 € au lieu de 74,99 € avec un code promo.",
+    "url": "https://www.numerama.com/tech/2386881-gta-vi-utilise-son-retour-haptique-dans-tout-le-jeu-et-la-manette-dualsense-tombe-a-4899-e-pour-le-black-friday.html",
+    "date": "2026-11-28",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "On a (enfin) fini GTA 6 et, oui, il est extraordinaire",
+    "summary": "Dans le contexte d'une industrie en crise où licenciements et fermetures de studios semblent se succéder aussi régulièrement qu'inexorablement en maltraitant ses travailleurs et travailleuses tout en allant jusqu'à engendrer des doutes quant à l'avenir d'un secteur tout entier, GTA 6 est plus que jamais une anomalie. Porté par plusieurs milliers de développeurs et développeuses pendant une dizaine d'années et poussé à coups de centaines de millions de dollars, le nouveau mastodonte de Rockstar défie la raison à tous les égards et pulvérise déjà tous les records. Maintenant qu'on l'a fini, on peut vous expliquer pourquoi.",
+    "url": "https://www.numerama.com/pop-culture/2386719-on-a-enfin-fini-gta-6-et-oui-il-est-extraordinaire.html",
+    "date": "2026-11-28",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Après la hausse de Samsung, le Galaxy S26 Ultra tombe à un prix inespéré pour le Black Friday",
+    "summary": "Quelques semaines après une hausse de prix, le Galaxy S26 Ultra cumule une remise et une offre de remboursement de Samsung pour le Black Friday.",
+    "url": "https://www.numerama.com/tech/2387125-apres-la-hausse-de-samsung-le-galaxy-s26-ultra-tombe-a-un-prix-inespere-pour-le-black-friday.html",
+    "date": "2026-11-28",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Paris veut faire payer le stationnement aux voitures électriques, et augmenter le tarif pour les visiteurs",
+    "summary": "La Ville de Paris prévoit de mettre fin, petit à petit, au stationnement gratuit des voitures électriques à partir de juillet 2027. Le même texte fait monter de 2 euros la première heure pour les visiteurs. Il doit encore être voté en décembre.",
+    "url": "https://www.numerama.com/vroom/2387081-paris-veut-faire-payer-le-stationnement-aux-voitures-electriques-et-augmenter-le-tarif-pour-les-visiteurs.html",
+    "date": "2026-11-28",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "« La singularité a déjà commencé » : l’IA écrit des preuves plus vite que les mathématiciens ne peuvent les lire, et selon le cofondateur d’Anthropic ce n’est que le début",
+    "summary": "Pour Jack Clark, cofondateur d'Anthropic, le prochain défi de la science ne sera plus de découvrir, mais de comprendre ce que l'IA a découvert. Il en a tiré une courte fiction située en 2033. Un scénario que les mathématiciens, déjà submergés par les preuves générées en masse cette année, vont lire avec un certain malaise.",
+    "url": "https://www.numerama.com/tech/2387031-la-singularite-a-deja-commence-lia-ecrit-des-preuves-plus-vite-que-les-mathematiciens-ne-peuvent-les-lire-et-selon-le-cofondateur-danthropic-ce-nest-que-le-debut.html",
+    "date": "2026-11-28",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Si vous aviez raté le MacBook Neo avant la hausse de juin, Amazon vous offre une seconde chance pour le Black Friday",
+    "summary": "[Deal du jour] La pénurie de mémoire vive avait fait grimper le MacBook Neo de 100 € en juin 2026. En plein Black Friday, Amazon le ramène à 699 € au lieu de 799 €, soit son prix de lancement.",
+    "url": "https://www.numerama.com/tech/2386701-si-vous-aviez-rate-le-macbook-neo-avant-la-hausse-de-juin-amazon-vous-offre-une-seconde-chance-pour-le-black-friday.html",
+    "date": "2026-11-28",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Le display de 36 boosters Pokémon Équilibre Parfait passe en promo pour le Black Friday",
+    "summary": "Sortie en mars, Équilibre Parfait a fait entrer Méga-Zygarde-ex et les Méga-Évolutions de Légendes Pokémon Z-A dans le JCC Pokémon. Son display de 36 boosters est en promotion chez Philibert pour le Black Friday.",
+    "url": "https://www.numerama.com/pop-culture/2387021-le-display-de-36-boosters-pokemon-equilibre-parfait-passe-en-promo-pour-le-black-friday.html",
+    "date": "2026-11-28",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
     "title": "Black Friday : les meilleures offres du week-end, avant le Cyber Monday (EN DIRECT)",
     "summary": "Le Black Friday continue tout le week-end. Amazon, la Fnac, Boulanger et Cdiscount gardent la plupart de leurs promos en ligne jusqu'au Cyber Monday du 30 novembre : voici, en direct, les meilleures offres du week-end.",
     "url": "https://www.numerama.com/tech/2385563-black-friday-on-a-trie-les-100-meilleures-offres-de-levenement-et-on-continue-den-ajouter-en-direct.html",
@@ -211,94 +299,6 @@ window.TSSR_NEWS = [
     "title": "Un trou de la couche d’ozone record et pourtant la situation n’est pas si grave : comment est-ce possible ?",
     "summary": "En 2026, le trou de la couche d’ozone au-dessus de l’Antarctique a atteint sa plus grande taille depuis 2015, et compte parmi les plus étendus en 48 ans de mesures. Mais derrière ce constat qui peut sembler alarmant, il y a des phénomènes naturels à l’œuvre qui ne remettent pas en question les actions menées contre les gaz qui détruisent l’ozone.",
     "url": "https://www.numerama.com/sciences/2386087-un-trou-de-la-couche-dozone-record-et-pourtant-la-situation-nest-pas-si-grave-comment-est-ce-possible.html",
-    "date": "2026-11-27",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Le Mordor, là où siège le volcan Orodruin : d’où vient ce nom dans Les Anneaux de pouvoir",
-    "summary": "Le Mordor est la région dans laquelle Sauron prépare ses plans maléfiques. La série Les Anneaux de pouvoir donne une origine à ce nom, et sa saison 3, achevée le 25 novembre 2026 sur Prime Video, fait du volcan Orodruin le théâtre de la forge de l'Anneau unique.",
-    "url": "https://www.numerama.com/pop-culture/1137948-le-mordor-la-ou-siege-le-volcan-orodruin-dou-vient-ce-nom-dans-les-anneaux-de-pouvoir.html",
-    "date": "2026-11-27",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Black Friday : on a trouvé les meilleurs jeux vidéo récents en promotion à acheter",
-    "summary": "Le Black Friday est aussi l'occasion de faire le plein de jeux vidéo à prix réduit. Que vous jouiez sur PS5, Xbox, Nintendo Switch ou PC, de nombreux titres profitent de belles promotions. Voici notre sélection des meilleures offres à ne pas manquer, dont certains titres récents qui ont marqué les derniers mois.",
-    "url": "https://www.numerama.com/pop-culture/2386235-black-friday-on-a-trouve-les-meilleurs-jeux-video-recents-en-promotion-a-acheter.html",
-    "date": "2026-11-27",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Face aux barrières de l’UE, Geely va installer sa nouvelle plateforme électrique dans l’usine Ford de Valence",
-    "summary": "Geely va installer une toute nouvelle plateforme pour voitures électrifiées dans l'usine Ford de Valence, en Espagne, à partir de 2028. Michael Yang, directeur général de Geely Auto UK, l'a confirmé. Jusqu'ici, le groupe chinois avait seulement annoncé qu'il y assemblerait deux SUV électriques.",
-    "url": "https://www.numerama.com/vroom/2386227-face-aux-barrieres-de-lue-geely-va-installer-sa-nouvelle-plateforme-electrique-dans-lusine-ford-de-valence.html",
-    "date": "2026-11-27",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Série noire aux États-Unis : des pirates se sont infiltrés dans Cloud One, la plateforme cloud géante de l’US Air Force",
-    "summary": "Les hackers seraient parvenus jusqu'à la couche d'administration de la plateforme, qui héberge des données tactiques, logistiques et de personnel de l'armée de l'air américaine.",
-    "url": "https://www.numerama.com/cyberguerre/2386483-serie-noire-aux-etats-unis-des-pirates-se-sont-infiltres-dans-cloud-one-la-plateforme-cloud-geante-de-lus-air-force.html",
-    "date": "2026-11-27",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "« Tant qu’on en tire encore quelque chose » : un économiste propose de vendre Volkswagen à la Chine",
-    "summary": "Un économiste allemand propose de vendre Volkswagen à des acheteurs chinois « tant qu'on peut encore en tirer quelque chose ». Personne n'a fait d'offre et aucune discussion de rachat n'a été rapportée, mais le propos interpelle dans le contexte actuel.",
-    "url": "https://www.numerama.com/vroom/2386261-tant-quon-en-tire-encore-quelque-chose-un-economiste-propose-de-vendre-volkswagen-a-la-chine.html",
-    "date": "2026-11-27",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Dune 3 : le nouveau seau à popcorn vibrant qui ressemble à un sextoy fait rire tout le monde",
-    "summary": "On pensait avoir tout vu en 2024 avec le premier seau en forme de ver des sables d’Arrakis, mais les cinémas ont décidé de repousser encore un peu plus loin les limites du malaise. À moins de trois semaines de la sortie de Dune 3, les nouveaux seaux à popcorn officiels du film déclenchent une vague de fou rire généralisée sur les réseaux sociaux.",
-    "url": "https://www.numerama.com/pop-culture/2386203-dune-3-le-nouveau-seau-a-popcorn-vibrant-qui-ressemble-a-un-sextoy-fait-rire-tout-le-monde.html",
-    "date": "2026-11-27",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Les Anneaux de pouvoir inventent une prophétie sur Gandalf pour préparer sa future résurrection",
-    "summary": "Dans le dernier épisode de la saison 3 des Anneaux de pouvoir, mis en ligne ce mercredi 25 novembre 2026 sur Prime Video, un mage passé au service de Sauron prévient que tuer Gandalf ferait revenir son esprit « sous une forme plus puissante ». La réplique annonce, avec un âge d'avance, la résurrection de Gandalf le Blanc.",
-    "url": "https://www.numerama.com/pop-culture/2386053-les-anneaux-de-pouvoir-inventent-une-prophetie-sur-gandalf-pour-preparer-sa-future-resurrection.html",
-    "date": "2026-11-27",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Netflix France : 16 films et séries à voir en décembre 2026",
-    "summary": "Netflix a dévoilé son ultime sélection de films et séries pour l'année 2026. Le mois de décembre s'annonce riche pour occuper les abonnés entre deux repas festifs.",
-    "url": "https://www.numerama.com/pop-culture/2386137-netflix-france-16-films-et-series-a-voir-en-decembre-2026.html",
-    "date": "2026-11-27",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "La France se dote de ses premiers drones intercepteurs Gobi Zephyr qui filent à 350 km/h pour percuter d’autres drones",
-    "summary": "La Direction générale de l'armement a livré ce jeudi 26 novembre 2026 aux armées françaises leurs premiers drones intercepteurs de drones, des Gobi Zephyr conçus par la start-up Harmattan AI. Ils ont été commandés il y a deux mois seulement.",
-    "url": "https://www.numerama.com/tech/2386319-la-france-se-dote-de-ses-premiers-drones-intercepteurs-qui-filent-a-350-km-h-pour-percuter-dautres-drones.html",
-    "date": "2026-11-27",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Voici les conseils de Christopher Nolan pour regarder L’Odyssée à la maison",
-    "summary": "Un vidéoprojecteur et du pop-corn : voilà les recommandations de Christopher Nolan pour regarder L'Odyssée chez soi, maintenant que le film est sorti en DVD, Blu-ray et 4K.",
-    "url": "https://www.numerama.com/pop-culture/2385933-voici-les-conseils-de-christopher-nolan-pour-regarder-lodyssee-a-la-maison.html",
-    "date": "2026-11-27",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Einstein, mécanique quantique et trous noirs : ce physicien propose une nouvelle théorie et GPT-6 Astra y est pour quelque chose",
-    "summary": "Réconcilier la gravité d'Einstein et la mécanique quantique reste l'un des grands problèmes de la physique. Le 25 novembre, un physicien de Stanford a publié une nouvelle piste. Dans ses remerciements, il explique avoir développé une partie de ses démonstrations en discutant pendant des mois avec l'IA d'OpenAI.",
-    "url": "https://www.numerama.com/sciences/2385919-einstein-mecanique-quantique-et-trous-noirs-ce-physicien-propose-une-nouvelle-theorie-et-gpt-6-astra-y-est-pour-quelque-chose.html",
     "date": "2026-11-27",
     "source": "Numerama",
     "category": "Cybersécurité"
