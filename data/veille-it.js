@@ -1,5 +1,101 @@
 window.TSSR_NEWS = [
   {
+    "title": "Azure API Management : une faille exploitée a exposé des secrets, Have I Been Pwned est concerné !",
+    "summary": "Une faille exploitée dans Azure API Management Classic a exposé des secrets, et Have I Been Pwned prévient ses abonnés. Voici ce qu'il faut savoir. Le post Azure API Management : une faille exploitée a exposé des secrets, Have I Been Pwned est concerné ! a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/azure-api-management-classic-faille-secrets-hibp/",
+    "date": "2026-11-29",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "« Écoute-moi bien, crétin » : ce jeu vous transforme en larbin d’une IA tyrannique, persuadée que vous êtes son agent",
+    "summary": "Dans Worker 755, un vrai modèle d'IA vous donne des ordres en croyant parler à un programme. Libre à vous d'obéir, de bâcler le travail ou de tout détruire.",
+    "url": "https://www.numerama.com/tech/2383165-ecoute-moi-bien-cretin-ce-jeu-vous-transforme-en-larbin-dune-ia-tyrannique-persuadee-que-vous-etes-son-agent.html",
+    "date": "2026-11-29",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Claude Ship valide le code à la place de vos collègues, Quad9 quitte la France, 1Password se fait pirater via un simple compte GitHub : on vous raconte la semaine Cyberguerre",
+    "summary": "Trois actualités à retenir cette semaine dans le cyberespace, un nouvel outil d'Anthropic qui confie à l'IA une partie de la validation du code avant sa mise en ligne, un résolveur DNS gratuit qui s'est retiré de France plutôt que d'obéir à un blocage judiciaire, et le piratage de 1Password à partir du compte d'un seul employé.",
+    "url": "https://www.numerama.com/cyberguerre/2386913-claude-ship-valide-le-code-a-la-place-de-vos-collegues-quad9-quitte-la-france-1password-se-fait-pirater-via-un-simple-compte-github-on-vous-raconte-la-semaine-cyberguerre.html",
+    "date": "2026-11-29",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Un dragon, six lignées et des idées abandonnées : Ankama nous raconte la création des Bellaphones de Dofus",
+    "summary": "Un dragon, six lignées et une exigence : rester accessible. Pour créer les Bellaphones, la vingtième classe de Dofus, Ankama a multiplié les versions et renoncé à certaines idées. Deux de ses concepteurs nous racontent les coulisses de ce chantier.",
+    "url": "https://www.numerama.com/pop-culture/2363911-un-dragon-six-lignees-et-des-idees-abandonnees-ankama-nous-raconte-la-creation-des-bellaphones-de-dofus.html",
+    "date": "2026-11-29",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Et si GTA 6 était aussi un formidable outil de création artistique ? Ces joueurs repoussent les limites du jeu grâce à son mode photo",
+    "summary": "Avec son monde ouvert ultra-détaillé et son Mode Photo particulièrement complet, GTA 6 est aussi un formidable terrain de création artistique. Sur les réseaux sociaux, des joueuses et des joueurs, également photographes IRL, immortalisent Leonida et ses habitants. Et le résultat est magnifique.",
+    "url": "https://www.numerama.com/pop-culture/2386555-et-si-gta-6-etait-aussi-un-formidable-outil-de-creation-artistique-ces-joueurs-repoussent-les-limites-du-jeu-grace-a-son-mode-photo.html",
+    "date": "2026-11-29",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Pour le Black Friday, Cdiscount retire 40 € au SSD de SanDisk qui s’aimante au dos de votre smartphone",
+    "summary": "[Deal du jour] En plein Black Friday, Cdiscount fait baisser le prix du SSD Creator Phone de SanDisk. Ce petit disque externe se fixe au dos d'un iPhone par aimant, et il passe à 159,99 € au lieu de 199,99 €.",
+    "url": "https://www.numerama.com/tech/2386807-pour-le-black-friday-cdiscount-retire-40-e-au-ssd-de-sandisk-qui-saimante-au-dos-de-votre-smartphone.html",
+    "date": "2026-11-29",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Le loup mal-aimé d’Intermarché est de retour : découvrez le teaser de la publicité de Noël 2026",
+    "summary": "Intermarché a dévoilé ce samedi 28 novembre 2026 le teaser de sa nouvelle publicité de Noël, qui marque le retour très attendu de son loup « mal-aimé ». L'an dernier, le personnage de ce conte de Noël publicitaire avait ému une bonne partie d'Internet.",
+    "url": "https://www.numerama.com/politique/2387271-le-loup-mal-aime-dintermarche-est-de-retour-decouvrez-le-teaser-de-la-publicite-de-noel-2026.html",
+    "date": "2026-11-29",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "La visualisation du Tesla FSD interdite en Europe, un prix de la recharge imbattable chez Auchan et le véhicule autonome n’aurait aucun avenir : le récap Vroom de la semaine",
+    "summary": "À la une sur Vroom cette semaine : la nouvelle visualisation du FSD v15 de Tesla a toutes les chances d’être interdite en Europe, Le Plein dégaine la recharge la moins chère de France pour Noël à 0,09 cts/kWh et un journaliste démonte en direct à la TV la voiture autonome.",
+    "url": "https://www.numerama.com/vroom/2386921-la-visualisation-du-tesla-fsd-interdite-en-europe-un-prix-de-la-recharge-imbattable-chez-auchan-et-le-vehicule-autonome-naurait-aucun-avenir-le-recap-vroom-de-la-semaine.html",
+    "date": "2026-11-29",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Pommes de terre toxiques en supermarché, 1 million de satellites SpaceX en orbite, El Niño en 2027 – le récap’ sciences de la semaine",
+    "summary": "Des pommes de terre vendues chez Auchan, Leclerc ou Lidl sont devenues naturellement toxiques. La FCC a autorisé SpaceX à déployer jusqu’à 1 million de satellites en orbite. Un climatologue nous explique à quoi s'attendre pour El Niño en 2027. C'est le récap' sciences de la semaine !",
+    "url": "https://www.numerama.com/sciences/2386641-pommes-de-terre-toxiques-en-supermarche-1-million-de-satellites-spacex-en-orbite-el-nino-en-2027-le-recap-sciences-de-la-semaine.html",
+    "date": "2026-11-29",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Black Friday : les meilleures offres du week-end, avant le Cyber Monday (EN DIRECT)",
+    "summary": "Le Black Friday continue tout le week-end. Amazon, la Fnac, Boulanger et Cdiscount gardent la plupart de leurs promos en ligne jusqu'au Cyber Monday du 30 novembre : voici, en direct, les meilleures offres du week-end.",
+    "url": "https://www.numerama.com/tech/2385563-black-friday-on-a-trie-les-100-meilleures-offres-de-levenement-et-on-continue-den-ajouter-en-direct.html",
+    "date": "2026-11-29",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "L’iPhone fête ses 19 ans en France… et il ne fonctionnera plus dans deux semaines",
+    "summary": "Le 29 novembre 2007, l'iPhone arrivait en France en exclusivité chez Orange. Le smartphone qui allait tout changer avait une grosse limite : il ne fonctionnait qu'en 2G. 19 ans plus tard, cette limite le condamne. Dans quelques jours, il ne pourra plus téléphoner.",
+    "url": "https://www.numerama.com/tech/2386125-liphone-fete-ses-19-ans-en-france-et-il-ne-fonctionnera-plus-dans-deux-semaines.html",
+    "date": "2026-11-29",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Le paradoxe français : BYD, d’ennemie à sauveur de l’automobile nationale",
+    "summary": "BYD en Moselle, c'est peut-être 900 emplois sauvés. Mais à quel prix pour notre souveraineté industrielle ? L'usine de Hambach était au coeur de l'édito de la newsletter Watt Else du 26 novembre 2026.",
+    "url": "https://www.numerama.com/vroom/2386573-le-paradoxe-francais-byd-dennemie-a-sauveur-de-lautomobile-nationale.html",
+    "date": "2026-11-29",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
     "title": "Les Anneaux de pouvoir saison 3 : pourquoi la scène du Balrog fait hurler une partie des fans",
     "summary": "Une séquence enflamme la communauté du Seigneur des Anneaux depuis la mise en ligne, ce mercredi 25 novembre 2026, de l’épisode 7 de la saison 3 des Anneaux de pouvoir sur Prime Video. La série d’Amazon s’attire les foudres d’une partie des fans, lettre de J.R.R. Tolkien à l’appui, au sujet du Balrog.",
     "url": "https://www.numerama.com/pop-culture/2385665-les-anneaux-de-pouvoir-saison-3-pourquoi-la-scene-du-balrog-fait-hurler-une-partie-des-fans.html",
@@ -27,70 +123,6 @@ window.TSSR_NEWS = [
     "title": "Netflix : les meilleures séries comiques de la plateforme pour vous redonner le sourire",
     "summary": "Avec l’hiver et les vacances de fin d’année qui se profilent à l’horizon, l’envie de préparer sa liste de visionnage sous le plaid commence déjà à se faire sentir. Pour vous éviter de passer vos prochaines soirées à faire défiler le catalogue sans rien lancer, voici 8 séries comiques incontournables sur Netflix, de l’absurde britannique aux pépites françaises.",
     "url": "https://www.numerama.com/pop-culture/2383695-netflix-les-meilleures-series-comiques-de-la-plateforme-pour-vous-redonner-le-sourire.html",
-    "date": "2026-11-28",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "GTA VI utilise son retour haptique dans tout le jeu, et la manette DualSense tombe à 48,99 € pour le Black Friday",
-    "summary": "[Deal du jour] GTA VI est sorti sur PS5 il y a huit jours, et il exploite à fond la manette de la console. Pour le Black Friday, Joybuy vend la DualSense de Sony à 48,99 € au lieu de 74,99 € avec un code promo.",
-    "url": "https://www.numerama.com/tech/2386881-gta-vi-utilise-son-retour-haptique-dans-tout-le-jeu-et-la-manette-dualsense-tombe-a-4899-e-pour-le-black-friday.html",
-    "date": "2026-11-28",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "On a (enfin) fini GTA 6 et, oui, il est extraordinaire",
-    "summary": "Dans le contexte d'une industrie en crise où licenciements et fermetures de studios semblent se succéder aussi régulièrement qu'inexorablement en maltraitant ses travailleurs et travailleuses tout en allant jusqu'à engendrer des doutes quant à l'avenir d'un secteur tout entier, GTA 6 est plus que jamais une anomalie. Porté par plusieurs milliers de développeurs et développeuses pendant une dizaine d'années et poussé à coups de centaines de millions de dollars, le nouveau mastodonte de Rockstar défie la raison à tous les égards et pulvérise déjà tous les records. Maintenant qu'on l'a fini, on peut vous expliquer pourquoi.",
-    "url": "https://www.numerama.com/pop-culture/2386719-on-a-enfin-fini-gta-6-et-oui-il-est-extraordinaire.html",
-    "date": "2026-11-28",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Après la hausse de Samsung, le Galaxy S26 Ultra tombe à un prix inespéré pour le Black Friday",
-    "summary": "Quelques semaines après une hausse de prix, le Galaxy S26 Ultra cumule une remise et une offre de remboursement de Samsung pour le Black Friday.",
-    "url": "https://www.numerama.com/tech/2387125-apres-la-hausse-de-samsung-le-galaxy-s26-ultra-tombe-a-un-prix-inespere-pour-le-black-friday.html",
-    "date": "2026-11-28",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Paris veut faire payer le stationnement aux voitures électriques, et augmenter le tarif pour les visiteurs",
-    "summary": "La Ville de Paris prévoit de mettre fin, petit à petit, au stationnement gratuit des voitures électriques à partir de juillet 2027. Le même texte fait monter de 2 euros la première heure pour les visiteurs. Il doit encore être voté en décembre.",
-    "url": "https://www.numerama.com/vroom/2387081-paris-veut-faire-payer-le-stationnement-aux-voitures-electriques-et-augmenter-le-tarif-pour-les-visiteurs.html",
-    "date": "2026-11-28",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "« La singularité a déjà commencé » : l’IA écrit des preuves plus vite que les mathématiciens ne peuvent les lire, et selon le cofondateur d’Anthropic ce n’est que le début",
-    "summary": "Pour Jack Clark, cofondateur d'Anthropic, le prochain défi de la science ne sera plus de découvrir, mais de comprendre ce que l'IA a découvert. Il en a tiré une courte fiction située en 2033. Un scénario que les mathématiciens, déjà submergés par les preuves générées en masse cette année, vont lire avec un certain malaise.",
-    "url": "https://www.numerama.com/tech/2387031-la-singularite-a-deja-commence-lia-ecrit-des-preuves-plus-vite-que-les-mathematiciens-ne-peuvent-les-lire-et-selon-le-cofondateur-danthropic-ce-nest-que-le-debut.html",
-    "date": "2026-11-28",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Si vous aviez raté le MacBook Neo avant la hausse de juin, Amazon vous offre une seconde chance pour le Black Friday",
-    "summary": "[Deal du jour] La pénurie de mémoire vive avait fait grimper le MacBook Neo de 100 € en juin 2026. En plein Black Friday, Amazon le ramène à 699 € au lieu de 799 €, soit son prix de lancement.",
-    "url": "https://www.numerama.com/tech/2386701-si-vous-aviez-rate-le-macbook-neo-avant-la-hausse-de-juin-amazon-vous-offre-une-seconde-chance-pour-le-black-friday.html",
-    "date": "2026-11-28",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Le display de 36 boosters Pokémon Équilibre Parfait passe en promo pour le Black Friday",
-    "summary": "Sortie en mars, Équilibre Parfait a fait entrer Méga-Zygarde-ex et les Méga-Évolutions de Légendes Pokémon Z-A dans le JCC Pokémon. Son display de 36 boosters est en promotion chez Philibert pour le Black Friday.",
-    "url": "https://www.numerama.com/pop-culture/2387021-le-display-de-36-boosters-pokemon-equilibre-parfait-passe-en-promo-pour-le-black-friday.html",
-    "date": "2026-11-28",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Black Friday : les meilleures offres du week-end, avant le Cyber Monday (EN DIRECT)",
-    "summary": "Le Black Friday continue tout le week-end. Amazon, la Fnac, Boulanger et Cdiscount gardent la plupart de leurs promos en ligne jusqu'au Cyber Monday du 30 novembre : voici, en direct, les meilleures offres du week-end.",
-    "url": "https://www.numerama.com/tech/2385563-black-friday-on-a-trie-les-100-meilleures-offres-de-levenement-et-on-continue-den-ajouter-en-direct.html",
     "date": "2026-11-28",
     "source": "Numerama",
     "category": "Cybersécurité"
@@ -280,30 +312,6 @@ window.TSSR_NEWS = [
     "category": "Infrastructures"
   },
   {
-    "title": "Les Anneaux de pouvoir : pourquoi Sauron a-t-il pris cette décision surprise à la fin de la saison 3 ?",
-    "summary": "Dans le final de la saison 3 des Anneaux de pouvoir, mis en ligne ce mercredi 25 novembre sur Prime Video, Sauron retire l'Anneau unique qu'il vient de forger et s'agenouille devant Ar-Pharazôn, roi de Númenor. Cette reddition vient tout droit de Tolkien, chez qui elle conduit à l'engloutissement de l'île.",
-    "url": "https://www.numerama.com/pop-culture/2386767-les-anneaux-de-pouvoir-pourquoi-sauron-a-t-il-pris-cette-decision-surprise-a-la-fin-de-la-saison-3.html",
-    "date": "2026-11-27",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Un essaim de drones qui attaque Ariane 6 ? Le Centre spatial guyanais « n’est pas du tout paré », mais ne voit pas l’urgence de passer aux lasers",
-    "summary": "Contrairement à Cap Canaveral, le Centre spatial guyanais ne prévoit pas d'abattre des drones au laser lors d'un vol de la fusée d'Ariane 6. Il compte sur un brouilleur militaire et sur une zone interdite de survol qui peut atteindre 4 fois la surface de la base. Face à un essaim, son responsable de la protection l'admet : « On n'est pas du tout paré à faire ça. »",
-    "url": "https://www.numerama.com/tech/2386469-un-essaim-de-drones-qui-attaque-ariane-6-le-centre-spatial-guyanais-nest-pas-du-tout-pare-mais-ne-voit-pas-lurgence-de-passer-aux-lasers.html",
-    "date": "2026-11-27",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Un trou de la couche d’ozone record et pourtant la situation n’est pas si grave : comment est-ce possible ?",
-    "summary": "En 2026, le trou de la couche d’ozone au-dessus de l’Antarctique a atteint sa plus grande taille depuis 2015, et compte parmi les plus étendus en 48 ans de mesures. Mais derrière ce constat qui peut sembler alarmant, il y a des phénomènes naturels à l’œuvre qui ne remettent pas en question les actions menées contre les gaz qui détruisent l’ozone.",
-    "url": "https://www.numerama.com/sciences/2386087-un-trou-de-la-couche-dozone-record-et-pourtant-la-situation-nest-pas-si-grave-comment-est-ce-possible.html",
-    "date": "2026-11-27",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
     "title": "Black Friday TerraMaster : jusqu’à 30 % de remise sur les NAS et boîtiers de stockage sur Amazon",
     "summary": "Black Friday TerraMaster : jusqu'au 30 novembre, NAS et boîtiers de stockage jusqu'à -30 % sur Amazon.fr. Le NAS F2-425 passe à 255,99 € au lieu de 319,99 €. Le post Black Friday TerraMaster : jusqu’à 30 % de remise sur les NAS et boîtiers de stockage sur Amazon a été publié sur IT-Connect .",
     "url": "https://www.it-connect.fr/bon-plan-terramaster-black-friday-2026/",
@@ -347,14 +355,6 @@ window.TSSR_NEWS = [
     "title": "Cyberattaque 1Password : devez-vous vous inquiéter pour vos mots de passe ?",
     "summary": "1Password confirme une cyberattaque : des données clients volées sur des serveurs suite à la compromission du compte GitHub d'un salarié. Le post Cyberattaque 1Password : devez-vous vous inquiéter pour vos mots de passe ? a été publié sur IT-Connect .",
     "url": "https://www.it-connect.fr/cyberattaque-1password-novembre-2026/",
-    "date": "2026-11-26",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Signature NTLM : les mises à jour de novembre 2026 perturbent l’authentification sur Windows",
-    "summary": "Depuis les mises à jour Windows de novembre 2026, l'authentification NTLM peut échouer dans certains cas, notamment avec les proxys et certains SSO. Le post Signature NTLM : les mises à jour de novembre 2026 perturbent l’authentification sur Windows a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/windows-novembre-2026-echec-authentification-ntlm-proxy-sso/",
     "date": "2026-11-26",
     "source": "IT-Connect",
     "category": "Infrastructures"
