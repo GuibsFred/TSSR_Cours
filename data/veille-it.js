@@ -1,5 +1,85 @@
 window.TSSR_NEWS = [
   {
+    "title": "Cryptographie vs IA : 21 experts s’organisent face à d’éventuelles attaques contre le chiffrement",
+    "summary": "RSA cassé par l'IA ? 21 cryptographes lancent un groupe chargé de conseiller sur la divulgation d'informations en cas de cassage d'un algorithme de chiffrement. Le post Cryptographie vs IA : 21 experts s’organisent face à d’éventuelles attaques contre le chiffrement a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/rsa-casse-ia-rumeurs-cirg-cryptographie/",
+    "date": "2026-11-30",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "4HTTP2SHELL : une faille zero-day dans Cacti permet d’exécuter des commandes sans authentification",
+    "summary": "Une faille zero-day surnommée 4HTTP2SHELL permet d'exécuter des commandes sur un serveur Cacti via le compte invité, sans authentification. Voici l'essentiel. Le post 4HTTP2SHELL : une faille zero-day dans Cacti permet d’exécuter des commandes sans authentification a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/4http2shell-cacti-faille-zero-day/",
+    "date": "2026-11-30",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "WP Rocket : cette faille critique (CVE-2026-125812) est exploitée pour pirater des sites WordPress",
+    "summary": "CVE-2026-125812 : une faille critique dans WP Rocket permet d'exécuter du code PHP sans authentification. Elle est déjà exploitée, voici ce qu'il faut savoir. Le post WP Rocket : cette faille critique (CVE-2026-125812) est exploitée pour pirater des sites WordPress a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/wp-rocket-cve-2026-125812-faille-rce-exploitee/",
+    "date": "2026-11-30",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Le gestionnaire de mots de passe pCloud Pass victime d’une cyberattaque",
+    "summary": "pCloud confirme une cyberattaque contre pCloud Pass : des adresses e-mail exposées et des alertes de connexion suspectes, même avec la 2FA. Voici l'essentiel. Le post Le gestionnaire de mots de passe pCloud Pass victime d’une cyberattaque a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/pcloud-pass-cyberattaque-gestionnaire-mots-de-passe/",
+    "date": "2026-11-30",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Cybersecurity Act : l’UE renoncerait à classer la Chine parmi les pays à risque",
+    "summary": "Les États membres de l’Union européenne auraient renoncé à désigner des pays tiers présentant un risque pour la cybersécurité dans le cadre de la révision du Cybersecurity Act. Les équipementiers chinois, dont Huawei, resteraient toutefois exposés à des restrictions sur les infrastructures critiques.",
+    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/cybersecurity-act-l-ue-renoncerait-a-classer-la-chine-parmi-les-pays-a-risque",
+    "date": "2026-11-30",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Dans l'UE, les ventes de voitures électriques ont dépassé celles de l'essence et du diesel réunies en octobre",
+    "summary": "Les immatriculations de voitures 100 % électriques ont bondi de 61,4 % dans l'Union européenne en octobre 2026. Portée par les marchés français et allemand, cette accélération place les constructeurs et leurs fournisseurs face à des enjeux de montée en cadence industrielle et de maîtrise technologique. L'hybride reste toutefois dominant.",
+    "url": "https://www.lemondeinformatique.fr/applications-developpement/dans-l-ue-les-ventes-de-voitures-electriques-ont-depasse-celles-de-l-essence-et-du-diesel-reunies-en-octobre",
+    "date": "2026-11-30",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Artex : 8 choses à savoir sur l'IA agentique qui accélère les cyberattaques",
+    "summary": "Moins de trois heures pour obtenir des privilèges élevés, jusqu'à 1 500 dollars de frais d'IA pour certaines campagnes : le framework open source Artex accélère les opérations offensives. Initialement conçu pour les tests d'intrusion, il est désormais utilisé par plusieurs groupes de cyberattaquants. Huit points pour mesurer la portée de cette évolution et ses conséquences pour les entreprises.",
+    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/artex-8-choses-a-savoir-sur-l-ia-agentique-qui-accelere-les-cyberattaques",
+    "date": "2026-11-30",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "DeepSeek V4 Pro : les garde-fous des modèles à poids ouverts mis à l'épreuve",
+    "summary": "Une évaluation menée par Concordia AI révèle la fragilité des protections de DeepSeek V4 Pro 0813 face aux tentatives de contournement. Malgré des progrès en matière de sûreté par rapport à sa version précédente, le modèle chinois présente des risques de détournement, notamment en cybersécurité. Des résultats qui interrogent les entreprises privilégiant l'auto-hébergement de leurs modèles d'IA générative.",
+    "url": "https://www.lemondeinformatique.fr/donnees-ia/deepseek-v4-pro-les-garde-fous-des-modeles-a-poids-ouverts-mis-a-l-epreuve",
+    "date": "2026-11-30",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Comme GTA 6 se fait attendre sur PC, Red Dead Redemption 2 bat des records sur Steam",
+    "summary": "Alors que les joueuses et les joueurs PC attendent toujours de pouvoir découvrir GTA 6, certains ont trouvé de quoi patienter dans un autre jeu de Rockstar. Red Dead Redemption 2 vient ainsi d'enregistrer un nouveau record de fréquentation sur Steam, près de huit ans après sa sortie.",
+    "url": "https://www.numerama.com/pop-culture/2387389-comme-gta-6-se-fait-attendre-sur-pc-red-dead-redemption-2-bat-des-records-sur-steam.html",
+    "date": "2026-11-30",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Rockstar Games a dévoilé l’une des raisons pour lesquelles GTA 6 a pris autant de temps",
+    "summary": "Les développeurs de GTA 6 ont passé énormément de temps à peaufiner les détails, notamment les animations de Jason et Lucia quand ils ont les mains pleines.",
+    "url": "https://www.numerama.com/pop-culture/2387375-rockstar-games-a-devoile-lune-des-raisons-pour-lesquelles-gta-6-a-pris-autant-de-temps.html",
+    "date": "2026-11-30",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
     "title": "Azure API Management : une faille exploitée a exposé des secrets, Have I Been Pwned est concerné !",
     "summary": "Une faille exploitée dans Azure API Management Classic a exposé des secrets, et Have I Been Pwned prévient ses abonnés. Voici ce qu'il faut savoir. Le post Azure API Management : une faille exploitée a exposé des secrets, Have I Been Pwned est concerné ! a été publié sur IT-Connect .",
     "url": "https://www.it-connect.fr/azure-api-management-classic-faille-secrets-hibp/",
@@ -104,25 +184,9 @@ window.TSSR_NEWS = [
     "category": "Cybersécurité"
   },
   {
-    "title": "Essai McLaren Artura : l’électrique en fait une meilleure supercar, mais la marque ne veut pas aller plus loin",
+    "title": "J’ai essayé la McLaren Artura : l’électrique en fait une meilleure supercar et c’est tout le problème",
     "summary": "Sur la piste de Dunsfold, ancien terrain de jeu de Top Gear, nous avons testé l'Artura, la supercar hybride rechargeable de McLaren. Son moteur électrique gomme le temps de réponse des turbos et rend la voiture plus vive et plus lisible. Pourtant, selon son ingénieur en chef, les clients de ce niveau veulent le drame d'un moteur thermique, pas celui d'une électrique.",
     "url": "https://www.numerama.com/vroom/2384895-essai-mclaren-artura-lelectrique-en-fait-une-meilleure-supercar-mais-la-marque-ne-veut-pas-aller-plus-loin.html",
-    "date": "2026-11-28",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "GTA 6 sur PC, Superintelligence et hypothèse de Riemann – le récap tech de la semaine",
-    "summary": "Dans une semaine très axée Black Friday, le monde de la tech a fait parler de lui avec les récentes grandes découvertes de l'intelligence artificielle. En parallèle, la lutte pour faire tourner sur GTA 6 sur PC s'est accélérée : le jeu fonctionne désormais dans une version piratée et illégale.",
-    "url": "https://www.numerama.com/tech/2386809-gta-6-sur-pc-superintelligence-et-hypothese-de-riemann-le-recap-tech-de-la-semaine.html",
-    "date": "2026-11-28",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Netflix : les meilleures séries comiques de la plateforme pour vous redonner le sourire",
-    "summary": "Avec l’hiver et les vacances de fin d’année qui se profilent à l’horizon, l’envie de préparer sa liste de visionnage sous le plaid commence déjà à se faire sentir. Pour vous éviter de passer vos prochaines soirées à faire défiler le catalogue sans rien lancer, voici 8 séries comiques incontournables sur Netflix, de l’absurde britannique aux pépites françaises.",
-    "url": "https://www.numerama.com/pop-culture/2383695-netflix-les-meilleures-series-comiques-de-la-plateforme-pour-vous-redonner-le-sourire.html",
     "date": "2026-11-28",
     "source": "Numerama",
     "category": "Cybersécurité"
@@ -304,14 +368,6 @@ window.TSSR_NEWS = [
     "category": "Infrastructures"
   },
   {
-    "title": "Perplexity lance Time Machine pour faire explorer le Web passé aux agents IA",
-    "summary": "Perplexity a lancé le 25 novembre 2026 Time Machine, une fonction de ses API Search et Context permettant aux agents d'intelligence artificielle d'interroger le Web tel qu'il existait à une date donnée. Le service vise notamment l'entraînement, l'évaluation et les simulations historiques, en évitant que les modèles accèdent à des informations publiées après les événements qu'ils doivent analyser. Disponible sur une fenêtre rétrospective de 365 jours, il s'appuie sur les copies de pages conservées par Perplexity. L'entreprise met en avant des résultats de tests favorables face à Exa Snapshot, tandis que la jeune société Epochal développe une a",
-    "url": "https://www.lemondeinformatique.fr/donnees-ia/perplexity-lance-time-machine-pour-faire-explorer-le-web-passe-aux-agents-ia",
-    "date": "2026-11-27",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
     "title": "Black Friday TerraMaster : jusqu’à 30 % de remise sur les NAS et boîtiers de stockage sur Amazon",
     "summary": "Black Friday TerraMaster : jusqu'au 30 novembre, NAS et boîtiers de stockage jusqu'à -30 % sur Amazon.fr. Le NAS F2-425 passe à 255,99 € au lieu de 319,99 €. Le post Black Friday TerraMaster : jusqu’à 30 % de remise sur les NAS et boîtiers de stockage sur Amazon a été publié sur IT-Connect .",
     "url": "https://www.it-connect.fr/bon-plan-terramaster-black-friday-2026/",
@@ -325,62 +381,6 @@ window.TSSR_NEWS = [
     "url": "https://www.it-connect.fr/adguard-home-1-0-nouvelle-interface-dns-cloudflare/",
     "date": "2026-11-26",
     "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Jusqu’à 50 navires piratés via des failles FortiGate : l’Iran soupçonné par les États-Unis",
-    "summary": "Pétroliers, méthanier : jusqu'à 50 navires auraient subi une cyberattaque via des pare-feu FortiGate non patchés. Washington soupçonne l'Iran. Le post Jusqu’à 50 navires piratés via des failles FortiGate : l’Iran soupçonné par les États-Unis a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/navires-pirates-iran-fortigate/",
-    "date": "2026-11-26",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "La FIFA confirme une cyberattaque : le Handsome Boy Hacking Club revendique le vol de données",
-    "summary": "La FIFA confirme un vol de données personnelles et professionnelles, revendiqué par le Handsome Boy Hacking Club : voici ce que l'on sait. Le post La FIFA confirme une cyberattaque : le Handsome Boy Hacking Club revendique le vol de données a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/fifa-cyberattaque-handsome-boy-hacking-club-fuite-donnees/",
-    "date": "2026-11-26",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Claude : les artefacts peuvent désormais être installés comme des applications sur Windows et Mac",
-    "summary": "Anthropic lance Install as app : les artefacts de Claude s'installent comme des applications Mac et Windows, avec un accès complet possible à l'ordinateur. Le post Claude : les artefacts peuvent désormais être installés comme des applications sur Windows et Mac a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/claude-artefacts-applications-mac-windows/",
-    "date": "2026-11-26",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Cyberattaque 1Password : devez-vous vous inquiéter pour vos mots de passe ?",
-    "summary": "1Password confirme une cyberattaque : des données clients volées sur des serveurs suite à la compromission du compte GitHub d'un salarié. Le post Cyberattaque 1Password : devez-vous vous inquiéter pour vos mots de passe ? a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/cyberattaque-1password-novembre-2026/",
-    "date": "2026-11-26",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "SpaceX autorisé à déployer jusqu'à un million de satellites pour des datacenters spatiaux",
-    "summary": "La Federal Communications Commission (FCC) a accordé, le 25 novembre 2026, une autorisation conditionnelle à SpaceX pour déployer jusqu'à un million de satellites destinés au traitement de données et aux applications d'intelligence artificielle. Baptisée Starmind, cette constellation de centres de données orbitaux fonctionnerait à l'énergie solaire et s'appuierait principalement sur des communications optiques. L'entreprise d'Elon Musk devra respecter plusieurs échéances de déploiement jusqu'en 2040. Le régulateur américain n'a toutefois validé son plan de gestion des débris spatiaux que pour les satellites exploités sous 600 kilomètres d'alt",
-    "url": "https://www.lemondeinformatique.fr/infrastructure-cloud/spacex-autorise-a-deployer-jusqu-a-un-million-de-satellites-pour-des-datacenters-spatiaux",
-    "date": "2026-11-26",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Les lunettes Meta dans le viseur de la justice néerlandaise",
-    "summary": "Deux associations néerlandaises demandent à la justice de suspendre la commercialisation des lunettes connectées de Meta et Ray-Ban. Elles dénoncent un dispositif qui permet de filmer des personnes à leur insu, en contradiction avec les règles européennes sur la protection de la vie privée.",
-    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/les-lunettes-meta-dans-le-viseur-de-la-justice-neerlandaise",
-    "date": "2026-11-26",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Le groupement mousquetaires choisi Anthropic pour déployer l'IA dans 500 points de vente",
-    "summary": "De la logistique aux ressources humaines, en passant par les magasins et les fonctions centrales, le Groupement Mousquetaires veut étendre les usages de l'IA générative à l'ensemble de ses métiers. Un partenariat avec Anthropic doit amorcer ce déploiement dès janvier 2027.",
-    "url": "https://www.lemondeinformatique.fr/infrastructure-cloud/le-groupement-mousquetaires-choisi-anthropic-pour-deployer-l-ia-dans-500-points-de-vente",
-    "date": "2026-11-26",
-    "source": "Le Monde Informatique",
     "category": "Infrastructures"
   },
   {
