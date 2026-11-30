@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Vocabulaire réseau",
+    "kind": "glossaire",
+    "file": "glossaire/exemple-glossaire.md",
+    "category": "Réseaux"
+  },
+  {
+    "title": "Exemple — TP Packet Tracer",
+    "kind": "tp",
+    "file": "tp/exemple-tp.md",
+    "category": "02 — Bases des réseaux / Cisco Packet Tracer"
+  }
+]

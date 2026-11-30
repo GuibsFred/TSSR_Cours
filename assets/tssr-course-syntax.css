@@ -1,0 +1,39 @@
+/* Scoped to course reading, not editor, homepage, or revision extraction. */
+#view .tssr-vfinal-layout .tssr-v82-reading-body .ts110-heading{color:#207C8C!important;-webkit-text-fill-color:#207C8C!important}
+#view .tssr-vfinal-layout .tssr-v82-reading-body code.ts110-code{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;white-space:normal!important;font-weight:700!important}
+#view .tssr-vfinal-layout .tssr-v82-reading-body .ts110-cmd{color:#207C8C!important;-webkit-text-fill-color:#207C8C!important}
+#view .tssr-vfinal-layout .tssr-v82-reading-body .ts110-course{color:#801B30!important;-webkit-text-fill-color:#801B30!important}
+#view .tssr-vfinal-layout .tssr-v82-reading-body .ts110-extra{color:#A38700!important;-webkit-text-fill-color:#A38700!important}
+#view .tssr-vfinal-layout .tssr-v82-reading-body .ts110-arg{color:#D97923!important;-webkit-text-fill-color:#D97923!important}
+#view .tssr-vfinal-layout .tssr-v82-reading-body .ts110-opt{color:#801B30!important;-webkit-text-fill-color:#801B30!important}
+#view .tssr-vfinal-layout .tssr-v82-reading-body li.ts110-row{list-style:none!important;margin:5px 0!important;padding:0!important}
+
+/* V112: four aligned columns, display only. */
+#view .tssr-v82-reading-body .ts112-grid{display:grid!important;grid-template-columns:2.1rem 8.5rem minmax(0,1.15fr) minmax(0,1fr);gap:0 .75rem!important;align-items:baseline!important;list-style:none!important;background:transparent!important;border:0!important;padding:0!important;margin:7px 0!important;box-shadow:none!important;font-size:inherit;}
+#view .tssr-v82-reading-body .ts112-grid::before,#view .tssr-v82-reading-body .ts112-grid::after{display:none!important;content:none!important}
+#view .tssr-v82-reading-body .ts112-short{font-weight:700;white-space:nowrap}
+#view .tssr-v82-reading-body .ts112-long{color:#7b8794!important;-webkit-text-fill-color:#7b8794!important;overflow-wrap:anywhere;font-size:.92em}
+#view .tssr-v82-reading-body .ts112-example,#view .tssr-v82-reading-body .ts112-desc{min-width:0;overflow-wrap:anywhere}
+@media(max-width:900px){#view .tssr-v82-reading-body .ts112-grid{grid-template-columns:2rem 7rem minmax(0,1fr);row-gap:3px!important}#view .tssr-v82-reading-body .ts112-desc{grid-column:3}}
+@media(max-width:550px){#view .tssr-v82-reading-body .ts112-grid{grid-template-columns:2rem minmax(0,1fr)}#view .tssr-v82-reading-body .ts112-example,#view .tssr-v82-reading-body .ts112-desc{grid-column:2}}
+
+/* V113: plan independently scrollable; same palette in essential commands. */
+#view .tssr-vfinal-layout .tssr-v82-aside .tssr-plan-scroll{max-height:clamp(125px,28vh,260px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;min-height:0!important}
+#view .tssr-vfinal-layout .tssr-v82-aside .tssr-plan{display:flex!important;flex-direction:column!important;min-height:0!important}
+#view .tssr-vfinal-layout .tssr-plan h3{cursor:pointer}
+#view .tssr-vfinal-layout .tssr-plan.is-collapsed .tssr-plan-scroll{display:none!important}
+#view .tssr-vfinal-layout .tssr-v82-command code .tssr-syn-cmd{color:#207C8C!important;-webkit-text-fill-color:#207C8C!important}
+#view .tssr-vfinal-layout .tssr-v82-command code .tssr-syn-opt{color:#801B30!important;-webkit-text-fill-color:#801B30!important}
+#view .tssr-vfinal-layout .tssr-v82-command code .tssr-syn-arg{color:#D97923!important;-webkit-text-fill-color:#D97923!important}
+
+/* V114: independent native scrolling and explicit accessible toggle. */
+#view .tssr-vfinal-layout .tssr-v82-aside .tssr-plan {display:block!important;max-height:none!important;flex:none!important;}
+#view .tssr-vfinal-layout .tssr-v82-aside .tssr-plan .tssr-plan-scroll {display:block!important;box-sizing:border-box!important;height:auto!important;max-height:clamp(150px,35vh,340px)!important;overflow-y:scroll!important;overflow-x:hidden!important;overscroll-behavior-y:contain!important;scrollbar-width:auto!important;touch-action:pan-y!important;}
+#view .tssr-vfinal-layout .tssr-v82-aside .tssr-plan .tssr-plan-scroll[hidden] {display:none!important;}
+#view .tssr-vfinal-layout .tssr-plan-toggle {display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0;}
+
+/* V205 — essential commands only */
+#view .tssr-vfinal-layout .tssr-v82-command code .tssr-syn-cmd{color:#40E0D0!important;-webkit-text-fill-color:#40E0D0!important}
+#view .tssr-vfinal-layout .tssr-v82-command code .tssr-syn-opt{color:#FF4757!important;-webkit-text-fill-color:#FF4757!important}
+#view .tssr-vfinal-layout .tssr-v82-command code .tssr-syn-arg{color:#FFA32B!important;-webkit-text-fill-color:#FFA32B!important}
+#view .tssr-vfinal-layout .tssr-v82-command code .tssr-syn-sep{color:#E5E7EB!important;-webkit-text-fill-color:#E5E7EB!important}
