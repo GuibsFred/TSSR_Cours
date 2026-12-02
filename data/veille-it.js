@@ -1,5 +1,301 @@
 window.TSSR_NEWS = [
   {
+    "title": "Kyber Galaxy : Nvidia et SpaceX veulent mettre un système IA de 72 GPU en orbite en 2027",
+    "summary": "Nvidia a dévoilé Kyber Galaxy, un rack Vera Rubin NVL72 conçu avec SpaceX pour des data centers en orbite alimentés au solaire. Un projet fou. Le post Kyber Galaxy : Nvidia et SpaceX veulent mettre un système IA de 72 GPU en orbite en 2027 a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/kyber-galaxy-nvidia-spacex-data-center-orbite/",
+    "date": "2026-12-01",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Google fait marche arrière : votre historique ne servira plus forcément à entraîner son IA",
+    "summary": "Google va permettre de garder l'historique des services de recherche tout en refusant que votre activité serve à entraîner son IA. Voici ce qu'il faut savoir. Le post Google fait marche arrière : votre historique ne servira plus forcément à entraîner son IA a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/google-historique-recherche-entrainement-ia/",
+    "date": "2026-12-01",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "AppControl 2.0 : j’ai testé la nouvelle version du remplaçant du Gestionnaire des tâches de Windows",
+    "summary": "AppControl 2.0 est disponible : surveillance réseau gratuite, éditions Pro et Pro+, fonction Connect. Je vous présente les nouveautés dans cette vidéo. Le post AppControl 2.0 : j’ai testé la nouvelle version du remplaçant du Gestionnaire des tâches de Windows a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/appcontrol-2-0-test-nouveautes/",
+    "date": "2026-12-01",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Hetzner Inference API : des modèles d’IA open-weight hébergés en Europe, facturés au token",
+    "summary": "Hetzner lance son Inference API : des modèles open-weight comme GLM 5.3, hébergés en Europe, compatibles OpenAI et facturés au token. Voici l'essentiel. Le post Hetzner Inference API : des modèles d’IA open-weight hébergés en Europe, facturés au token a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/hetzner-inference-api-ia-europe/",
+    "date": "2026-12-01",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Tor Browser : deux failles enchaînées pouvaient révéler votre véritable adresse IP en un clic",
+    "summary": "Deux failles enchaînées dans Tor Browser permettaient à un site piégé de révéler votre adresse IP en un seul clic. Voici l'essentiel à retenir. Le post Tor Browser : deux failles enchaînées pouvaient révéler votre véritable adresse IP en un clic a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/tor-browser-faille-adresse-ip-cve-2026-92027/",
+    "date": "2026-12-01",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Fin du SMS et des questions secrètes dans Entra ID : comment préparer le SSPR avant 2027 ?",
+    "summary": "Microsoft retire le SMS et les questions de sécurité d'Entra ID en 2027, et une passkey ne suffit pas pour le SSPR. Voici comment préparer vos utilisateurs. Le post Fin du SMS et des questions secrètes dans Entra ID : comment préparer le SSPR avant 2027 ? a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/entra-id-fin-sms-questions-securite-sspr/",
+    "date": "2026-12-01",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Google Authenticator : la version 5.2.2 plante sur iOS 27, Google a publié un correctif",
+    "summary": "Sur iOS 27, Google Authenticator 5.2.2 plante au lancement et bloque l'accès aux codes de double authentification. La version 5.2.3 corrige le bug. Le post Google Authenticator : la version 5.2.2 plante sur iOS 27, Google a publié un correctif a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/google-authenticator-ios-27-plantage-version-5-2-3/",
+    "date": "2026-12-01",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "IA : le guide pour débuter avec les outils de codage agentique",
+    "summary": "Qu'est-ce qu'un outil de codage agentique ? Découvrez son fonctionnement, les différentes familles d'outils, leurs points communs et leurs différences. Le post IA : le guide pour débuter avec les outils de codage agentique a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/ia-llm-guide-debuter-avec-les-outils-de-codage-agentique/",
+    "date": "2026-12-01",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "AWS Quick : Amazon s’attaque à Microsoft 365 et Google Workspace",
+    "summary": "AWS Quick (ex-Amazon Quick) lance Quick Docs, Sheets et Slides, où des agents IA éditent vos fichiers, face à Microsoft 365 et Google Workspace. Le post AWS Quick : Amazon s’attaque à Microsoft 365 et Google Workspace a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/aws-quick-docs-sheets-slides-amazon/",
+    "date": "2026-12-01",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "React2Keys : une campagne automatisée exploite React2Shell pour voler plus de 50 000 secrets",
+    "summary": "La campagne React2Keys exploite la faille React2Shell dans Next.js : plus de 50 000 clés cloud, d'IA et de bases de données volées. Voici l'essentiel à savoir. Le post React2Keys : une campagne automatisée exploite React2Shell pour voler plus de 50 000 secrets a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/react2keys-react2shell-vol-secrets/",
+    "date": "2026-12-01",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Free Pro décroche SecNumCloud 3.2 pour son cloud privé",
+    "summary": "Free Pro annonce avoir obtenu la qualification SecNumCloud 3.2 de l'Anssi pour son offre Dedicated Secure Cloud. La filiale B2B du groupe iliad compte s'appuyer sur cette reconnaissance pour renforcer sa présence auprès des grandes entreprises et du secteur public, en associant télécommunications, cybersécurité et hébergement sécurisé.",
+    "url": "https://www.lemondeinformatique.fr/infrastructure-cloud/free-pro-decroche-secnumcloud-3-2-pour-son-cloud-prive",
+    "date": "2026-12-01",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Nvidia : des contrats chinois de 13,3 Md$ révélés",
+    "summary": "Des documents internes consultés par Reuters révèlent que la société singapourienne Megaspeed a enregistré 13,3 Md$ de contrats portant sur des équipements Nvidia destinés au calcul de l'IA.",
+    "url": "https://www.lemondeinformatique.fr/infrastructure-cloud/nvidia-des-contrats-chinois-de-13-3-md-reveles",
+    "date": "2026-12-01",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Quandela lève 130 M€ pour industrialiser le quantique",
+    "summary": "La start-up française Quandela annonce une levée de fonds de 130 M€ destinée à accélérer le développement de ses ordinateurs quantiques photoniques.",
+    "url": "https://www.lemondeinformatique.fr/infrastructure-cloud/quandela-leve-130-m-pour-industrialiser-le-quantique",
+    "date": "2026-12-01",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Claire Jagodzinski, : « Le commerce agentique oblige les distributeurs à repenser leur relation client »",
+    "summary": "Avec le commerce agentique, les consommateurs délèguent leurs recherches et comparaisons de produits à des agents IA.Pour les distributeurs, cette évolution impose de repenser leur visibilité en ligne, la gestion de leurs données et leur relation client, explique Claire Jagodzinski, Senior Manager chez Square Management.",
+    "url": "https://www.lemondeinformatique.fr/donnees-ia/claire-jagodzinski-le-commerce-agentique-oblige-les-distributeurs-a-repenser-leur-relation-client",
+    "date": "2026-12-01",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Microsoft Agent Framework : deux versions piégées sur PyPI",
+    "summary": "Deux versions compromises de Microsoft Agent Framework ont été distribuées sur le registre de paquets Python PyPI. Conçues pour dérober des identifiants, elles visaient notamment les environnements cloud et les chaînes d'intégration et de déploiement continus. Microsoft recommande de reconstruire les environnements touchés et de renouveler les identifiants susceptibles d'avoir été exposés.",
+    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/microsoft-agent-framework-deux-versions-piegees-sur-pypi",
+    "date": "2026-12-01",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Cryptographie post-quantique : Anthropic explore de nouvelles pistes d’attaque avec Claude",
+    "summary": "Après plusieurs jours de spéculations autour d’une possible compromission de RSA-2048, Anthropic a dévoilé, le 30 novembre, quatre travaux de recherche consacrés à la cryptographie sur réseaux euclidiens. Réalisées à l’aide d’un modèle Claude encore inédit, ces découvertes soulèvent des interrogations sur la robustesse à long terme de certains standards post-quantiques, sans remettre en cause la sécurité des systèmes actuellement déployés.",
+    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/cryptographie-post-quantique-anthropic-explore-de-nouvelles-pistes-d-attaque-avec-claude",
+    "date": "2026-12-01",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "L'IA transforme le quotidien des forces de vente dans la distribution",
+    "summary": "À l'occasion de Tech for Retail, Farid Kasi, de Strada Marketing, et Stéphane Renger, fondateur de Sales Apps, ont présenté les évolutions des métiers commerciaux liées à l'IA, entre automatisation des tâches, gain de temps et recentrage sur la relation client.",
+    "url": "https://www.lemondeinformatique.fr/donnees-ia/l-ia-s-invite-dans-le-quotidien-des-commerciaux",
+    "date": "2026-12-01",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Eric Boisson président du groupe Zol, « Les entreprises qui n'embauchent plus de jeunes sont mortes dans 10 ou 15 ans »",
+    "summary": "Selon une étude menée par HEC en collaboration avec la Banque de France, les embauches en CDI des jeunes âgés de 21 à 29 ans auraient reculé de 28,3 % entre novembre 2022 et mars 2026 dans les professions les plus exposées à l'IA. Face à cette évolution, Eric Boisson, président du groupe Zol, spécialisé dans l'accompagnement des entreprises dans leur transformation digitale, livre son analyse des conséquences de l'IA sur le marché de l'emploi, et plus particulièrement sur l'avenir professionnel des jeunes diplômés.",
+    "url": "https://www.lemondeinformatique.fr/donnees-ia/eric-boisson-president-du-groupe-zol-les-entreprises-qui-n-embauchent-plus-de-jeunes-sont-mortes-dans-10-ou-15-ans",
+    "date": "2026-12-01",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Nvidia impose la traçabilité de ses GPU IA aux néoclouds étrangers",
+    "summary": "Pour lutter contre les risques de contournement des restrictions américaines à l'exportation, Nvidia va imposer son outil de vérification de l'identité et de la localisation des GPU aux fournisseurs de cloud spécialisés dans l'IA hors des États-Unis. Le fabricant de puces renforce également ses dispositifs de conformité et de contrôle des accès distants aux ressources de calcul.",
+    "url": "https://www.lemondeinformatique.fr/infrastructure-cloud/nvidia-impose-la-tracabilite-de-ses-gpu-ia-aux-neoclouds-etrangers",
+    "date": "2026-12-01",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "L'IA générative commence à bousculer le trafic mobile, selon Ericsson",
+    "summary": "Dans son Mobility Report de novembre 2026, Ericsson observe une multiplication par cinq en 18 mois de la part du trafic liée à l'IA générative sur le réseau d'un opérateur. Encore marginale, celle-ci se distingue par une proportion inhabituelle de données montantes. L'équipementier décrypte les évolutions du marché des télécoms, entre montée en puissance de la 5G Standalone, diversification des usages et premiers déploiements commerciaux de la 6G à l'horizon 2030.",
+    "url": "https://www.lemondeinformatique.fr/infrastructure-cloud/l-ia-generative-commence-a-bousculer-le-trafic-mobile-selon-ericsson",
+    "date": "2026-12-01",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "ChatGPT esquisse les contours d’un OS pour smartphone",
+    "summary": "Des fonctionnalités découvertes dans le code de ChatGPT pour Android suggèrent qu’OpenAI cherche à étendre le champ d’action de son assistant aux fonctions natives du smartphone. Une évolution qui prend une dimension particulière au regard des projets matériels du spécialiste de l’IA générative.",
+    "url": "https://www.lemondeinformatique.fr/applications-developpement/chatgpt-esquisse-les-contours-d-un-os-pour-smartphone",
+    "date": "2026-12-01",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Anthropic ralentit le développement de ses IA et prépare une annonce sur la cryptographie",
+    "summary": "Anthropic reporte d'au moins six semaines le préentraînement de son prochain modèle d'intelligence artificielle et instaure un délai de sécurité pour encadrer l'utilisation de ses systèmes les plus avancés dans le développement de leurs successeurs. En parallèle, selon Reuters, le spécialiste de l'IA prépare une annonce concernant la sécurité de la cryptographie post-quantique.",
+    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/anthropic-ralentit-le-developpement-de-ses-ia-et-prepare-une-annonce-sur-la-cryptographie",
+    "date": "2026-12-01",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Harry Potter : on connait enfin le calendrier de sortie de la série HBO",
+    "summary": "Le cadeau de Noël des fans de Poudlard est désormais calé à la minute près. HBO vient d’officialiser la date et l’horaire de lancement mondial de sa très attendue série Harry Potter, qui débarquera en France dès le 25 décembre 2026 au matin avec ses deux premiers épisodes.",
+    "url": "https://www.numerama.com/pop-culture/2389329-harry-potter-on-connait-enfin-le-calendrier-de-sortie-de-la-serie-hbo.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "En attendant Avengers: Doomsday, on vous résume X-Men",
+    "summary": "Le 16 décembre 2026, les Avengers feront leur grand retour au cinéma dans Avengers: Doomsday. Pour préparer le public à ce rendez-vous majeur du MCU, Marvel et Disney+ ont dévoilé une sélection officielle de 15 films et séries à (re)voir avant la sortie. On vous propose de les découvrir à raison d'un par jour, pendant les 15 jours qui précèdent le film. Jour 1, c'est X-Men.",
+    "url": "https://www.numerama.com/pop-culture/2384031-en-attendant-avengers-doomsday-on-vous-resume-x-men.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Derrière Baer et Ghost, les nouveaux « loups géants » de Colossal, se cachent deux clones de loup gris",
+    "summary": "Colossal Biosciences a présenté ce mardi 1er décembre 2026 deux nouveaux « loups géants », Baer et Ghost. Sa meute compte maintenant 5 animaux. Comme les 3 premiers, ce sont en fait des loups gris génétiquement modifiés, puis clonés.",
+    "url": "https://www.numerama.com/sciences/2389377-derriere-baer-et-ghost-les-nouveaux-loups-geants-de-colossal-se-cachent-deux-clones-de-loup-gris.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Amazon retire 1 000 € au Galaxy Z Fold8 Ultra, le plus haut de gamme des smartphones pliables de Samsung",
+    "summary": "[Deal du jour] Le Galaxy Z Fold8 Ultra, le smartphone pliable le plus ambitieux de Samsung, profite d'une réduction de 1 000 € sur Amazon par rapport à son prix à sa sortie. Une occasion de s'offrir le modèle le plus complet de la gamme Fold, à quelques semaines de Noël.",
+    "url": "https://www.numerama.com/tech/2389289-amazon-retire-300-e-au-galaxy-z-fold8-ultra-le-plus-haut-de-gamme-des-smartphones-pliables-de-samsung.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Voltron : pourquoi le nouveau film avec Henry Cavill se fait moquer sur les réseaux sociaux",
+    "summary": "À peine dévoilées par Amazon MGM Studios, les premières photos officielles de l’adaptation en prises de vues réelles de Voltron ainsi que le trailer déclenchent un torrent de critiques et de moqueries sur X.",
+    "url": "https://www.numerama.com/pop-culture/2389209-voltron-pourquoi-le-nouveau-film-avec-henry-cavill-se-fait-moquer-sur-les-reseaux-sociaux.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "15 sites indispensables pour tuer l’ennui",
+    "summary": "La rédaction a constitué une liste de sites pour vous occuper quand vous ne trouvez plus de sens à la vie (ou simplement des sites pour faire passer le temps). Trouver un nouveau groupe de musique, une citation de film, parcourir une ville ou s'endormir sous le crépitement du bois qui brule sont autant d'occupations que l'on déniche sur le web.",
+    "url": "https://www.numerama.com/tech/1083200-15-sites-indispensables-pour-briser-lennui.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Quels sont les meilleurs jeux PS5 ? Notre sélection de 20 incontournables",
+    "summary": "Vous cherchez votre prochain jeu sur PS5, pour vous ou pour offrir ? La rédaction de Numerama a sélectionné 20 jeux à lancer en priorité, des grandes aventures solo aux titres à partager à deux. Selon vos goûts, votre budget et le temps que vous comptez y consacrer, vous trouverez forcément chaussure à votre pied.",
+    "url": "https://www.numerama.com/pop-culture/665953-ps5-tous-les-jeux-et-accessoires-pour-bien-debuter.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Le YouTube Recap 2026 est là : voici comment voir le résumé de votre année",
+    "summary": "YouTube a lancé le 1er décembre 2026 la deuxième édition de son Recap, son bilan annuel façon Spotify Wrapped. Au programme : jusqu'à 13 cartes, un quiz sur vos propres vidéos et un « album souvenir » qui remonte au-delà de l'année passée.",
+    "url": "https://www.numerama.com/tech/2389201-le-youtube-recap-2026-est-la-voici-comment-voir-le-resume-de-votre-annee.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Cette fois, on s’attaque au physique : voici USB2Shell, la faille Linux qui permet de prendre le contrôle d’une machine sans un seul clic",
+    "summary": "Des chercheurs de l'entreprise Drivesec ont dévoilé USB2Shell, une faille du noyau Linux qui permet à un appareil USB piégé d'exécuter des commandes avec les droits les plus élevés.",
+    "url": "https://www.numerama.com/cyberguerre/2389097-cette-fois-on-sattaque-au-physique-voici-usb2shell-la-faille-linux-qui-permet-de-prendre-le-controle-dune-machine-sans-un-seul-clic.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Orgueil et Préjugés : nouveau trailer, casting, sortie… Tout savoir sur la série Netflix",
+    "summary": "Le célèbre roman de Jane Austen, qui a déjà connu de nombreuses adaptations au cinéma et à la télévision, va faire l'objet d'une nouvelle réécriture pour Netflix. Casting, histoire, sortie... Voici tout ce que l'on sait déjà sur la future série Orgueil et Préjugés.",
+    "url": "https://www.numerama.com/pop-culture/2042141-orgueil-et-prejuges-netflix-teaser-casting-sortie-tout-savoir-sur-la-serie.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Même la bande-son de GTA 6 entre dans l’histoire avec un nouveau record",
+    "summary": "GTA 6 vient de sortir ce 19 novembre. L'album officiel du jeu, qui rassemble plusieurs artistes associés à sa bande-son, s'est déjà hissé au sommet du classement américain Billboard 200. Un nouveau record qui illustre l'importance du jeu de Rockstar Games.",
+    "url": "https://www.numerama.com/pop-culture/2389041-meme-la-bande-son-de-gta-6-entre-dans-lhistoire-avec-un-nouveau-record.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Ford abandonne son usine historique de Cologne et, avec elle, deux de ses modèles électriques",
+    "summary": "Ford arrêtera d'assembler des voitures dans son usine de Cologne en juin 2028 et supprimera environ 2 300 emplois. Le constructeur avait pourtant investi 2 milliards de dollars (environ 1,8 milliard d'euros) en 2023 pour en faire une usine 100 % électrique.",
+    "url": "https://www.numerama.com/vroom/2388983-ford-abandonne-son-usine-historique-de-cologne-et-avec-elle-deux-de-ses-modeles-electriques.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Nissan Pixo à 19 990 euros : pourquoi elle coûte 500 euros de plus que la Twingo",
+    "summary": "Nissan a ouvert ce mardi 1er décembre 2026 les commandes de la Pixo, sa citadine électrique dérivée de la Renault Twingo, à partir de 19 990 euros. Elle coûte 500 euros de plus que la Twingo, mais, au moins, elle a la recharge rapide de série.",
+    "url": "https://www.numerama.com/vroom/2389035-nissan-pixo-a-19-990-euros-pourquoi-elle-coute-500-euros-de-plus-que-la-twingo.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Star Wars Starfighter : les fans ont déjà une grosse théorie sur le personnage de Ryan Gosling",
+    "summary": "La première bande-annonce de Star Wars : Starfighter, mise en ligne ce lundi 30 novembre 2026, relance une hypothèse qui circule parmi les fans depuis l’été : Kade Auberon, le pilote incarné par Ryan Gosling, serait en réalité une adaptation canonique de Cade Skywalker.",
+    "url": "https://www.numerama.com/pop-culture/2389031-star-wars-starfighter-les-fans-ont-deja-une-grosse-theorie-sur-le-personnage-de-ryan-gosling.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "On n’a pas encore trouvé la Planète Neuf, par contre on cherche déjà la Planète Dix",
+    "summary": "De nouvelles simulations indiquent où pourrait se trouver une éventuelle planète cachée aux confins de notre Système solaire, et ce à quoi elle pourrait ressembler. Il s’agirait d’une petite planète loin au-delà de la ceinture de Kuiper.",
+    "url": "https://www.numerama.com/sciences/2388585-on-a-pas-encore-trouve-la-planete-neuf-par-contre-on-cherche-deja-la-planete-dix.html",
+    "date": "2026-12-01",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
     "title": "Purgatorius : une application open source pour faire le ménage dans votre boîte Gmail",
     "summary": "Purgatorius, une application open source gratuite, affiche votre boîte Gmail en carte interactive pour repérer et supprimer ce qui occupe le plus de place. Le post Purgatorius : une application open source pour faire le ménage dans votre boîte Gmail a été publié sur IT-Connect .",
     "url": "https://www.it-connect.fr/purgatorius-nettoyer-gmail-open-source/",
@@ -35,22 +331,6 @@ window.TSSR_NEWS = [
     "title": "4HTTP2SHELL : une faille zero-day dans Cacti permet d’exécuter des commandes sans authentification",
     "summary": "Une faille zero-day surnommée 4HTTP2SHELL permet d'exécuter des commandes sur un serveur Cacti via le compte invité, sans authentification. Voici l'essentiel. Le post 4HTTP2SHELL : une faille zero-day dans Cacti permet d’exécuter des commandes sans authentification a été publié sur IT-Connect .",
     "url": "https://www.it-connect.fr/4http2shell-cacti-faille-zero-day/",
-    "date": "2026-11-30",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "WP Rocket : cette faille critique (CVE-2026-125812) est exploitée pour pirater des sites WordPress",
-    "summary": "CVE-2026-125812 : une faille critique dans WP Rocket permet d'exécuter du code PHP sans authentification. Elle est déjà exploitée, voici ce qu'il faut savoir. Le post WP Rocket : cette faille critique (CVE-2026-125812) est exploitée pour pirater des sites WordPress a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/wp-rocket-cve-2026-125812-faille-rce-exploitee/",
-    "date": "2026-11-30",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Le gestionnaire de mots de passe pCloud Pass victime d’une cyberattaque",
-    "summary": "pCloud confirme une cyberattaque contre pCloud Pass : des adresses e-mail exposées et des alertes de connexion suspectes, même avec la 2FA. Voici l'essentiel. Le post Le gestionnaire de mots de passe pCloud Pass victime d’une cyberattaque a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/pcloud-pass-cyberattaque-gestionnaire-mots-de-passe/",
     "date": "2026-11-30",
     "source": "IT-Connect",
     "category": "Infrastructures"
@@ -104,284 +384,12 @@ window.TSSR_NEWS = [
     "category": "Infrastructures"
   },
   {
-    "title": "OpenAI accuse Apple de freiner ses projets de terminaux IA",
-    "summary": "Poursuivi par Apple pour détournement présumé de secrets industriels, OpenAI contre-attaque en justice. L'éditeur de ChatGPT accuse le fabricant de l'iPhone de faire pression sur ses fournisseurs, d'entraver le recrutement d'ingénieurs et de récupérer des informations confidentielles. Le différend porte notamment sur l'accès aux ressources industrielles nécessaires à la fabrication de futurs appareils dédiés à l'intelligence artificielle.",
-    "url": "https://www.lemondeinformatique.fr/donnees-ia/openai-accuse-apple-de-freiner-ses-projets-de-terminaux-ia",
-    "date": "2026-11-30",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Cybersecurity Act : l’UE renoncerait à classer la Chine parmi les pays à risque",
-    "summary": "Les États membres de l’Union européenne auraient renoncé à désigner des pays tiers présentant un risque pour la cybersécurité dans le cadre de la révision du Cybersecurity Act. Les équipementiers chinois, dont Huawei, resteraient toutefois exposés à des restrictions sur les infrastructures critiques.",
-    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/cybersecurity-act-l-ue-renoncerait-a-classer-la-chine-parmi-les-pays-a-risque",
-    "date": "2026-11-30",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Dans l'UE, les ventes de voitures électriques ont dépassé celles de l'essence et du diesel réunies en octobre",
-    "summary": "Les immatriculations de voitures 100 % électriques ont bondi de 61,4 % dans l'Union européenne en octobre 2026. Portée par les marchés français et allemand, cette accélération place les constructeurs et leurs fournisseurs face à des enjeux de montée en cadence industrielle et de maîtrise technologique. L'hybride reste toutefois dominant.",
-    "url": "https://www.lemondeinformatique.fr/applications-developpement/dans-l-ue-les-ventes-de-voitures-electriques-ont-depasse-celles-de-l-essence-et-du-diesel-reunies-en-octobre",
-    "date": "2026-11-30",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Artex : 8 choses à savoir sur l'IA agentique qui accélère les cyberattaques",
-    "summary": "Moins de trois heures pour obtenir des privilèges élevés, jusqu'à 1 500 dollars de frais d'IA pour certaines campagnes : le framework open source Artex accélère les opérations offensives. Initialement conçu pour les tests d'intrusion, il est désormais utilisé par plusieurs groupes de cyberattaquants. Huit points pour mesurer la portée de cette évolution et ses conséquences pour les entreprises.",
-    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/artex-8-choses-a-savoir-sur-l-ia-agentique-qui-accelere-les-cyberattaques",
-    "date": "2026-11-30",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "DeepSeek V4 Pro : les garde-fous des modèles à poids ouverts mis à l'épreuve",
-    "summary": "Une évaluation menée par Concordia AI révèle la fragilité des protections de DeepSeek V4 Pro 0813 face aux tentatives de contournement. Malgré des progrès en matière de sûreté par rapport à sa version précédente, le modèle chinois présente des risques de détournement, notamment en cybersécurité. Des résultats qui interrogent les entreprises privilégiant l'auto-hébergement de leurs modèles d'IA générative.",
-    "url": "https://www.lemondeinformatique.fr/donnees-ia/deepseek-v4-pro-les-garde-fous-des-modeles-a-poids-ouverts-mis-a-l-epreuve",
-    "date": "2026-11-30",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Essai BMW i3 : la nouvelle Série 3 électrique vaut-elle ses 10 000 € de plus qu’une Tesla Model 3 ?",
-    "summary": "La BMW i3 est la première Série 3 100 % électrique. Elle annonce jusqu'à 912 km d'autonomie WLTP et démarre à 59 900 €. Sur le papier, elle se classerait bien à la tête des meilleures berlines. J'ai roulé 425 km avec la version 50 xDrive et je peux assurer qu'on se rapproche de la perfection.",
-    "url": "https://www.numerama.com/vroom/2385537-essai-bmw-i3-la-nouvelle-serie-3-electrique-vaut-elle-ses-10-000-e-de-plus-quune-tesla-model-3.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Cyber Monday : avant que les prix remontent, voici les meilleures offres Amazon, Fnac, Boulanger et Cdiscount (EN DIRECT)",
-    "summary": "Vous avez laissé passer le Black Friday ? Le Cyber Monday vous offre une dernière chance. Ce lundi, Amazon, la Fnac, Boulanger et Cdiscount jouent leurs ultimes cartes, et nous ajoutons en direct les meilleures offres du jour.",
-    "url": "https://www.numerama.com/tech/2385563-cyber-monday-les-dernieres-offres-du-black-friday-chez-amazon-fnac-boulanger-et-cdiscount-en-direct.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "« La seule façon de garantir que tout le monde respecte les règles » : Dario Amodei déroule ses cinq principes pour imposer un rythme aux géants de l’IA",
-    "summary": "Le patron d'Anthropic a publié ce lundi 30 novembre la suite de son essai « We Must Pace the Frontier ». Il y propose cinq principes pour une loi encadrant les modèles d'IA les plus avancés.",
-    "url": "https://www.numerama.com/tech/2388089-la-seule-facon-de-garantir-que-tout-le-monde-respecte-les-regles-dario-amodei-deroule-ses-cinq-principes-pour-imposer-un-rythme-aux-geants-de-lia.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Si vous visiez un TV OLED de 2026 pour les fêtes, le LG G6 55″ vient de baisser son prix pour le Cyber Monday",
-    "summary": "[Deal du jour] À moins d'un mois de Noël, Darty baisse le prix du TV LG OLED55G6, le modèle 55 pouces de la gamme OLED evo 2026, qui passe à 1 299 € au lieu de 1 788 € pour le Cyber Monday.",
-    "url": "https://www.numerama.com/tech/2388157-si-vous-visiez-un-tv-oled-de-2026-pour-les-fetes-le-lg-g6-55-vient-de-baisser-son-prix-pour-le-cyber-monday.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Des labos d’IA assis sur une « bombe » cryptographique prête à exploser ? 21 cryptographes créent un collectif pour gérer la crise si elle arrive",
-    "summary": "Vingt et un cryptographes, dont Dan Boneh (Stanford) et Matthew Green (Johns Hopkins), ont fondé le Cryptography Incident Review Group, un collectif chargé d'évaluer les percées dans le cassage du chiffrement, dévoilé le 29 novembre. Il apparaît quatre jours après qu'un informaticien réputé s'est dit « quasi certain » que des laboratoires d'IA cachent des résultats en cryptographie.",
-    "url": "https://www.numerama.com/tech/2387585-des-labos-dia-assis-sur-une-bombe-cryptographique-prete-a-exploser-21-cryptographes-creent-un-collectif-pour-gerer-la-crise-si-elle-arrive.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "« Je n’en dirai pas plus » : un cryptographe français affirme avoir vu la percée de Claude qu’Anthropic s’apprêterait à dévoiler, et ce n’est pas ce que l’on croyait",
-    "summary": "Après l’hypothèse de Riemann, Claude aurait frappé en cryptographie. Le cryptographe Nadim Kobeissi a affirmé, le 30 novembre, avoir lu la percée qu’Anthropic s’apprêterait à dévoiler cette semaine. Il la juge « très significative », mais elle ne ressemble pas à ce que les réseaux sociaux imaginaient. Après plusieurs jours de spéculations, quelqu’un dit enfin […]",
-    "url": "https://www.numerama.com/tech/2387957-je-nen-dirai-pas-plus-un-cryptographe-francais-affirme-avoir-vu-la-percee-de-claude-quanthropic-sappreterait-a-devoiler-et-ce-nest-pas-ce-que-lon.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Apple Music Replay 2026 est disponible : comment accéder à votre rétrospective de l’année ?",
-    "summary": "Quelques heures après Deezer, Apple Music dégaine à son tour sa rétrospective annuelle. Apple Music Replay 2026 arrive avec un « Highlight Reel » repensé et un nouveau tableau de bord qui retrace toutes vos écoutes depuis votre inscription. Apple améliore son interface face à la concurrence.",
-    "url": "https://www.numerama.com/pop-culture/2388137-apple-music-replay-2026-est-disponible-comment-acceder-a-votre-retrospective-de-lannee.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Le passe Navigo mensuel va passer à 93,40 € dès le 1er janvier 2027",
-    "summary": "Île-de-France Mobilités a confirmé ce lundi 30 novembre 2026 une hausse de 2,8 % de ses tarifs pour 2027, qui porte le passe Navigo mensuel à 93,40 €. C'est 2,60 € de plus qu'en 2026.",
-    "url": "https://www.numerama.com/vroom/2388033-le-passe-navigo-mensuel-va-passer-a-9340-e-des-le-1er-janvier-2027.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "« Ils essaieront de saboter le travail à chaque étape » : des développeurs accusent Claude de torpiller leurs projets d’IA",
-    "summary": "Depuis une semaine, la polémique enfle sur X autour de Claude Code. Anthropic dément tout sabotage, mais reconnaît avoir déjà bridé son modèle par le passé.",
-    "url": "https://www.numerama.com/cyberguerre/2387891-ils-essaieront-de-saboter-le-travail-a-chaque-etape-des-developpeurs-accusent-claude-de-torpiller-leurs-projets-dia.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "GTA 6 reçoit une mise à jour avec 117 correctifs",
-    "summary": "La semaine débute par une nouvelle mise à jour de GTA 6, déployée ce lundi 30 novembre 2026 sur PS5, Xbox Series S et Xbox Series X. Rockstar Games y liste 117 correctifs.",
-    "url": "https://www.numerama.com/pop-culture/2387871-gta-6-recoit-une-mise-a-jour-avec-117-correctifs.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "No Man’s Sky va devenir beaucoup plus beau sur PS5 grâce à une nouvelle technologie de Sony",
-    "summary": "Sorti en 2016, No Man’s Sky continue de recevoir des mises à jour et de s'améliorer au fil des années. Le jeu de Hello Games va bientôt profiter d'une amélioration graphique importante sur PS5 grâce au QSSR, une technologie de mise à l'échelle par intelligence artificielle développée par Sony.",
-    "url": "https://www.numerama.com/pop-culture/2387787-no-mans-sky-va-devenir-beaucoup-plus-beau-sur-ps5-grace-a-une-nouvelle-technologie-de-sony.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Le Japon a vidé son budget d’aides à la voiture électrique : Tesla empoche plus que Nissan et Honda",
-    "summary": "Le Japon a cessé d'accepter les demandes d'aide à l'achat de voitures électriques, faute d'argent. Le programme ne rouvrira pas avant janvier 2027 au mieux, et Tesla figure parmi ses plus gros bénéficiaires.",
-    "url": "https://www.numerama.com/vroom/2387735-le-japon-a-vide-son-budget-daides-a-la-voiture-electrique-tesla-empoche-plus-que-nissan-et-honda.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Ariane 6 n’a qu’à bien se tenir : voilà la fusée européenne Spectrum Super Heavy, deux fois plus puissante",
-    "summary": "Isar Aerospace a présenté ce lundi 30 novembre 2026 la Spectrum Super Heavy, une fusée de 101 mètres en partie réutilisable, censée placer 50 tonnes en orbite basse à partir de 2031. La start-up allemande n'a atteint l'orbite pour la première fois qu'en septembre, avec une fusée qui emporte une tonne.",
-    "url": "https://www.numerama.com/sciences/2387867-ariane-6-na-qua-bien-se-tenir-voila-la-fusee-europeenne-spectrum-super-heavy-deux-fois-plus-puissante.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Un astronaute de la Nasa photographie une magnifique aurore polaire depuis l’ISS avec un iPhone",
-    "summary": "L'astronaute de la Nasa Anil Menon a publié le 28 novembre 2026 une photo d'aurore polaire prise depuis la Station spatiale internationale (ISS) avec un iPhone, sans aucune retouche selon lui. Le cliché montre aussi le bras robotique Canadarm2, qui doit bientôt attraper un cargo.",
-    "url": "https://www.numerama.com/sciences/2387785-un-astronaute-de-la-nasa-photographie-une-magnifique-aurore-polaire-depuis-liss-avec-un-simple-iphone.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "« Pas d’incidents pertinents » : le Tesla FSD fait ses preuves aux Pays-Bas après 24 millions de kilomètres",
-    "summary": "Depuis l'autorisation du FSD de Tesla le 10 avril 2026, le régulateur néerlandais RDW n'a eu à intervenir sur aucun incident « pertinent » lié au système. Il avait déjà fait ce constat en juin, après environ 24 millions de kilomètres parcourus.",
-    "url": "https://www.numerama.com/vroom/2387729-pas-dincidents-pertinents-le-tesla-fsd-fait-ses-preuves-aux-pays-bas-apres-24-millions-de-kilometres.html",
-    "date": "2026-11-30",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Azure API Management : une faille exploitée a exposé des secrets, Have I Been Pwned est concerné !",
-    "summary": "Une faille exploitée dans Azure API Management Classic a exposé des secrets, et Have I Been Pwned prévient ses abonnés. Voici ce qu'il faut savoir. Le post Azure API Management : une faille exploitée a exposé des secrets, Have I Been Pwned est concerné ! a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/azure-api-management-classic-faille-secrets-hibp/",
-    "date": "2026-11-29",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "VMware ESXi et Proxmox VE : des ransomwares déployés avec des identifiants mal protégés",
-    "summary": "BlackNevas et The Gentlemen ont frappé des hyperviseurs VMware ESXi et Proxmox VE avec de simples identifiants volés ou stockés au mauvais endroit. Le post VMware ESXi et Proxmox VE : des ransomwares déployés avec des identifiants mal protégés a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/blacknevas-ransomware-vmware-esxi-vcenter/",
+    "title": "Multiples vulnérabilités dans Xen (27 novembre 2026)",
+    "summary": "De multiples vulnérabilités ont été découvertes dans Xen. Certaines d'entre elles permettent à un attaquant de provoquer une élévation de privilèges, un déni de service à distance et une atteinte à la confidentialité des données.",
+    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1631/",
     "date": "2026-11-27",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Windows Server 2025 : Microsoft corrige en urgence un bug d’écran bleu lié à la mise à jour de novembre",
-    "summary": "KB5138318 : Microsoft a corrigé en urgence les écrans bleus de la mort (erreur 0x139) causés par le hotpatch de novembre 2026 sur Windows Server 2025. Le post Windows Server 2025 : Microsoft corrige en urgence un bug d’écran bleu lié à la mise à jour de novembre a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/windows-server-2025-kb5138318-hotpatch-ecran-bleu/",
-    "date": "2026-11-27",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Danfoss, Mitel MiCollab, Juniper, Xen Orchestra : la CISA alerte sur 10 failles exploitées",
-    "summary": "La CISA a ajouté 10 failles exploitées à son catalogue KEV : contrôleurs Danfoss, Mitel MiCollab, Juniper et Xen Orchestra. Voici les failles en question. Le post Danfoss, Mitel MiCollab, Juniper, Xen Orchestra : la CISA alerte sur 10 failles exploitées a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/danfoss-mitel-juniper-xen-orchestra-10-failles-exploitees-cisa/",
-    "date": "2026-11-27",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Le nouveau Clonezilla s’ouvre à ZFS et au clonage direct du RAID logiciel Linux",
-    "summary": "Clonezilla Live 3.3.5-3 ajoute la prise en charge de ZFS, clone le RAID logiciel MDRAID de disque à disque et corrige des bugs risqués pour vos données. Le post Le nouveau Clonezilla s’ouvre à ZFS et au clonage direct du RAID logiciel Linux a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/clonezilla-live-3-3-5-3-zfs-mdraid/",
-    "date": "2026-11-27",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "GLPI AI : découvrez comment l’IA peut aider vos techniciens au quotidien",
-    "summary": "Tutoriel GLPI AI : installez le plugin, choisissez votre fournisseur d'IA, résumez vos tickets et branchez un client IA sur GLPI via le protocole MCP. Le post GLPI AI : découvrez comment l’IA peut aider vos techniciens au quotidien a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/tuto-glpi-ai/",
-    "date": "2026-11-27",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Black Friday 2026 : Office 2024 Pro Plus à 21.27€ et Windows 11 Pro à 12.25€",
-    "summary": "Pour le Black Friday 2026, notre partenaire GoDeal24 propose une nouvelle salve de promotions sur les licences de produits Microsoft (Windows, Office, etc.) et d'autres logiciels. Le post Black Friday 2026 : Office 2024 Pro Plus à 21.27€ et Windows 11 Pro à 12.25€ a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/bon-plan-les-licences-office-2021-et-windows-11-en-promotion/",
-    "date": "2026-11-27",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "GLPI 12 : voici les nouveautés de cette nouvelle version majeure",
-    "summary": "GLPI 12 refond la base de connaissances, contrôle les sessions et crée des OLA par groupe. Voici nos tests et les points à vérifier avant de migrer. Le post GLPI 12 : voici les nouveautés de cette nouvelle version majeure a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/glpi-12-nouveautes/",
-    "date": "2026-11-27",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Cyberattaques en série, les systèmes IT sous pression",
-    "summary": "Cloud militaire américain, infrastructures critiques suisses, administration britannique, SAP et AFP ont été touchés par des incidents de sécurité ces derniers jours. Ces attaques mettent en évidence la diversité des cibles et la fragilité de systèmes devenus essentiels, alors que l'IA accélère déjà certaines opérations offensives.",
-    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/cyberattaques-en-serie-es-systemes-it-sous-pression",
-    "date": "2026-11-27",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "X lance son premier contrôle parental pour encadrer les usages des adolescents",
-    "summary": "Le réseau social X déploie ses premiers outils de contrôle parental pour les utilisateurs de 13 à 17 ans. Les parents pourront limiter le temps passé sur la plateforme, filtrer certains contenus et encadrer les interactions.",
-    "url": "https://www.lemondeinformatique.fr/applications-developpement/x-lance-son-premier-controle-parental-pour-encadrer-les-usages-des-adolescents",
-    "date": "2026-11-27",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Le Royaume-Uni rejette une pétition réclamant l’interdiction de nouveaux datacenters dédiés à l'IA",
-    "summary": "Le gouvernement britannique a déclaré qu’il n’a “aucune intention” d'interdire la construction de nouveaux centres de données destinés à l'IA, malgré une pétition parlementaire dénonçant leur consommation de ressources et leurs conséquences environnementales. Les autorités privilégient un examen au cas par cas des projets, au nom de la souveraineté numérique et du développement de l'économie numérique.",
-    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/le-royaume-uni-rejette-une-petition-reclamant-l-interdiction-de-nouveaux-datacenters-dedies-a-l-ia",
-    "date": "2026-11-27",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Binance rétablit les retraits après le piratage de 6,3 Md$ de crypto-actifs",
-    "summary": "Près d’un mois après le vol de crypto-actifs survenu le 29 octobre, Binance annonce avoir achevé la remise en service des retraits sur sa plateforme. L’exchange avait suspendu cette fonctionnalité pour contenir l’incident et sécuriser ses infrastructures, après la compromission de plusieurs portefeuilles.",
-    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/binance-retablit-les-retraits-apres-le-piratage-de-6-3-md-de-crypto-actifs",
-    "date": "2026-11-27",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "KORBEN lève 10,2 M€ pour développer sa plateforme logicielle dédiée à la robotique",
-    "summary": "La start-up française KORBEN annonce une levée de fonds de 10,2 M€ en amorçage, pour une valorisation de 36,2 M€. Elle prévoit notamment de renforcer sa R&D et de recruter 70 collaborateurs afin de déployer sa plateforme de pilotage de robots à l'échelle européenne.",
-    "url": "https://www.lemondeinformatique.fr/it-direction/korben-leve-10-2-m-pour-developper-sa-plateforme-logicielle-dediee-a-la-robotique",
-    "date": "2026-11-27",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "SAP prépare plus de 10 000 suppressions de postes",
-    "summary": "L'éditeur allemand SAP envisage une nouvelle restructuration qui pourrait entraîner la suppression d'au moins 10 000 emplois dans le monde. Cette réorganisation vise à adapter ses activités à la montée en puissance de l'intelligence artificielle.",
-    "url": "https://www.lemondeinformatique.fr/it-direction/sap-prepare-plus-de-10-000-suppressions-de-postes",
-    "date": "2026-11-27",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "BNP Paribas prend le contrôle de Mūcho, spécialiste des avantages salariés",
-    "summary": "BNP Paribas a annoncé, le 26 novembre 2026, sa prise de contrôle de Mūcho, une start-up française spécialisée dans la gestion numérique des avantages salariés. Issue du startup studio 321founded, l'entreprise devient une filiale de la banque à l'issue d'une augmentation de capital. Cette opération doit permettre à BNP Paribas de renforcer son offre de services RH auprès des PME et d'accélérer la distribution de ses solutions d'épargne salariale et de retraite collective.",
-    "url": "https://www.lemondeinformatique.fr/it-direction/bnp-paribas-prend-le-controle-de-mucho-specialiste-des-avantages-salaries",
-    "date": "2026-11-27",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
+    "source": "CERT-FR",
+    "category": "Sécurité"
   },
   {
     "title": "Vulnérabilité dans Drupal (26 novembre 2026)",
@@ -408,10 +416,34 @@ window.TSSR_NEWS = [
     "category": "Sécurité"
   },
   {
-    "title": "Recommandations de sécurisation des liaisons inter-sites (25 novembre 2026)",
-    "summary": "Objet : Recommandations de sécurisation des liaisons inter-sites, à destination des clients de ces offres. Annexe : Liens et références Depuis plusieurs années, l’Agence nationale de la sécurité des systèmes d'information (ANSSI) a constaté de multiples compromissions de réseaux de...",
-    "url": "https://www.cert.cyber.gouv.fr/dur/CERTFR-2026-DUR-001/",
-    "date": "2026-11-25",
+    "title": "Vulnérabilité dans Mattermost Server (26 novembre 2026)",
+    "summary": "Une vulnérabilité a été découverte dans Mattermost Server. Elle permet à un attaquant de provoquer un problème de sécurité non spécifié par l'éditeur.",
+    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1627/",
+    "date": "2026-11-26",
+    "source": "CERT-FR",
+    "category": "Sécurité"
+  },
+  {
+    "title": "Multiples vulnérabilités dans GitLab (26 novembre 2026)",
+    "summary": "De multiples vulnérabilités ont été découvertes dans GitLab. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, un déni de service à distance et une atteinte à la confidentialité des données.",
+    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1624/",
+    "date": "2026-11-26",
+    "source": "CERT-FR",
+    "category": "Sécurité"
+  },
+  {
+    "title": "Multiples vulnérabilités dans les produits Veeam (26 novembre 2026)",
+    "summary": "De multiples vulnérabilités ont été découvertes dans les produits Veeam. Elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance. L'éditeur fournit également une mesure de contournement provisoire.",
+    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1629/",
+    "date": "2026-11-26",
+    "source": "CERT-FR",
+    "category": "Sécurité"
+  },
+  {
+    "title": "Multiples vulnérabilités dans HPE Aruba Networking Airwave (26 novembre 2026)",
+    "summary": "De multiples vulnérabilités ont été découvertes dans HPE Aruba Networking Airwave. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, une élévation de privilèges et un déni de service à distance.",
+    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1628/",
+    "date": "2026-11-26",
     "source": "CERT-FR",
     "category": "Sécurité"
   },
@@ -480,50 +512,18 @@ window.TSSR_NEWS = [
     "category": "Sécurité"
   },
   {
-    "title": "Multiples vulnérabilités dans Postfix (24 novembre 2026)",
-    "summary": "De multiples vulnérabilités ont été découvertes dans Postfix. Elles permettent à un attaquant de provoquer un déni de service à distance et une atteinte à la confidentialité des données.",
-    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1610/",
-    "date": "2026-11-24",
-    "source": "CERT-FR",
-    "category": "Sécurité"
-  },
-  {
-    "title": "Multiples vulnérabilités dans les produits Elastic (24 novembre 2026)",
-    "summary": "De multiples vulnérabilités ont été découvertes dans les produits Elastic. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, une élévation de privilèges et un déni de service à distance.",
-    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1614/",
-    "date": "2026-11-24",
-    "source": "CERT-FR",
-    "category": "Sécurité"
-  },
-  {
-    "title": "Multiples vulnérabilités dans OpenSSL (24 novembre 2026)",
-    "summary": "De multiples vulnérabilités ont été découvertes dans OpenSSL. Elles permettent à un attaquant de provoquer un déni de service à distance.",
-    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1613/",
-    "date": "2026-11-24",
-    "source": "CERT-FR",
-    "category": "Sécurité"
-  },
-  {
-    "title": "Vulnérabilité dans les produits F5 (24 novembre 2026)",
-    "summary": "Une vulnérabilité a été découverte dans les produits F5. Elle permet à un attaquant de provoquer un déni de service à distance.",
-    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1612/",
-    "date": "2026-11-24",
-    "source": "CERT-FR",
-    "category": "Sécurité"
-  },
-  {
-    "title": "Multiples vulnérabilités dans Traefik (24 novembre 2026)",
-    "summary": "De multiples vulnérabilités ont été découvertes dans Traefik. Elle permet à un attaquant de provoquer un déni de service à distance, une atteinte à la confidentialité des données et un contournement de la politique de sécurité.",
-    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1611/",
-    "date": "2026-11-24",
-    "source": "CERT-FR",
-    "category": "Sécurité"
-  },
-  {
     "title": "Multiples vulnérabilités dans Mitel MiCollab (17 novembre 2026)",
     "summary": "De multiples vulnérabilités ont été découvertes dans Mitel MiCollab. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, un déni de service à distance et une atteinte à la confidentialité des données.",
     "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1547/",
     "date": "2026-11-17",
+    "source": "CERT-FR",
+    "category": "Sécurité"
+  },
+  {
+    "title": "Incident de sécurité ciblant les contrôleurs à distance des installations de réfrigération (12 octobre 2026)",
+    "summary": "Le CERT-FR a connaissance de nombreuses compromissions des controleurs à distance d'installation de réfrigération Danfoss série AK-SM, AK-SC ainsi que Copeland xweb et Dixell xweb. De manière générale l'exposition d'une interface de gestion sur Internet est contraire aux bonnes pratiques.",
+    "url": "https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-012/",
+    "date": "2026-10-12",
     "source": "CERT-FR",
     "category": "Sécurité"
   }
