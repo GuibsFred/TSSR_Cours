@@ -43,5 +43,14 @@
     "description": "Procédure de dépannage d'une machine virtuelle VMware Workstation bloquée à la suite d'un arrêt brutal. Identification des verrous résiduels .lck, contrôle des processus actifs, isolation sécurisée des fichiers de verrouillage et récupération de la machine virtuelle dans la bibliothèque VMware. Présentation des principales extensions de fichiers et des précautions à respecter.",
     "file": "tutoriels/fc9c44ff-eb9e-48ff-b75f-8f84e44471e1.pdf",
     "updatedAt": "2026-12-03T19:55:48.568Z"
+  },
+  {
+    "id": "956f86ba-eb1f-4335-9ccc-da3f999a5551",
+    "title": "Migration du répertoire /home vers une nouvelle partition sous Debian 12",
+    "category": "Linux",
+    "level": "Avancé",
+    "description": "Procédure complète et illustrée de migration du répertoire /home vers une nouvelle partition ext4 sous Debian 12. Passage en mode rescue, montage temporaire, transfert des données avec conservation des permissions et des propriétaires, résolution des conflits de démontage, configuration du montage permanent dans /etc/fstab et validation après redémarrage. Inclut un mémo des commandes utilisées et des solutions de dépannage.",
+    "file": "tutoriels/03b85489-6ed9-4698-8fe3-6192d80e2d4c.pdf",
+    "updatedAt": "2026-12-03T19:59:48.737Z"
   }
 ]
