@@ -16,5 +16,14 @@
     "description": "Procédure sous Windows 11 permettant de créer une partition principale de 15 Go sur un disque secondaire de 40 Go avec DiskPart. Identification du disque, création de la partition, formatage en NTFS, attribution de la lettre D: et du label DATA, puis vérification de la configuration finale.",
     "file": "tutoriels/353a1af1-d828-4475-9dcc-7d2d062985f1.pdf",
     "updatedAt": "2026-12-03T19:52:42.068Z"
+  },
+  {
+    "id": "9cd4b148-5bb7-4a81-a8ea-5974423a59d1",
+    "title": "Imposer un fond d'écran aux utilisateurs non-administrateurs par GPO locale",
+    "category": "Windows",
+    "level": "Intermédiaire",
+    "description": "Configuration d'une stratégie de groupe locale sous Windows 11 Pro permettant d'imposer un fond d'écran aux utilisateurs non-administrateurs. Utilisation de la console MMC, ciblage des comptes standards, configuration du papier peint, actualisation des stratégies et vérification de leur application sans affecter les administrateurs.",
+    "file": "tutoriels/dab2021a-59d7-4a2a-8a85-e6712b2b4070.pdf",
+    "updatedAt": "2026-12-03T19:53:48.370Z"
   }
 ]
