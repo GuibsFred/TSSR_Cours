@@ -34,5 +34,14 @@
     "description": "Configuration des restrictions horaires de connexion d'un compte utilisateur local sous Windows 11 à l'aide de la commande net user. Définition des jours et plages horaires autorisés, vérification des paramètres, procédure de test et gestion des droits administrateur.",
     "file": "tutoriels/ce7d3141-6c1c-46f4-bbf6-9e4bafd73d48.pdf",
     "updatedAt": "2026-12-03T19:54:44.892Z"
+  },
+  {
+    "id": "21414715-133d-4e8e-a931-adcbdc0dc34f",
+    "title": "VMware Workstation – Débloquer une machine virtuelle et gérer les verrous .lck",
+    "category": "Windows",
+    "level": "Intermédiaire",
+    "description": "Procédure de dépannage d'une machine virtuelle VMware Workstation bloquée à la suite d'un arrêt brutal. Identification des verrous résiduels .lck, contrôle des processus actifs, isolation sécurisée des fichiers de verrouillage et récupération de la machine virtuelle dans la bibliothèque VMware. Présentation des principales extensions de fichiers et des précautions à respecter.",
+    "file": "tutoriels/fc9c44ff-eb9e-48ff-b75f-8f84e44471e1.pdf",
+    "updatedAt": "2026-12-03T19:55:48.568Z"
   }
 ]
