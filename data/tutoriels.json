@@ -25,5 +25,14 @@
     "description": "Configuration d'une stratégie de groupe locale sous Windows 11 Pro permettant d'imposer un fond d'écran aux utilisateurs non-administrateurs. Utilisation de la console MMC, ciblage des comptes standards, configuration du papier peint, actualisation des stratégies et vérification de leur application sans affecter les administrateurs.",
     "file": "tutoriels/dab2021a-59d7-4a2a-8a85-e6712b2b4070.pdf",
     "updatedAt": "2026-12-03T19:53:48.370Z"
+  },
+  {
+    "id": "0910b5d3-be01-41e7-ad2a-4be1e335baeb",
+    "title": "Restriction des horaires de connexion sous Windows avec Net User",
+    "category": "Windows",
+    "level": "Débutant",
+    "description": "Configuration des restrictions horaires de connexion d'un compte utilisateur local sous Windows 11 à l'aide de la commande net user. Définition des jours et plages horaires autorisés, vérification des paramètres, procédure de test et gestion des droits administrateur.",
+    "file": "tutoriels/ce7d3141-6c1c-46f4-bbf6-9e4bafd73d48.pdf",
+    "updatedAt": "2026-12-03T19:54:44.892Z"
   }
 ]
