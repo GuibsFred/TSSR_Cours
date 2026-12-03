@@ -1,5 +1,237 @@
 window.TSSR_NEWS = [
   {
+    "title": "Microsoft Store : de fausses applications 2FA et IA cachaient une porte dérobée",
+    "summary": "Velora Auth, Vespera Auth, 2FA Code Engine : ces applications 2FA du Microsoft Store cachaient une porte dérobée sous Windows. Voici ce qu'il faut savoir. Le post Microsoft Store : de fausses applications 2FA et IA cachaient une porte dérobée a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/microsoft-store-fausses-applications-2fa-porte-derobee/",
+    "date": "2026-12-03",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Shadow à l’arrêt depuis dimanche : une attaque attribuée à des agents IA visait ses GPU",
+    "summary": "Shadow a coupé ses services après une cyberattaque visant ses GPU, attribuée à des agents IA. Données, retour du service : voici ce que l'on sait. Le post Shadow à l’arrêt depuis dimanche : une attaque attribuée à des agents IA visait ses GPU a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/shadow-pc-cyberattaque-agents-ia/",
+    "date": "2026-12-02",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "USB2Shell (CVE-2026-98232) : une clé USB piégée suffit pour devenir root sur Linux",
+    "summary": "USB2Shell (CVE-2026-98232) : une faille du noyau Linux 6.5+ permet à un périphérique USB piégé d'obtenir un accès root, même sur une machine verrouillée. Le post USB2Shell (CVE-2026-98232) : une clé USB piégée suffit pour devenir root sur Linux a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/usb2shell-cve-2026-98232-faille-noyau-linux-usb-root/",
+    "date": "2026-12-02",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Fuite de données ARTE : 577 000 adresses e-mail exposées, vérifiez si vous êtes concerné",
+    "summary": "Près de 577 000 adresses e-mail d'Educ'ARTE, ARTE VOD et de la Médiathèque Numérique figurent désormais dans Have I Been Pwned. Voici ce que l'on sait. Le post Fuite de données ARTE : 577 000 adresses e-mail exposées, vérifiez si vous êtes concerné a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/arte-fuite-donnees-educarte-have-i-been-pwned/",
+    "date": "2026-12-02",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Sync-in 2.7 : l’envoi par blocs règle le problème des gros fichiers derrière un reverse proxy ou Cloudflare",
+    "summary": "Sync-in 2.7 découpe les gros fichiers en blocs pour passer sous la limite des reverse proxy et de Cloudflare, et corrige trois failles : voici l'essentiel. Le post Sync-in 2.7 : l’envoi par blocs règle le problème des gros fichiers derrière un reverse proxy ou Cloudflare a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/sync-in-2-7-envoi-par-blocs/",
+    "date": "2026-12-02",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "WAPT 2.7 : du ProxyCache à la prise en charge du RBAC, découvrez les nouveautés",
+    "summary": "Tranquil IT a publié WAPT 2.7 : console revue, rôles RBAC, connexion Entra ID et ProxyCache. Voici l'essentiel à savoir à propos de ces nouveautés. Le post WAPT 2.7 : du ProxyCache à la prise en charge du RBAC, découvrez les nouveautés a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/wapt-2-7-nouveautes-rbac-entra-id-proxycache/",
+    "date": "2026-12-02",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "NFS2ROOT (CVE-2026-99362) : cette faille du noyau Linux vieille de 12 ans offre un accès root à distance",
+    "summary": "NFS2ROOT (CVE-2026-99362) : une faille dans le serveur NFS du noyau Linux permet de devenir root à distance, sans authentification. Voici ce qu'il faut savoir. Le post NFS2ROOT (CVE-2026-99362) : cette faille du noyau Linux vieille de 12 ans offre un accès root à distance a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/nfs2root-cve-2026-99362-faille-noyau-linux-root-distance/",
+    "date": "2026-12-02",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Scality et Inria créent SHAD, un benchmark pour mieux diagnostiquer les anomalies des infrastructures IT",
+    "summary": "Des chercheurs d'Inria, du CNRS, de l'ENS-PSL et de Scality publient SHAD, un benchmark pour évaluer la détection et l'explication des anomalies dans les infrastructures de stockage distribuées.",
+    "url": "https://www.lemondeinformatique.fr/infrastructure-cloud/scality-et-inria-creent-shad-un-benchmark-pour-mieux-diagnostiquer-les-anomalies-des-infrastructures-it",
+    "date": "2026-12-02",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "MWM lève 150 M$ avec Agila Capital",
+    "summary": "L'opération permet à son fondateur, Jean-Baptiste Hironde, à l'équipe dirigeante et aux salariés de reprendre le contrôle majoritaire de l'entreprise. Le groupe entend accélérer ses acquisitions et développer sa plateforme IA MWM AI.",
+    "url": "https://www.lemondeinformatique.fr/donnees-ia/mwm-leve-150-m-avec-agila-capital-et-reprend-son-independance-capitalistique",
+    "date": "2026-12-02",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Neura Robotics va ouvrir un centre d'entraînement pour robots en Espagne",
+    "summary": "Le constructeur allemand prévoit d'implanter une nouvelle infrastructure en Aragon, en Espagne, en partenariat avec le gouvernement régional et le groupe agroalimentaire Costa. L'ouverture est attendue à la mi-2027.",
+    "url": "https://www.lemondeinformatique.fr/it-direction/neura-robotics-va-ouvrir-un-centre-d-entrainement-pour-robots-en-espagne",
+    "date": "2026-12-02",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Amazon investit 100 M$ dans les laboratoires autonomes et étend son offre IA avec Quick",
+    "summary": "À l’occasion de re:Invent 2026, AWS multiplie les annonces autour de l’IA. Avec AWS Quick, le fournisseur entend transformer les outils de productivité en espaces de travail collaboratifs entre salariés et agents IA. En parallèle, Amazon lance Discovery Labs, un programme doté de 100 M$ pour accélérer la découverte de matériaux grâce à l’IA et à la robotique.",
+    "url": "https://www.lemondeinformatique.fr/poste-travail/amazon-investit-100-m-dans-les-laboratoires-autonomes-et-etend-son-offre-ia-avec-quick",
+    "date": "2026-12-02",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Black Friday : comment éviter que les assistants IA recommandent des promotions dépassées ?",
+    "summary": "Alors que les consommateurs sollicitent de plus en plus les assistants IA pour comparer les offres du Black Friday, les informations qu'ils diffusent ne suivent pas toujours le rythme des catalogues e-commerce. Lors du salon Tech for Retail, qui se tenait à Paris ce 1er décembre, Pascal Laik, CEO d'Equadis, nous a expliqué comment les marques et les distributeurs peuvent fiabiliser leurs données produits et limiter les erreurs pendant les temps forts commerciaux.",
+    "url": "https://www.lemondeinformatique.fr/donnees-ia/black-friday-comment-eviter-que-les-assistants-ia-recommandent-des-promotions-depassees",
+    "date": "2026-12-02",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Avec Project C2, AWS traque les bugs logiciels que l'IA ne détecte pas",
+    "summary": "Présenté à l'occasion de re:Invent 2026, Project Code Confidence (C2) associe intelligence artificielle agentique et raisonnement mathématique pour identifier des anomalies difficiles à déceler dans les logiciels. AWS affirme avoir découvert plus de 800 bugs dans 22 projets open source, notamment dans des systèmes distribués et des applications multithreads.",
+    "url": "https://www.lemondeinformatique.fr/donnees-ia/avec-project-c2-aws-traque-les-bugs-logiciels-que-l-ia-ne-detecte-pas",
+    "date": "2026-12-02",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "OpenAI veut freiner la course à la superintelligence artificielle",
+    "summary": "Le même jour que les propositions de régulation formulées par Anthropic, OpenAI plaide pour l'instauration de limites communes au développement des modèles d'intelligence artificielle les plus avancés. Sam Altman et Greg Brockman défendent une progression conditionnée à l'efficacité des dispositifs de sécurité, sans toutefois préciser les modalités d'application de ces restrictions.",
+    "url": "https://www.lemondeinformatique.fr/donnees-ia/openai-veut-freiner-la-course-a-la-superintelligence-artificielle",
+    "date": "2026-12-02",
+    "source": "Le Monde Informatique",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "Sur LCP, cette neuropsychologue nous explique qu’une réponse d’IA a « de fortes chances » d’être fausse : merci, mais on n’est plus en 2022",
+    "summary": "Dans un extrait publié par LCP le 1er décembre 2026, la neuropsychologue Sylvie Chokron a affirmé qu'une réponse d'IA avait « de fortes chances » d'être fausse. Les hallucinations existent bel et bien, mais cette généralisation ne tient compte ni de la question posée, ni du modèle, ni des outils utilisés, et passe à côté du vrai réflexe à adopter : vérifier.",
+    "url": "https://www.numerama.com/tech/2390287-sur-lcp-cette-neuropsychologue-nous-explique-quune-reponse-dia-a-de-fortes-chances-detre-fausse-merci-mais-on-nest-plus-en-2022.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "En attendant Avengers: Doomsday, on vous résume X-Men 2",
+    "summary": "Le 16 décembre 2026, les Avengers feront leur grand retour au cinéma dans Avengers: Doomsday. Pour vous préparer, Marvel et Disney+ ont dévoilé une sélection officielle de 15 films et séries à (re)voir. On s'occupe de vous les résumer dans notre calendrier de l'Avent spécial. Jour 2, c’est X-Men 2.",
+    "url": "https://www.numerama.com/pop-culture/2389237-en-attendant-avengers-doomsday-on-vous-resume-x-men-2.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "« Ce qui paraît détestable aujourd’hui sera banal dans dix ans » : Tacit dévoile un casque pour parler à ses agents IA sans être entendu",
+    "summary": "La start-up californienne Tacit a dévoilé un casque capable de transformer en texte des mots simplement articulés, sans que la voix ne soit utilisée. Une technologie encore au stade de la précommande, mais pour laquelle elle a déjà levé 93,5 millions de dollars.",
+    "url": "https://www.numerama.com/tech/2390277-ce-qui-parait-detestable-aujourdhui-sera-banal-dans-dix-ans-tacit-devoile-un-casque-pour-parler-a-ses-agents-ia-sans-etre-entendu.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "« Si j’étais un PDG de la Silicon Valley, je serais viré » : sur Telegram, Pavel Durov lance un fil d’actualité volontairement moins addictif",
+    "summary": "Le 2 décembre 2026, Pavel Durov a présenté un fil d'actualité qui rassemble les publications des chaînes Telegram et recommande des contenus de chaînes que vous ne suivez pas. Le fondateur de la messagerie promet un fil « éducatif et inspirant », moins addictif que celui des autres plateformes, et il assure que c'est voulu.",
+    "url": "https://www.numerama.com/tech/2390465-si-jetais-un-pdg-de-la-silicon-valley-je-serais-vire-sur-telegram-pavel-durov-lance-un-fil-dactualite-volontairement-moins-addictif.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "La France aura besoin de plus d’électricité, Macron promet 8 réacteurs nucléaires EPR2 en plus",
+    "summary": "Dans un entretien à Politico publié ce mardi 1er décembre 2026, Emmanuel Macron a promis d'annoncer « dans quelques jours » huit nouveaux réacteurs nucléaires. Ils s'ajouteraient aux six EPR2 lancés en 2022, dont les deux premiers ne doivent pas entrer en service avant 2038.",
+    "url": "https://www.numerama.com/sciences/2390411-la-france-aura-besoin-de-plus-delectricite-macron-promet-8-reacteurs-nucleaires-epr2-en-plus.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "L’IA CellGemma a trouvé comment rendre des tumeurs résistantes attaquables, et n’importe quel labo peut l’utiliser",
+    "summary": "Google DeepMind a publié ce mardi 1er décembre CellGemma, un modèle d'IA ouvert qui prédit comment une cellule humaine réagit à un médicament ou à une modification génétique. En laboratoire, ses prédictions ont déjà rendu des cellules cancéreuses résistantes vulnérables à une immunothérapie.",
+    "url": "https://www.numerama.com/tech/2389591-lia-cellgemma-a-trouve-comment-rendre-des-tumeurs-resistantes-attaquables-et-nimporte-quel-labo-peut-lutiliser.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "La Russie cesse de déclarer ses satellites militaires à l’ONU, une première depuis la guerre froide",
+    "summary": "La Russie ne déclare plus ses satellites militaires au registre spatial de l'ONU, a repéré l'astrophysicien Jonathan McDowell ce mardi 1er décembre 2026. Même l'URSS les déclarait en pleine guerre froide.",
+    "url": "https://www.numerama.com/tech/2389697-la-russie-cesse-de-declarer-ses-satellites-militaires-a-lonu-une-premiere-depuis-la-guerre-froide.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Le remake de One Piece se dévoile enfin dans une bande-annonce, et donne sa date exacte de sortie sur Netflix",
+    "summary": "Netflix a publié ce 2 décembre 2026 la bande-annonce officielle de The One Piece, le remake de l'anime confié à WIT Studio. Les sept épisodes de la première saison seront mis en ligne d'un seul coup le 4 février 2027.",
+    "url": "https://www.numerama.com/pop-culture/2390461-le-remake-de-one-piece-se-devoile-enfin-dans-une-bande-annonce-et-donne-sa-date-exacte-de-sortie-sur-netflix.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Stratégie puces 2035 : la France choisit ses batailles plutôt que de vouloir tout fabriquer",
+    "summary": "Le gouvernement a présenté ce mardi 1er décembre 2026 sa Stratégie électronique 2035. Elle doit placer la France sur les puces pour une IA moins gourmande en énergie. Le seul budget chiffré, 550 millions d'euros, avait déjà été annoncé en mai.",
+    "url": "https://www.numerama.com/tech/2390177-strategie-puces-2035-la-france-choisit-ses-batailles-plutot-que-de-vouloir-tout-fabriquer.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "« Autonome » sur un rail : la capsule française Urbanloop ressemble surtout à un métro automatique",
+    "summary": "Dans un reportage diffusé sur M6, on découvre une entreprise française qui développe une nouvelle solution de transport autonome. Dit comme ça, ça sonne bien. Mais quand on voit l'engin à l'œuvre, on ne sait plus s'il faut rire ou pleurer.",
+    "url": "https://www.numerama.com/vroom/2390061-autonome-sur-un-rail-la-capsule-francaise-urbanloop-ressemble-surtout-a-un-metro-automatique.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Que sont les réacteurs nucléaires EPR 2 qui verront le jour en France ?",
+    "summary": "En France, la nouvelle génération des réacteurs nucléaires s'appelle EPR, dont Flamanville accueille la tête de série. Mais il existe aussi le projet dit d'EPR 2. Il s'agit d'une évolution de l'EPR censée être plus facile à construire, à entretenir et à opérer, mais aussi moins chère.",
+    "url": "https://www.numerama.com/sciences/850551-que-sont-les-reacteurs-nucleaires-epr-2-qui-verront-le-jour-en-france.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "5 films à voir avec vos ados sur Netflix",
+    "summary": "Pour une soirée ciné en famille de qualité, voici 5 films à découvrir en compagnie de vos ados sur Netflix : Super Mario Bros., le film, Lolita malgré moi, Lady Bird, Nimona, ainsi qu'Enola Holmes.",
+    "url": "https://www.numerama.com/pop-culture/872761-5-films-a-faire-decouvrir-a-vos-ados-sur-netflix.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Netflix : la France en tête du box office de la plateforme avec le nouveau Quasimodo",
+    "summary": "Mis en ligne le vendredi 27 novembre 2026 sur Netflix, le drame historique français Quasimodo, l’âme de Paris (diffusé à l'international sous le titre The Hunchback, Soul of Paris) prend la tête des films Netflix dans le monde.",
+    "url": "https://www.numerama.com/pop-culture/2390191-netflix-la-france-en-tete-du-box-office-de-la-plateforme-avec-le-nouveau-quasimodo.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "La qualité graphique de GTA 6 a-t-elle baissé depuis la sortie ? Internet pense que oui",
+    "summary": "Des joueurs de GTA 6 sont persuadés que le jeu est moins beau qu'à son lancement, à cause d'une mise à jour. Le site spécialisé Digital Foundry affirme le contraire, tests à l'appui.",
+    "url": "https://www.numerama.com/pop-culture/2390187-la-qualite-graphique-de-gta-6-a-t-elle-baisse-depuis-la-sortie-internet-pense-que-oui.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
+    "title": "Cyberattaque à la BRED Banque Populaire : l’établissement confirme une fuite de données et dit suspendre ses services en ligne",
+    "summary": "La BRED Banque Populaire a reconnu mercredi 2 décembre avoir subi la veille une attaque informatique qui a conduit à une fuite de données. La banque dit avoir suspendu par précaution l'accès à son site, à son application et à certaines opérations, même si aucune coupure générale n'était visible mercredi après-midi.",
+    "url": "https://www.numerama.com/cyberguerre/2390289-cyberattaque-a-la-bred-banque-populaire-letablissement-coupe-lacces-a-ses-services-en-ligne.html",
+    "date": "2026-12-02",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
     "title": "Kyber Galaxy : Nvidia et SpaceX veulent mettre un système IA de 72 GPU en orbite en 2027",
     "summary": "Nvidia a dévoilé Kyber Galaxy, un rack Vera Rubin NVL72 conçu avec SpaceX pour des data centers en orbite alimentés au solaire. Un projet fou. Le post Kyber Galaxy : Nvidia et SpaceX veulent mettre un système IA de 72 GPU en orbite en 2027 a été publié sur IT-Connect .",
     "url": "https://www.it-connect.fr/kyber-galaxy-nvidia-spacex-data-center-orbite/",
@@ -59,22 +291,6 @@ window.TSSR_NEWS = [
     "title": "IA : le guide pour débuter avec les outils de codage agentique",
     "summary": "Qu'est-ce qu'un outil de codage agentique ? Découvrez son fonctionnement, les différentes familles d'outils, leurs points communs et leurs différences. Le post IA : le guide pour débuter avec les outils de codage agentique a été publié sur IT-Connect .",
     "url": "https://www.it-connect.fr/ia-llm-guide-debuter-avec-les-outils-de-codage-agentique/",
-    "date": "2026-12-01",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "AWS Quick : Amazon s’attaque à Microsoft 365 et Google Workspace",
-    "summary": "AWS Quick (ex-Amazon Quick) lance Quick Docs, Sheets et Slides, où des agents IA éditent vos fichiers, face à Microsoft 365 et Google Workspace. Le post AWS Quick : Amazon s’attaque à Microsoft 365 et Google Workspace a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/aws-quick-docs-sheets-slides-amazon/",
-    "date": "2026-12-01",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "React2Keys : une campagne automatisée exploite React2Shell pour voler plus de 50 000 secrets",
-    "summary": "La campagne React2Keys exploite la faille React2Shell dans Next.js : plus de 50 000 clés cloud, d'IA et de bases de données volées. Voici l'essentiel à savoir. Le post React2Keys : une campagne automatisée exploite React2Shell pour voler plus de 50 000 secrets a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/react2keys-react2shell-vol-secrets/",
     "date": "2026-12-01",
     "source": "IT-Connect",
     "category": "Infrastructures"
@@ -168,225 +384,73 @@ window.TSSR_NEWS = [
     "category": "Infrastructures"
   },
   {
-    "title": "Anthropic ralentit le développement de ses IA et prépare une annonce sur la cryptographie",
-    "summary": "Anthropic reporte d'au moins six semaines le préentraînement de son prochain modèle d'intelligence artificielle et instaure un délai de sécurité pour encadrer l'utilisation de ses systèmes les plus avancés dans le développement de leurs successeurs. En parallèle, selon Reuters, le spécialiste de l'IA prépare une annonce concernant la sécurité de la cryptographie post-quantique.",
-    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/anthropic-ralentit-le-developpement-de-ses-ia-et-prepare-une-annonce-sur-la-cryptographie",
-    "date": "2026-12-01",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Harry Potter : on connait enfin le calendrier de sortie de la série HBO",
-    "summary": "Le cadeau de Noël des fans de Poudlard est désormais calé à la minute près. HBO vient d’officialiser la date et l’horaire de lancement mondial de sa très attendue série Harry Potter, qui débarquera en France dès le 25 décembre 2026 au matin avec ses deux premiers épisodes.",
-    "url": "https://www.numerama.com/pop-culture/2389329-harry-potter-on-connait-enfin-le-calendrier-de-sortie-de-la-serie-hbo.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "En attendant Avengers: Doomsday, on vous résume X-Men",
-    "summary": "Le 16 décembre 2026, les Avengers feront leur grand retour au cinéma dans Avengers: Doomsday. Pour préparer le public à ce rendez-vous majeur du MCU, Marvel et Disney+ ont dévoilé une sélection officielle de 15 films et séries à (re)voir avant la sortie. On vous propose de les découvrir à raison d'un par jour, pendant les 15 jours qui précèdent le film. Jour 1, c'est X-Men.",
-    "url": "https://www.numerama.com/pop-culture/2384031-en-attendant-avengers-doomsday-on-vous-resume-x-men.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Derrière Baer et Ghost, les nouveaux « loups géants » de Colossal, se cachent deux clones de loup gris",
-    "summary": "Colossal Biosciences a présenté ce mardi 1er décembre 2026 deux nouveaux « loups géants », Baer et Ghost. Sa meute compte maintenant 5 animaux. Comme les 3 premiers, ce sont en fait des loups gris génétiquement modifiés, puis clonés.",
-    "url": "https://www.numerama.com/sciences/2389377-derriere-baer-et-ghost-les-nouveaux-loups-geants-de-colossal-se-cachent-deux-clones-de-loup-gris.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Amazon retire 1 000 € au Galaxy Z Fold8 Ultra, le plus haut de gamme des smartphones pliables de Samsung",
-    "summary": "[Deal du jour] Le Galaxy Z Fold8 Ultra, le smartphone pliable le plus ambitieux de Samsung, profite d'une réduction de 1 000 € sur Amazon par rapport à son prix à sa sortie. Une occasion de s'offrir le modèle le plus complet de la gamme Fold, à quelques semaines de Noël.",
-    "url": "https://www.numerama.com/tech/2389289-amazon-retire-300-e-au-galaxy-z-fold8-ultra-le-plus-haut-de-gamme-des-smartphones-pliables-de-samsung.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Voltron : pourquoi le nouveau film avec Henry Cavill se fait moquer sur les réseaux sociaux",
-    "summary": "À peine dévoilées par Amazon MGM Studios, les premières photos officielles de l’adaptation en prises de vues réelles de Voltron ainsi que le trailer déclenchent un torrent de critiques et de moqueries sur X.",
-    "url": "https://www.numerama.com/pop-culture/2389209-voltron-pourquoi-le-nouveau-film-avec-henry-cavill-se-fait-moquer-sur-les-reseaux-sociaux.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "15 sites indispensables pour tuer l’ennui",
-    "summary": "La rédaction a constitué une liste de sites pour vous occuper quand vous ne trouvez plus de sens à la vie (ou simplement des sites pour faire passer le temps). Trouver un nouveau groupe de musique, une citation de film, parcourir une ville ou s'endormir sous le crépitement du bois qui brule sont autant d'occupations que l'on déniche sur le web.",
-    "url": "https://www.numerama.com/tech/1083200-15-sites-indispensables-pour-briser-lennui.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Quels sont les meilleurs jeux PS5 ? Notre sélection de 20 incontournables",
-    "summary": "Vous cherchez votre prochain jeu sur PS5, pour vous ou pour offrir ? La rédaction de Numerama a sélectionné 20 jeux à lancer en priorité, des grandes aventures solo aux titres à partager à deux. Selon vos goûts, votre budget et le temps que vous comptez y consacrer, vous trouverez forcément chaussure à votre pied.",
-    "url": "https://www.numerama.com/pop-culture/665953-ps5-tous-les-jeux-et-accessoires-pour-bien-debuter.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Le YouTube Recap 2026 est là : voici comment voir le résumé de votre année",
-    "summary": "YouTube a lancé le 1er décembre 2026 la deuxième édition de son Recap, son bilan annuel façon Spotify Wrapped. Au programme : jusqu'à 13 cartes, un quiz sur vos propres vidéos et un « album souvenir » qui remonte au-delà de l'année passée.",
-    "url": "https://www.numerama.com/tech/2389201-le-youtube-recap-2026-est-la-voici-comment-voir-le-resume-de-votre-annee.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Cette fois, on s’attaque au physique : voici USB2Shell, la faille Linux qui permet de prendre le contrôle d’une machine sans un seul clic",
-    "summary": "Des chercheurs de l'entreprise Drivesec ont dévoilé USB2Shell, une faille du noyau Linux qui permet à un appareil USB piégé d'exécuter des commandes avec les droits les plus élevés.",
-    "url": "https://www.numerama.com/cyberguerre/2389097-cette-fois-on-sattaque-au-physique-voici-usb2shell-la-faille-linux-qui-permet-de-prendre-le-controle-dune-machine-sans-un-seul-clic.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Orgueil et Préjugés : nouveau trailer, casting, sortie… Tout savoir sur la série Netflix",
-    "summary": "Le célèbre roman de Jane Austen, qui a déjà connu de nombreuses adaptations au cinéma et à la télévision, va faire l'objet d'une nouvelle réécriture pour Netflix. Casting, histoire, sortie... Voici tout ce que l'on sait déjà sur la future série Orgueil et Préjugés.",
-    "url": "https://www.numerama.com/pop-culture/2042141-orgueil-et-prejuges-netflix-teaser-casting-sortie-tout-savoir-sur-la-serie.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Même la bande-son de GTA 6 entre dans l’histoire avec un nouveau record",
-    "summary": "GTA 6 vient de sortir ce 19 novembre. L'album officiel du jeu, qui rassemble plusieurs artistes associés à sa bande-son, s'est déjà hissé au sommet du classement américain Billboard 200. Un nouveau record qui illustre l'importance du jeu de Rockstar Games.",
-    "url": "https://www.numerama.com/pop-culture/2389041-meme-la-bande-son-de-gta-6-entre-dans-lhistoire-avec-un-nouveau-record.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Ford abandonne son usine historique de Cologne et, avec elle, deux de ses modèles électriques",
-    "summary": "Ford arrêtera d'assembler des voitures dans son usine de Cologne en juin 2028 et supprimera environ 2 300 emplois. Le constructeur avait pourtant investi 2 milliards de dollars (environ 1,8 milliard d'euros) en 2023 pour en faire une usine 100 % électrique.",
-    "url": "https://www.numerama.com/vroom/2388983-ford-abandonne-son-usine-historique-de-cologne-et-avec-elle-deux-de-ses-modeles-electriques.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Nissan Pixo à 19 990 euros : pourquoi elle coûte 500 euros de plus que la Twingo",
-    "summary": "Nissan a ouvert ce mardi 1er décembre 2026 les commandes de la Pixo, sa citadine électrique dérivée de la Renault Twingo, à partir de 19 990 euros. Elle coûte 500 euros de plus que la Twingo, mais, au moins, elle a la recharge rapide de série.",
-    "url": "https://www.numerama.com/vroom/2389035-nissan-pixo-a-19-990-euros-pourquoi-elle-coute-500-euros-de-plus-que-la-twingo.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Star Wars Starfighter : les fans ont déjà une grosse théorie sur le personnage de Ryan Gosling",
-    "summary": "La première bande-annonce de Star Wars : Starfighter, mise en ligne ce lundi 30 novembre 2026, relance une hypothèse qui circule parmi les fans depuis l’été : Kade Auberon, le pilote incarné par Ryan Gosling, serait en réalité une adaptation canonique de Cade Skywalker.",
-    "url": "https://www.numerama.com/pop-culture/2389031-star-wars-starfighter-les-fans-ont-deja-une-grosse-theorie-sur-le-personnage-de-ryan-gosling.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "On n’a pas encore trouvé la Planète Neuf, par contre on cherche déjà la Planète Dix",
-    "summary": "De nouvelles simulations indiquent où pourrait se trouver une éventuelle planète cachée aux confins de notre Système solaire, et ce à quoi elle pourrait ressembler. Il s’agirait d’une petite planète loin au-delà de la ceinture de Kuiper.",
-    "url": "https://www.numerama.com/sciences/2388585-on-a-pas-encore-trouve-la-planete-neuf-par-contre-on-cherche-deja-la-planete-dix.html",
-    "date": "2026-12-01",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
-    "title": "Purgatorius : une application open source pour faire le ménage dans votre boîte Gmail",
-    "summary": "Purgatorius, une application open source gratuite, affiche votre boîte Gmail en carte interactive pour repérer et supprimer ce qui occupe le plus de place. Le post Purgatorius : une application open source pour faire le ménage dans votre boîte Gmail a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/purgatorius-nettoyer-gmail-open-source/",
-    "date": "2026-11-30",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Roc 0.1.0 : après huit ans de développement, ce langage fonctionnel sort sa première version",
-    "summary": "Après huit ans de développement, le langage fonctionnel Roc sort sa version 0.1.0, avec un compilateur réécrit en Zig. Voici ce qu'il faut savoir. Le post Roc 0.1.0 : après huit ans de développement, ce langage fonctionnel sort sa première version a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/roc-0-1-0-langage-fonctionnel-premiere-version/",
-    "date": "2026-11-30",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "nvdriver : ce pilote NVIDIA open source pour Linux promet de lever les bridages logiciels",
-    "summary": "nvdriver, un pilote noyau Linux open source pour GPU NVIDIA réécrit en Rust avec l'IA, et il promet de lever les bridages logiciels imposés par NVIDIA. Le post nvdriver : ce pilote NVIDIA open source pour Linux promet de lever les bridages logiciels a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/nvdriver-pilote-nvidia-linux-rust-ia/",
-    "date": "2026-11-30",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Cryptographie vs IA : 21 experts s’organisent face à d’éventuelles attaques contre le chiffrement",
-    "summary": "RSA cassé par l'IA ? 21 cryptographes lancent un groupe chargé de conseiller sur la divulgation d'informations en cas de cassage d'un algorithme de chiffrement. Le post Cryptographie vs IA : 21 experts s’organisent face à d’éventuelles attaques contre le chiffrement a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/rsa-casse-ia-rumeurs-cirg-cryptographie/",
-    "date": "2026-11-30",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "4HTTP2SHELL : une faille zero-day dans Cacti permet d’exécuter des commandes sans authentification",
-    "summary": "Une faille zero-day surnommée 4HTTP2SHELL permet d'exécuter des commandes sur un serveur Cacti via le compte invité, sans authentification. Voici l'essentiel. Le post 4HTTP2SHELL : une faille zero-day dans Cacti permet d’exécuter des commandes sans authentification a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/4http2shell-cacti-faille-zero-day/",
-    "date": "2026-11-30",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Meta simplifie le signalement de contenus illégaux pour échapper à une sanction européenne",
-    "summary": "Facebook et Instagram vont réduire à deux clics l'accès aux outils de signalement de contenus illicites dans l'Union européenne. Meta s'engage également à améliorer les recours contre les décisions de modération, après des manquements relevés par Bruxelles au titre du Digital Services Act.",
-    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/meta-simplifie-le-signalement-de-contenus-illegaux-pour-echapper-a-une-sanction-europeenne",
-    "date": "2026-11-30",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Australie : le projet de centre de données d'Anthropic suspendu face aux inquiétudes locales",
-    "summary": "L’état du Queensland a décidé de geler pendant 60 jours ouvrés l'examen d'un vaste projet de centre de données qui doit accueillir Anthropic. En cause, les besoins énergétiques et hydriques de l'installation, mais aussi l'opposition des riverains et l'absence d'un cadre réglementaire adapté.",
-    "url": "https://www.lemondeinformatique.fr/donnees-ia/australie-le-projet-de-centre-de-donnees-d-anthropic-suspendu-face-aux-inquietudes-locales",
-    "date": "2026-11-30",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "pCloud Pass victime d'une cyberattaque, des données utilisateurs exposées",
-    "summary": "L'éditeur suisse pCloud a confirmé une intrusion visant son gestionnaire de mots de passe, après des alertes de connexions inhabituelles reçues par plusieurs utilisateurs. Si les adresses e-mail ont été exposées, l'entreprise assure que les coffres-forts numériques n'ont pas été compromis. L'incident ravive les interrogations sur la sécurité des services centralisant les identifiants.",
-    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/pcloud-pass-victime-d-une-cyberattaque-des-donnees-utilisateurs-exposees",
-    "date": "2026-11-30",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Cyberattaque au CHU de Bordeaux : 30 Go de données volés",
-    "summary": "Le CHU de Bordeaux a été victime d'une intrusion informatique détectée le 23 novembre. Selon les premières investigations, près de 30 Go de données ont été consultés et exfiltrés, dont une partie provient du dossier patient informatisé.",
-    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/cyberattaque-au-chu-de-bordeaux-30-go-de-donnees-voles",
-    "date": "2026-11-30",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Identité numérique : Docaposte lance Wallet Ready",
-    "summary": "Disponible dès maintenant, cette plateforme permet de vérifier et d'émettre des attestations certifiées, en prévision de l'entrée en vigueur des nouvelles obligations européennes à partir de décembre 2026.",
-    "url": "https://www.lemondeinformatique.fr/cybersecurite-conformite/identite-numerique-docaposte-lance-wallet-ready",
-    "date": "2026-11-30",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "Patrimoine numérique : la MAIF fait le choix de la maîtrise technologique",
-    "summary": "Développement logiciel en interne, protection des données des sociétaires, réinternalisation des compétences et recours aux solutions européennes : la MAIF fait de la maîtrise de son patrimoine numérique stratégique un enjeu de souveraineté. Guillaume Rincé, CTO de la MAIF, détaille pour Le Monde Informatique les choix technologiques et économiques de cette démarche, ses limites et son prolongement dans l’intelligence artificielle. Cet entretien est un extrait d’une interview grand format à paraître dans les prochains jours dans Le Monde Informatique Mag.",
-    "url": "https://www.lemondeinformatique.fr/donnees-ia/patrimoine-numerique-la-maif-fait-le-choix-de-la-maitrise-technologique",
-    "date": "2026-11-30",
-    "source": "Le Monde Informatique",
-    "category": "Infrastructures"
-  },
-  {
     "title": "Multiples vulnérabilités dans Xen (27 novembre 2026)",
     "summary": "De multiples vulnérabilités ont été découvertes dans Xen. Certaines d'entre elles permettent à un attaquant de provoquer une élévation de privilèges, un déni de service à distance et une atteinte à la confidentialité des données.",
     "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1631/",
+    "date": "2026-11-27",
+    "source": "CERT-FR",
+    "category": "Sécurité"
+  },
+  {
+    "title": "Multiples vulnérabilités dans les produits IBM (27 novembre 2026)",
+    "summary": "De multiples vulnérabilités ont été découvertes dans les produits IBM. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, un déni de service à distance et une atteinte à la confidentialité des données.",
+    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1640/",
+    "date": "2026-11-27",
+    "source": "CERT-FR",
+    "category": "Sécurité"
+  },
+  {
+    "title": "Multiples vulnérabilités dans le noyau Linux de Debian (27 novembre 2026)",
+    "summary": "De multiples vulnérabilités ont été découvertes dans le noyau Linux de Debian. Certaines d'entre elles permettent à un attaquant de provoquer une élévation de privilèges, un déni de service à distance et une atteinte à l'intégrité des données.",
+    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1638/",
+    "date": "2026-11-27",
+    "source": "CERT-FR",
+    "category": "Sécurité"
+  },
+  {
+    "title": "Multiples vulnérabilités dans FreeRADIUS (27 novembre 2026)",
+    "summary": "De multiples vulnérabilités ont été découvertes dans FreeRADIUS. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, un déni de service à distance et une atteinte à la confidentialité des données.",
+    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1632/",
+    "date": "2026-11-27",
+    "source": "CERT-FR",
+    "category": "Sécurité"
+  },
+  {
+    "title": "Multiples vulnérabilités dans le noyau Linux de Debian LTS (27 novembre 2026)",
+    "summary": "De multiples vulnérabilités ont été découvertes dans le noyau Linux de Debian LTS. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, une élévation de privilèges et un déni de service à distance.",
+    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1639/",
+    "date": "2026-11-27",
+    "source": "CERT-FR",
+    "category": "Sécurité"
+  },
+  {
+    "title": "Multiples vulnérabilités dans le noyau Linux de Red Hat (27 novembre 2026)",
+    "summary": "De multiples vulnérabilités ont été découvertes dans le noyau Linux de Red Hat. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, une élévation de privilèges et un déni de service à distance.",
+    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1636/",
+    "date": "2026-11-27",
+    "source": "CERT-FR",
+    "category": "Sécurité"
+  },
+  {
+    "title": "Multiples vulnérabilités dans Synology DSM et DSM Enterprise (27 novembre 2026)",
+    "summary": "De multiples vulnérabilités ont été découvertes dans Synology DSM et DSM Enterprise. Elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance.",
+    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1630/",
+    "date": "2026-11-27",
+    "source": "CERT-FR",
+    "category": "Sécurité"
+  },
+  {
+    "title": "Multiples vulnérabilités dans MongoDB (27 novembre 2026)",
+    "summary": "De multiples vulnérabilités ont été découvertes dans MongoDB. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire, une élévation de privilèges et une atteinte à la confidentialité des données.",
+    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1633/",
+    "date": "2026-11-27",
+    "source": "CERT-FR",
+    "category": "Sécurité"
+  },
+  {
+    "title": "Multiples vulnérabilités dans le noyau Linux de SUSE (27 novembre 2026)",
+    "summary": "De multiples vulnérabilités ont été découvertes dans le noyau Linux de SUSE. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, une élévation de privilèges et un déni de service à distance.",
+    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1637/",
     "date": "2026-11-27",
     "source": "CERT-FR",
     "category": "Sécurité"
@@ -448,74 +512,10 @@ window.TSSR_NEWS = [
     "category": "Sécurité"
   },
   {
-    "title": "Multiples vulnérabilités dans les produits Mozilla (25 novembre 2026)",
-    "summary": "De multiples vulnérabilités ont été découvertes dans les produits Mozilla. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire, une élévation de privilèges et une atteinte à la confidentialité des données.",
-    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1616/",
-    "date": "2026-11-25",
-    "source": "CERT-FR",
-    "category": "Sécurité"
-  },
-  {
-    "title": "Vulnérabilité dans Microsoft Office (25 novembre 2026)",
-    "summary": "Une vulnérabilité a été découverte dans Microsoft Office. Elle permet à un attaquant de provoquer une exécution de code arbitraire à distance.",
-    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1620/",
-    "date": "2026-11-25",
-    "source": "CERT-FR",
-    "category": "Sécurité"
-  },
-  {
     "title": "Multiples vulnérabilités dans les produits VMware (25 novembre 2026)",
     "summary": "De multiples vulnérabilités ont été découvertes dans les produits VMware. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, une élévation de privilèges et un déni de service à distance.",
     "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1622/",
     "date": "2026-11-25",
-    "source": "CERT-FR",
-    "category": "Sécurité"
-  },
-  {
-    "title": "Vulnérabilité dans les produits Schneider Electric (25 novembre 2026)",
-    "summary": "Une vulnérabilité a été découverte dans les produits Schneider Electric. Elle permet à un attaquant de provoquer une exécution de code arbitraire à distance et un déni de service à distance.",
-    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1618/",
-    "date": "2026-11-25",
-    "source": "CERT-FR",
-    "category": "Sécurité"
-  },
-  {
-    "title": "Multiples vulnérabilités dans Symfony (25 novembre 2026)",
-    "summary": "De multiples vulnérabilités ont été découvertes dans Symfony. Certaines d'entre elles permettent à un attaquant de provoquer un déni de service à distance, une atteinte à la confidentialité des données et un contournement de la politique de sécurité.",
-    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1619/",
-    "date": "2026-11-25",
-    "source": "CERT-FR",
-    "category": "Sécurité"
-  },
-  {
-    "title": "Vulnérabilité dans Palo Alto Networks PAN-OS (25 novembre 2026)",
-    "summary": "Une vulnérabilité a été découverte dans Palo Alto Networks PAN-OS. Elle permet à un attaquant de provoquer une élévation de privilèges. Palo Alto Networks indique que la vulnérabilité CVE-2026-43600 est activement exploitée.",
-    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1621/",
-    "date": "2026-11-25",
-    "source": "CERT-FR",
-    "category": "Sécurité"
-  },
-  {
-    "title": "Multiples vulnérabilités dans Tenable Enclave Security (25 novembre 2026)",
-    "summary": "De multiples vulnérabilités ont été découvertes dans Tenable Enclave Security. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, une élévation de privilèges et un déni de service à distance.",
-    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1615/",
-    "date": "2026-11-25",
-    "source": "CERT-FR",
-    "category": "Sécurité"
-  },
-  {
-    "title": "Vulnérabilité dans Laravel (25 novembre 2026)",
-    "summary": "Une vulnérabilité a été découverte dans Laravel. Elle permet à un attaquant de provoquer un déni de service à distance.",
-    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1617/",
-    "date": "2026-11-25",
-    "source": "CERT-FR",
-    "category": "Sécurité"
-  },
-  {
-    "title": "Multiples vulnérabilités dans Mitel MiCollab (17 novembre 2026)",
-    "summary": "De multiples vulnérabilités ont été découvertes dans Mitel MiCollab. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, un déni de service à distance et une atteinte à la confidentialité des données.",
-    "url": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1547/",
-    "date": "2026-11-17",
     "source": "CERT-FR",
     "category": "Sécurité"
   },
