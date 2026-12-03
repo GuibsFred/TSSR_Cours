@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "id": "8fe09deb-c287-4fc1-93de-66228e9906eb",
+    "title": "Partitionnement et formatage d'un disque sous Linux avec fdisk",
+    "category": "Linux",
+    "level": "Intermédiaire",
+    "description": "Tutoriel pratique sous Debian 12 présentant le partitionnement d'un disque de 40 Gio avec fdisk, la création de trois partitions, leur formatage en ext4 et XFS, l'attribution des labels PROFILS, DATA et LOGS, ainsi que la vérification de la configuration avec lsblk.",
+    "file": "tutoriels/60c06d08-77f7-4595-99c0-a69e0b950447.pdf",
+    "updatedAt": "2026-12-03T19:47:06.647Z"
+  }
+]
