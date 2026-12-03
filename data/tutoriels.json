@@ -7,5 +7,14 @@
     "description": "Tutoriel pratique sous Debian 12 présentant le partitionnement d'un disque de 40 Gio avec fdisk, la création de trois partitions, leur formatage en ext4 et XFS, l'attribution des labels PROFILS, DATA et LOGS, ainsi que la vérification de la configuration avec lsblk.",
     "file": "tutoriels/60c06d08-77f7-4595-99c0-a69e0b950447.pdf",
     "updatedAt": "2026-12-03T19:47:06.647Z"
+  },
+  {
+    "id": "da8ab27b-157e-42f4-a883-0d234d199986",
+    "title": "Partitionnement et formatage d'un disque sous Windows avec DiskPart",
+    "category": "Windows",
+    "level": "Intermédiaire",
+    "description": "Procédure sous Windows 11 permettant de créer une partition principale de 15 Go sur un disque secondaire de 40 Go avec DiskPart. Identification du disque, création de la partition, formatage en NTFS, attribution de la lettre D: et du label DATA, puis vérification de la configuration finale.",
+    "file": "tutoriels/353a1af1-d828-4475-9dcc-7d2d062985f1.pdf",
+    "updatedAt": "2026-12-03T19:52:42.068Z"
   }
 ]
