@@ -1,5 +1,21 @@
 window.TSSR_NEWS = [
   {
+    "title": "Explorateur de fichiers lent sous Windows 11 : Microsoft met en cause des vérifications réseau et OneDrive",
+    "summary": "Microsoft explique pourquoi l'Explorateur de fichiers de Windows 11 se fige et dit avoir éliminé environ 80 % des causes de blocage. Voici l'essentiel à savoir. Le post Explorateur de fichiers lent sous Windows 11 : Microsoft met en cause des vérifications réseau et OneDrive a été publié sur IT-Connect .",
+    "url": "https://www.it-connect.fr/windows-11-explorateur-fichiers-lent-explication-microsoft/",
+    "date": "2026-12-05",
+    "source": "IT-Connect",
+    "category": "Infrastructures"
+  },
+  {
+    "title": "La France dit oui au Tesla FSD, Renault tourne le dos aux batteries sodium-ion et on a essayé la BMW i3 : le récap Vroom de la semaine",
+    "summary": "À la une sur Vroom cette semaine : la France dit finalement être en faveur de l'homologation du Tesla FSD en Europe, Renault teste de nouvelles cellules de batteries et on a essayé la BMW i3, sans doute la meilleure berline électrique du moment.",
+    "url": "https://www.numerama.com/vroom/2392727-la-france-dit-oui-au-tesla-fsd-renault-tourne-le-dos-aux-batteries-sodium-ion-et-on-a-essaye-la-bmw-i3-le-recap-vroom-de-la-semaine.html",
+    "date": "2026-12-05",
+    "source": "Numerama",
+    "category": "Cybersécurité"
+  },
+  {
     "title": "Certificats TLS : Chrome ne fera plus confiance aux autorités de certification en P-256 dès le 15 mars 2027",
     "summary": "Dès le 15 mars 2027, Chrome ne fera plus confiance aux certificats TLS émis par une autorité de certification en P-256. Voici comment vérifier vos sites. Le post Certificats TLS : Chrome ne fera plus confiance aux autorités de certification en P-256 dès le 15 mars 2027 a été publié sur IT-Connect .",
     "url": "https://www.it-connect.fr/chrome-certificats-tls-autorites-certification-p-256/",
@@ -288,14 +304,6 @@ window.TSSR_NEWS = [
     "category": "Cybersécurité"
   },
   {
-    "title": "Elon Musk promet un « hybride Airbnb-Uber » avec le Cybercab, mais son propre contrat dit le contraire",
-    "summary": "Elon Musk a confirmé que Tesla vendra ses premiers Cybercab à des particuliers d'ici à la fin du mois de décembre 2026, à 29 990 dollars (environ 27 600 euros hors taxes) plus un abonnement obligatoire. En revanche, il n'a donné aucune date pour qu'ils puissent les louer comme taxis.",
-    "url": "https://www.numerama.com/vroom/2391833-elon-musk-promet-un-hybride-airbnb-uber-avec-le-cybercab-mais-son-propre-contrat-dit-le-contraire.html",
-    "date": "2026-12-04",
-    "source": "Numerama",
-    "category": "Cybersécurité"
-  },
-  {
     "title": "PhoneBox : transformer un vieux smartphone Android en dashboard tactile pour votre PC",
     "summary": "Grâce à PhoneBox, créez votre alternative au Stream Deck ou au Xeneon Edge avec une tablette ou un smartphone Android piloté par Linux, Windows ou macOS. Le post PhoneBox : transformer un vieux smartphone Android en dashboard tactile pour votre PC a été publié sur IT-Connect .",
     "url": "https://www.it-connect.fr/tuto-phonebox-transformer-un-appareil-android-en-dashboard-tactile-pc/",
@@ -427,14 +435,6 @@ window.TSSR_NEWS = [
     "title": "Sync-in 2.7 : l’envoi par blocs règle le problème des gros fichiers derrière un reverse proxy ou Cloudflare",
     "summary": "Sync-in 2.7 découpe les gros fichiers en blocs pour passer sous la limite des reverse proxy et de Cloudflare, et corrige trois failles : voici l'essentiel. Le post Sync-in 2.7 : l’envoi par blocs règle le problème des gros fichiers derrière un reverse proxy ou Cloudflare a été publié sur IT-Connect .",
     "url": "https://www.it-connect.fr/sync-in-2-7-envoi-par-blocs/",
-    "date": "2026-12-02",
-    "source": "IT-Connect",
-    "category": "Infrastructures"
-  },
-  {
-    "title": "WAPT 2.7 : du ProxyCache à la prise en charge du RBAC, découvrez les nouveautés",
-    "summary": "Tranquil IT a publié WAPT 2.7 : console revue, rôles RBAC, connexion Entra ID et ProxyCache. Voici l'essentiel à savoir à propos de ces nouveautés. Le post WAPT 2.7 : du ProxyCache à la prise en charge du RBAC, découvrez les nouveautés a été publié sur IT-Connect .",
-    "url": "https://www.it-connect.fr/wapt-2-7-nouveautes-rbac-entra-id-proxycache/",
     "date": "2026-12-02",
     "source": "IT-Connect",
     "category": "Infrastructures"
