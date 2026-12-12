@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pour aller plus loin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m12-c06',module:'Initiation à PowerShell',chapter:'Cours 6',short:'Get-Credential, élévation, stockage sécurisé des identifiants, transcription, signature, tâches planifiées, modules, analyse',quiz:[
+['À quoi sert Get-Credential ?',['À créer un compte','À demander un identifiant et un mot de passe, stockés dans un objet PSCredential sans mot de passe en clair','À afficher les mots de passe','À changer de mot de passe'],1,'L’objet se passe ensuite au paramètre -Credential des commandes.'],
+['Pourquoi travailler avec un compte aux privilèges réduits et ne s’authentifier en administrateur qu’au besoin ?',['Pour aller plus vite','Pour limiter les dégâts d’une erreur ou d’un programme malveillant','Parce que PowerShell l’exige','Aucune raison'],1,'C’est le principe du moindre privilège.'],
+['Que fait #Requires -RunAsAdministrator en tête d’un script ?',['Élève automatiquement les droits','Empêche le script de démarrer s’il n’est pas lancé en administrateur','Demande un mot de passe','Signe le script'],1,'Le script s’arrête avec un message clair au lieu d’échouer au milieu.'],
+['Pourquoi ne jamais écrire un mot de passe en clair dans un script ?',['Il serait trop long','Toute personne qui lit le fichier (ou son historique de versions) le récupère','PowerShell le refuse','Il expire'],1,'Utilisez Get-Credential, un fichier protégé ou un coffre de secrets.'],
+['Un identifiant exporté avec Export-Clixml sous Windows peut-il être relu sur un autre poste ?',['Oui, par tout le monde','Non : il est chiffré pour l’utilisateur et la machine qui l’ont créé','Oui, avec Import-Csv','Seulement par root'],1,'Le chiffrement repose sur DPAPI.'],
+['Que fait Start-Transcript ?',['Démarre un script','Enregistre dans un fichier tout ce qui se passe dans la session, jusqu’à Stop-Transcript','Traduit les commandes','Lance un enregistrement vidéo'],1,'Précieux pour tracer ce qu’a fait un script planifié.'],
+['Quelle stratégie d’exécution impose que tous les scripts soient signés ?',['RemoteSigned','AllSigned','Bypass','Unrestricted'],1,'La signature garantit l’auteur et l’intégrité du script.'],
+['Quelle commande enregistre une tâche planifiée qui lance un script ?',['New-Job','Register-ScheduledTask','Start-Process','Set-Schedule'],1,'Associée à New-ScheduledTaskAction et New-ScheduledTaskTrigger.'],
+['Quelle extension a un fichier de module PowerShell ?',['.ps1','.psm1','.mod','.psx'],1,'Le manifeste éventuel a l’extension .psd1.'],
+['Quel outil signale les erreurs et mauvaises pratiques d’un script ?',['Get-Help','PSScriptAnalyzer (Invoke-ScriptAnalyzer)','Test-Path','Measure-Command'],1,'L’extension PowerShell de VS Code l’utilise en permanence.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Initiation à PowerShell · Cours 6</div>
+<h1>Pour aller plus loin</h1>
+<p class="lead">Un script utilisé en production doit être sûr et traçable : il gère des identifiants sans les exposer, vérifie qu'il dispose des bons droits, journalise ce qu'il fait et peut s'exécuter seul à heure fixe. Ce cours présente l'authentification avec PowerShell et ces outils complémentaires, qui transforment un script de test en outil d'administration fiable.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>demander et utiliser des identifiants avec <code>Get-Credential</code> ;</li>
+<li>exiger ou obtenir les droits d'administration ;</li>
+<li>conserver des identifiants sans mot de passe en clair ;</li>
+<li>journaliser, signer et planifier un script ;</li>
+<li>regrouper ses fonctions dans un module et analyser son code.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="authentification" data-toc="S'authentifier">
+<h2>S'authentifier</h2>
+<p>Par sécurité, on travaille au quotidien avec un compte aux <b>privilèges réduits</b> (principe du moindre privilège). Certaines actions demandent pourtant un compte d'administration. Plutôt que d'ouvrir toute la session en administrateur, le script demande une authentification au moment où il en a besoin.</p>
+<p><code>Get-Credential</code> affiche une fenêtre de saisie (ou une invite dans la console) et renvoie un objet <b>PSCredential</b> : le nom d'utilisateur en clair, le mot de passe sous forme chiffrée (<code>SecureString</code>). Afficher la variable ne révèle pas le mot de passe.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}$cred = Get-Credential&#10;{PS C:\&gt;}$cred = Get-Credential -Message &quot;Compte administrateur du domaine&quot; -UserName &quot;ENTREPRISE\admin01&quot;&#10;{PS C:\&gt;}$cred&#10;&gt;UserName                          Password&#10;&gt;--------                          --------&#10;&gt;ENTREPRISE\admin01    System.Security.SecureString"></div>
+<p>L'objet se passe ensuite au paramètre <code>-Credential</code>, présent sur de nombreuses commandes. Il disparaît à la fin du script.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Invoke-Command -ComputerName srv-ad01 -Credential $cred -ScriptBlock { Get-ADDomain }&#10;{PS C:\&gt;}New-PSDrive -Name S -PSProvider FileSystem -Root \\srv-fic01\partage -Credential $cred&#10;{PS C:\&gt;}Get-ADUser -Filter * -Server srv-ad01 -Credential $cred"></div>
+</section>
+
+<section class="ch" id="elevation" data-toc="Droits d'administration">
+<h2>Droits d'administration</h2>
+<p>Sur Windows, le contrôle de compte d'utilisateur (UAC) lance la console sans privilèges élevés, même pour un administrateur. Un script qui modifie le système doit le vérifier.</p>
+<div class="cb" data-sh="ps" data-code="#en tête de script : refuse de démarrer sans élévation&#10;&gt;#Requires -RunAsAdministrator&#10;#tester soi-même&#10;&gt;$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)&#10;&gt;if (-not $admin) { Write-Warning &quot;Relancez ce script en tant qu'administrateur.&quot; ; exit 1 }&#10;#ouvrir une console élevée (fenêtre UAC)&#10;{PS C:\&gt;}Start-Process pwsh -Verb RunAs&#10;#lancer un programme sous un autre compte&#10;{PS C:\&gt;}Start-Process -FilePath mmc.exe -ArgumentList dsa.msc -Credential $cred"></div>
+<div class="box note"><b>Autres directives #Requires</b><code>#Requires -Version 7.4</code> exige une version de PowerShell, <code>#Requires -Modules ActiveDirectory</code> la présence d'un module. Le script s'arrête dès le départ avec un message explicite si la condition n'est pas remplie.</div>
+</section>
+
+<section class="ch" id="secrets" data-toc="Conserver des identifiants">
+<h2>Conserver des identifiants</h2>
+<p>Un script <b>planifié</b> s'exécute sans personne pour taper un mot de passe. Il ne faut pas pour autant l'écrire en clair dans le fichier : quiconque lit le script, une sauvegarde ou l'historique Git le récupérerait.</p>
+<h3>Export-Clixml (Windows)</h3>
+<p>Sous Windows, un objet PSCredential exporté avec <code>Export-Clixml</code> est chiffré par <b>DPAPI</b> : seul le <b>même utilisateur</b>, sur la <b>même machine</b>, peut le relire.</p>
+<div class="cb" data-sh="ps" data-code="#à faire une fois, sous le compte qui exécutera la tâche planifiée&#10;{PS C:\&gt;}Get-Credential -UserName &quot;ENTREPRISE\svc-sauvegarde&quot; | Export-Clixml -Path C:\Scripts\secure\svc.xml&#10;#dans le script&#10;&gt;$cred = Import-Clixml -Path C:\Scripts\secure\svc.xml"></div>
+<h3>Coffres de secrets</h3>
+<p>Les modules <code>Microsoft.PowerShell.SecretManagement</code> et <code>SecretStore</code> de la PowerShell Gallery offrent une interface commune vers un coffre local chiffré ou vers des coffres d'entreprise (Azure Key Vault, KeePass, gestionnaires de mots de passe…).</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Install-Module Microsoft.PowerShell.SecretManagement, Microsoft.PowerShell.SecretStore -Scope CurrentUser&#10;{PS C:\&gt;}Register-SecretVault -Name Coffre -ModuleName Microsoft.PowerShell.SecretStore -DefaultVault&#10;{PS C:\&gt;}Set-Secret -Name svc-sauvegarde -Secret (Get-Credential)&#10;&gt;$cred = Get-Secret -Name svc-sauvegarde"></div>
+<div class="box danger"><b>À proscrire</b><code>ConvertTo-SecureString "MotDePasse" -AsPlainText -Force</code> dans un script ne protège rien : le mot de passe reste lisible dans le fichier. Pour un service, préférez aussi un <b>compte de service géré</b> (gMSA) en domaine Active Directory : son mot de passe est géré automatiquement, et personne ne le connaît.</div>
+</section>
+
+<section class="ch" id="transcription" data-toc="Journaliser">
+<h2>Journaliser</h2>
+<p>Un script qui tourne seul doit laisser une trace de ce qu'il a fait. <code>Start-Transcript</code> enregistre dans un fichier tout ce qui s'affiche dans la session (commandes, résultats, erreurs), jusqu'à <code>Stop-Transcript</code>.</p>
+<div class="cb" data-sh="ps" data-code="&gt;Start-Transcript -Path &quot;C:\Logs\sauvegarde_$(Get-Date -Format yyyyMMdd_HHmm).log&quot;&#10;&gt;try {&#10;&gt;    Write-Output &quot;Début de la sauvegarde&quot;&#10;&gt;    Copy-Item -Path D:\Partages -Destination \\srv-sauv01\backup -Recurse -ErrorAction Stop&#10;&gt;    Write-Output &quot;Sauvegarde réussie&quot;&#10;&gt;}&#10;&gt;catch {&#10;&gt;    Write-Error &quot;Échec : $($_.Exception.Message)&quot;&#10;&gt;}&#10;&gt;finally {&#10;&gt;    Stop-Transcript&#10;&gt;}"></div>
+<div class="box astuce"><b>Écrire dans le journal Windows</b>Pour la supervision, un script peut aussi écrire dans l'observateur d'événements. Avec Windows PowerShell 5.1 : <code>New-EventLog -LogName Application -Source MesScripts</code> une fois, puis <code>Write-EventLog -LogName Application -Source MesScripts -EventId 1001 -EntryType Error -Message "…"</code>.</div>
+</section>
+
+<section class="ch" id="signature" data-toc="Signer un script">
+<h2>Signer un script</h2>
+<p>Avec la stratégie <code>AllSigned</code> (ou <code>RemoteSigned</code> pour les scripts téléchargés), seuls les scripts <b>signés</b> par un éditeur approuvé s'exécutent. La signature garantit l'<b>auteur</b> et l'<b>intégrité</b> : la moindre modification du fichier l'invalide.</p>
+<div class="cb" data-sh="ps" data-code="#certificat de signature de test (en entreprise : délivré par l'autorité de certification interne)&#10;{PS C:\&gt;}$cert = New-SelfSignedCertificate -Subject &quot;CN=Scripts Informatique&quot; -Type CodeSigningCert -CertStoreLocation Cert:\CurrentUser\My&#10;#signer, puis vérifier&#10;{PS C:\&gt;}Set-AuthenticodeSignature -FilePath C:\Scripts\inventaire.ps1 -Certificate $cert&#10;{PS C:\&gt;}Get-AuthenticodeSignature -FilePath C:\Scripts\inventaire.ps1&#10;&gt;SignerCertificate                         Status  Path&#10;&gt;-----------------                         ------  ----&#10;&gt;5B3C…                                     Valid   inventaire.ps1"></div>
+<p>Un certificat auto-signé n'est reconnu que s'il est ajouté aux magasins <b>Autorités de certification racines de confiance</b> et <b>Éditeurs approuvés</b> des postes : en entreprise, on utilise un certificat de l'autorité interne (ADCS), déployé par GPO.</p>
+</section>
+
+<section class="ch" id="planification" data-toc="Planifier un script">
+<h2>Planifier un script</h2>
+<p>Le Planificateur de tâches de Windows exécute un script à heure fixe, au démarrage ou à l'ouverture de session. On le configure en PowerShell en quatre éléments : une <b>action</b>, un <b>déclencheur</b>, un <b>compte</b> d'exécution, puis l'enregistrement.</p>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="Éléments d'une tâche planifiée">
+<defs><marker id="ar115" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="35" width="165" height="70" rx="8"/><text class="s-t" x="92" y="62">Action</text><text class="s-mono" x="92" y="84">pwsh -File …</text>
+<rect class="s-box" x="200" y="35" width="165" height="70" rx="8"/><text class="s-t" x="282" y="62">Déclencheur</text><text class="s-mono" x="282" y="84">chaque jour 2 h</text>
+<rect class="s-box" x="390" y="35" width="165" height="70" rx="8"/><text class="s-t" x="472" y="62">Compte</text><text class="s-mono" x="472" y="84">SYSTEM ou gMSA</text>
+<rect class="s-box" x="580" y="35" width="170" height="70" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="665" y="62">Tâche</text><text class="s-mono" x="665" y="84">Register-…</text></g>
+<path class="s-ln" d="M175 70L198 70" marker-end="url(#ar115)"/><path class="s-ln" d="M365 70L388 70" marker-end="url(#ar115)"/><path class="s-ln" d="M555 70L578 70" marker-end="url(#ar115)"/>
+</svg><figcaption><b>Figure 6.1</b> — Une tâche planifiée associe une action, un déclencheur et un compte.</figcaption></figure>
+<div class="cb" data-sh="ps" data-code="&gt;$action  = New-ScheduledTaskAction -Execute &quot;pwsh.exe&quot; -Argument &quot;-NoProfile -File C:\Scripts\sauvegarde.ps1&quot;&#10;&gt;$trigger = New-ScheduledTaskTrigger -Daily -At 2am&#10;&gt;$compte  = New-ScheduledTaskPrincipal -UserId &quot;SYSTEM&quot; -LogonType ServiceAccount -RunLevel Highest&#10;&gt;Register-ScheduledTask -TaskName &quot;Sauvegarde nocturne&quot; -Action $action -Trigger $trigger -Principal $compte&#10;#vérifier, lancer à la main, consulter le dernier résultat&#10;{PS C:\&gt;}Get-ScheduledTask -TaskName &quot;Sauvegarde nocturne&quot;&#10;{PS C:\&gt;}Start-ScheduledTask -TaskName &quot;Sauvegarde nocturne&quot;&#10;{PS C:\&gt;}Get-ScheduledTaskInfo -TaskName &quot;Sauvegarde nocturne&quot; | Select-Object LastRunTime, LastTaskResult"></div>
+<div class="box retiens"><b>Tester avant de planifier</b>Un script planifié s'exécute sans profil, sans console et sous un autre compte. Utilisez des <b>chemins complets</b>, l'option <code>-NoProfile</code>, et testez-le d'abord à la main sous le compte d'exécution. <code>LastTaskResult</code> à 0 signifie que la tâche s'est terminée sans erreur.</div>
+</section>
+
+<section class="ch" id="modules" data-toc="Créer son module">
+<h2>Créer son module</h2>
+<p>Quand des fonctions servent à plusieurs scripts, on les regroupe dans un <b>module</b> : un fichier <code>.psm1</code> placé dans un dossier du même nom, sous l'un des chemins de <code>$env:PSModulePath</code>. Le module se charge alors automatiquement dès qu'on appelle l'une de ses fonctions.</p>
+<div class="cb" data-sh="ps" data-code="&gt;# C:\Program Files\PowerShell\Modules\OutilsAdmin\OutilsAdmin.psm1&#10;&gt;function Get-EspaceDisque {&#10;&gt;    param([string]$ComputerName = $env:COMPUTERNAME)&#10;&gt;    Get-CimInstance -ClassName Win32_LogicalDisk -ComputerName $ComputerName -Filter &quot;DriveType=3&quot; |&#10;&gt;        Select-Object DeviceID, @{n='Libre (Go)'; e={ [math]::Round($_.FreeSpace / 1GB, 1) }}&#10;&gt;}&#10;&gt;function Test-Port {&#10;&gt;    param([string]$ComputerName, [int]$Port)&#10;&gt;    (Test-NetConnection -ComputerName $ComputerName -Port $Port -WarningAction SilentlyContinue).TcpTestSucceeded&#10;&gt;}&#10;&gt;Export-ModuleMember -Function Get-EspaceDisque, Test-Port&#10;{PS C:\&gt;}Get-Command -Module OutilsAdmin&#10;{PS C:\&gt;}Get-EspaceDisque -ComputerName srv-fic01"></div>
+<p>Un <b>manifeste</b> <code>.psd1</code>, créé avec <code>New-ModuleManifest</code>, ajoute la version, l'auteur, la description et les dépendances du module.</p>
+</section>
+
+<section class="ch" id="qualite" data-toc="Analyser et fiabiliser son code">
+<h2>Analyser et fiabiliser son code</h2>
+<table class="stack"><thead><tr><th>Outil</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Outil"><code>Invoke-ScriptAnalyzer -Path .\script.ps1</code></td><td data-l="Rôle">signale erreurs, mauvaises pratiques (alias, variables inutilisées, mots de passe en clair…) ; module <code>PSScriptAnalyzer</code></td></tr>
+<tr><td data-l="Outil"><code>Set-StrictMode -Version Latest</code></td><td data-l="Rôle">transforme en erreur l'usage d'une variable non définie ou d'une propriété inexistante</td></tr>
+<tr><td data-l="Outil"><code>-WhatIf</code> / <code>-Confirm</code></td><td data-l="Rôle">simuler une commande destructrice / demander confirmation</td></tr>
+<tr><td data-l="Outil"><code>Write-Verbose</code> / <code>Write-Debug</code></td><td data-l="Rôle">messages de suivi visibles avec <code>-Verbose</code> / <code>-Debug</code></td></tr>
+<tr><td data-l="Outil"><code>Set-PSBreakpoint</code> ou <kbd>F9</kbd> dans VS Code</td><td data-l="Rôle">point d'arrêt pour examiner les variables pas à pas</td></tr>
+<tr><td data-l="Outil"><code>Measure-Command { … }</code></td><td data-l="Rôle">mesurer la durée d'exécution d'un bloc</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Install-Module PSScriptAnalyzer -Scope CurrentUser&#10;{PS C:\&gt;}Invoke-ScriptAnalyzer -Path C:\Scripts\inventaire.ps1&#10;&gt;RuleName                  Severity  Line Message&#10;&gt;--------                  --------  ---- -------&#10;&gt;PSAvoidUsingCmdletAliases Warning   12   'gci' is an alias of 'Get-ChildItem'…&#10;{PS C:\&gt;}Get-ADUser -Filter 'Name -like &quot;test*&quot;' | Remove-ADUser -WhatIf"></div>
+<div class="box exemple"><b>Démarche pour reprendre un script trouvé en ligne</b><ol class="steps"><li>Le lire en entier et commenter chaque bloc pour comprendre ce qu'il fait.</li><li>Le passer à <code>Invoke-ScriptAnalyzer</code> et corriger les erreurs de syntaxe.</li><li>L'exécuter avec <code>-WhatIf</code> ou sur une machine de test.</li><li>L'adapter (noms, chemins, paramètres), puis le signer et le versionner.</li></ol></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>$cred = Get-Credential</code><p>demander des identifiants</p></div><div><code>-Credential $cred</code><p>les utiliser</p></div><div><code>#Requires -RunAsAdministrator</code><p>exiger l'élévation</p></div><div><code>Start-Process -Verb RunAs</code><p>lancer en administrateur</p></div>
+<div><code>Export-/Import-Clixml</code><p>identifiants chiffrés (DPAPI)</p></div><div><code>SecretManagement</code><p>coffre de secrets</p></div><div><code>Start-/Stop-Transcript</code><p>journaliser une session</p></div><div><code>Set-AuthenticodeSignature</code><p>signer un script</p></div>
+<div><code>Register-ScheduledTask</code><p>planifier un script</p></div><div><code>.psm1 · Export-ModuleMember</code><p>créer un module</p></div><div><code>Invoke-ScriptAnalyzer</code><p>analyser le code</p></div><div><code>Set-StrictMode · -WhatIf</code><p>fiabiliser, simuler</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Ce cours termine l'initiation à PowerShell.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

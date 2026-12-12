@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Découvrir le système Linux et le shell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m03-c03',module:'Utilisation de GNU/Linux',chapter:'Cours 3',short:'Système, shell, connexion',quiz:[
+['Quel type de système permet à plusieurs utilisateurs de lancer plusieurs programmes en même temps ?',['Monoposte et monotâche, comme DOS','Multi-utilisateur et multitâche, comme Linux ou Windows','Propriétaire lié à un constructeur uniquement','Aucun'],1,'Les systèmes modernes (Unix, Linux, Windows, macOS) sont multi-utilisateurs et multitâches.'],
+['Quel composant gère directement le matériel et répartit les ressources entre les tâches ?',['Le shell','Le noyau (kernel)','Bash','Le terminal'],1,'Le noyau veille aussi à ce qu’aucune tâche n’accapare toutes les ressources.'],
+['Qu’est-ce que le shell ?',['Un pilote','Un interpréteur de commandes : il lit la commande, lance le programme et affiche le résultat','Le noyau','Un éditeur de texte'],1,'On parle aussi de CLI (Command Line Interface), ou ligne de commande.'],
+['Quel est le numéro du flux de sortie d’erreur ?',['0','1','2','3'],2,'0 = stdin (entrée), 1 = stdout (sortie normale), 2 = stderr (erreurs).'],
+['Quel shell, écrit par Brian Fox, est le shell par défaut de la plupart des distributions ?',['sh','csh','ksh','bash'],3,'Bash (Bourne Again Shell) réécrit le Bourne Shell et ajoute complétion, historique et alias.'],
+['Pourquoi « Echo Bonjour » échoue-t-il ?',['Il manque des guillemets','Linux distingue majuscules et minuscules : la commande s’appelle echo','Echo est réservé à root','Il faut taper echo.exe'],1,'Le shell est sensible à la casse : Echo et echo sont deux noms différents.'],
+['Dans « head -n 5 /etc/passwd », que représente /etc/passwd ?',['Une option','Un argument','La commande','Le prompt'],1,'head est la commande, -n 5 une option avec sa valeur, /etc/passwd l’argument traité.'],
+['Que signifie le caractère $ à la fin du prompt ?',['Que l’on est root','Que le shell attend une commande d’un utilisateur standard ; # désigne root','Une erreur','La fin du fichier'],1,'user01@deb:~$ : utilisateur, machine, dossier courant (~ = dossier personnel), puis $.'],
+['Quelle commande ouvre une session à distance sur 192.168.0.45 avec le compte user01 ?',['ssh 192.168.0.45@user01','ssh user01@192.168.0.45','telnet user01 192.168.0.45','connect user01 192.168.0.45'],1,'Syntaxe : ssh utilisateur@machine. Elle fonctionne depuis Linux, macOS et Windows 10/11.'],
+['Quelle méthode de déconnexion ne fonctionne pas sous le Bourne Shell (sh) ?',['exit','logout','Ctrl+D','Toutes fonctionnent'],1,'logout fonctionne sous bash ; exit et Ctrl+D fonctionnent dans presque tous les shells.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Utilisation de GNU/Linux · Cours 3</div>
+<h1>Découvrir le système Linux et le shell</h1>
+<p class="lead">Ce qu'est un système d'exploitation, comment il s'organise en couches, ce que fait le shell, comment se lit une ligne de commande, et comment se connecter à un serveur Linux, sur sa console ou à distance en SSH, puis s'en déconnecter proprement.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>distinguer les types de systèmes d'exploitation ;</li>
+<li>décrire les couches matériel, noyau, shell, applications ;</li>
+<li>citer les principaux shells et les atouts de bash ;</li>
+<li>reconnaître les flux stdin, stdout et stderr ;</li>
+<li>décomposer une commande : nom, options, arguments ;</li>
+<li>vous connecter en SSH (terminal ou PuTTY) et vous déconnecter.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="os" data-toc="Le système d'exploitation">
+<h2>Le système d'exploitation</h2>
+
+<h3>Définition</h3>
+<div class="box def"><b>Système d'exploitation</b>Composant logiciel principal qui permet d'utiliser un ordinateur. Il gère les interactions avec le matériel (clavier, souris, écran, son, disques, réseau) et permet à l'utilisateur de lancer les logiciels nécessaires à son travail.</div>
+
+<h3>Les types de systèmes</h3>
+<table class="stack"><thead><tr><th>Type</th><th>Caractéristiques</th><th>Exemples</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Propriétaire</b>, lié à un constructeur</td><td data-l="Caractéristiques">lié à un fabricant et à ses partenaires, il ne fait fonctionner que des applications spécifiques</td><td data-l="Exemples">OS/400 d'IBM (informatique de gestion)</td></tr>
+<tr><td data-l="Type"><b>Ouvert, monoposte et monotâche</b></td><td data-l="Caractéristiques">large palette d'usages, mais un seul utilisateur et un seul logiciel à la fois</td><td data-l="Exemples">MS-DOS</td></tr>
+<tr><td data-l="Type"><b>Ouvert, multi-utilisateur et multitâche</b></td><td data-l="Caractéristiques">plusieurs utilisateurs connectés à une même machine, plusieurs applications simultanées</td><td data-l="Exemples">Unix, Linux, Windows, macOS</td></tr>
+</tbody></table>
+
+<h3>Le système en couches</h3>
+<figure class="fig"><svg viewBox="0 0 760 220" role="img" aria-label="Couches d'un système d'exploitation">
+<rect class="s-box" x="20" y="10" width="720" height="34" rx="8"/><text class="s-t" x="380" y="32" text-anchor="middle">Utilisateurs : lancent des programmes, accèdent à leurs données</text>
+<rect class="s-box" x="20" y="52" width="720" height="34" rx="8"/><text class="s-t" x="380" y="74" text-anchor="middle">Applications : éditeur de texte, navigateur, lecteur audio, serveur web…</text>
+<rect class="s-box" x="20" y="94" width="720" height="34" rx="8"/><text class="s-t" x="380" y="116" text-anchor="middle">Shell : l'interface (bash sous Linux, l'interface graphique sous Windows)</text>
+<rect class="s-box" x="20" y="136" width="720" height="34" rx="8"/><text class="s-t" x="380" y="158" text-anchor="middle">Noyau (kernel) : processus, mémoire, fichiers, pilotes</text>
+<rect class="s-box s-dash" x="20" y="178" width="720" height="34" rx="8"/><text class="s-m" x="380" y="200" text-anchor="middle">Matériel : carte mère, processeur, mémoire, écran, clavier…</text>
+</svg><figcaption><b>Figure 1.1</b> — Le système vu en couches : chacune ne parle qu'à ses voisines.</figcaption></figure>
+<p>Le <b>noyau</b> (en anglais <i>kernel</i>), qu'il soit Linux ou Unix, est le programme principal du système. Il gère les ressources de l'ordinateur, ordonne les tâches et veille à ce qu'aucune n'accapare toutes les ressources, ce qui rendrait le système instable. Le terme désigne aussi, par extension, l'ensemble des modules (pilotes) qui lui sont liés.</p>
+</section>
+
+<section class="ch" id="shell" data-toc="Le shell">
+<h2>Le shell</h2>
+
+<h3>Un interpréteur de commandes</h3>
+<p>Le <b>shell</b> est l'interface principale par laquelle on interagit avec un système Unix ou Linux. C'est un <b>interpréteur de commandes</b> : il lit ce que l'on tape, lance le programme demandé et affiche le résultat. On parle aussi de <b>CLI</b> (<i>Command Line Interface</i>), ou ligne de commande.</p>
+
+<h3>Le prompt</h3>
+<p>Le <b>prompt</b> (invite) indique que le shell est prêt à recevoir une commande :</p>
+<table class="stack"><thead><tr><th>Partie</th><th>Sens</th></tr></thead><tbody>
+<tr><td data-l="Partie"><code>user01</code></td><td data-l="Sens">l'utilisateur connecté</td></tr>
+<tr><td data-l="Partie"><code>@deb</code></td><td data-l="Sens">le nom de la machine</td></tr>
+<tr><td data-l="Partie"><code>:~</code></td><td data-l="Sens">le dossier courant ; <code>~</code> désigne le dossier personnel</td></tr>
+<tr><td data-l="Partie"><code>$</code></td><td data-l="Sens">un utilisateur standard ; <code>#</code> signale l'administrateur <b>root</b></td></tr>
+</tbody></table>
+
+<h3>Les familles de shells</h3>
+<table class="stack"><thead><tr><th>Shell</th><th>Auteur</th><th>Caractéristiques</th></tr></thead><tbody>
+<tr><td data-l="Shell"><b>sh</b> (Bourne Shell)</td><td data-l="Auteur">Stephen Bourne</td><td data-l="Caractéristiques">l'ancêtre classique ; sous Debian, <code>/bin/sh</code> pointe vers <b>dash</b>, léger et rapide pour les scripts système</td></tr>
+<tr><td data-l="Shell"><b>csh</b> (C Shell)</td><td data-l="Auteur">Bill Joy</td><td data-l="Caractéristiques">syntaxe inspirée du langage C ; né avec BSD</td></tr>
+<tr><td data-l="Shell"><b>ksh</b> (Korn Shell)</td><td data-l="Auteur">David Korn</td><td data-l="Caractéristiques">compatible Bourne Shell, très présent sur les Unix commerciaux</td></tr>
+<tr><td data-l="Shell"><b>bash</b> (Bourne Again Shell)</td><td data-l="Auteur">Brian Fox (projet GNU)</td><td data-l="Caractéristiques">réécriture du Bourne Shell, avec <b>autocomplétion</b>, <b>historique</b> des commandes et <b>alias</b> ; le shell par défaut de la plupart des distributions</td></tr>
+<tr><td data-l="Shell"><b>zsh</b>, <b>fish</b></td><td data-l="Auteur">—</td><td data-l="Caractéristiques">shells modernes et très personnalisables ; zsh est le shell par défaut de macOS</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#quel est mon shell ?&#10;echo $SHELL&#10;&gt;/bin/bash&#10;#quels shells sont installés ?&#10;cat /etc/shells"></div>
+</section>
+
+<section class="ch" id="flux" data-toc="Les flux standard">
+<h2>Les flux standard</h2>
+<p>Un shell traite les informations sous forme de <b>flux</b> :</p>
+<table class="stack"><thead><tr><th>Flux</th><th>Numéro</th><th>Rôle</th><th>Par défaut</th></tr></thead><tbody>
+<tr><td data-l="Flux"><b>stdin</b> (<i>standard input</i>)</td><td data-l="Numéro"><code>0</code></td><td data-l="Rôle">l'entrée : la commande lue</td><td data-l="Par défaut">le clavier</td></tr>
+<tr><td data-l="Flux"><b>stdout</b> (<i>standard output</i>)</td><td data-l="Numéro"><code>1</code></td><td data-l="Rôle">le résultat normal</td><td data-l="Par défaut">l'écran</td></tr>
+<tr><td data-l="Flux"><b>stderr</b> (<i>standard error</i>)</td><td data-l="Numéro"><code>2</code></td><td data-l="Rôle">les messages d'erreur</td><td data-l="Par défaut">l'écran</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 180" role="img" aria-label="Flux standard d'une commande">
+<defs><marker id="ar41" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="64" width="150" height="50" rx="8"/><text class="s-t" x="95" y="94" text-anchor="middle">clavier</text>
+<rect class="s-box" x="300" y="54" width="160" height="70" rx="10"/><text class="s-mono" x="380" y="94" text-anchor="middle">commande</text>
+<rect class="s-box" x="590" y="20" width="150" height="50" rx="8"/><text class="s-t" x="665" y="50" text-anchor="middle">écran</text>
+<rect class="s-box" x="590" y="110" width="150" height="50" rx="8"/><text class="s-t" x="665" y="140" text-anchor="middle">écran</text>
+<line class="s-ln" x1="170" y1="89" x2="296" y2="89" marker-end="url(#ar41)"/>
+<line class="s-ln s-ac" x1="460" y1="76" x2="586" y2="46" marker-end="url(#ar41)"/>
+<line class="s-ln s-dash" x1="460" y1="104" x2="586" y2="134" marker-end="url(#ar41)"/>
+<text class="s-mono" x="233" y="80" text-anchor="middle">0 · stdin</text>
+<text class="s-mono" x="523" y="50" text-anchor="middle">1 · stdout</text>
+<text class="s-mono" x="523" y="140" text-anchor="middle">2 · stderr</text>
+</svg><figcaption><b>Figure 3.1</b> — Une entrée, deux sorties : le résultat normal et les erreurs.</figcaption></figure>
+<div class="cb" data-sh="bash" data-code="echo &quot;Bonjour le monde&quot;&#10;&gt;Bonjour le monde&#10;#résultat affiché par stdout (1)&#10;cat Bonjour&#10;&gt;cat: Bonjour: Aucun fichier ou dossier de ce type&#10;#message affiché par stderr (2)"></div>
+<p>Certaines commandes produisent à la fois une sortie normale et des erreurs. On apprendra plus tard à <b>rediriger</b> chaque flux séparément vers un fichier.</p>
+</section>
+
+<section class="ch" id="syntaxe" data-toc="La syntaxe des commandes">
+<h2>La syntaxe des commandes</h2>
+
+<h3>Commande, options, arguments</h3>
+<p>La majorité des commandes suivent le schéma <b>commande options arguments</b>, séparés par des espaces.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Rôle</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Élément"><b>Commande</b></td><td data-l="Rôle">le programme à lancer</td><td data-l="Exemple"><code>ls</code></td></tr>
+<tr><td data-l="Élément"><b>Option</b></td><td data-l="Rôle">modifie le comportement de la commande ; équivalent des paramètres de cmd ou PowerShell</td><td data-l="Exemple"><code>-l</code> : affichage long</td></tr>
+<tr><td data-l="Élément"><b>Argument</b></td><td data-l="Rôle">l'élément traité par la commande</td><td data-l="Exemple"><code>/etc</code> : le dossier à lister</td></tr>
+</tbody></table>
+<ul>
+<li>Les options courtes commencent par un tiret et peuvent être <b>groupées</b> : <code>ls -l -a</code> s'écrit <code>ls -la</code>.</li>
+<li>Les options longues commencent par deux tirets : <code>head --lines=5</code>.</li>
+<li>Quelques commandes acceptent aussi des options précédées d'un <code>+</code>.</li>
+<li>Certaines commandes fonctionnent sans argument, d'autres en exigent un ou plusieurs.</li>
+</ul>
+<table class="stack"><thead><tr><th>Commande</th><th>Structure</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>who</code></td><td data-l="Structure">sans argument : les utilisateurs connectés</td></tr>
+<tr><td data-l="Commande"><code>ls /etc</code></td><td data-l="Structure">un argument : le dossier à lister</td></tr>
+<tr><td data-l="Commande"><code>head -n 10 fichier.txt</code></td><td data-l="Structure">une option avec sa valeur (10 lignes) et un argument</td></tr>
+<tr><td data-l="Commande"><code>cp fichier.txt /home/user</code></td><td data-l="Structure">deux arguments : la source et la destination</td></tr>
+</tbody></table>
+
+<h3>La sensibilité à la casse</h3>
+<p>Le shell distingue <b>majuscules et minuscules</b> : <code>echo</code> et <code>Echo</code> sont deux noms différents.</p>
+<div class="cb" data-sh="bash" data-code="echo &quot;Bonjour le monde&quot;&#10;&gt;Bonjour le monde&#10;Echo &quot;Bonjour le monde&quot;&#10;&gt;bash: Echo : commande introuvable"></div>
+
+<h3>Premières commandes</h3>
+<div class="cb" data-sh="bash" data-code="{user1@deb:~$}who&#10;&gt;user1    pts/0    2026-12-10 10:12 (:0)&#10;{user1@deb:~$}ls /etc&#10;&gt;apt  hostname  network  passwd …&#10;{user1@deb:~$}head -n 5 /etc/pam.conf&#10;{user1@deb:~$}cp /tmp/FIC1 $HOME&#10;{user1@deb:~$}ls&#10;&gt;FIC1  archive.tar.gz  edition&#10;{user1@deb:~$}tar xzvf archive.tar.gz&#10;&gt;file1.txt&#10;&gt;file2.txt&#10;{user1@deb:~$}clear"></div>
+<table class="stack"><thead><tr><th>Commande</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>who</code></td><td data-l="Rôle">affiche les utilisateurs connectés</td></tr>
+<tr><td data-l="Commande"><code>ls</code></td><td data-l="Rôle">liste le contenu d'un dossier (sans argument : le dossier courant)</td></tr>
+<tr><td data-l="Commande"><code>head -n N</code></td><td data-l="Rôle">affiche les N premières lignes d'un fichier</td></tr>
+<tr><td data-l="Commande"><code>cp</code></td><td data-l="Rôle">copie un fichier ; <code>$HOME</code> désigne le dossier personnel</td></tr>
+<tr><td data-l="Commande"><code>tar xzvf</code></td><td data-l="Rôle">extrait une archive compressée .tar.gz</td></tr>
+<tr><td data-l="Commande"><code>clear</code> ou <kbd>Ctrl</kbd> + <kbd>L</kbd></td><td data-l="Rôle">efface l'écran</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Deux réflexes clavier</b><kbd>Tab</kbd> complète un nom de commande ou de fichier ; <kbd>↑</kbd> rappelle les commandes précédentes (historique de bash).</div>
+</section>
+
+<section class="ch" id="connexion" data-toc="Se connecter à un système Linux">
+<h2>Se connecter à un système Linux</h2>
+<p>Pour se connecter, l'utilisateur doit disposer d'un <b>compte</b> : un identifiant (<i>login</i>) et un mot de passe.</p>
+
+<h3>Sur la console</h3>
+<p>Directement devant le serveur, ou dans la fenêtre de la machine virtuelle : un écran noir, sans souris, demande le login puis le mot de passe. En cas d'erreur, le système répond « Login incorrect » et l'on recommence. Ce mode, parfois appelé « boîte noire », sert à l'installation et aux pannes majeures ; on l'évite autrement, car il est limité (pas de copier-coller, serveur souvent éloigné dans un datacenter).</p>
+<div class="box danger"><b>Le mot de passe ne s'affiche pas</b>Pendant la saisie d'un mot de passe, Linux n'affiche ni caractère ni étoile. C'est normal : tapez-le et validez avec <kbd>Entrée</kbd>.</div>
+<div class="cb" data-sh="bash" data-code="#sur la console : relever l'adresse IP du serveur&#10;ip a&#10;&gt;2: ens33: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; …&#10;&gt;    inet 192.168.0.45/24 brd 192.168.0.255 scope global ens33&#10;exit"></div>
+
+<h3>À distance en SSH</h3>
+<p><b>SSH</b> (<i>Secure Shell</i>) ouvre une session chiffrée sur le serveur, à travers le réseau. C'est la méthode normale d'administration. La commande <code>ssh</code> existe sous Linux, macOS, et dans l'invite de commandes ou PowerShell des Windows récents : <code>ssh utilisateur@machine</code>.</p>
+<div class="cb" data-sh="bash" data-code="ssh user01@192.168.0.45&#10;&gt;The authenticity of host '192.168.0.45' can't be established.&#10;&gt;ED25519 key fingerprint is SHA256:q3X7c…&#10;&gt;Are you sure you want to continue connecting (yes/no)? yes&#10;&gt;user01@192.168.0.45's password:"></div>
+<p>À la première connexion, on valide l'<b>empreinte</b> du serveur en tapant <code>yes</code> : elle est mémorisée dans <code>~/.ssh/known_hosts</code>. Si elle change un jour, SSH prévient : le serveur a été réinstallé… ou quelqu'un se fait passer pour lui.</p>
+<div class="cb" data-sh="ps" data-code="#la même commande depuis PowerShell ou cmd sous Windows&#10;ssh user01@192.168.0.45"></div>
+
+<h3>Les logiciels de connexion</h3>
+<table class="stack"><thead><tr><th>Logiciel</th><th>Particularités</th></tr></thead><tbody>
+<tr><td data-l="Logiciel"><b>PuTTY</b></td><td data-l="Particularités">le client SSH le plus répandu sous Windows, libre (licence MIT) ; enregistre les sessions ; fourni avec <b>PSCP</b> et <b>PSFTP</b> pour copier des fichiers</td></tr>
+<tr><td data-l="Logiciel"><b>KiTTY</b></td><td data-l="Particularités">dérivé (fork) de PuTTY, avec des fonctions supplémentaires</td></tr>
+<tr><td data-l="Logiciel"><b>mRemoteNG</b></td><td data-l="Particularités">gestionnaire multi-connexions qui réutilise PuTTY et gère aussi le bureau à distance (RDP) vers des serveurs Windows</td></tr>
+<tr><td data-l="Logiciel"><b>Citrix</b>, <b>VNC</b></td><td data-l="Particularités">solutions d'accès à distance graphique, fréquentes en entreprise</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="putty" data-toc="Paramétrer PuTTY">
+<h2>Paramétrer PuTTY</h2>
+<p>PuTTY se télécharge sur le site de son auteur (chiark.greenend.org.uk). On lance <code>putty.exe</code> : l'écran de configuration propose une arborescence de catégories à gauche.</p>
+<table class="stack"><thead><tr><th>Catégorie</th><th>Réglage</th></tr></thead><tbody>
+<tr><td data-l="Catégorie"><b>Session</b></td><td data-l="Réglage">Host Name : l'adresse IP ou le nom du serveur ; Port <b>22</b> ; Connection type <b>SSH</b></td></tr>
+<tr><td data-l="Catégorie"><b>Terminal › Features</b></td><td data-l="Réglage">cocher <b>Disable application keypad mode</b> : le pavé numérique fonctionne normalement dans l'éditeur vi</td></tr>
+<tr><td data-l="Catégorie"><b>Window › Appearance</b></td><td data-l="Réglage">police et taille : 12 ou 14 au lieu de 10 pour le confort</td></tr>
+<tr><td data-l="Catégorie"><b>Window › Colours</b></td><td data-l="Réglage">couleurs du terminal</td></tr>
+<tr><td data-l="Catégorie"><b>Window › Translation</b></td><td data-l="Réglage">jeu de caractères <b>UTF-8</b>, pour les accents et caractères spéciaux</td></tr>
+</tbody></table>
+<ol class="steps">
+<li>Pour enregistrer des réglages par défaut : catégorie Session › sélectionner <b>Default Settings</b> › <b>Save</b>. Toutes les nouvelles sessions en hériteront.</li>
+<li>Pour enregistrer une connexion : saisir l'adresse, donner un nom dans <b>Saved Sessions</b> › <b>Save</b>.</li>
+<li>Un double clic sur la session enregistrée ouvre ensuite la connexion.</li>
+</ol>
+<div class="box astuce"><b>Copier-coller dans PuTTY</b>Sélectionner du texte le copie automatiquement dans le presse-papiers de Windows ; un <b>clic droit</b> colle. Pas de <kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd> : dans un terminal Linux, <kbd>Ctrl</kbd> + <kbd>C</kbd> interrompt la commande en cours.</div>
+<div class="box retiens"><b>Préférer la connexion distante</b>Même pour une VM sur votre propre poste, connectez-vous en SSH (PuTTY ou terminal de l'hôte) plutôt que dans la fenêtre de la VM : pas de souci de capture du clavier, et copier-coller avec l'hôte. Vérifiez que la carte de la VM est dans un réseau joignable depuis l'hôte (pont ou NAT).</div>
+</section>
+
+<section class="ch" id="deconnexion" data-toc="Se déconnecter">
+<h2>Se déconnecter</h2>
+<p>Il est essentiel de fermer sa session proprement, surtout sur un serveur.</p>
+<table class="stack"><thead><tr><th>Méthode</th><th>Compatibilité</th></tr></thead><tbody>
+<tr><td data-l="Méthode"><code>exit</code></td><td data-l="Compatibilité">la plus courante ; fonctionne dans presque tous les shells</td></tr>
+<tr><td data-l="Méthode"><code>logout</code></td><td data-l="Compatibilité">fonctionne sous bash, pas sous le Bourne Shell (sh)</td></tr>
+<tr><td data-l="Méthode"><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td data-l="Compatibilité">envoie « fin de saisie » au shell, qui se ferme ; notation standard des raccourcis</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="exit&#10;&gt;déconnexion&#10;&gt;Connection to 192.168.0.45 closed."></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>multi-utilisateur · multitâche</code><p>systèmes modernes</p></div><div><code>noyau (kernel)</code><p>gère le matériel</p></div><div><code>shell · CLI</code><p>interpréteur de commandes</p></div><div><code>bash</code><p>complétion, historique, alias</p></div>
+<div><code>0 · 1 · 2</code><p>stdin, stdout, stderr</p></div><div><code>commande -option argument</code><p>schéma d'une commande</p></div><div><code>echo ≠ Echo</code><p>sensible à la casse</p></div><div><code>$ · #</code><p>utilisateur, root</p></div>
+<div><code>ssh user@ip</code><p>connexion distante</p></div><div><code>known_hosts</code><p>empreintes mémorisées</p></div><div><code>PuTTY · port 22</code><p>sessions enregistrées</p></div><div><code>exit · logout · Ctrl+D</code><p>se déconnecter</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de comptes, machines et adresses de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

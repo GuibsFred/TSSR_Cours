@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La gestion des certificats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m16-c06',module:'Réseau et sécurité',chapter:'Cours 6',short:'Serveurs web Apache et IIS, hôtes virtuels, chiffrement symétrique et asymétrique, hachage et signature, certificats X.509, TLS, chaîne de confiance, certificats auto-signés (OpenSSL, IIS), PKI ADCS, modèles et demandes de certificats, pfSense et LDAPS, autorités publiques et Let’s Encrypt',quiz:[
+['Sur quel port un navigateur contacte-t-il un site en HTTPS si aucun port n’est indiqué ?',['80','443','8080','8443'],1,'80 pour HTTP.'],
+['Sous Apache (Debian), quelle commande active un site décrit dans sites-available ?',['a2enmod','a2ensite','apache2ctl start','systemctl enable'],1,'a2enmod active un module, par exemple ssl.'],
+['Quelle commande vérifie la syntaxe de la configuration d’Apache avant de la recharger ?',['apache2ctl configtest','apache2 --check','a2ensite -t','systemctl status apache2'],0,'Réponse attendue : Syntax OK.'],
+['Dans un chiffrement asymétrique, quelle clé chiffre un message destiné à un serveur ?',['La clé privée du serveur','La clé publique du serveur','Une clé partagée','Le hachage'],1,'Seule la clé privée du serveur peut le déchiffrer.'],
+['Pourquoi TLS combine-t-il chiffrement asymétrique et symétrique ?',['Par tradition','L’asymétrique sert à authentifier et à établir une clé de session ; le symétrique, bien plus rapide, chiffre ensuite les données','Le symétrique est plus sûr','Pour doubler la sécurité'],1,'Les échanges de données utilisent par exemple AES.'],
+['Que contient un certificat X.509 ?',['La clé privée du serveur','La clé publique, l’identité (noms), la période de validité, l’émetteur et sa signature','Le mot de passe administrateur','Le contenu du site'],1,'La clé privée ne quitte jamais le serveur.'],
+['Quel champ du certificat les navigateurs vérifient-ils pour le nom du site ?',['Le CN uniquement','Le SAN (Subject Alternative Name)','L’émetteur','Le numéro de série'],1,'Un certificat sans SAN est refusé par les navigateurs actuels.'],
+['Quelles versions de TLS sont aujourd’hui acceptables ?',['SSL 3.0 et TLS 1.0','TLS 1.2 et TLS 1.3','TLS 1.1 uniquement','Toutes'],1,'SSL, TLS 1.0 et 1.1 sont obsolètes et désactivés.'],
+['Pourquoi un certificat auto-signé déclenche-t-il une alerte dans le navigateur ?',['Il est expiré','Il n’est signé par aucune autorité en laquelle le navigateur a confiance','Il utilise HTTP','Il est trop long'],1,'Il chiffre bien les échanges, mais rien ne prouve l’identité du serveur.'],
+['Qu’est-ce qu’une CSR ?',['Un certificat révoqué','Une demande de certificat contenant la clé publique et l’identité, signée par la clé privée du demandeur','Une clé privée chiffrée','Une liste de révocation'],1,'On l’envoie à l’autorité de certification, qui renvoie le certificat signé.'],
+['Dans ADCS, quelles autorisations faut-il donner au serveur web sur le modèle de certificat ?',['Contrôle total','Lecture et Inscription','Écriture uniquement','Aucune'],1,'Le modèle doit ensuite être publié (« Modèle de certificat à délivrer »).'],
+['Quelle bonne pratique s’applique à l’autorité racine d’une PKI d’entreprise ?',['La placer en DMZ','La garder hors ligne et faire délivrer les certificats par une autorité subordonnée','L’installer sur chaque serveur','Lui donner une validité d’un an'],1,'Si la racine est compromise, toute la PKI doit être reconstruite.'],
+['Pourquoi les postes du domaine font-ils confiance aux certificats d’une autorité ADCS d’entreprise ?',['Par hasard','Le certificat racine de l’autorité est publié dans l’Active Directory et distribué automatiquement aux membres du domaine','Grâce au DNS','Ils ne lui font pas confiance'],1,'Les postes hors domaine (Linux, invités) doivent l’importer manuellement.'],
+['Quel service délivre gratuitement des certificats publics automatiquement renouvelés ?',['ADCS','Let’s Encrypt avec le protocole ACME','OpenSSL','IIS'],1,'Le client certbot automatise la demande et le renouvellement.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Réseau et sécurité · Cours 6</div>
+<h1>La gestion des certificats</h1>
+<p class="lead">Le cadenas du navigateur repose sur un certificat. Il garantit que l'on parle au bon serveur et que personne ne lit ni ne modifie les échanges. Ce cours commence par les serveurs web Apache et IIS, puis explique les mécanismes cryptographiques derrière TLS et les certificats. Il montre ensuite comment créer des certificats auto-signés, monter une PKI d'entreprise avec ADCS pour délivrer des certificats de confiance, et sécuriser l'interface de pfSense et sa liaison LDAP.</p>
+<div class="meta"><span>Niveau avancé</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>publier plusieurs sites sur Apache et IIS ;</li>
+<li>expliquer chiffrement symétrique et asymétrique, hachage, signature et chaîne de confiance ;</li>
+<li>lire un certificat et diagnostiquer une erreur de certificat ;</li>
+<li>créer un certificat auto-signé et l'installer sur Apache et IIS ;</li>
+<li>déployer une PKI ADCS, publier un modèle et obtenir un certificat pour IIS, Apache et pfSense.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="web" data-toc="Les serveurs web">
+<h2>Les serveurs web</h2>
+<p>Un serveur web publie des pages (HTML, CSS, applications) consultées avec un navigateur. Interne, on parle d'<b>intranet</b> ; joignable depuis Internet, de <b>site web</b> ou d'<b>extranet</b>. Les trois serveurs les plus répandus sont <b>Apache</b>, <b>Nginx</b> (Linux) et <b>IIS</b> (Windows Server).</p>
+<p>Le navigateur résout d'abord le nom par le DNS, puis contacte le serveur. Un site peut être joint :</p>
+<ul>
+<li>par son <b>FQDN</b> (nom complet : <code>intranet.entreprise.lan</code>) ;</li>
+<li>par son <b>adresse IP</b> ;</li>
+<li>par l'un ou l'autre suivi d'un <b>port</b> non standard : <code>http://intranet.entreprise.lan:8080</code>. Sans port, c'est 80 en HTTP et 443 en HTTPS.</li>
+</ul>
+<h3>Plusieurs sites sur un serveur</h3>
+<p>Un même serveur héberge plusieurs sites grâce aux <b>hôtes virtuels</b> (virtual hosts sous Apache, <b>liaisons</b> ou bindings sous IIS). Le serveur choisit le site selon :</p>
+<table class="stack"><thead><tr><th>Critère</th><th>Exemple</th><th>Remarque</th></tr></thead><tbody>
+<tr><td data-l="Critère">le <b>nom</b> demandé (en-tête Host, SNI en HTTPS)</td><td data-l="Exemple">www et intranet sur la même adresse</td><td data-l="Remarque">méthode habituelle ; le nom du site doit correspondre exactement à l'enregistrement DNS</td></tr>
+<tr><td data-l="Critère">l'<b>adresse IP</b></td><td data-l="Exemple">une deuxième adresse ajoutée à la carte réseau</td><td data-l="Remarque">utile pour des sites sans nom ou des besoins de séparation</td></tr>
+<tr><td data-l="Critère">le <b>port</b></td><td data-l="Exemple">un site d'administration sur 8443</td><td data-l="Remarque">le port doit être déclaré à l'écoute (ports.conf sous Apache)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#Windows : ajouter une seconde adresse IP à la carte&#10;{PS C:\&gt;}New-NetIPAddress -InterfaceAlias Ethernet0 -IPAddress 172.20.9.153 -PrefixLength 26"></div>
+<div class="cb" data-sh="bash" data-code="#Linux (Debian) : seconde adresse dans /etc/network/interfaces, ou temporairement avec ip&#10;&gt;iface ens192 inet static&#10;&gt;    address 172.20.9.202/26&#10;{$}sudo ip addr add 172.20.9.202/26 dev ens192"></div>
+
+<h3>Apache sous Linux</h3>
+<div class="cb" data-sh="bash" data-code="{$}sudo apt install apache2&#10;#tester localement, même sans interface graphique&#10;{$}curl -I http://localhost&#10;{$}lynx http://localhost"></div>
+<table class="stack"><thead><tr><th>Emplacement (/etc/apache2)</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Emplacement"><code>apache2.conf</code></td><td data-l="Contenu">configuration principale</td></tr>
+<tr><td data-l="Emplacement"><code>ports.conf</code></td><td data-l="Contenu">ports d'écoute (<code>Listen 80</code>, <code>Listen 443</code>)</td></tr>
+<tr><td data-l="Emplacement"><code>sites-available/</code> et <code>sites-enabled/</code></td><td data-l="Contenu">un fichier par site ; <code>sites-enabled</code> ne contient que des liens vers les sites activés. Par défaut : <code>000-default.conf</code> (HTTP) et <code>default-ssl.conf</code> (HTTPS)</td></tr>
+<tr><td data-l="Emplacement"><code>mods-available/</code> et <code>mods-enabled/</code></td><td data-l="Contenu">modules disponibles et activés (ssl, rewrite, headers…)</td></tr>
+<tr><td data-l="Emplacement"><code>conf-available/</code> et <code>conf-enabled/</code></td><td data-l="Contenu">configurations complémentaires (sécurité, jeux de caractères)</td></tr>
+</tbody></table>
+<p>Les sites sont rangés dans <code>/var/www</code>, un dossier par site. Le paramètre <code>ServerName</code> doit être le FQDN déclaré dans le DNS.</p>
+<div class="cb" data-sh="bash" data-code="#/etc/apache2/sites-available/intranet.conf&#10;&gt;&lt;VirtualHost *:80&gt;&#10;&gt;    ServerName intranet.entreprise.lan&#10;&gt;    ServerAdmin admin01@entreprise.fr&#10;&gt;    DocumentRoot /var/www/intranet&#10;&gt;    &lt;Directory /var/www/intranet&gt;&#10;&gt;        Options -Indexes +FollowSymLinks&#10;&gt;        AllowOverride None&#10;&gt;        Require ip 172.20.9.0/24&#10;&gt;    &lt;/Directory&gt;&#10;&gt;    ErrorLog ${APACHE_LOG_DIR}/intranet-error.log&#10;&gt;    CustomLog ${APACHE_LOG_DIR}/intranet-access.log combined&#10;&gt;&lt;/VirtualHost&gt;&#10;{$}sudo mkdir -p /var/www/intranet&#10;{$}echo &quot;&lt;h1&gt;Intranet&lt;/h1&gt;&quot; | sudo tee /var/www/intranet/index.html&#10;#activer le site, vérifier la syntaxe, recharger sans couper les connexions&#10;{$}sudo a2ensite intranet.conf&#10;{$}sudo apache2ctl configtest&#10;{$}sudo systemctl reload apache2&#10;#désactiver un site ou un module&#10;{$}sudo a2dissite 000-default.conf&#10;{$}sudo a2dismod status&#10;#sites actifs et leur port&#10;{$}sudo apache2ctl -S"></div>
+<div class="box astuce"><b>Durcir Apache</b><code>Options -Indexes</code> empêche de lister le contenu d'un dossier sans page d'accueil. Dans <code>conf-available/security.conf</code>, réglez <code>ServerTokens Prod</code> et <code>ServerSignature Off</code> pour ne pas afficher la version du serveur. <code>Require ip</code> limite un site à certaines adresses.</div>
+
+<h3>IIS sous Windows Server</h3>
+<p>IIS s'installe comme rôle, avec ses outils de gestion. Le site par défaut se trouve dans <code>C:\inetpub\wwwroot</code>. On le teste avec <code>http://localhost</code>, puis on crée les sites dans le <b>Gestionnaire des services Internet (IIS)</b> (<code>inetmgr</code>) ou en PowerShell. Le fichier de démarrage (index.html, default.htm) se règle dans « Document par défaut ».</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Install-WindowsFeature -Name Web-Server -IncludeManagementTools&#10;#créer deux sites distingués par leur nom (en-tête d'hôte), et un troisième par adresse IP&#10;{PS C:\&gt;}New-Item -ItemType Directory D:\Sites\www, D:\Sites\intranet&#10;{PS C:\&gt;}New-Website -Name &quot;www&quot; -PhysicalPath D:\Sites\www -Port 80 -HostHeader www.entreprise.lan&#10;{PS C:\&gt;}New-Website -Name &quot;intranet&quot; -PhysicalPath D:\Sites\intranet -IPAddress 172.20.9.153 -Port 80&#10;{PS C:\&gt;}Get-Website&#10;#arrêter et démarrer un site, ou tout IIS&#10;{PS C:\&gt;}Stop-Website -Name &quot;www&quot;; Start-Website -Name &quot;www&quot;&#10;{PS C:\&gt;}Restart-Service W3SVC&#10;{C:\&gt;}iisreset"></div>
+<div class="cb" data-sh="ps" data-code="#enregistrements DNS correspondants (sur le contrôleur de domaine)&#10;{PS C:\&gt;}Add-DnsServerResourceRecordCName -ZoneName entreprise.lan -Name www -HostNameAlias srv-fic01.entreprise.lan&#10;{PS C:\&gt;}Add-DnsServerResourceRecordA -ZoneName entreprise.lan -Name intranet -IPv4Address 172.20.9.153"></div>
+</section>
+
+<section class="ch" id="crypto" data-toc="Cryptographie et certificats">
+<h2>Cryptographie et certificats</h2>
+<p><b>TLS</b> (Transport Layer Security), successeur de SSL, apporte trois garanties : l'<b>authenticité</b> du serveur (on parle bien au bon site), la <b>confidentialité</b> (personne ne lit les échanges) et l'<b>intégrité</b> (personne ne les modifie). Il protège HTTPS, mais aussi la messagerie (SMTPS, IMAPS), LDAPS, RDP, les VPN SSL.</p>
+<h3>Les briques cryptographiques</h3>
+<div class="cmp">
+<div><h4>Chiffrement symétrique</h4><p>Une <b>même clé</b> chiffre et déchiffre. Très rapide, il chiffre les données échangées (AES, ChaCha20). Difficulté : partager la clé sans qu'elle soit interceptée.</p></div>
+<div><h4>Chiffrement asymétrique</h4><p>Une <b>paire de clés</b> liées : la <b>clé publique</b>, diffusée à tous, et la <b>clé privée</b>, gardée secrète. Ce qui est chiffré avec la clé publique ne se déchiffre qu'avec la clé privée. Lent, il sert à authentifier et à établir une clé de session (RSA, ECDSA, échange Diffie-Hellman).</p></div>
+</div>
+<ul>
+<li>Le <b>hachage</b> calcule une empreinte de taille fixe d'une donnée (SHA-256). La moindre modification change complètement l'empreinte, et on ne peut pas retrouver la donnée à partir de l'empreinte.</li>
+<li>La <b>signature</b> : l'émetteur calcule l'empreinte du document et la chiffre avec sa <b>clé privée</b>. Le destinataire la déchiffre avec la <b>clé publique</b> de l'émetteur, recalcule l'empreinte du document reçu et compare. Si les deux concordent, le document est authentique et intact.</li>
+</ul>
+<h3>Le certificat</h3>
+<p>Un <b>certificat X.509</b> est une carte d'identité numérique. Il associe une <b>clé publique</b> à une <b>identité</b>, et cette association est garantie par la <b>signature</b> d'une autorité de certification (AC, ou CA). Il contient notamment :</p>
+<table class="stack"><thead><tr><th>Champ</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Champ">Sujet (Subject, CN)</td><td data-l="Contenu">à qui il appartient : <code>CN=intranet.entreprise.lan</code></td></tr>
+<tr><td data-l="Champ"><b>Noms alternatifs (SAN)</b></td><td data-l="Contenu">tous les noms DNS couverts. C'est ce champ que vérifient les navigateurs : un certificat sans SAN est refusé</td></tr>
+<tr><td data-l="Champ">Émetteur (Issuer)</td><td data-l="Contenu">l'autorité qui l'a signé</td></tr>
+<tr><td data-l="Champ">Validité</td><td data-l="Contenu">dates de début et de fin</td></tr>
+<tr><td data-l="Champ">Clé publique</td><td data-l="Contenu">algorithme (RSA 2048 ou plus, ECDSA P-256) et valeur</td></tr>
+<tr><td data-l="Champ">Usages</td><td data-l="Contenu">authentification serveur, client, signature de code…</td></tr>
+<tr><td data-l="Champ">Points de distribution</td><td data-l="Contenu">où vérifier la révocation (liste CRL, service OCSP)</td></tr>
+<tr><td data-l="Champ">Signature</td><td data-l="Contenu">signature de l'émetteur (SHA-256 avec RSA ou ECDSA)</td></tr>
+</tbody></table>
+<h3>La chaîne de confiance</h3>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Chaîne de confiance">
+<defs><marker id="ar141" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="60" width="200" height="80" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="120" y="88">AC racine</text><text class="s-m" x="120" y="108">auto-signée, dans le</text><text class="s-m" x="120" y="124">magasin de confiance</text>
+<rect class="s-box" x="280" y="60" width="200" height="80" rx="10"/><text class="s-t" x="380" y="88">AC intermédiaire</text><text class="s-m" x="380" y="108">signée par la racine</text><text class="s-m" x="380" y="124">délivre les certificats</text>
+<rect class="s-box" x="540" y="60" width="200" height="80" rx="10"/><text class="s-t" x="640" y="88">Certificat serveur</text><text class="s-mono" x="640" y="108">intranet.entreprise.lan</text><text class="s-m" x="640" y="124">signé par l'intermédiaire</text>
+<text class="s-m" x="250" y="50">signe</text><text class="s-m" x="510" y="50">signe</text>
+<text class="s-m" x="380" y="180">le navigateur remonte la chaîne jusqu'à une racine qu'il connaît déjà</text></g>
+<path class="s-ln" d="M220 100L278 100" marker-end="url(#ar141)"/><path class="s-ln" d="M480 100L538 100" marker-end="url(#ar141)"/>
+</svg><figcaption><b>Figure 6.1</b> — Le serveur présente son certificat et celui de l'intermédiaire ; le navigateur vérifie chaque signature jusqu'à une racine présente dans son magasin de confiance.</figcaption></figure>
+<p>Le navigateur accepte le certificat si : la chaîne remonte à une racine de confiance, toutes les signatures sont valides, le nom tapé figure dans le SAN, la date est dans la période de validité, et le certificat n'est pas révoqué. Sinon il affiche une alerte (« La connexion n'est pas privée »).</p>
+<h3>Le déroulement de TLS</h3>
+<ol class="steps">
+<li>Le client annonce les versions et algorithmes qu'il accepte, et le nom du site demandé (SNI).</li>
+<li>Le serveur répond avec ses choix et son <b>certificat</b> (avec la chaîne).</li>
+<li>Le client vérifie le certificat comme décrit ci-dessus.</li>
+<li>Client et serveur établissent une <b>clé de session</b> par un échange Diffie-Hellman, authentifié par la clé privée du serveur.</li>
+<li>Toutes les données sont ensuite chiffrées en <b>symétrique</b> avec cette clé de session.</li>
+</ol>
+<div class="box retiens"><b>Versions</b>SSL 2.0 et 3.0, TLS 1.0 et 1.1 sont obsolètes et désactivés partout. On n'autorise que <b>TLS 1.2</b> et <b>TLS 1.3</b>, plus rapide et plus sûr.</div>
+<h3>Obtenir un certificat</h3>
+<table class="stack"><thead><tr><th>Type</th><th>Confiance</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Type">Auto-signé</td><td data-l="Confiance">aucune : le serveur se certifie lui-même, n'importe qui peut en fabriquer un</td><td data-l="Usage">tests, laboratoire ; chiffre bien mais ne prouve rien</td></tr>
+<tr><td data-l="Type">AC d'entreprise (PKI interne, ADCS)</td><td data-l="Confiance">reconnue par les machines qui ont importé la racine (automatique pour les membres du domaine)</td><td data-l="Usage">sites internes, LDAPS, Wi-Fi 802.1X, VPN, authentification des postes</td></tr>
+<tr><td data-l="Type">AC publique</td><td data-l="Confiance">reconnue par tous les navigateurs et systèmes</td><td data-l="Usage">sites accessibles depuis Internet ; payant (DigiCert, GlobalSign, Sectigo) ou gratuit (Let's Encrypt)</td></tr>
+</tbody></table>
+<div class="box note"><b>Durée de validité</b>Les autorités publiques réduisent progressivement la durée maximale des certificats : 398 jours jusqu'en mars 2026, 200 jours depuis, puis 100 jours en 2027 et 47 jours en 2029. Le renouvellement doit donc être <b>automatisé</b> (protocole ACME).</div>
+<p>Les fichiers de certificats prennent plusieurs formats :</p>
+<table class="stack"><thead><tr><th>Format</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Format"><code>.key</code></td><td data-l="Contenu">clé privée (texte commençant par <code>-----BEGIN PRIVATE KEY-----</code>) : à protéger absolument</td></tr>
+<tr><td data-l="Format"><code>.csr</code>, <code>.req</code></td><td data-l="Contenu">demande de certificat (<code>BEGIN CERTIFICATE REQUEST</code>)</td></tr>
+<tr><td data-l="Format"><code>.pem</code>, <code>.crt</code>, <code>.cer</code> (Base64)</td><td data-l="Contenu">certificat en texte (<code>BEGIN CERTIFICATE</code>), format habituel sous Linux</td></tr>
+<tr><td data-l="Format"><code>.der</code>, <code>.cer</code> (binaire)</td><td data-l="Contenu">certificat en binaire</td></tr>
+<tr><td data-l="Format"><code>.pfx</code>, <code>.p12</code></td><td data-l="Contenu">certificat <b>et</b> clé privée dans un fichier protégé par mot de passe, format habituel sous Windows</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="autosigne" data-toc="Certificats auto-signés">
+<h2>Certificats auto-signés</h2>
+<h3>Sous Linux avec OpenSSL</h3>
+<p><code>openssl</code> génère des clés, des demandes et des certificats, et sait les afficher et les vérifier. La démarche en trois étapes montre le principe : clé privée, demande, certificat signé par sa propre clé.</p>
+<div class="cb" data-sh="bash" data-code="#1. clé privée RSA 2048 bits&#10;{$}openssl genrsa -out intranet.entreprise.lan.key 2048&#10;#2. demande de certificat (CSR), avec le nom dans le CN et le SAN&#10;{$}openssl req -new -key intranet.entreprise.lan.key -out intranet.entreprise.lan.csr -subj &quot;/C=FR/O=Entreprise/CN=intranet.entreprise.lan&quot; -addext &quot;subjectAltName=DNS:intranet.entreprise.lan&quot;&#10;{$}openssl req -text -noout -verify -in intranet.entreprise.lan.csr&#10;#3. certificat signé par sa propre clé, valable 365 jours, en conservant le SAN&#10;{$}openssl x509 -req -days 365 -in intranet.entreprise.lan.csr -signkey intranet.entreprise.lan.key -copy_extensions copy -out intranet.entreprise.lan.crt&#10;#ou tout en une commande&#10;{$}openssl req -x509 -newkey rsa:2048 -nodes -days 365 -keyout intra.key -out intra.crt -subj &quot;/CN=intranet.entreprise.lan&quot; -addext &quot;subjectAltName=DNS:intranet.entreprise.lan&quot;&#10;#ranger les fichiers et protéger la clé privée&#10;{$}sudo mv intranet.entreprise.lan.crt /etc/ssl/certs/ &amp;&amp; sudo mv intranet.entreprise.lan.key /etc/ssl/private/&#10;{$}sudo chmod 600 /etc/ssl/private/intranet.entreprise.lan.key&#10;#lire un certificat : sujet, émetteur, dates, SAN&#10;{$}openssl x509 -in /etc/ssl/certs/intranet.entreprise.lan.crt -noout -subject -issuer -dates -ext subjectAltName"></div>
+<p>On active ensuite le module SSL d'Apache et un hôte virtuel sur le port 443, avec redirection du HTTP vers le HTTPS :</p>
+<div class="cb" data-sh="bash" data-code="{$}sudo a2enmod ssl&#10;#/etc/apache2/sites-available/intranet-ssl.conf&#10;&gt;&lt;VirtualHost *:443&gt;&#10;&gt;    ServerName intranet.entreprise.lan&#10;&gt;    DocumentRoot /var/www/intranet&#10;&gt;    SSLEngine on&#10;&gt;    SSLCertificateFile    /etc/ssl/certs/intranet.entreprise.lan.crt&#10;&gt;    SSLCertificateKeyFile /etc/ssl/private/intranet.entreprise.lan.key&#10;&gt;    SSLProtocol -all +TLSv1.2 +TLSv1.3&#10;&gt;&lt;/VirtualHost&gt;&#10;&gt;&lt;VirtualHost *:80&gt;&#10;&gt;    ServerName intranet.entreprise.lan&#10;&gt;    Redirect permanent / https://intranet.entreprise.lan/&#10;&gt;&lt;/VirtualHost&gt;&#10;{$}sudo a2ensite intranet-ssl.conf&#10;{$}sudo apache2ctl configtest &amp;&amp; sudo systemctl reload apache2&#10;#tester (-k accepte le certificat auto-signé) et afficher le certificat présenté&#10;{$}curl -kI https://intranet.entreprise.lan&#10;{$}openssl s_client -connect intranet.entreprise.lan:443 -servername intranet.entreprise.lan &lt;/dev/null | openssl x509 -noout -subject -dates"></div>
+<h3>Sous IIS</h3>
+<p>Dans le Gestionnaire IIS, au niveau du serveur, « Certificats de serveur » &gt; « Créer un certificat auto-signé ». Puis, sur le site, « Liaisons » &gt; « Ajouter » : type <b>https</b>, port 443, nom d'hôte, cocher « Exiger l'indication du nom du serveur » (SNI) quand plusieurs sites HTTPS partagent l'adresse, et choisir le certificat. En PowerShell :</p>
+<div class="cb" data-sh="ps" data-code="#certificat auto-signé avec le bon nom (SAN), dans le magasin de l'ordinateur&#10;{PS C:\&gt;}$cert = New-SelfSignedCertificate -DnsName www.entreprise.lan -CertStoreLocation Cert:\LocalMachine\My -FriendlyName &quot;www auto-signé&quot; -NotAfter (Get-Date).AddYears(1)&#10;#liaison HTTPS avec SNI (SslFlags 1), puis association du certificat&#10;{PS C:\&gt;}New-WebBinding -Name &quot;www&quot; -Protocol https -Port 443 -HostHeader www.entreprise.lan -SslFlags 1&#10;{PS C:\&gt;}(Get-WebBinding -Name &quot;www&quot; -Protocol https).AddSslCertificate($cert.Thumbprint, &quot;My&quot;)&#10;#certificats de l'ordinateur&#10;{PS C:\&gt;}Get-ChildItem Cert:\LocalMachine\My | Format-List FriendlyName, Subject, NotAfter, Thumbprint"></div>
+<div class="box danger"><b>Attention</b>Habituer les utilisateurs à cliquer sur « Continuer vers le site » malgré l'alerte leur apprend à ignorer exactement l'avertissement qui les protège d'une interception. L'auto-signé est réservé aux tests ; en production, on utilise une PKI d'entreprise ou une AC publique.</div>
+</section>
+
+<section class="ch" id="pki" data-toc="La PKI d'entreprise avec ADCS">
+<h2>La PKI d'entreprise avec ADCS</h2>
+<p>Une <b>PKI</b> (Public Key Infrastructure, infrastructure à clés publiques) est l'ensemble des serveurs, procédures et règles qui délivrent, renouvellent et révoquent des certificats. Sous Windows Server, c'est le rôle <b>ADCS</b> (Active Directory Certificate Services). Une AC « d'entreprise » est intégrée à l'Active Directory : son certificat racine est <b>distribué automatiquement</b> à toutes les machines du domaine, qui font donc confiance aux certificats qu'elle délivre.</p>
+<h3>L'architecture</h3>
+<ul>
+<li><b>AC racine</b> : le sommet de la confiance. Bonne pratique : une racine <b>autonome et hors ligne</b> (VM éteinte, rallumée seulement pour signer les intermédiaires et publier sa liste de révocation), validité longue (10 à 20 ans).</li>
+<li><b>AC subordonnée</b> (émettrice) : signée par la racine, en ligne, intégrée à l'AD ; c'est elle qui délivre les certificats aux serveurs, postes et utilisateurs.</li>
+<li>En laboratoire ou dans une petite structure, une seule AC racine d'entreprise peut suffire, au prix d'un risque plus élevé.</li>
+</ul>
+<div class="cb" data-sh="ps" data-code="#installer le rôle et l'inscription web (pages certsrv)&#10;{PS C:\&gt;}Install-WindowsFeature ADCS-Cert-Authority, ADCS-Web-Enrollment -IncludeManagementTools&#10;#configurer une AC racine d'entreprise&#10;{PS C:\&gt;}Install-AdcsCertificationAuthority -CAType EnterpriseRootCA -CACommonName &quot;Entreprise-AC-Racine&quot; -KeyLength 4096 -HashAlgorithmName SHA256 -ValidityPeriod Years -ValidityPeriodUnits 10&#10;{PS C:\&gt;}Install-AdcsWebEnrollment&#10;#état de l'AC et du service&#10;{C:\&gt;}certutil -ping&#10;{C:\&gt;}certutil -CAInfo"></div>
+<p>La console <b>Autorité de certification</b> (<code>certsrv.msc</code>) affiche les certificats <b>délivrés</b>, <b>révoqués</b>, les demandes <b>en attente</b> et les demandes <b>ayant échoué</b> (souvent un mauvais modèle ou des droits manquants). Le site d'inscription web <code>https://srv-ad01.entreprise.lan/certsrv</code> permet de demander un certificat et de télécharger le certificat de l'AC ; il doit lui-même être en HTTPS.</p>
+<h3>Les modèles de certificats</h3>
+<p>Un <b>modèle</b> définit le type de certificat : usage, durée, longueur de clé, qui peut le demander. On ne modifie pas les modèles fournis : on les <b>duplique</b>.</p>
+<ol class="steps">
+<li>Console Autorité de certification &gt; Modèles de certificats &gt; clic droit &gt; <b>Gérer</b>.</li>
+<li>Clic droit sur <b>Serveur Web</b> &gt; <b>Dupliquer le modèle</b>. Onglet Compatibilité : Windows Server 2016 et Windows 10 au minimum.</li>
+<li>Onglet Général : nom (<code>Serveur Web Entreprise</code>), période de validité et de renouvellement.</li>
+<li>Onglet Nom du sujet : « Fournir dans la demande » pour que le demandeur indique ses noms (CN et SAN).</li>
+<li>Onglet <b>Sécurité</b> : ajouter le serveur web (ou un groupe de serveurs web) avec <b>Lecture</b> et <b>Inscription</b>.</li>
+<li>Retour à la console : Modèles de certificats &gt; clic droit &gt; Nouveau &gt; <b>Modèle de certificat à délivrer</b> &gt; choisir le nouveau modèle.</li>
+</ol>
+<div class="box astuce"><b>Inscription automatique</b>Pour les certificats d'ordinateur ou d'utilisateur (Wi-Fi 802.1X, VPN), accordez aussi « Inscription automatique » sur le modèle, puis activez par GPO : Configuration ordinateur &gt; Stratégies &gt; Paramètres Windows &gt; Paramètres de sécurité &gt; Stratégies de clé publique &gt; « Client des services de certificats - Inscription automatique ». Les machines demandent et renouvellent seules leurs certificats.</div>
+
+<h3>Un certificat pour IIS</h3>
+<p>Sur le serveur web : console <code>mmc</code> &gt; composant <b>Certificats</b> pour le <b>compte d'ordinateur</b> &gt; Personnel &gt; Toutes les tâches &gt; Demander un nouveau certificat. On choisit le modèle, on clique sur le lien pour fournir les informations : <b>Nom commun</b> = <code>www.entreprise.lan</code> et <b>Autre nom</b> de type DNS = la même valeur, un nom convivial dans l'onglet Général, puis « Inscription ». Il reste à choisir ce certificat dans la liaison HTTPS du site. Si le modèle n'apparaît pas, vérifiez ses autorisations et mettez à jour les stratégies (<code>gpupdate /force</code>) ou redémarrez le serveur.</p>
+<div class="cb" data-sh="ps" data-code="#même demande en PowerShell, avec le nom du modèle (sans espaces)&#10;{PS C:\&gt;}$cert = (Get-Certificate -Template ServeurWebEntreprise -DnsName www.entreprise.lan -SubjectName &quot;CN=www.entreprise.lan&quot; -CertStoreLocation Cert:\LocalMachine\My).Certificate&#10;{PS C:\&gt;}(Get-WebBinding -Name &quot;www&quot; -Protocol https).AddSslCertificate($cert.Thumbprint, &quot;My&quot;)&#10;#vérifier la chaîne et la révocation d'un certificat exporté&#10;{C:\&gt;}certutil -verify -urlfetch C:\Temp\www.cer"></div>
+
+<h3>Un certificat pour Apache</h3>
+<p>Le serveur Linux n'est pas membre du domaine : on génère la clé et la demande sur le serveur, on la soumet à l'AC, puis on rapatrie le certificat. Un fichier de configuration évite les questions interactives et ajoute le SAN.</p>
+<div class="cb" data-sh="bash" data-code="#fichier demande.cnf&#10;&gt;[req]&#10;&gt;prompt = no&#10;&gt;distinguished_name = dn&#10;&gt;req_extensions = ext&#10;&gt;[dn]&#10;&gt;C = FR&#10;&gt;O = Entreprise&#10;&gt;CN = extranet.entreprise.lan&#10;&gt;[ext]&#10;&gt;subjectAltName = DNS:extranet.entreprise.lan&#10;{$}openssl req -new -newkey rsa:2048 -nodes -keyout extranet.key -out extranet.csr -config demande.cnf&#10;{$}head -1 extranet.csr"></div>
+<ol class="steps">
+<li>Sur <code>https://srv-ad01.entreprise.lan/certsrv</code> : « Demander un certificat » &gt; « demande de certificat avancée ». Coller le contenu de la CSR, choisir le modèle de serveur web, envoyer.</li>
+<li>Télécharger le certificat en <b>codage Base64</b>, ainsi que le certificat de l'AC.</li>
+<li>Le copier sur le serveur Linux, puis adapter la configuration Apache.</li>
+</ol>
+<div class="cb" data-sh="ps" data-code="#depuis Windows : soumettre la CSR en ligne de commande plutôt que par certsrv&#10;{C:\&gt;}certreq -submit -attrib &quot;CertificateTemplate:ServeurWebEntreprise&quot; extranet.csr extranet.cer&#10;#copier le certificat vers le serveur Linux&#10;{PS C:\&gt;}scp .\extranet.cer admin01@srv-web01:/tmp/"></div>
+<div class="cb" data-sh="bash" data-code="{$}sudo cp /tmp/extranet.cer /etc/ssl/certs/extranet.crt&#10;{$}sudo cp extranet.key /etc/ssl/private/ &amp;&amp; sudo chmod 600 /etc/ssl/private/extranet.key&#10;#dans l'hôte virtuel : SSLCertificateFile /etc/ssl/certs/extranet.crt et SSLCertificateKeyFile /etc/ssl/private/extranet.key&#10;{$}sudo apache2ctl configtest &amp;&amp; sudo systemctl reload apache2&#10;#faire confiance à l'AC de l'entreprise sur un poste ou serveur Debian&#10;{$}sudo cp ac-entreprise.crt /usr/local/share/ca-certificates/ &amp;&amp; sudo update-ca-certificates"></div>
+
+<h3>pfSense : interface web et LDAPS</h3>
+<p>pfSense peut utiliser un certificat de l'AC d'entreprise pour son interface web, et s'authentifier auprès de l'Active Directory en <b>LDAPS</b> (LDAP chiffré, port 636).</p>
+<ol class="steps">
+<li><b>Importer l'AC</b> : exporter le certificat de l'AC (Base64), puis Système &gt; Gestionnaire de certificats &gt; CAs &gt; Ajouter, méthode « Importer une autorité de certification existante ».</li>
+<li><b>Demande de certificat</b> : onglet Certificats &gt; Ajouter, méthode « Créer une demande de signature de certificat », nom commun <code>fw01.entreprise.lan</code> et le même nom en SAN. Copier la demande, la soumettre à l'AC, puis coller le certificat obtenu dans pfSense (« Mettre à jour la CSR »).</li>
+<li><b>Interface web</b> : Système &gt; Avancé &gt; Accès admin &gt; choisir ce certificat. Le nom d'hôte et le domaine de pfSense doivent correspondre au certificat et au DNS.</li>
+<li><b>LDAPS</b> : vérifier que le contrôleur de domaine répond en LDAPS avec <code>ldp.exe</code> (connexion sur son FQDN, port 636, case SSL cochée). Puis Système &gt; Gestionnaire d'utilisateurs &gt; Serveurs d'authentification &gt; Ajouter : type LDAP, FQDN du contrôleur, port 636, transport SSL/TLS, AC de l'entreprise, DN de base <code>DC=entreprise,DC=lan</code>, modèle « Microsoft AD », compte de liaison dédié. Tester dans Diagnostics &gt; Authentification.</li>
+</ol>
+<div class="box note"><b>LDAPS sur le contrôleur de domaine</b>Un contrôleur de domaine active LDAPS dès qu'il possède un certificat d'authentification serveur à son nom, ce que l'AC d'entreprise lui délivre automatiquement (modèle Contrôleur de domaine ou Authentification Kerberos). Le pare-feu doit autoriser le port 636 depuis pfSense.</div>
+</section>
+
+<section class="ch" id="public" data-toc="Autorités publiques et Let's Encrypt">
+<h2>Autorités publiques et Let's Encrypt</h2>
+<p>Pour un site joignable depuis Internet, seul un certificat d'une <b>AC publique</b> évite l'alerte chez tous les visiteurs. Une PKI ADCS ne convient pas : ses certificats ne sont reconnus que par les machines qui ont importé sa racine.</p>
+<p><b>Let's Encrypt</b> délivre gratuitement des certificats de courte durée (90 jours, en cours de réduction), obtenus et renouvelés automatiquement par le protocole <b>ACME</b>. L'AC vérifie que le demandeur contrôle le domaine : en publiant un fichier sur le site (défi HTTP-01, port 80 joignable) ou un enregistrement TXT dans le DNS (défi DNS-01, seul moyen d'obtenir un certificat générique <code>*.entreprise.fr</code>).</p>
+<div class="cb" data-sh="bash" data-code="#Debian : client certbot avec son greffon Apache (obtention, configuration et redirection HTTPS)&#10;{$}sudo apt install certbot python3-certbot-apache&#10;{$}sudo certbot --apache -d www.entreprise.fr -d entreprise.fr -m admin01@entreprise.fr --agree-tos&#10;#le renouvellement est planifié automatiquement : le tester à blanc&#10;{$}sudo certbot renew --dry-run&#10;{$}sudo certbot certificates"></div>
+<p>Sous Windows/IIS, des clients ACME comme win-acme (wacs) ou le module PowerShell Posh-ACME jouent le même rôle. Le paquet ACME de pfSense obtient aussi des certificats Let's Encrypt pour l'interface ou pour HAProxy.</p>
+<div class="box retiens"><b>À retenir</b>Quel que soit le type de certificat : la <b>clé privée</b> ne quitte jamais le serveur et reste lisible par le seul service qui l'utilise. On <b>surveille les dates d'expiration</b> : un certificat expiré coupe le service aussi sûrement qu'une panne.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>a2ensite · a2enmod ssl</code><p>activer un site, le module TLS</p></div><div><code>apache2ctl configtest</code><p>vérifier avant de recharger</p></div><div><code>New-Website · New-WebBinding</code><p>sites et liaisons IIS</p></div><div><code>symétrique · asymétrique</code><p>données · authentification et clé de session</p></div>
+<div><code>hachage + clé privée</code><p>signature</p></div><div><code>X.509 · SAN</code><p>identité, clé publique, émetteur</p></div><div><code>racine → intermédiaire → serveur</code><p>chaîne de confiance</p></div><div><code>TLS 1.2 · 1.3</code><p>seules versions admises</p></div>
+<div><code>openssl req -x509</code><p>certificat auto-signé</p></div><div><code>ADCS</code><p>PKI d'entreprise, racine hors ligne</p></div><div><code>modèle : Lecture + Inscription</code><p>puis « à délivrer »</p></div><div><code>certbot · ACME</code><p>Let's Encrypt, renouvellement auto</p></div>
+</div>
+<h3>Quiz : 14 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Cours suivant : connecter les collaborateurs en télétravail (VPN).</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

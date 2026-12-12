@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microsoft Deployment Toolkit (MDT)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m17-c06',module:'Services transverses Microsoft (RDS/WDS)',chapter:'Cours 6',short:'MDT avec WDS, ADK et WinPE, partage de déploiement, image Lite Touch, systèmes, séquences de tâches, Bootstrap.ini et CustomSettings.ini, compte de service, applications et installation silencieuse, pilotes, suivi, mise à jour de l’image dans WDS, journaux et dépannage',quiz:[
+['Quel est le rôle de MDT par rapport à WDS ?',['Il le remplace entièrement','Il automatise le déploiement (séquences de tâches, applications, pilotes, règles) ; WDS reste le serveur PXE qui distribue l’image de démarrage','Il gère les licences','Il remplace le DHCP'],1,'Les deux fonctionnent en duo.'],
+['Quels composants faut-il installer avant MDT ?',['IIS et SQL','Le Windows ADK et son module complémentaire WinPE','Office','Hyper-V'],1,'Les versions récentes de l’ADK ne fournissent plus de WinPE 32 bits : on désactive la plateforme x86 du partage.'],
+['Qu’est-ce que le partage de déploiement ?',['Un dossier personnel','L’arborescence centrale de MDT : systèmes, applications, pilotes, séquences de tâches, règles et images de démarrage','Une collection RDS','Une étendue DHCP'],1,'Il est partagé en réseau (DeploymentShare$).'],
+['Comment s’appelle l’image de démarrage générée par MDT ?',['boot.wim','LiteTouchPE_x64.wim (et une version ISO)','install.wim','winre.wim'],1,'Elle se trouve dans le dossier Boot du partage.'],
+['Que faut-il faire après une modification de Bootstrap.ini ou des pilotes de WinPE ?',['Rien','Mettre à jour le partage de déploiement, puis remplacer l’image de démarrage dans WDS','Redémarrer le DHCP','Réinstaller MDT'],1,'Update Deployment Share régénère LiteTouchPE.'],
+['À quel moment Bootstrap.ini est-il lu ?',['Pendant l’installation de Windows','Au démarrage de WinPE, pour trouver et se connecter au partage de déploiement','Après la jonction au domaine','Jamais'],1,'Il contient DeployRoot et les identifiants d’accès au partage.'],
+['Que permet CustomSettings.ini ?',['Gérer le DHCP','Définir les règles du déploiement et masquer les pages de l’assistant (Skip…), pour un déploiement entièrement automatique','Créer des utilisateurs','Configurer RDS'],1,'Sa modification ne demande pas de régénérer l’image de démarrage.'],
+['Que fait SkipDomainMembership=YES avec JoinDomain=entreprise.lan ?',['Il empêche la jonction','Il masque la page de l’assistant et joint automatiquement le poste au domaine indiqué','Il crée le domaine','Il supprime le poste du domaine'],1,'Avec DomainAdmin, DomainAdminDomain et DomainAdminPassword.'],
+['Pourquoi utiliser un compte de service dédié pour accéder au partage ?',['Pour aller plus vite','Ses identifiants sont en clair dans les fichiers : il ne doit avoir que la lecture du partage et le droit de joindre des postes dans une UO','C’est obligatoire pour WDS','Pour la licence'],1,'Jamais un compte administrateur du domaine.'],
+['Qu’est-ce qu’une séquence de tâches ?',['Une liste d’utilisateurs','La suite ordonnée des actions du déploiement (partitionnement, application de l’image, pilotes, applications, mises à jour), créée à partir d’un modèle et liée à un système','Un journal','Un script DHCP'],1,'Elle génère les fichiers Unattend.xml et ts.xml.'],
+['Quelle condition une application doit-elle remplir pour être déployée par MDT ?',['Être gratuite','Disposer d’une commande d’installation silencieuse, sans interaction','Être sur un DVD','Être signée par Microsoft'],1,'Par exemple msiexec /i app.msi /qn.'],
+['Quel journal consulter en premier en cas d’échec d’un déploiement MDT ?',['Le journal DNS','BDD.log (dans MININT\\SMSOSD\\OSDLOGS), puis setupact.log et setuperr.log dans Windows\\Panther','Le journal IIS','Aucun'],1,'Maj+F10 ouvre une invite de commandes dans WinPE.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services transverses Microsoft (RDS/WDS) · Cours 6</div>
+<h1>Microsoft Deployment Toolkit (MDT)</h1>
+<p class="lead">WDS sait démarrer un poste par le réseau et installer Windows, mais l'installation reste interactive et le poste arrive nu. MDT ajoute l'automatisation : un partage de déploiement, des séquences de tâches, des règles qui répondent à toutes les questions, l'installation des applications et des pilotes. Ce cours construit pas à pas un déploiement Lite Touch avec MDT et WDS.</p>
+<div class="meta"><span>Niveau avancé</span><span>≈ 60 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer la coopération entre WDS et MDT ;</li>
+<li>installer MDT et créer un partage de déploiement ;</li>
+<li>importer un système et créer une séquence de tâches ;</li>
+<li>automatiser avec Bootstrap.ini et CustomSettings.ini ;</li>
+<li>déployer des applications et des pilotes ;</li>
+<li>suivre et dépanner un déploiement.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principe" data-toc="MDT et WDS">
+<h2>MDT et WDS</h2>
+<p><b>MDT</b> (Microsoft Deployment Toolkit) est un ensemble d'outils gratuits, géré par la console <b>Deployment Workbench</b>, qui automatise le déploiement des postes. Ce n'est pas un rôle de Windows Server. Il dispose de sa propre arborescence de ressources, le <b>partage de déploiement</b>, qui contient les images d'installation, les séquences de tâches et les fichiers de règles, et il génère une image de démarrage <b>Lite Touch</b>.</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Fonctionnement de MDT avec WDS">
+<defs><marker id="ar149" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="70" width="140" height="60" rx="10"/><text class="s-t" x="80" y="96">Poste PXE</text><text class="s-m" x="80" y="115">F12</text>
+<rect class="s-box" x="230" y="10" width="200" height="70" rx="10"/><text class="s-t" x="330" y="36">WDS</text><text class="s-m" x="330" y="56">1 · TFTP : LiteTouchPE_x64.wim</text>
+<rect class="s-box" x="230" y="115" width="200" height="70" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="330" y="141">WinPE Lite Touch</text><text class="s-m" x="330" y="161">2 · lit Bootstrap.ini</text>
+<rect class="s-box" x="510" y="50" width="240" height="100" rx="10"/><text class="s-t" x="630" y="76">\\srv-deploy01\DeploymentShare$</text><text class="s-m" x="630" y="98">3 · CustomSettings.ini, séquence,</text><text class="s-m" x="630" y="116">image WIM, applications, pilotes</text></g>
+<path class="s-ln" d="M150 90L228 50" marker-end="url(#ar149)"/><path class="s-ln" d="M330 80L330 113" marker-end="url(#ar149)"/><path class="s-ln" d="M430 145L508 115" marker-end="url(#ar149)"/>
+</svg><figcaption><b>Figure 6.1</b> — WDS ne fournit plus que l'image de démarrage ; WinPE Lite Touch se connecte au partage MDT et exécute la séquence de tâches.</figcaption></figure>
+<table class="stack"><thead><tr><th>Mode</th><th>Principe</th></tr></thead><tbody>
+<tr><td data-l="Mode"><b>LTI</b> (Lite Touch)</td><td data-l="Principe">MDT seul, avec WDS : un technicien lance le démarrage, le reste peut être entièrement automatisé</td></tr>
+<tr><td data-l="Mode">ZTI (Zero Touch)</td><td data-l="Principe">MDT intégré à Configuration Manager : aucune intervention sur le poste</td></tr>
+</tbody></table>
+<div class="box note"><b>Statut de MDT</b>Microsoft a annoncé la fin du support de MDT. L'outil reste très répandu et pédagogique (les mêmes notions de séquences de tâches, règles et pilotes se retrouvent dans Configuration Manager), mais les nouveaux projets s'orientent vers Configuration Manager ou Intune et Autopilot.</div>
+</section>
+
+<section class="ch" id="installer" data-toc="Installer et créer le partage">
+<h2>Installer et créer le partage</h2>
+<h3>Les prérequis</h3>
+<ol class="steps">
+<li>Télécharger et installer le <b>Windows ADK</b> (au minimum : outils de déploiement, USMT) puis son module complémentaire <b>WinPE</b>. Un mode hors ligne permet de télécharger les fichiers une fois pour plusieurs serveurs.</li>
+<li>Installer <b>MDT</b>.</li>
+<li>Prévoir un volume de grande capacité pour le partage.</li>
+</ol>
+<h3>Le partage de déploiement</h3>
+<p>Dans Deployment Workbench : clic droit sur <b>Deployment Shares</b> &gt; <b>New Deployment Share</b>, indiquer le dossier (<code>D:\DeploymentShare</code>), le nom de partage (<code>DeploymentShare$</code>, le $ le masque dans le voisinage réseau) et la description. L'assistant pose ensuite des questions (capture, mot de passe administrateur, clé de produit) qui deviennent des règles du fichier CustomSettings.ini.</p>
+<table class="stack"><thead><tr><th>Dossier du partage</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Dossier">Operating Systems</td><td data-l="Contenu">images WIM à déployer</td></tr>
+<tr><td data-l="Dossier">Applications</td><td data-l="Contenu">installeurs et commandes silencieuses</td></tr>
+<tr><td data-l="Dossier">Out-of-Box Drivers</td><td data-l="Contenu">pilotes, classés par marque, modèle, système</td></tr>
+<tr><td data-l="Dossier">Packages</td><td data-l="Contenu">mises à jour, modules linguistiques</td></tr>
+<tr><td data-l="Dossier">Task Sequences</td><td data-l="Contenu">séquences de tâches</td></tr>
+<tr><td data-l="Dossier"><code>Control</code> et <code>Boot</code> (sur le disque)</td><td data-l="Contenu">fichiers de règles et de séquences ; images Lite Touch générées</td></tr>
+</tbody></table>
+<p>Les <b>propriétés du partage</b> regroupent : onglet <b>General</b> (plateformes x86 et x64, multidiffusion via WDS), <b>Rules</b> (CustomSettings.ini et bouton d'édition de Bootstrap.ini), <b>Windows PE</b> (médias de démarrage, fonctionnalités et pilotes ajoutés à WinPE), <b>Monitoring</b> (suivi des déploiements).</p>
+<div class="box danger"><b>WinPE 32 bits</b>Les versions récentes de l'ADK ne fournissent plus de WinPE x86. Décochez la plateforme x86 dans l'onglet General, sinon la mise à jour du partage échoue.</div>
+<h3>Le système d'exploitation</h3>
+<p>Clic droit sur <b>Operating Systems</b> &gt; <b>Import Operating System</b> : depuis un média d'installation complet, depuis un fichier WIM (image capturée), ou depuis une image déjà présente dans WDS. Quand le WIM contient plusieurs éditions, on supprime ensuite celles qui ne servent pas.</p>
+<div class="cb" data-sh="ps" data-code="#module PowerShell de MDT et lecteur pointant sur le partage&#10;{PS C:\&gt;}Import-Module &quot;C:\Program Files\Microsoft Deployment Toolkit\bin\MicrosoftDeploymentToolkit.psd1&quot;&#10;{PS C:\&gt;}New-PSDrive -Name DS001 -PSProvider MDTProvider -Root D:\DeploymentShare&#10;#importer un système depuis le média monté en E:&#10;{PS C:\&gt;}Import-MDTOperatingSystem -Path &quot;DS001:\Operating Systems&quot; -SourcePath E:\ -DestinationFolder &quot;W11-24H2&quot;&#10;#régénérer les images Lite Touch après une modification&#10;{PS C:\&gt;}Update-MDTDeploymentShare -Path DS001: -Verbose"></div>
+</section>
+
+<section class="ch" id="sequence" data-toc="Les séquences de tâches">
+<h2>Les séquences de tâches</h2>
+<p>Une <b>séquence de tâches</b> est la liste ordonnée des actions du déploiement : collecte d'informations, validation, partitionnement, application de l'image, injection des pilotes, installation des applications, mises à jour, jonction au domaine. Elle est indispensable et liée à un système d'exploitation.</p>
+<ol class="steps">
+<li>Clic droit sur <b>Task Sequences</b> &gt; <b>New Task Sequence</b>.</li>
+<li>Saisir un identifiant court (W11PRO), un nom et un commentaire.</li>
+<li>Choisir un <b>modèle</b> : <i>Standard Client Task Sequence</i> pour un poste, <i>Sysprep and Capture</i> pour capturer un modèle, <i>Standard Client Upgrade</i> pour une mise à niveau…</li>
+<li>Choisir le système, la clé de produit, le nom du propriétaire, le mot de passe administrateur local.</li>
+<li>Éditer ensuite la séquence (onglet Task Sequence) pour ajouter, désactiver ou réordonner des étapes.</li>
+</ol>
+<p>La création génère les fichiers <code>ts.xml</code> (la séquence) et <code>Unattend.xml</code> (fichier de réponses de l'installation), éditable depuis l'onglet <b>OS Info</b> des propriétés de la séquence avec Windows SIM.</p>
+<div class="cb" data-sh="ps" data-code="#créer une séquence de tâches standard pour le système importé&#10;{PS C:\&gt;}Import-MDTTaskSequence -Path &quot;DS001:\Task Sequences&quot; -Template Client.xml -ID W11PRO -Name &quot;Windows 11 Pro - poste standard&quot; -OperatingSystemPath &quot;DS001:\Operating Systems\Windows 11 Pro in W11-24H2 install.wim&quot; -FullName &quot;Entreprise&quot; -OrgName &quot;Entreprise&quot; -HomePage &quot;https://intranet.entreprise.lan&quot;"></div>
+</section>
+
+<section class="ch" id="regles" data-toc="Bootstrap.ini et CustomSettings.ini">
+<h2>Bootstrap.ini et CustomSettings.ini</h2>
+<p>Ces deux fichiers du dossier <code>Control</code> contiennent des <b>règles</b> appliquées pendant le déploiement. Ils se modifient dans l'onglet <b>Rules</b> des propriétés du partage.</p>
+<div class="cmp">
+<div><h4>Bootstrap.ini</h4><p>Lu au <b>démarrage de WinPE</b> : il indique comment joindre le partage (DeployRoot, identifiants) et règle l'environnement WinPE (clavier). Comme il est intégré à l'image de démarrage, toute modification impose de <b>mettre à jour le partage</b> puis de <b>remplacer l'image de démarrage dans WDS</b>.</p></div>
+<div><h4>CustomSettings.ini</h4><p>Lu pendant la <b>phase de déploiement</b> : il fixe les valeurs (langue, fuseau, domaine, nom) et masque les pages de l'assistant (<code>Skip…=YES</code>). Il est lu sur le partage : sa modification s'applique au déploiement suivant, sans régénérer l'image.</p></div>
+</div>
+<div class="cb" data-sh="cmd" data-code="#D:\DeploymentShare\Control\Bootstrap.ini&#10;&gt;[Settings]&#10;&gt;Priority=Default&#10;&gt;[Default]&#10;&gt;DeployRoot=\\srv-deploy01\DeploymentShare$&#10;&gt;UserID=svc-mdt&#10;&gt;UserDomain=entreprise.lan&#10;&gt;UserPassword=MotDePasseDuCompteDeService&#10;&gt;KeyboardLocalePE=040c:0000040c&#10;&gt;SkipBDDWelcome=YES"></div>
+<div class="cb" data-sh="cmd" data-code="#D:\DeploymentShare\Control\CustomSettings.ini : déploiement sans aucune question&#10;&gt;[Settings]&#10;&gt;Priority=Default&#10;&gt;[Default]&#10;&gt;OSInstall=Y&#10;&gt;SkipTaskSequence=YES&#10;&gt;TaskSequenceID=W11PRO&#10;&gt;SkipComputerName=YES&#10;&gt;OSDComputerName=PC-%SerialNumber%&#10;&gt;SkipDomainMembership=YES&#10;&gt;JoinDomain=entreprise.lan&#10;&gt;MachineObjectOU=OU=Ordinateurs,OU=_Entreprise,DC=entreprise,DC=lan&#10;&gt;DomainAdmin=svc-mdt&#10;&gt;DomainAdminDomain=entreprise.lan&#10;&gt;DomainAdminPassword=MotDePasseDuCompteDeService&#10;&gt;SkipLocaleSelection=YES&#10;&gt;UserLocale=fr-FR&#10;&gt;KeyboardLocale=040c:0000040c&#10;&gt;SkipTimeZone=YES&#10;&gt;TimeZoneName=Romance Standard Time&#10;&gt;SkipAdminPassword=YES&#10;&gt;SkipProductKey=YES&#10;&gt;SkipUserData=YES&#10;&gt;SkipApplications=NO&#10;&gt;SkipCapture=YES&#10;&gt;SkipBitLocker=YES&#10;&gt;SkipSummary=YES&#10;&gt;EventService=http://srv-deploy01:9800"></div>
+<table class="stack"><thead><tr><th>Règle</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Règle"><code>SkipTaskSequence</code> + <code>TaskSequenceID</code></td><td data-l="Effet">choisit la séquence sans la demander</td></tr>
+<tr><td data-l="Règle"><code>OSDComputerName</code></td><td data-l="Effet">nom du poste, avec des variables (%SerialNumber%, %MacAddress001%)</td></tr>
+<tr><td data-l="Règle"><code>JoinDomain</code>, <code>MachineObjectOU</code></td><td data-l="Effet">domaine et UO de destination</td></tr>
+<tr><td data-l="Règle"><code>SkipApplications=NO</code></td><td data-l="Effet">affiche la page de choix des applications</td></tr>
+<tr><td data-l="Règle"><code>SkipSummary</code>, <code>SkipFinalSummary</code></td><td data-l="Effet">masquent les pages de récapitulatif</td></tr>
+<tr><td data-l="Règle"><code>EventService</code></td><td data-l="Effet">active le suivi dans la console (ajouté par l'onglet Monitoring)</td></tr>
+</tbody></table>
+<div class="box danger"><b>Compte de service et mots de passe en clair</b>Les identifiants de ces fichiers sont stockés en clair, dans l'image de démarrage et sur le partage. Utilisez un <b>compte de service dédié</b> (svc-mdt) qui n'a que la lecture sur le partage (autorisations de partage et NTFS) et le droit de joindre des ordinateurs dans l'UO cible, jamais un administrateur du domaine. Veillez à la cohérence entre ces identifiants et les restrictions d'accès du partage.</div>
+<h3>Mettre à jour l'image dans WDS</h3>
+<p>Après une modification de Bootstrap.ini, des pilotes ou des fonctionnalités de WinPE : clic droit sur le partage &gt; <b>Update Deployment Share</b>, qui régénère <code>Boot\LiteTouchPE_x64.wim</code>, puis dans WDS, clic droit sur l'image de démarrage &gt; <b>Remplacer l'image</b> en désignant ce fichier.</p>
+<div class="cb" data-sh="ps" data-code="#première fois : ajouter l'image Lite Touch à WDS&#10;{PS C:\&gt;}Import-WdsBootImage -Path D:\DeploymentShare\Boot\LiteTouchPE_x64.wim -NewImageName &quot;MDT Lite Touch x64&quot;&#10;#ensuite : la remplacer après chaque mise à jour du partage&#10;{PS C:\&gt;}wdsutil /Replace-Image /Image:&quot;MDT Lite Touch x64&quot; /ImageType:Boot /Architecture:x64 /ReplacementImage /ImageFile:&quot;D:\DeploymentShare\Boot\LiteTouchPE_x64.wim&quot;"></div>
+</section>
+
+<section class="ch" id="applis" data-toc="Applications et pilotes">
+<h2>Applications et pilotes</h2>
+<h3>Les applications</h3>
+<p>MDT installe les applications après le système. Dans <b>Applications</b> (avec des sous-dossiers pour organiser), l'assistant <b>New Application</b> propose trois types : <i>Application with source files</i> (l'installeur est copié dans le partage), <i>without source files</i> (installeur sur un autre partage) ou <i>Application bundle</i> (groupe d'applications). On renseigne l'éditeur, le nom, la version, le dossier source et surtout la <b>commande d'installation silencieuse</b>, sans aucune interaction.</p>
+<table class="stack"><thead><tr><th>Type d'installeur</th><th>Commande silencieuse</th></tr></thead><tbody>
+<tr><td data-l="Type">MSI</td><td data-l="Commande"><code>msiexec /i 7z2409-x64.msi /qn /norestart</code></td></tr>
+<tr><td data-l="Type">EXE (NSIS)</td><td data-l="Commande"><code>FileZilla_setup.exe /S</code></td></tr>
+<tr><td data-l="Type">EXE (Inno Setup)</td><td data-l="Commande"><code>setup.exe /VERYSILENT /NORESTART</code></td></tr>
+<tr><td data-l="Type">Script</td><td data-l="Commande"><code>powershell.exe -ExecutionPolicy Bypass -File installer.ps1</code></td></tr>
+</tbody></table>
+<p>Avec <code>SkipApplications=NO</code>, le technicien coche les applications pendant le déploiement ; on peut aussi les imposer dans la séquence de tâches (étape Install Applications) ou par une règle <code>Applications001=</code>.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Import-MDTApplication -Path &quot;DS001:\Applications\Outils&quot; -Enable True -Name &quot;7-Zip 24.09&quot; -ShortName 7-Zip -Version 24.09 -Publisher &quot;Igor Pavlov&quot; -Language &quot;&quot; -CommandLine &quot;msiexec /i 7z2409-x64.msi /qn /norestart&quot; -WorkingDirectory &quot;.\Applications\7-Zip&quot; -ApplicationSourcePath D:\Sources\7-Zip -DestinationFolder 7-Zip"></div>
+<h3>Les pilotes</h3>
+<p>Les pilotes servent à deux moments : au <b>démarrage</b> (contrôleurs réseau et de stockage dont WinPE a besoin, souvent couverts par les pilotes natifs) et pendant le <b>déploiement du système</b> (vidéo, son, puces). On les importe dans <b>Out-of-Box Drivers</b>, classés par marque, modèle et système, et on cible ce qui est injecté dans WinPE grâce aux <b>profils de sélection</b>. Un parc homogène simplifie beaucoup cette gestion.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Import-MDTDriver -Path &quot;DS001:\Out-of-Box Drivers\Windows 11\Dell\Latitude 5550&quot; -SourcePath D:\Pilotes\Latitude5550"></div>
+<div class="cb" data-sh="ps" data-code="#sur un poste de référence : fabricant et modèle exacts, pour nommer le dossier de pilotes&#10;{PS C:\&gt;}Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer, Model"></div>
+</section>
+
+<section class="ch" id="suivi" data-toc="Suivre et dépanner">
+<h2>Suivre et dépanner</h2>
+<p>Le <b>Monitoring</b>, désactivé par défaut, s'active dans l'onglet du même nom des propriétés du partage : il ajoute la règle <code>EventService</code> et affiche dans le nœud Monitoring l'avancement de chaque poste et de sa séquence.</p>
+<p>Le processus est long et complexe ; en cas d'échec, on identifie l'étape en cause grâce aux journaux. Dans WinPE, <b>Maj+F10</b> ouvre une invite de commandes d'où l'on lance <code>notepad</code> pour les lire (CMTrace, fourni avec Configuration Manager, les rend plus lisibles). Si le système appliqué ne démarre pas, on passe par le média d'installation &gt; Dépannage &gt; Invite de commandes.</p>
+<table class="stack"><thead><tr><th>Journal</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Journal"><code>X:\MININT\SMSOSD\OSDLOGS\BDD.log</code></td><td data-l="Contenu">activité et erreurs de MDT, pendant la phase WinPE</td></tr>
+<tr><td data-l="Journal"><code>C:\MININT\SMSOSD\OSDLOGS\BDD.log</code></td><td data-l="Contenu">même journal une fois le système appliqué ; copié en fin de déploiement dans <code>C:\Windows\Temp\DeploymentLogs</code></td></tr>
+<tr><td data-l="Journal"><code>SMSTS.log</code></td><td data-l="Contenu">exécution de la séquence de tâches, étape par étape</td></tr>
+<tr><td data-l="Journal"><code>C:\Windows\Panther\setupact.log</code> et <code>setuperr.log</code></td><td data-l="Contenu">actions et erreurs du programme d'installation de Windows</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Symptôme</th><th>Piste</th></tr></thead><tbody>
+<tr><td data-l="Symptôme">Le poste ne démarre pas en PXE</td><td data-l="Piste">DHCP, relais, réponse PXE de WDS, ordre de démarrage, mode UEFI</td></tr>
+<tr><td data-l="Symptôme">« A connection to the deployment share could not be made »</td><td data-l="Piste">pilote réseau absent de WinPE, DeployRoot ou identifiants de Bootstrap.ini, droits du compte de service</td></tr>
+<tr><td data-l="Symptôme">Modification sans effet au démarrage</td><td data-l="Piste">partage non mis à jour ou image non remplacée dans WDS</td></tr>
+<tr><td data-l="Symptôme">Échec de la jonction au domaine</td><td data-l="Piste">DNS, droits du compte sur l'UO, MachineObjectOU erroné</td></tr>
+<tr><td data-l="Symptôme">Application non installée</td><td data-l="Piste">commande silencieuse incorrecte : la tester à la main sur un poste</td></tr>
+</tbody></table>
+<div class="box retiens"><b>À retenir</b>MDT s'appuie sur l'ADK et WinPE, organise tout dans un partage de déploiement et génère une image Lite Touch que WDS distribue. Bootstrap.ini mène WinPE jusqu'au partage, CustomSettings.ini automatise l'assistant, la séquence de tâches enchaîne les étapes, les applications s'installent en silencieux et les pilotes sont classés par modèle. Toute modification de l'image de démarrage impose de mettre à jour le partage puis de remplacer l'image dans WDS.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>MDT + WDS</code><p>automatisation + PXE</p></div><div><code>ADK · WinPE</code><p>prérequis</p></div><div><code>DeploymentShare$</code><p>partage de déploiement</p></div><div><code>LiteTouchPE_x64.wim</code><p>image de démarrage</p></div>
+<div><code>séquence de tâches</code><p>étapes du déploiement</p></div><div><code>Bootstrap.ini</code><p>accès au partage (WinPE)</p></div><div><code>CustomSettings.ini</code><p>règles, Skip…=YES</p></div><div><code>svc-mdt</code><p>compte de service minimal</p></div>
+<div><code>installation silencieuse</code><p>/qn, /S</p></div><div><code>Out-of-Box Drivers</code><p>par marque et modèle</p></div><div><code>Update Deployment Share</code><p>puis remplacer dans WDS</p></div><div><code>BDD.log · Maj+F10</code><p>dépannage</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Ce cours clôt le module Services transverses Microsoft (RDS/WDS). Module suivant : Microsoft 365 – Outils collaboratifs.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

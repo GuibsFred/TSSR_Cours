@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les composants de l'infrastructure vSphere</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m13-c05',module:'Virtualisation de serveurs',chapter:'Cours 5',short:'Évolution de vSphere, ESXi, vCenter, clients, vMotion, DRS, HA, FT, compatibilité des versions, licences',quiz:[
+['Quel composant de vSphere regroupe et gère plusieurs hôtes ESXi ?',['Le Host Client','vCenter Server','PowerCLI','vSAN'],1,'Il est livré sous forme d’appliance virtuelle (VCSA).'],
+['Sous quelle forme vCenter est-il distribué aujourd’hui ?',['Logiciel Windows','Appliance virtuelle Linux (VCSA) déployée comme une VM','Carte matérielle','Application mobile'],1,'La version Windows a disparu avec vSphere 7.'],
+['Quel client permet de gérer toute l’infrastructure depuis un navigateur ?',['Le client lourd vSphere','Le vSphere Client HTML5 de vCenter','Workstation','Hyper-V Manager'],1,'Le client lourd et le client web Flash ont disparu.'],
+['Que fait vMotion ?',['Sauvegarde une VM','Déplace une VM allumée d’un hôte à un autre, sans interruption','Déplace une VM éteinte uniquement','Clone une VM'],1,'Storage vMotion déplace ses fichiers d’un datastore à l’autre.'],
+['Quelle fonction redémarre automatiquement les VM d’un hôte tombé en panne sur les autres hôtes du cluster ?',['DRS','HA','FT','DPM'],1,'Il y a une interruption, le temps du redémarrage.'],
+['Quelle fonction protège une VM sans aucune interruption, grâce à une copie synchrone sur un autre hôte ?',['HA','FT (Fault Tolerance)','vMotion','Storage DRS'],1,'Coûteuse en ressources, elle est réservée aux VM critiques.'],
+['Que fait DRS ?',['Il chiffre les VM','Il équilibre la charge en déplaçant automatiquement les VM entre les hôtes du cluster','Il sauvegarde vCenter','Il met à jour ESXi'],1,'Il s’appuie sur vMotion.'],
+['Quelle règle de version faut-il respecter ?',['ESXi plus récent que vCenter','vCenter dans une version égale ou supérieure à celle des hôtes ESXi','Toutes les versions sont compatibles','vCenter et ESXi doivent être de marques différentes'],1,'On met toujours vCenter à jour en premier.'],
+['Combien d’hôtes recommande-t-on au minimum pour un cluster tirant parti de HA et DRS ?',['1','3, de capacités et de versions identiques','10','2 de marques différentes'],1,'Deux suffisent techniquement, trois laissent une marge en cas de panne ou de maintenance.'],
+['Comment VMware vend-il vSphere depuis son rachat par Broadcom ?',['En licences perpétuelles par processeur','En abonnements, calculés au nombre de cœurs','Gratuitement','À la VM'],1,'Les éditions Essentials, Standard et Enterprise Plus perpétuelles ont disparu.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Virtualisation de serveurs · Cours 5</div>
+<h1>Les composants de l'infrastructure vSphere</h1>
+<p class="lead">vSphere est la solution de virtualisation de serveurs de VMware, l'une des plus répandues en entreprise. Ce cours présente ses composants : l'hyperviseur ESXi, le serveur de gestion vCenter et les clients d'administration. Il décrit aussi les fonctions avancées qui font son intérêt (migration à chaud, équilibrage de charge, haute disponibilité) et les règles de compatibilité et de licence à connaître avant un projet.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 45 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>retracer l'évolution de vSphere ;</li>
+<li>identifier ESXi, vCenter et les clients d'administration ;</li>
+<li>expliquer vMotion, DRS, HA et FT ;</li>
+<li>respecter la compatibilité des versions ;</li>
+<li>situer le modèle de licence actuel.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="evolution" data-toc="L'évolution de vSphere">
+<h2>L'évolution de vSphere</h2>
+<table class="stack"><thead><tr><th>Version</th><th>Évolutions marquantes</th></tr></thead><tbody>
+<tr><td data-l="Version">vSphere 4</td><td data-l="Évolutions">dernier ESX « classique » : une VM de gestion Linux, la <b>Service Console</b>, accompagnait l'hyperviseur</td></tr>
+<tr><td data-l="Version">vSphere 5</td><td data-l="Évolutions">ESXi seul, sans Service Console : hyperviseur bien plus léger ; gestion par le <b>client lourd</b> vSphere Client (Windows) ; vCenter disponible en appliance</td></tr>
+<tr><td data-l="Version">vSphere 6.0 / 6.5</td><td data-l="Évolutions">client web (d'abord en Flash, puis en <b>HTML5</b> à partir de 6.5) ; disparition progressive du client lourd ; Host Client web sur chaque ESXi</td></tr>
+<tr><td data-l="Version">vSphere 7</td><td data-l="Évolutions">vCenter uniquement en appliance (<b>VCSA</b>) ; gestion du cycle de vie des hôtes par images (vLCM) ; intégration de Kubernetes</td></tr>
+<tr><td data-l="Version">vSphere 8 / VCF 9</td><td data-l="Évolutions">prise en charge des cartes réseau intelligentes (DPU), nouvelles versions de matériel virtuel ; vSphere intégré à l'offre VMware Cloud Foundation</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="composants" data-toc="Les composants">
+<h2>Les composants</h2>
+<table class="stack"><thead><tr><th>Élément</th><th>Nom dans vSphere</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Élément">Solution de virtualisation</td><td data-l="Nom"><b>vSphere</b></td><td data-l="Rôle">l'ensemble des produits</td></tr>
+<tr><td data-l="Élément">Hyperviseur</td><td data-l="Nom"><b>ESXi</b> (anciennement ESX)</td><td data-l="Rôle">fournit processeur, mémoire, stockage et réseau aux VM d'un hôte</td></tr>
+<tr><td data-l="Élément">Regroupement des hyperviseurs</td><td data-l="Nom"><b>vCenter Server</b> (appliance VCSA)</td><td data-l="Rôle">gestion centralisée : inventaire, clusters, droits, modèles, fonctions avancées</td></tr>
+<tr><td data-l="Élément">Client d'administration</td><td data-l="Nom"><b>vSphere Client</b> (HTML5, servi par vCenter) et <b>Host Client</b> (servi par chaque ESXi)</td><td data-l="Rôle">administration depuis un navigateur</td></tr>
+<tr><td data-l="Élément">Automatisation</td><td data-l="Nom"><b>PowerCLI</b> (module PowerShell), API</td><td data-l="Rôle">scripts et intégration à d'autres outils</td></tr>
+<tr><td data-l="Élément">Compléments</td><td data-l="Nom">vSAN (stockage), NSX (réseau), vSphere Replication</td><td data-l="Rôle">stockage hyperconvergé, réseau logiciel, réplication vers un autre site</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 270" role="img" aria-label="Architecture d'une infrastructure vSphere">
+<defs><marker id="ar121" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="15" width="200" height="50" rx="8"/><text class="s-t" x="120" y="37">Poste d'administration</text><text class="s-m" x="120" y="55">navigateur · PowerCLI</text>
+<rect class="s-box" x="290" y="15" width="200" height="50" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="390" y="37">vCenter Server</text><text class="s-m" x="390" y="55">appliance (VM)</text>
+<rect class="s-box" x="20" y="105" width="225" height="90" rx="10"/><text class="s-t" x="132" y="125">ESXi 1</text>
+<rect class="s-box s-dash" x="35" y="135" width="60" height="45" rx="6"/><text class="s-m" x="65" y="162">VM</text><rect class="s-box s-dash" x="102" y="135" width="60" height="45" rx="6"/><text class="s-m" x="132" y="162">VM</text><rect class="s-box s-dash" x="169" y="135" width="60" height="45" rx="6"/><text class="s-m" x="199" y="162">VCSA</text>
+<rect class="s-box" x="268" y="105" width="225" height="90" rx="10"/><text class="s-t" x="380" y="125">ESXi 2</text>
+<rect class="s-box s-dash" x="283" y="135" width="60" height="45" rx="6"/><text class="s-m" x="313" y="162">VM</text><rect class="s-box s-dash" x="350" y="135" width="60" height="45" rx="6"/><text class="s-m" x="380" y="162">VM</text>
+<rect class="s-box" x="516" y="105" width="225" height="90" rx="10"/><text class="s-t" x="628" y="125">ESXi 3</text>
+<rect class="s-box s-dash" x="531" y="135" width="60" height="45" rx="6"/><text class="s-m" x="561" y="162">VM</text><rect class="s-box s-dash" x="598" y="135" width="60" height="45" rx="6"/><text class="s-m" x="628" y="162">VM</text>
+<rect class="s-box" x="150" y="220" width="460" height="40" rx="8"/><text class="s-t" x="380" y="245">Stockage partagé (datastores SAN, NAS ou vSAN)</text>
+<text class="s-m" x="255" y="34">HTTPS 443</text></g>
+<path class="s-ln" d="M220 40L288 40" marker-end="url(#ar121)"/>
+<path class="s-ln" d="M340 65L160 103" marker-end="url(#ar121)"/><path class="s-ln" d="M390 65L385 103" marker-end="url(#ar121)"/><path class="s-ln" d="M440 65L610 103" marker-end="url(#ar121)"/>
+<path class="s-ln" d="M132 195L250 218"/><path class="s-ln" d="M380 195L380 218"/><path class="s-ln" d="M628 195L510 218"/>
+</svg><figcaption><b>Figure 2.1</b> — vCenter, lui-même hébergé comme VM sur l'un des hôtes, pilote tous les ESXi, qui partagent le même stockage.</figcaption></figure>
+<p>Chaque VM peut être administrée depuis le Host Client de l'ESXi qui l'héberge ou, de façon globale, depuis vCenter. C'est dans vCenter qu'on fixe les limites de ressources des VM et qu'on les déplace d'un hôte à l'autre.</p>
+<div class="cb" data-sh="ps" data-code="#administrer vSphere en PowerShell avec PowerCLI&#10;{PS C:\&gt;}Install-Module VMware.PowerCLI -Scope CurrentUser&#10;{PS C:\&gt;}Connect-VIServer -Server vcsa01.entreprise.lan&#10;{PS C:\&gt;}Get-VMHost | Select-Object Name, ConnectionState, Version&#10;{PS C:\&gt;}Get-VM | Where-Object PowerState -eq PoweredOn | Select-Object Name, NumCpu, MemoryGB&#10;{PS C:\&gt;}Get-Datastore | Select-Object Name, FreeSpaceGB, CapacityGB"></div>
+</section>
+
+<section class="ch" id="fonctions" data-toc="Les fonctions avancées">
+<h2>Les fonctions avancées</h2>
+<p>Grâce à vCenter, indépendant de chaque hyperviseur, vSphere offre des fonctions qui exploitent plusieurs hôtes regroupés en <b>cluster</b>. Elles supposent un <b>stockage partagé</b> et un réseau dédié. On recommande au moins <b>trois hôtes</b> de capacités et de versions identiques : ainsi, la perte ou la maintenance d'un hôte laisse encore de la marge.</p>
+<table class="stack"><thead><tr><th>Fonction</th><th>Rôle</th><th>Déclenchement</th></tr></thead><tbody>
+<tr><td data-l="Fonction"><b>vMotion</b></td><td data-l="Rôle">déplace une VM <b>allumée</b> d'un hôte à un autre, sans interruption de service</td><td data-l="Déclenchement">manuel, ou par DRS</td></tr>
+<tr><td data-l="Fonction"><b>Storage vMotion</b></td><td data-l="Rôle">déplace les fichiers d'une VM allumée d'un datastore à un autre</td><td data-l="Déclenchement">manuel, ou par Storage DRS</td></tr>
+<tr><td data-l="Fonction"><b>DRS</b></td><td data-l="Rôle">répartit la charge en plaçant et déplaçant les VM vers les hôtes qui ont des ressources libres</td><td data-l="Déclenchement">automatique ou recommandations</td></tr>
+<tr><td data-l="Fonction"><b>Storage DRS</b></td><td data-l="Rôle">équilibre l'espace et les performances entre datastores</td><td data-l="Déclenchement">automatique ou recommandations</td></tr>
+<tr><td data-l="Fonction"><b>DPM</b></td><td data-l="Rôle">met en veille des hôtes quand la charge baisse et les réveille quand elle remonte</td><td data-l="Déclenchement">automatique</td></tr>
+<tr><td data-l="Fonction"><b>HA</b> (haute disponibilité)</td><td data-l="Rôle">en cas de panne d'un hôte, <b>redémarre</b> ses VM sur les autres hôtes ; surveille aussi les systèmes invités figés</td><td data-l="Déclenchement">automatique, avec une courte interruption</td></tr>
+<tr><td data-l="Fonction"><b>FT</b> (tolérance aux pannes)</td><td data-l="Rôle">maintient une copie <b>synchrone</b> de la VM sur un autre hôte, qui prend le relais instantanément</td><td data-l="Déclenchement">automatique, sans interruption ; coûteux en ressources</td></tr>
+</tbody></table>
+<div class="cmp"><div><b>Côté Hyper-V</b><p>Migration dynamique (live migration) et migration du stockage, cluster de basculement Windows pour la haute disponibilité, optimisation dynamique de System Center VMM pour l'équilibrage.</p></div><div><b>Côté Proxmox VE</b><p>Migration à chaud, haute disponibilité (HA manager) et répartition au sein d'un cluster de nœuds, avec stockage Ceph ou partagé.</p></div></div>
+</section>
+
+<section class="ch" id="versions" data-toc="Compatibilité des versions">
+<h2>Compatibilité des versions</h2>
+<p>Tous les éléments d'une infrastructure vSphere doivent avoir des versions <b>compatibles</b>.</p>
+<ul>
+<li><b>vCenter</b> doit être dans une version <b>égale ou supérieure</b> à celle de tous les hôtes qu'il gère. Lors d'une mise à jour, on commence toujours par vCenter, puis les hôtes.</li>
+<li>Une version trop ancienne d'ESXi n'est plus gérée par un vCenter récent (par exemple, un ESXi 6.7 ne s'ajoute pas à un vCenter 8).</li>
+<li>Dans un cluster, gardez des hôtes de <b>même version</b> et de processeurs de même génération : la <b>compatibilité vMotion améliorée</b> (EVC) aligne les instructions processeur présentées aux VM pour permettre vMotion entre générations différentes.</li>
+<li>La <b>version de matériel virtuel</b> d'une VM doit être prise en charge par tous les hôtes vers lesquels elle peut migrer.</li>
+</ul>
+<div class="box retiens"><b>Matrice d'interopérabilité</b>Avant toute mise à jour, consultez la matrice d'interopérabilité de l'éditeur. Elle vérifie que vCenter, les ESXi, les pilotes des serveurs, la solution de sauvegarde et les autres produits se prennent bien en charge mutuellement.</div>
+</section>
+
+<section class="ch" id="licences" data-toc="Les licences">
+<h2>Les licences</h2>
+<p>Le modèle de licence de vSphere a profondément changé après le rachat de VMware par Broadcom, finalisé fin 2023 :</p>
+<ul>
+<li>les <b>licences perpétuelles</b> (Essentials, Essentials Plus, Standard, Enterprise Plus achetées une fois pour toutes) ne sont plus vendues ; les licences déjà acquises restent utilisables, mais sans nouvelles versions une fois le support expiré ;</li>
+<li>vSphere est vendu par <b>abonnement</b> (généralement sur un à plusieurs ans), calculé au nombre de <b>cœurs</b> de processeur, avec un minimum de cœurs facturés par processeur ;</li>
+<li>les produits sont regroupés dans des offres : <b>VMware Cloud Foundation</b> (VCF, l'ensemble complet avec vSAN, NSX et la gestion du cloud privé) et <b>VMware vSphere Foundation</b> (VVF), plus quelques éditions réduites selon les périodes ;</li>
+<li>la version <b>gratuite</b> d'ESXi, retirée en 2024, a été de nouveau proposée en 2025 avec des limitations : elle convient aux tests, pas à la production.</li>
+</ul>
+<div class="box note"><b>Avant un projet</b>Le catalogue et les conditions changent souvent : faites établir un devis par un revendeur, et comparez le coût total sur plusieurs années avec les alternatives (Hyper-V inclus dans Windows Server Datacenter, Proxmox VE avec souscription de support, XCP-ng, Nutanix). C'est aujourd'hui une question que se posent de nombreuses entreprises.</div>
+<p>Quelle que soit la solution, le dimensionnement guide le coût : nombre d'hôtes, de processeurs et de cœurs, fonctions nécessaires (une simple consolidation n'a pas besoin de FT ni de DRS), et licences des systèmes invités, comme Windows Server, qui s'ajoutent à celles de l'hyperviseur.</p>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>ESXi</code><p>hyperviseur</p></div><div><code>vCenter · VCSA</code><p>gestion centralisée, en appliance</p></div><div><code>vSphere Client · Host Client</code><p>clients web HTML5</p></div><div><code>PowerCLI</code><p>automatisation PowerShell</p></div>
+<div><code>vMotion</code><p>VM allumée vers un autre hôte</p></div><div><code>Storage vMotion</code><p>fichiers vers un autre datastore</p></div><div><code>DRS · Storage DRS</code><p>équilibrage automatique</p></div><div><code>HA</code><p>redémarrage sur un autre hôte</p></div>
+<div><code>FT</code><p>copie synchrone, zéro interruption</p></div><div><code>vCenter ≥ ESXi</code><p>règle de version</p></div><div><code>EVC</code><p>vMotion entre générations de CPU</p></div><div><code>abonnement par cœur</code><p>modèle de licence actuel</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les conditions de licence évoluent : ce cours en donne les principes, pas les tarifs.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sauvegarde et maintenance des équipements</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m07-c07',module:'Infrastructures réseau',chapter:'Cours 7',short:'Sauvegarde, restauration, mise à jour IOS, réinitialisation, récupération de mot de passe',quiz:[
+['Où est stockée la configuration qui sera chargée au prochain démarrage ?',['En RAM (running-config)','En NVRAM (startup-config)','En ROM','Sur le serveur TFTP'],1,'La running-config en RAM est perdue à l’extinction ; seule la startup-config en NVRAM est relue.'],
+['Quelle commande sauvegarde la configuration courante sur un serveur TFTP ?',['copy startup-config running-config','copy running-config tftp:','write erase','show tftp'],1,'Le routeur demande ensuite l’adresse du serveur et le nom du fichier.'],
+['Quel est l’inconvénient majeur de TFTP ?',['Il est trop lent','Il n’a ni authentification ni chiffrement','Il ne fonctionne qu’en IPv6','Il exige un certificat'],1,'Il faut l’utiliser sur un réseau d’administration maîtrisé, ou préférer SCP.'],
+['Que se passe-t-il avec copy tftp: running-config ?',['La configuration est remplacée entièrement','Le fichier est fusionné avec la configuration courante','Le routeur redémarre','Rien'],1,'La copie vers la running-config fusionne ; pour remplacer, on copie vers la startup-config puis on redémarre, ou on utilise configure replace.'],
+['Avant de copier une nouvelle image IOS dans la flash, que vérifier ?',['La couleur du boîtier','L’espace libre en flash et la RAM requise','Le nom d’hôte','La bannière'],1,'show flash: et show version indiquent la place disponible et la mémoire.'],
+['Quelle commande indique l’image IOS à charger au démarrage ?',['boot system flash:nom-image.bin','load ios','set image','reload image'],0,'Sans cette commande, le routeur charge la première image valide trouvée en flash.'],
+['Sur un commutateur, quels fichiers effacer pour revenir à la configuration d’usine ?',['Seulement la startup-config','La startup-config et flash:vlan.dat','Toute la flash','L’image IOS'],1,'Les VLAN sont stockés dans vlan.dat, séparément de la configuration.'],
+['Quelle valeur du registre de configuration fait ignorer la startup-config au démarrage ?',['0x2102','0x2142','0x0000','0x2100'],1,'0x2102 est la valeur normale ; 0x2142 démarre sans lire la NVRAM.'],
+['Comment entre-t-on en ROMMON pour une récupération de mot de passe ?',['Par SSH','En envoyant un signal Break sur la console dans les premières secondes du démarrage','Avec la commande rommon','En débranchant la carte réseau'],1,'L’accès physique à la console est indispensable : d’où l’importance de la sécurité physique.'],
+['Après récupération du mot de passe, quelle étape ne faut-il pas oublier ?',['Remettre le registre à 0x2102 et sauvegarder','Effacer la flash','Changer l’IOS','Désactiver la console'],0,'Sinon, le routeur ignorera à nouveau sa configuration au prochain démarrage.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Infrastructures réseau · Cours 7</div>
+<h1>Sauvegarde et maintenance des équipements</h1>
+<p class="lead">Un routeur ou un commutateur bien configuré représente des heures de travail. Une panne de matériel, une mauvaise manipulation ou un mot de passe oublié ne doivent pas tout faire perdre. Ce cours présente la sauvegarde et la restauration des configurations, la mise à jour du système IOS, le retour à la configuration d'usine et la récupération d'un accès perdu.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>situer les fichiers dans les mémoires d'un équipement ;</li>
+<li>sauvegarder et restaurer une configuration en local et sur un serveur ;</li>
+<li>mettre à jour l'image IOS sans risque ;</li>
+<li>réinitialiser un routeur et un commutateur ;</li>
+<li>récupérer l'accès à un routeur dont le mot de passe est perdu.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="memoires" data-toc="Fichiers et mémoires">
+<h2>Les fichiers et les mémoires</h2>
+<p>Le premier cours du module a présenté les mémoires d'un équipement Cisco. Pour la maintenance, il faut savoir précisément ce que chacune contient.</p>
+<table class="stack"><thead><tr><th>Mémoire</th><th>Contenu</th><th>Persistance</th><th>Nom dans les commandes</th></tr></thead><tbody>
+<tr><td data-l="Mémoire"><b>ROM</b></td><td data-l="Contenu">programme d'amorçage, tests POST, ROMMON</td><td data-l="Persistance">permanente</td><td data-l="Nom">—</td></tr>
+<tr><td data-l="Mémoire"><b>Flash</b></td><td data-l="Contenu">image(s) IOS, <code>vlan.dat</code> sur un commutateur</td><td data-l="Persistance">conservée</td><td data-l="Nom"><code>flash:</code></td></tr>
+<tr><td data-l="Mémoire"><b>NVRAM</b></td><td data-l="Contenu">configuration de démarrage</td><td data-l="Persistance">conservée</td><td data-l="Nom"><code>startup-config</code>, <code>nvram:</code></td></tr>
+<tr><td data-l="Mémoire"><b>RAM</b></td><td data-l="Contenu">IOS en cours, configuration courante, tables</td><td data-l="Persistance">perdue à l'extinction</td><td data-l="Nom"><code>running-config</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="ios" data-code="{R1#}show flash:&#10;&gt;-#- --length-- -----date/time------ path&#10;&gt;1    84185936 Mar 12 2026 10:02:14 c2900-universalk9-mz.SPA.157-3.M8.bin&#10;&gt;171298816 bytes available (84185936 bytes used)&#10;{R1#}show version | include image|register&#10;&gt;System image file is &quot;flash:c2900-universalk9-mz.SPA.157-3.M8.bin&quot;&#10;&gt;Configuration register is 0x2102&#10;{R1#}dir nvram:"></div>
+<figure class="fig"><svg viewBox="0 0 760 220" role="img" aria-label="Copies de configuration">
+<defs><marker id="ar80" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="30" y="80" width="170" height="60" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="115" y="106">running-config</text><text class="s-m" x="115" y="124">RAM</text>
+<rect class="s-box" x="300" y="80" width="170" height="60" rx="8"/><text class="s-t" x="385" y="106">startup-config</text><text class="s-m" x="385" y="124">NVRAM</text>
+<rect class="s-box s-dash" x="570" y="80" width="170" height="60" rx="8"/><text class="s-t" x="655" y="106">serveur TFTP / SCP</text><text class="s-m" x="655" y="124">fichier texte</text>
+<text class="s-m s-mono" x="250" y="50">copy run start</text>
+<text class="s-m s-mono" x="250" y="190">copy start run (fusion)</text>
+<text class="s-m s-mono" x="520" y="50">copy start tftp:</text>
+<text class="s-m s-mono" x="520" y="190">copy tftp: start</text>
+</g>
+<path class="s-ln" d="M200 95L298 95" marker-end="url(#ar80)"/><path class="s-ln" d="M300 125L202 125" marker-end="url(#ar80)"/>
+<path class="s-ln" d="M470 95L568 95" marker-end="url(#ar80)"/><path class="s-ln" d="M570 125L472 125" marker-end="url(#ar80)"/>
+</svg><figcaption><b>Figure 1.1</b> — Les copies de configuration entre les mémoires et un serveur.</figcaption></figure>
+</section>
+
+<section class="ch" id="sauvegarde" data-toc="Sauvegarder une configuration">
+<h2>Sauvegarder une configuration</h2>
+<h3>En local</h3>
+<div class="cb" data-sh="ios" data-code="#enregistrer la configuration courante comme configuration de démarrage&#10;{R1#}copy running-config startup-config&#10;#garder une copie datée dans la flash&#10;{R1#}copy running-config flash:r1-2026-12-10.cfg"></div>
+<h3>Sur un serveur TFTP</h3>
+<p>TFTP (UDP 69) est simple et pris en charge par tous les équipements. Le serveur peut être un Linux avec <code>tftpd-hpa</code> ou un outil sous Windows.</p>
+<div class="cb" data-sh="ios" data-code="{R1#}copy running-config tftp:&#10;&gt;Address or name of remote host []? 192.168.99.10&#10;&gt;Destination filename [r1-confg]? r1-2026-12-10.cfg&#10;&gt;!!&#10;&gt;1852 bytes copied in 0.312 secs&#10;#en une ligne, utile dans un script&#10;{R1#}copy running-config tftp://192.168.99.10/r1-2026-12-10.cfg"></div>
+<div class="cb" data-sh="bash" data-code="#serveur TFTP sous Debian&#10;{root@srv-deb01:~#}apt install tftpd-hpa&#10;#le dossier servi est /srv/tftp ; autoriser la création de fichiers&#10;{root@srv-deb01:~#}sed -i 's/--secure/--secure --create/' /etc/default/tftpd-hpa&#10;{root@srv-deb01:~#}chown tftp:tftp /srv/tftp &amp;&amp; systemctl restart tftpd-hpa"></div>
+<div class="box danger"><b>TFTP ne protège rien</b>Ni authentification ni chiffrement : les configurations, qui contiennent des mots de passe et des clés, circulent en clair. Réservez TFTP à un réseau d'administration isolé, ou préférez <b>SCP</b> (copie sur SSH) : <code>copy running-config scp://admin@192.168.99.10/r1.cfg</code>.</div>
+<div class="box astuce"><b>Automatiser</b>La commande <code>archive</code> d'IOS peut envoyer une copie à chaque <code>write memory</code> ; des outils comme Oxidized ou RANCID récupèrent les configurations de tout un parc et en gardent l'historique dans Git.</div>
+<div class="cb" data-sh="ios" data-code="{R1(config)#}archive&#10;{R1(config-archive)#}path scp://admin:MotDePasse@192.168.99.10/archives/$h-&#10;{R1(config-archive)#}write-memory&#10;{R1(config-archive)#}time-period 1440"></div>
+</section>
+
+<section class="ch" id="restauration" data-toc="Restaurer une configuration">
+<h2>Restaurer une configuration</h2>
+<div class="box retiens"><b>Fusion ou remplacement</b>Copier un fichier <b>vers la running-config</b> le <b>fusionne</b> avec la configuration courante : les commandes du fichier s'ajoutent, mais ce qui n'y figure pas reste en place. Copier <b>vers la startup-config</b> puis redémarrer donne une configuration identique au fichier.</div>
+<div class="cb" data-sh="ios" data-code="#restauration complète : remplacer la configuration de démarrage, puis redémarrer&#10;{R1#}copy tftp://192.168.99.10/r1-2026-12-10.cfg startup-config&#10;{R1#}reload&#10;#remplacement à chaud, sans redémarrage (versions IOS récentes)&#10;{R1#}configure replace flash:r1-2026-12-10.cfg"></div>
+<div class="box note"><b>Interfaces éteintes</b>Après une fusion dans la running-config, les interfaces restent dans l'état où elles étaient : vérifiez avec <code>show ip interface brief</code> et activez-les si besoin avec <code>no shutdown</code>.</div>
+<div class="box astuce"><b>Filet de sécurité à distance</b>Avant une modification risquée sur un équipement distant, programmez un redémarrage avec <code>reload in 10</code>. Si vous perdez l'accès, l'équipement redémarre sur sa startup-config ; sinon, annulez avec <code>reload cancel</code>.</div>
+</section>
+
+<section class="ch" id="ios" data-toc="Mettre à jour l'IOS">
+<h2>Mettre à jour l'image IOS</h2>
+<ol class="steps">
+<li>Choisir l'image adaptée au modèle et à la licence, et vérifier la RAM requise.</li>
+<li>Sauvegarder la configuration et l'image actuelle.</li>
+<li>Vérifier l'espace libre dans la flash.</li>
+<li>Copier la nouvelle image et vérifier son intégrité.</li>
+<li>Désigner l'image de démarrage, sauvegarder, redémarrer, contrôler.</li>
+</ol>
+<div class="cb" data-sh="ios" data-code="#sauvegarder l'image actuelle&#10;{R1#}copy flash:c2900-universalk9-mz.SPA.157-3.M8.bin tftp://192.168.99.10/&#10;{R1#}show flash:&#10;#copier la nouvelle image&#10;{R1#}copy tftp://192.168.99.10/c2900-universalk9-mz.SPA.157-3.M9.bin flash:&#10;#comparer l'empreinte avec celle publiée par l'éditeur&#10;{R1#}verify /md5 flash:c2900-universalk9-mz.SPA.157-3.M9.bin&#10;{R1#}configure terminal&#10;{R1(config)#}no boot system&#10;{R1(config)#}boot system flash:c2900-universalk9-mz.SPA.157-3.M9.bin&#10;{R1(config)#}boot system flash:c2900-universalk9-mz.SPA.157-3.M8.bin&#10;{R1(config)#}end&#10;{R1#}copy running-config startup-config&#10;{R1#}reload&#10;{R1#}show version"></div>
+<p>La deuxième ligne <code>boot system</code> sert de secours : si la nouvelle image ne démarre pas, l'ancienne est chargée. Une fois la nouvelle version validée, l'ancienne image peut être supprimée avec <code>delete flash:nom.bin</code> pour libérer de la place.</p>
+<div class="box danger"><b>Ne pas couper le courant</b>Une coupure pendant la copie dans la flash peut laisser l'équipement sans image valide. Il faudrait alors le récupérer depuis ROMMON, beaucoup plus lentement.</div>
+</section>
+
+<section class="ch" id="usine" data-toc="Configuration d'usine">
+<h2>Revenir à la configuration d'usine</h2>
+<p>Avant de réaffecter un équipement ou de le mettre au rebut, on efface sa configuration.</p>
+<div class="cmp"><div><h4>Routeur</h4><div class="cb" data-sh="ios" data-code="{R1#}erase startup-config&#10;&gt;Erasing the nvram filesystem will remove all configuration files! Continue? [confirm]&#10;{R1#}reload&#10;&gt;System configuration has been modified. Save? [yes/no]: no"></div></div><div><h4>Commutateur</h4><div class="cb" data-sh="ios" data-code="{SW1#}erase startup-config&#10;#les VLAN sont stockés à part&#10;{SW1#}delete flash:vlan.dat&#10;&gt;Delete flash:/vlan.dat? [confirm]&#10;{SW1#}reload"></div></div></div>
+<div class="box danger"><b>Répondre « no »</b>Au redémarrage, si l'équipement demande de sauvegarder la configuration modifiée, il faut répondre <b>no</b> : sinon, la running-config est réécrite en NVRAM et l'effacement est annulé.</div>
+<div class="box note"><b>Avant le rebut</b>Pour un équipement qui quitte l'entreprise, effacez aussi les fichiers de configuration copiés dans la flash, les clés SSH (<code>crypto key zeroize rsa</code>) et les certificats.</div>
+</section>
+
+<section class="ch" id="mdp" data-toc="Récupérer un mot de passe">
+<h2>Récupérer un mot de passe perdu</h2>
+<p>Si le mot de passe <code>enable secret</code> est perdu, on ne peut pas le lire : il est haché. On démarre l'équipement <b>sans lire sa configuration</b>, on entre en mode privilégié sans mot de passe, et l'on en définit un nouveau.</p>
+<p>Le comportement au démarrage dépend du <b>registre de configuration</b> :</p>
+<table class="stack"><thead><tr><th>Valeur</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Valeur"><code>0x2102</code></td><td data-l="Effet">démarrage normal : image en flash, configuration en NVRAM</td></tr>
+<tr><td data-l="Valeur"><code>0x2142</code></td><td data-l="Effet">ignore le contenu de la NVRAM : démarrage avec une configuration vide</td></tr>
+<tr><td data-l="Valeur"><code>0x2100</code></td><td data-l="Effet">reste en ROMMON</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 120" role="img" aria-label="Étapes de récupération">
+<defs><marker id="ar81" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="30" width="130" height="56" rx="8"/><text class="s-t" x="75" y="55">Break</text><text class="s-m" x="75" y="73">→ ROMMON</text>
+<rect class="s-box" x="160" y="30" width="130" height="56" rx="8"/><text class="s-t" x="225" y="55">confreg</text><text class="s-m s-mono" x="225" y="73">0x2142</text>
+<rect class="s-box" x="310" y="30" width="130" height="56" rx="8"/><text class="s-t" x="375" y="55">démarrage</text><text class="s-m" x="375" y="73">config vide</text>
+<rect class="s-box" x="460" y="30" width="130" height="56" rx="8"/><text class="s-t" x="525" y="55">copy start run</text><text class="s-m" x="525" y="73">nouveau secret</text>
+<rect class="s-box" x="610" y="30" width="140" height="56" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="680" y="55">0x2102</text><text class="s-m" x="680" y="73">sauvegarder</text>
+</g>
+<path class="s-ln" d="M140 58L158 58" marker-end="url(#ar81)"/><path class="s-ln" d="M290 58L308 58" marker-end="url(#ar81)"/><path class="s-ln" d="M440 58L458 58" marker-end="url(#ar81)"/><path class="s-ln" d="M590 58L608 58" marker-end="url(#ar81)"/>
+</svg><figcaption><b>Figure 6.1</b> — La récupération de mot de passe d'un routeur.</figcaption></figure>
+<div class="cb" data-sh="ios" data-code="#1. console branchée, mettre sous tension et envoyer Break (Ctrl+Pause) dans les 60 s&#10;{rommon 1 &gt;}confreg 0x2142&#10;{rommon 2 &gt;}reset&#10;#2. répondre no à l'assistant de configuration initiale&#10;{Router&gt;}enable&#10;#3. récupérer la configuration existante (dans ce sens, surtout pas l'inverse)&#10;{Router#}copy startup-config running-config&#10;{R1#}configure terminal&#10;{R1(config)#}enable secret NouveauSecret!2026&#10;#4. réactiver les interfaces éteintes par la copie&#10;{R1(config)#}interface range gigabitEthernet 0/0 - 1&#10;{R1(config-if-range)#}no shutdown&#10;{R1(config-if-range)#}exit&#10;#5. revenir au démarrage normal&#10;{R1(config)#}config-register 0x2102&#10;{R1(config)#}end&#10;{R1#}copy running-config startup-config&#10;{R1#}reload"></div>
+<div class="box danger"><b>Le sens de la copie</b>À l'étape 3, <code>copy running-config startup-config</code> écraserait la configuration sauvegardée par la configuration vide. Copiez bien de <b>startup</b> vers <b>running</b>.</div>
+<div class="box note"><b>Sur un commutateur Catalyst</b>La procédure diffère : maintenir le bouton <b>Mode</b> à la mise sous tension, puis <code>flash_init</code>, renommer <code>flash:config.text</code>, démarrer avec <code>boot</code>, et remettre le fichier en place une fois connecté.</div>
+<div class="box retiens"><b>La sécurité physique</b>Cette procédure prouve qu'un accès physique à la console donne le contrôle de l'équipement. Les équipements réseau doivent être placés dans des baies et des locaux fermés à clé. La commande <code>no service password-recovery</code> désactive la procédure, au prix d'un effacement complet en cas d'oubli.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>flash · NVRAM · RAM</code><p>IOS, startup, running</p></div><div><code>copy run start</code><p>enregistrer</p></div><div><code>copy run tftp:</code><p>sauvegarder sur serveur</p></div><div><code>scp://</code><p>copie chiffrée</p></div>
+<div><code>copy … running-config</code><p>fusion</p></div><div><code>configure replace</code><p>remplacement à chaud</p></div><div><code>verify /md5</code><p>intégrité d'une image</p></div><div><code>boot system flash:</code><p>image de démarrage</p></div>
+<div><code>erase startup-config</code><p>effacer la configuration</p></div><div><code>delete flash:vlan.dat</code><p>effacer les VLAN</p></div><div><code>confreg 0x2142</code><p>ignorer la NVRAM</p></div><div><code>config-register 0x2102</code><p>démarrage normal</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms d'images IOS sont donnés à titre d'exemple ; utilisez toujours l'image prévue pour votre modèle.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

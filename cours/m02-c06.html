@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les utilisateurs et les groupes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m02-c06',module:'Système client Microsoft',chapter:'Cours 6',short:'Les utilisateurs et les groupes',quiz:[
+['Comment Windows identifie-t-il réellement un compte ?',['Par son nom','Par son SID, un identifiant de sécurité unique','Par son mot de passe','Par son adresse e-mail'],1,'Renommer un compte ne change pas son SID : ses droits sont conservés.'],
+['Où est stockée la base des comptes locaux d’un poste ?',['Dans Active Directory','Dans la base SAM du poste','Dans C:\\Users','Dans le fichier hosts'],1,'La SAM (Security Accounts Manager) contient comptes et groupes locaux.'],
+['Quel avantage principal offre un compte de domaine ?',['Il fonctionne sans réseau','Il permet d’ouvrir une session sur tous les postes du domaine','Il n’a pas de mot de passe','Il est toujours administrateur'],1,'Le compte est stocké dans l’annuaire Active Directory et authentifié par Kerberos.'],
+['Dans quel état est le compte Administrateur intégré après l’installation ?',['Actif, sans mot de passe','Désactivé','Supprimé','Membre du groupe Invités'],1,'Le compte créé pendant l’installation est membre des Administrateurs ; l’Administrateur intégré, lui, est désactivé.'],
+['Quel dossier sert de modèle aux nouveaux profils ?',['C:\\Users\\Public','C:\\Users\\Default (caché)','C:\\Windows\\Profiles','C:\\ProgramData'],1,'À la première ouverture de session, Windows copie le profil Default pour créer C:\\Users\\nom.'],
+['Yann doit consulter les journaux d’événements sans devenir administrateur. Que faites-vous ?',['Le mettre dans Administrateurs','L’ajouter au groupe Lecteurs des journaux d’événements','Lui donner le mot de passe administrateur','Désactiver l’UAC'],1,'Les groupes prédéfinis délèguent une tâche précise : principe du moindre privilège.'],
+['Quelle commande crée l’utilisateur romain en demandant le mot de passe sans l’afficher ?',['net user romain /add','net user romain * /add','net localgroup romain /add','whoami romain'],1,'L’étoile fait saisir le mot de passe au clavier sans écho ; il faut une console administrateur.'],
+['Quelle commande affiche les SID des groupes du jeton d’accès ?',['whoami /groups','net user','ipconfig /all','Get-LocalUser'],0,'whoami /user donne le SID du compte, whoami /groups ceux de ses groupes.'],
+['Un administrateur ouvre une session. Avec quels droits travaille-t-il par défaut ?',['Tous les droits','Des droits standard : l’UAC lui demande de confirmer chaque élévation','Les droits du compte Invité','Les droits SYSTEM'],1,'L’UAC lui attribue un jeton filtré, utilisé jusqu’à une demande d’élévation acceptée.'],
+['Quelle bonne pratique pour l’usage quotidien d’un technicien ?',['Travailler avec le compte Administrateur intégré','Un compte standard au quotidien, un compte d’administration distinct pour les tâches qui le demandent','Désactiver l’UAC','Partager un compte admin entre collègues'],1,'Séparer les comptes limite l’impact d’un logiciel malveillant et rend les actions traçables.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Système client Microsoft · Cours 6</div>
+<h1>Les utilisateurs et les groupes</h1>
+<p class="lead">Un poste Windows est une porte ouverte sur le système d'information de l'entreprise : il faut savoir qui l'utilise et ce qu'il a le droit d'y faire. Ce cours présente les comptes locaux et de domaine, l'identifiant SID, les catégories d'utilisateurs, les profils, les groupes, puis les outils pour les gérer et le contrôle de compte d'utilisateur (UAC).</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>distinguer identification, authentification et autorisation ;</li>
+<li>différencier compte local, compte Microsoft et compte de domaine ;</li>
+<li>expliquer le rôle du SID et du jeton d'accès ;</li>
+<li>décrire ce que contient un profil et le gérer proprement ;</li>
+<li>utiliser les groupes locaux et les groupes prédéfinis ;</li>
+<li>gérer comptes et groupes en graphique, avec net et avec PowerShell ;</li>
+<li>comprendre et régler l'UAC.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="notion" data-toc="La notion d'utilisateur">
+<h2>La notion d'utilisateur</h2>
+
+<h3>Un collaborateur, un utilisateur</h3>
+<p>Windows est <b>multi-utilisateur</b> : chaque collaborateur de l'entreprise correspond à <b>un</b> utilisateur du système d'information, avec son compte, son environnement et ses droits. Avant de laisser quelqu'un entrer, le système doit répondre à plusieurs questions : qui êtes-vous ? Êtes-vous une personne de confiance ? À quoi avez-vous droit : lire quelques fichiers, les modifier, accéder à tout le réseau ? Êtes-vous simple utilisateur, technicien, administrateur ?</p>
+
+<h3>Identifier, authentifier, autoriser</h3>
+<table class="stack"><thead><tr><th>Étape</th><th>Question</th><th>Moyens</th></tr></thead><tbody>
+<tr><td data-l="Étape"><b>Identification</b></td><td data-l="Question">« Qui êtes-vous ? »</td><td data-l="Moyens">le nom du compte (identifiant)</td></tr>
+<tr><td data-l="Étape"><b>Authentification</b></td><td data-l="Question">« Prouvez-le. »</td><td data-l="Moyens">mot de passe ; biométrie (Windows Hello : visage, empreinte) ; code PIN ; objet tiers (carte à puce, badge, clé de sécurité). Une <b>seconde authentification</b> (SMS, application, lien de validation) est possible dans certains contextes</td></tr>
+<tr><td data-l="Étape"><b>Autorisation</b></td><td data-l="Question">« À quoi avez-vous droit ? »</td><td data-l="Moyens">les groupes du compte et les permissions des ressources</td></tr>
+</tbody></table>
+
+<h3>Le SID et le jeton d'accès</h3>
+<p>Chaque compte et chaque groupe a un <b>SID</b> (<i>Security Identifier</i>) unique, par exemple <code>S-1-5-21-1004336348-1177238915-682003330-1001</code>. C'est lui, et non le nom, que Windows inscrit dans les autorisations. Le dernier nombre, le <b>RID</b>, est fixe pour certains comptes : <code>500</code> pour l'Administrateur intégré, <code>501</code> pour Invité ; les comptes créés commencent à 1000.</p>
+<p>À l'ouverture de session, Windows construit un <b>jeton d'accès</b> : le SID du compte, les SID de tous ses groupes et ses privilèges. Chaque programme lancé par l'utilisateur hérite de ce jeton ; c'est lui qui est comparé aux permissions des fichiers et des dossiers.</p>
+<div class="cb" data-sh="cmd" data-code="#le SID du compte connecté&#10;{C:\&gt;}whoami /user&#10;&gt;Nom d’utilisateur  SID&#10;&gt;pc-01\francois     S-1-5-21-1004336348-1177238915-682003330-1001&#10;#les SID des groupes du jeton d'accès&#10;{C:\&gt;}whoami /groups&#10;#les privilèges&#10;{C:\&gt;}whoami /priv"></div>
+<div class="box retiens"><b>Renommer n'est pas recréer</b>Renommer un compte conserve son SID, donc ses droits et son profil. Supprimer un compte puis en recréer un du même nom produit un nouveau SID : les anciens droits apparaissent alors comme des SID inconnus.</div>
+</section>
+
+<section class="ch" id="comptes" data-toc="Les types de comptes">
+<h2>Les types de comptes</h2>
+
+<h3>Local, Microsoft, domaine</h3>
+<table class="stack"><thead><tr><th>Compte</th><th>Où il est stocké</th><th>Portée</th></tr></thead><tbody>
+<tr><td data-l="Compte"><b>Local</b></td><td data-l="Stocké">dans la base locale <b>SAM</b> (<i>Security Account Manager</i>) du poste</td><td data-l="Portée">propre à chaque ordinateur : l'utilisateur n'exploite que les ressources de ce poste</td></tr>
+<tr><td data-l="Compte"><b>Microsoft</b></td><td data-l="Stocké">en ligne (adresse e-mail), lié à un profil local</td><td data-l="Portée">particuliers : synchronisation des réglages, OneDrive, Store</td></tr>
+<tr><td data-l="Compte"><b>De domaine</b></td><td data-l="Stocké">dans l'annuaire <b>Active Directory</b>, sur un serveur de l'entreprise (contrôleur de domaine)</td><td data-l="Portée">un compte pour tous les postes du domaine ; authentification <b>Kerberos</b> sécurisée par le réseau</td></tr>
+<tr><td data-l="Compte"><b>Microsoft Entra ID</b></td><td data-l="Stocké">dans l'annuaire cloud de Microsoft 365, externalisé</td><td data-l="Portée">entreprises gérées par le cloud (voir le module Microsoft 365)</td></tr>
+</tbody></table>
+
+<h3>L'ouverture de session</h3>
+<div class="cmp">
+<div><h4>Utilisateur local</h4><p>Il utilise un compte présent dans la base SAM. Les comptes locaux sont affichés par défaut sur l'écran d'accueil.</p></div>
+<div><h4>Utilisateur du domaine</h4><p>Le poste doit d'abord avoir été <b>joint au domaine</b>. Le domaine de l'entreprise est sélectionné par défaut ; on peut aussi s'authentifier auprès de l'annuaire d'un autre domaine approuvé, ou se connecter en local avec <code>.\nom</code>.</p></div>
+</div>
+<p>Seuls les membres des groupes <b>Utilisateurs</b>, <b>Administrateurs</b> ou <b>Invités</b> peuvent ouvrir une session locale sur le poste : un compte retiré du groupe Utilisateurs n'apparaît plus et ne peut plus se connecter.</p>
+
+<h3>Les catégories d'utilisateurs</h3>
+<table class="stack"><thead><tr><th>Catégorie</th><th>Droits</th><th>Condition</th></tr></thead><tbody>
+<tr><td data-l="Catégorie"><b>Standard</b></td><td data-l="Droits">utiliser les ressources du poste, modifier ses propres réglages et fichiers ; ni installation pour tout le poste, ni modification du système ou des autres comptes</td><td data-l="Condition">membre du groupe <b>Utilisateurs</b></td></tr>
+<tr><td data-l="Catégorie"><b>Administrateur</b></td><td data-l="Droits">utiliser <b>et modifier</b> les ressources du poste, après confirmation de l'UAC</td><td data-l="Condition">membre du groupe <b>Administrateurs</b> ; le compte créé pendant l'installation en fait partie</td></tr>
+<tr><td data-l="Catégorie"><b>Invité</b></td><td data-l="Droits">utilisation restreinte, sans mot de passe</td><td data-l="Condition">compte <b>désactivé</b> par défaut, à laisser ainsi</td></tr>
+</tbody></table>
+
+<h3>Les comptes intégrés</h3>
+<ul>
+<li><b>Administrateur</b> (RID 500) : <b>désactivé</b> par défaut et non soumis à l'UAC. On le laisse désactivé, ou on le protège avec un mot de passe unique par poste, géré par <b>Windows LAPS</b> en entreprise.</li>
+<li><b>Invité</b> : désactivé.</li>
+<li><b>DefaultAccount</b>, <b>WDAGUtilityAccount</b> : comptes techniques gérés par le système.</li>
+<li>Comptes de service : <b>SYSTEM</b> (le plus puissant, utilisé par le noyau et de nombreux services), <b>Service local</b>, <b>Service réseau</b>.</li>
+</ul>
+<div class="box danger"><b>Séparer les usages</b>Pour le quotidien (messagerie, web), un compte <b>standard</b>. Pour administrer, un compte d'administration distinct, nominatif (<code>tech-francois</code>), jamais partagé. Un logiciel malveillant ouvert depuis un compte standard a bien moins de pouvoir, et chaque action d'administration reste traçable.</div>
+</section>
+
+<section class="ch" id="profils" data-toc="Les profils">
+<h2>Les profils</h2>
+
+<h3>Création et contenu</h3>
+<p>Le <b>profil</b> rassemble l'environnement d'un utilisateur : bureau, documents, téléchargements, images, réglages des applications. Il est créé à la <b>première ouverture de session</b> dans <code>C:\Users\nom</code>, par copie du profil modèle. Un compte qui n'a jamais ouvert de session n'a donc pas encore de profil : il y a souvent plus d'utilisateurs que de profils.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>Desktop</code>, <code>Documents</code>, <code>Downloads</code>, <code>Pictures</code>…</td><td data-l="Contenu">les dossiers personnels visibles (affichés en français dans l'Explorateur)</td></tr>
+<tr><td data-l="Élément"><code>AppData\Roaming</code></td><td data-l="Contenu">réglages des applications qui peuvent suivre l'utilisateur (profil itinérant)</td></tr>
+<tr><td data-l="Élément"><code>AppData\Local</code></td><td data-l="Contenu">données propres au poste : caches, fichiers temporaires (<code>%TEMP%</code>)</td></tr>
+<tr><td data-l="Élément"><code>NTUSER.DAT</code></td><td data-l="Contenu">la partie utilisateur du registre (HKEY_CURRENT_USER), chargée à l'ouverture de session</td></tr>
+</tbody></table>
+
+<h3>Les profils particuliers</h3>
+<table class="stack"><thead><tr><th>Profil</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Profil"><b>Public</b> (<code>C:\Users\Public</code>)</td><td data-l="Rôle">commun à tous les utilisateurs du poste : un fichier posé sur le bureau public apparaît chez tout le monde</td></tr>
+<tr><td data-l="Profil"><b>Par défaut</b> (<code>C:\Users\Default</code>, caché)</td><td data-l="Rôle">modèle copié pour créer chaque nouveau profil</td></tr>
+<tr><td data-l="Profil"><b>Itinérant</b></td><td data-l="Rôle">stocké sur un serveur, il suit l'utilisateur d'un poste à l'autre (vu avec Active Directory)</td></tr>
+<tr><td data-l="Profil"><b>Obligatoire</b></td><td data-l="Rôle">en lecture seule, réinitialisé à chaque session : postes en libre-service</td></tr>
+</tbody></table>
+
+<h3>Gérer les profils</h3>
+<p>La gestion manuelle des profils dans le dossier <code>C:\Users</code> est <b>à proscrire</b>. On passe par <code>sysdm.cpl</code> › onglet <b>Paramètres système avancés</b> › Profil des utilisateurs › <b>Paramètres</b> : on y voit les profils présents, on peut en supprimer, en modifier le type ou les copier.</p>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}echo %USERPROFILE%&#10;&gt;C:\Users\francois"></div>
+<div class="cb" data-sh="ps" data-code="$env:USERPROFILE&#10;&gt;C:\Users\francois&#10;#les profils du poste et leur dernière utilisation&#10;Get-CimInstance Win32_UserProfile | Select-Object LocalPath, LastUseTime"></div>
+<div class="box astuce"><b>Profil corrompu</b>Ne supprimez jamais un profil en effaçant seulement le dossier <code>C:\Users\nom</code> : sa référence reste dans le registre et Windows ouvrirait un profil temporaire. Sauvegardez les données, puis supprimez le profil depuis sysdm.cpl.</div>
+</section>
+
+<section class="ch" id="groupes" data-toc="Les groupes">
+<h2>Les groupes</h2>
+
+<h3>Pourquoi des groupes</h3>
+<p>Donner des droits compte par compte devient vite ingérable : on les donne à des <b>groupes</b>, et on place les comptes dans les groupes. Tout utilisateur appartient à au moins un groupe ; il peut en avoir plusieurs, et ses droits sont le cumul de ceux de ses groupes. Comme un compte, un groupe est identifié par un <b>SID</b>, qui s'ajoute au jeton d'accès de chaque membre.</p>
+<p>Les groupes locaux servent à configurer les <b>autorisations d'accès aux ressources</b> (dossiers, imprimantes) et les <b>privilèges d'administration</b>. Une convention de nommage aide à s'y retrouver : préfixe <code>L_</code> pour les groupes locaux, par exemple <code>L_Informatique</code>, <code>L_Responsables</code>.</p>
+<div class="box retiens"><b>Pas d'imbrication en local</b>Sur un poste client, un groupe local ne peut pas contenir un autre groupe local de la même base SAM. L'imbrication de groupes prend tout son sens avec Active Directory.</div>
+
+<h3>Les groupes prédéfinis</h3>
+<p>Présents nativement, ils servent à <b>déléguer</b> une partie de l'administration sans donner tous les droits.</p>
+<table class="stack"><thead><tr><th>Groupe</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Groupe"><b>Administrateurs</b></td><td data-l="Rôle">contrôle total du poste</td></tr>
+<tr><td data-l="Groupe"><b>Utilisateurs</b></td><td data-l="Rôle">usage normal ; tout nouveau compte y est placé</td></tr>
+<tr><td data-l="Groupe"><b>Invités</b></td><td data-l="Rôle">accès très limité</td></tr>
+<tr><td data-l="Groupe"><b>Utilisateurs du Bureau à distance</b></td><td data-l="Rôle">autorisés à se connecter à distance au poste</td></tr>
+<tr><td data-l="Groupe"><b>Opérateurs de sauvegarde</b></td><td data-l="Rôle">sauvegardent et restaurent tous les fichiers, même sans y avoir accès</td></tr>
+<tr><td data-l="Groupe"><b>Opérateurs de configuration réseau</b></td><td data-l="Rôle">modifient la configuration TCP/IP des cartes réseau</td></tr>
+<tr><td data-l="Groupe"><b>Lecteurs des journaux d'événements</b></td><td data-l="Rôle">consultent les journaux sans être administrateurs</td></tr>
+</tbody></table>
+
+<h3>Les entités de sécurité intégrées</h3>
+<p>Windows utilise aussi des <b>identités spéciales</b>, invisibles dans les consoles de gestion, dont l'appartenance est calculée automatiquement : <b>Tout le monde</b>, <b>Utilisateurs authentifiés</b>, <b>CREATEUR PROPRIETAIRE</b>, <b>INTERACTIF</b>, <b>RESEAU</b>, <b>SYSTEM</b>. Le système s'en sert pour gérer les permissions ; on les rencontre dans les autorisations NTFS du cours suivant.</p>
+<div class="box exemple"><b>Exemple de délégation</b>François doit administrer tout le poste : il rejoint <b>Administrateurs</b>. Yann doit consulter les journaux et configurer la carte réseau : il rejoint <b>Lecteurs des journaux d'événements</b> et <b>Opérateurs de configuration réseau</b>. Deux collègues doivent sauvegarder le poste : ils rejoignent <b>Opérateurs de sauvegarde</b>. Chacun a exactement ce qu'il lui faut : c'est le principe du <b>moindre privilège</b>.</div>
+</section>
+
+<section class="ch" id="outils" data-toc="Les outils de gestion">
+<h2>Les outils de gestion</h2>
+
+<h3>Les consoles graphiques</h3>
+<table class="stack"><thead><tr><th>Outil</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Outil">Paramètres › Comptes</td><td data-l="Usage">l'interface pour l'utilisateur : ajouter un compte (Autres utilisateurs), changer le type (standard ou administrateur), options de connexion (PIN, Windows Hello)</td></tr>
+<tr><td data-l="Outil">Panneau de configuration › Comptes d'utilisateurs</td><td data-l="Usage">ancienne interface, orientée utilisateur ; <code>netplwiz</code> pour l'appartenance aux groupes</td></tr>
+<tr><td data-l="Outil"><code>lusrmgr.msc</code></td><td data-l="Usage">Utilisateurs et groupes locaux : toutes les options (absent de l'édition Famille) ; aussi dans <code>compmgmt.msc</code> (Gestion de l'ordinateur)</td></tr>
+</tbody></table>
+<p>Dans <code>lusrmgr.msc</code>, clic droit sur Utilisateurs › <b>Nouvel utilisateur</b> : nom, nom complet, description, mot de passe et trois options (l'utilisateur doit changer le mot de passe à la prochaine ouverture de session ; ne peut pas changer de mot de passe ; le mot de passe n'expire jamais). Dans les propriétés d'un compte : désactivation, déverrouillage, onglet <b>Membre de</b> pour les groupes, onglet <b>Profil</b> (chemin du profil, script d'ouverture de session, lecteur réseau connecté).</p>
+
+<h3>net user et net localgroup</h3>
+<p>Commandes historiques, encore très utilisées dans les scripts et à distance. Elles affichent plus d'informations que la console graphique. Créer ou modifier un compte exige une console <b>administrateur</b>. L'aide détaillée s'obtient avec <code>net help user</code> et <code>net help localgroup</code>.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>net user</code></td><td data-l="Effet">liste les comptes locaux</td></tr>
+<tr><td data-l="Commande"><code>net user francois</code></td><td data-l="Effet">détail du compte : état, expiration, dernière connexion, groupes</td></tr>
+<tr><td data-l="Commande"><code>net user romain * /add</code></td><td data-l="Effet">crée le compte ; l'étoile fait saisir le mot de passe sans l'afficher</td></tr>
+<tr><td data-l="Commande"><code>net user romain /active:no</code></td><td data-l="Effet">désactive le compte (<code>/active:yes</code> pour le réactiver)</td></tr>
+<tr><td data-l="Commande"><code>net user romain /expires:31/12/2026</code></td><td data-l="Effet">date d'expiration du compte</td></tr>
+<tr><td data-l="Commande"><code>net user romain /delete</code></td><td data-l="Effet">supprime le compte</td></tr>
+<tr><td data-l="Commande"><code>net localgroup</code></td><td data-l="Effet">liste les groupes locaux</td></tr>
+<tr><td data-l="Commande"><code>net localgroup administrateurs</code></td><td data-l="Effet">membres du groupe</td></tr>
+<tr><td data-l="Commande"><code>net localgroup L_Responsables /add</code></td><td data-l="Effet">crée le groupe</td></tr>
+<tr><td data-l="Commande"><code>net localgroup L_Responsables romain /add</code></td><td data-l="Effet">ajoute un membre (<code>/delete</code> pour le retirer)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}net user romain * /add&#10;&gt;Entrez un mot de passe pour l'utilisateur :&#10;{C:\&gt;}net localgroup L_Responsables romain /add&#10;{C:\&gt;}net user romain&#10;&gt;Nom d’utilisateur                    romain&#10;&gt;Compte : actif                       Oui&#10;&gt;Appartenance aux groupes locaux      *L_Responsables *Utilisateurs&#10;#fermer la session en cours&#10;{C:\&gt;}logoff"></div>
+
+<h3>PowerShell</h3>
+<p>Le module <b>Microsoft.PowerShell.LocalAccounts</b> suit la logique verbe-nom :</p>
+<table class="stack"><thead><tr><th>Cmdlet</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Cmdlet"><code>Get-LocalUser</code></td><td data-l="Effet">liste les utilisateurs locaux</td></tr>
+<tr><td data-l="Cmdlet"><code>New-LocalUser</code></td><td data-l="Effet">crée un utilisateur dans la base SAM</td></tr>
+<tr><td data-l="Cmdlet"><code>Set-LocalUser</code></td><td data-l="Effet">modifie un utilisateur (description, expiration…)</td></tr>
+<tr><td data-l="Cmdlet"><code>Rename-LocalUser</code></td><td data-l="Effet">renomme (le SID ne change pas)</td></tr>
+<tr><td data-l="Cmdlet"><code>Enable-LocalUser</code> / <code>Disable-LocalUser</code></td><td data-l="Effet">active ou désactive le compte</td></tr>
+<tr><td data-l="Cmdlet"><code>Remove-LocalUser</code></td><td data-l="Effet">supprime le compte</td></tr>
+<tr><td data-l="Cmdlet"><code>Get</code> / <code>New</code> / <code>Set</code> / <code>Remove-LocalGroup</code></td><td data-l="Effet">gèrent les groupes</td></tr>
+<tr><td data-l="Cmdlet"><code>Get</code> / <code>Add</code> / <code>Remove-LocalGroupMember</code></td><td data-l="Effet">gèrent les membres d'un groupe</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="$mdp = Read-Host -AsSecureString &quot;Mot de passe&quot;&#10;New-LocalUser -Name francois -FullName &quot;François Petit&quot; -Password $mdp -PasswordNeverExpires&#10;New-LocalGroup -Name L_Informatique -Description &quot;Service informatique&quot;&#10;Add-LocalGroupMember -Group L_Informatique -Member francois&#10;#nom, SID et description de chaque compte&#10;Get-LocalUser | Select-Object Name, SID, Description&#10;#informations détaillées d'un compte&#10;Get-LocalUser -Name francois | Select-Object FullName, Description, ObjectClass, LastLogon&#10;Set-LocalUser -Name adm -Description &quot;Compte d'administration de secours&quot;&#10;Get-LocalGroupMember -Name Administrateurs | Select-Object Name, SID"></div>
+</section>
+
+<section class="ch" id="uac" data-toc="Le contrôle de compte d'utilisateur (UAC)">
+<h2>Le contrôle de compte d'utilisateur (UAC)</h2>
+
+<h3>Le principe</h3>
+<p>Sans précaution, le système logerait tous les utilisateurs à la même enseigne… administrateurs compris, qui exécuteraient tout avec les pleins pouvoirs. Depuis Windows Vista, l'<b>UAC</b> n'accorde les privilèges que lorsque c'est nécessaire. Un administrateur reçoit <b>deux jetons</b> à l'ouverture de session : un jeton <b>filtré</b> (droits standard), utilisé par défaut, et un jeton <b>complet</b>. Quand une action exige des droits d'administration — repérée par l'icône de <b>bouclier</b> —, l'UAC demande une <b>élévation</b> :</p>
+<div class="cmp">
+<div><h4>Validation (administrateur)</h4><p>« Voulez-vous autoriser cette application à apporter des modifications ? » Il suffit de cliquer Oui.</p></div>
+<div><h4>Authentification (utilisateur standard)</h4><p>Il faut saisir le nom et le mot de passe d'un compte administrateur. Le technicien peut ainsi dépanner sans changer de session.</p></div>
+</div>
+<p>L'invite s'affiche sur le <b>bureau sécurisé</b> (écran assombri) : un autre programme ne peut pas cliquer à la place de l'utilisateur. Les buts : lutter contre les actions silencieuses des programmes malveillants et avertir avant la modification d'un paramètre sensible.</p>
+
+<h3>Demander l'élévation</h3>
+<p>Pour lancer un programme avec le jeton complet : clic droit › <b>Exécuter en tant qu'administrateur</b>. En ligne de commande :</p>
+<div class="cb" data-sh="ps" data-code="#lancer une console PowerShell élevée&#10;Start-Process powershell -Verb RunAs"></div>
+<div class="cb" data-sh="cmd" data-code="#la console est-elle élevée ?&#10;{C:\&gt;}whoami /groups | findstr /i &quot;niveau&quot;&#10;&gt;Étiquette obligatoire\Niveau obligatoire moyen   (non élevée)&#10;&gt;Étiquette obligatoire\Niveau obligatoire élevé   (élevée)&#10;#lancer un programme sous un autre compte&#10;{C:\&gt;}runas /user:pc-01\tech-francois cmd"></div>
+
+<h3>Régler l'UAC</h3>
+<ul>
+<li><b>Panneau de configuration</b> › Comptes d'utilisateurs › Modifier les paramètres du contrôle de compte d'utilisateur : quatre niveaux, de « toujours m'avertir » à « ne jamais m'avertir » ; par défaut, avertir seulement quand une application tente une modification.</li>
+<li><b>Stratégie de sécurité locale</b> (<code>secpol.msc</code>) › Stratégies locales › Options de sécurité › valeurs « Contrôle de compte d'utilisateur » : réglages fins, par exemple le comportement de l'invite pour les administrateurs et pour les utilisateurs standard.</li>
+</ul>
+<div class="box danger"><b>Ne pas désactiver l'UAC</b>Le niveau « ne jamais m'avertir » fait tourner toutes les applications d'un administrateur avec les pleins pouvoirs : un logiciel malveillant n'aurait plus aucun obstacle. L'UAC n'est pas une frontière de sécurité absolue, mais une protection efficace contre les modifications silencieuses.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>identifier · authentifier · autoriser</code><p>ouvrir une session</p></div><div><code>SID · jeton d'accès</code><p>identité réelle et droits</p></div><div><code>SAM · Active Directory</code><p>comptes locaux · de domaine</p></div><div><code>standard · administrateur</code><p>deux niveaux de droits</p></div>
+<div><code>C:\Users · Default · Public</code><p>profils</p></div><div><code>groupes prédéfinis</code><p>déléguer une tâche</p></div><div><code>net user · *-LocalUser</code><p>gérer les comptes</p></div><div><code>UAC · whoami</code><p>élévation, jeton</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de comptes, de postes et les SID de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

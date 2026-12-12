@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La gestion du stockage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m13-c07',module:'Virtualisation de serveurs',chapter:'Cours 7',short:'Mode bloc et fichier, SCSI, SAN, NAS, iSCSI, adaptateurs, datastores VMFS et NFS, vSAN, VMDK, RDM, provisionnement',quiz:[
+['Quelle solution partage son espace en mode bloc, comme un disque local, aux serveurs ?',['Un NAS','Un SAN','Un serveur web','Un DNS'],1,'Le NAS partage des fichiers (NFS, SMB).'],
+['Dans iSCSI, quel élément accède à l’espace disque mis à disposition ?',['La cible (target)','L’initiateur (initiator)','Le LUN','Le datastore'],1,'La cible est la baie qui expose les LUN.'],
+['Que désigne un LUN ?',['Un câble de stockage','Une unité logique de stockage présentée par une baie','Un type de VM','Une carte réseau'],1,'Logical Unit Number.'],
+['Quelle valeur de MTU recommande-t-on sur un réseau iSCSI qui la prend en charge de bout en bout ?',['576','1500','9000 (trames jumbo)','65535'],2,'Elle réduit le nombre de trames et la charge processeur.'],
+['Quel système de fichiers permet à plusieurs ESXi d’accéder en même temps au même datastore en mode bloc ?',['NTFS','VMFS','ext4','FAT32'],1,'VMFS 6 est la version actuelle.'],
+['Quelle est la taille maximale d’un datastore VMFS 5 ou 6 ?',['2 To','64 To','16 To','1 Po'],1,'VMFS 3 était limité à 2 To par extent.'],
+['Que fait un disque virtuel en provisionnement fin (thin) ?',['Il réserve tout l’espace dès sa création','Il ne consomme que l’espace réellement écrit, jusqu’à la taille indiquée','Il est en lecture seule','Il est chiffré'],1,'Attention à la surallocation du datastore.'],
+['Quel risque principal présente le provisionnement fin ?',['Des performances nulles','La surallocation : le datastore peut se remplir et bloquer les VM','La perte du VLAN','Aucun'],1,'Surveillez le taux d’occupation et configurez des alarmes.'],
+['Dans quel cas utilise-t-on un RDM plutôt qu’un VMDK ?',['Toujours','Pour donner à une VM un accès direct à un LUN, par exemple pour un cluster Microsoft ou des outils de la baie','Pour une ISO','Pour la mémoire'],1,'Le VMDK reste le choix par défaut.'],
+['Quelle commande liste les datastores montés sur un ESXi ?',['esxcli storage filesystem list','vim-cmd vmsvc/getallvms','esxcli network nic list','df -vm'],0,'esxcli storage core device list affiche les périphériques.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Virtualisation de serveurs · Cours 7</div>
+<h1>La gestion du stockage</h1>
+<p class="lead">Les VM ne sont que des fichiers : leur stockage conditionne leurs performances, leur disponibilité et la possibilité de les déplacer entre hôtes. Ce cours compare le stockage local et le stockage partagé (SAN, NAS, iSCSI). Il présente ensuite les adaptateurs et les banques de données (datastores) de vSphere, puis les formats et modes de provisionnement des disques virtuels.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 55 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>distinguer accès en mode bloc et en mode fichier ;</li>
+<li>expliquer SAN, NAS, iSCSI et LUN ;</li>
+<li>configurer un adaptateur iSCSI logiciel ;</li>
+<li>créer et suivre des datastores VMFS et NFS ;</li>
+<li>choisir entre VMDK et RDM, thick et thin.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="solutions" data-toc="Les solutions de stockage">
+<h2>Les solutions de stockage</h2>
+<p>Les services d'une infrastructure dépendent tous de leurs données. Quand une machine utilise un disque local, l'accès dépend de trois éléments liés : la <b>connectique</b> (SATA, SAS, NVMe), le <b>protocole</b> (SCSI, NVMe) et le <b>mode d'accès</b>.</p>
+<div class="box def"><b>Mode bloc et mode fichier</b>En <b>mode bloc</b>, le serveur voit un disque brut, découpé en blocs identifiés, et y crée lui-même son système de fichiers. Il envoie des commandes <b>SCSI</b> (lecture, écriture de blocs). En <b>mode fichier</b>, le serveur accède à un système de fichiers géré par un autre équipement, au travers d'un protocole de partage comme NFS ou SMB.</div>
+
+<h3>Les limites du stockage local</h3>
+<ul>
+<li>chaque serveur consacre de l'espace à sa propre tolérance de panne (RAID) ;</li>
+<li>les volumes dépendent des disques de chaque serveur et ne se partagent pas ;</li>
+<li>les sauvegardes pèsent sur chaque machine ;</li>
+<li>la distance entre serveur et disques est limitée ;</li>
+<li>surtout, une VM sur un disque local ne peut pas redémarrer sur un autre hôte (HA) ni être migrée sans copier ses fichiers.</li>
+</ul>
+<p>La réponse est le <b>stockage centralisé</b>, caractérisé par son mode d'accès et ses protocoles.</p>
+<table class="stack"><thead><tr><th>Solution</th><th>Mode</th><th>Protocoles</th><th>Le serveur voit</th></tr></thead><tbody>
+<tr><td data-l="Solution"><b>SAN</b> (Storage Area Network)</td><td data-l="Mode">bloc</td><td data-l="Protocoles">Fibre Channel, iSCSI, FCoE, NVMe over Fabrics</td><td data-l="Voit">des volumes logiques (<b>LUN</b>) qu'il utilise comme des disques locaux</td></tr>
+<tr><td data-l="Solution"><b>NAS</b> (Network Attached Storage)</td><td data-l="Mode">fichier</td><td data-l="Protocoles">NFS, SMB (CIFS)</td><td data-l="Voit">un partage réseau</td></tr>
+<tr><td data-l="Solution"><b>Stockage hyperconvergé</b> (vSAN, Ceph, Storage Spaces Direct)</td><td data-l="Mode">bloc ou objet</td><td data-l="Protocoles">réseau entre les hôtes</td><td data-l="Voit">un datastore unique formé des disques locaux de tous les hôtes du cluster</td></tr>
+</tbody></table>
+
+<h3>Le protocole iSCSI</h3>
+<p>iSCSI transporte les commandes SCSI dans des paquets <b>TCP/IP</b> (port 3260) : il offre un accès en mode bloc sur un réseau Ethernet ordinaire, moins coûteux qu'un réseau Fibre Channel.</p>
+<table class="stack"><thead><tr><th>Terme</th><th>Définition</th></tr></thead><tbody>
+<tr><td data-l="Terme"><b>Cible</b> (target)</td><td data-l="Définition">l'équipement qui met l'espace disque à disposition, la baie</td></tr>
+<tr><td data-l="Terme"><b>Initiateur</b> (initiator)</td><td data-l="Définition">l'élément qui accède à cet espace, dans l'hôte ; il est identifié par un nom <b>IQN</b> (par exemple <code>iqn.1998-01.com.vmware:esxi01</code>)</td></tr>
+<tr><td data-l="Terme"><b>LUN</b> (Logical Unit Number)</td><td data-l="Définition">une unité de stockage logique présentée par la baie</td></tr>
+<tr><td data-l="Terme"><b>HBA</b> (Host Bus Adapter)</td><td data-l="Définition">l'adaptateur de stockage de l'hôte, matériel ou logiciel</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="adaptateurs" data-toc="Les adaptateurs de stockage">
+<h2>Les adaptateurs de stockage</h2>
+<p>Dans vSphere, la configuration du stockage repose sur deux éléments :</p>
+<ul>
+<li>les <b>adaptateurs de stockage</b>, qui relient l'hôte aux solutions de stockage ;</li>
+<li>les <b>banques de données</b> (datastores), conteneurs dans lesquels sont rangés les fichiers des VM.</li>
+</ul>
+<p>La vue <i>Adaptateurs de stockage</i> d'un hôte montre :</p>
+<ul>
+<li>les contrôleurs des disques locaux ;</li>
+<li>les adaptateurs physiques : HBA Fibre Channel, carte iSCSI matérielle, CNA pour FCoE ;</li>
+<li>les adaptateurs <b>logiciels</b> fournis par ESXi : iSCSI, FCoE, NVMe over TCP.</li>
+</ul>
+<p>Un adaptateur logiciel utilise le processeur de l'hôte ; un adaptateur matériel le décharge de ce travail. Les adaptateurs logiciels s'activent et se configurent depuis l'hôte.</p>
+<figure class="fig"><svg viewBox="0 0 760 240" role="img" aria-label="Éléments d'une solution iSCSI pour vSphere">
+<defs><marker id="ar123" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="20" width="250" height="200" rx="12"/><text class="s-t" x="145" y="45">ESXi</text>
+<rect class="s-box" x="45" y="60" width="200" height="40" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-m" x="145" y="78">Adaptateur iSCSI logiciel</text><text class="s-m" x="145" y="93">initiateur (IQN)</text>
+<rect class="s-box" x="45" y="115" width="200" height="34" rx="6"/><text class="s-m" x="145" y="137">port VMkernel vmk2</text>
+<rect class="s-box" x="45" y="164" width="200" height="34" rx="6"/><text class="s-mono" x="145" y="186">vmnic2 · MTU 9000</text>
+<rect class="s-box" x="320" y="95" width="130" height="50" rx="8"/><text class="s-t" x="385" y="117">Réseau</text><text class="s-m" x="385" y="135">de stockage dédié</text>
+<rect class="s-box" x="500" y="20" width="240" height="200" rx="12"/><text class="s-t" x="620" y="45">Baie SAN</text>
+<rect class="s-box" x="525" y="60" width="190" height="34" rx="6"/><text class="s-m" x="620" y="82">Cible iSCSI · port 3260</text>
+<rect class="s-box s-dash" x="525" y="115" width="85" height="80" rx="6"/><text class="s-t" x="567" y="150">LUN 0</text><text class="s-m" x="567" y="170">500 Go</text>
+<rect class="s-box s-dash" x="630" y="115" width="85" height="80" rx="6"/><text class="s-t" x="672" y="150">LUN 1</text><text class="s-m" x="672" y="170">2 To</text></g>
+<path class="s-ln" d="M145 100L145 113"/><path class="s-ln" d="M145 149L145 162"/>
+<path class="s-ln" d="M245 181L318 130" marker-end="url(#ar123)"/><path class="s-ln" d="M450 115L523 80" marker-end="url(#ar123)"/>
+</svg><figcaption><b>Figure 2.1</b> — L'initiateur logiciel de l'ESXi passe par un port VMkernel et une carte dédiée pour atteindre la cible, qui présente ses LUN.</figcaption></figure>
+<p>Le bon fonctionnement d'iSCSI dépend directement du réseau. Prévoyez :</p>
+<ul>
+<li>un réseau, ou au moins un VLAN, <b>dédié</b> au stockage ;</li>
+<li>des ports VMkernel <b>liés</b> à l'adaptateur iSCSI (port binding), chacun sur sa propre carte, pour le multichemin ;</li>
+<li>des <b>trames jumbo</b> (MTU 9000), si tout le chemin les accepte (vSwitch, ports VMkernel, commutateurs, baie), pour réduire la charge processeur.</li>
+</ul>
+<div class="cb" data-sh="bash" data-code="#activer l’initiateur iSCSI logiciel et voir son nom&#10;{[root@esxi01:~]}esxcli iscsi software set --enabled=true&#10;{[root@esxi01:~]}esxcli iscsi adapter list&#10;&gt;Adapter  Driver     State   UID            Description&#10;&gt;vmhba65  iscsi_vmk  online  iscsi.vmhba65  iSCSI Software Adapter&#10;#lier le port VMkernel et déclarer la cible (découverte dynamique)&#10;{[root@esxi01:~]}esxcli iscsi networkportal add --adapter=vmhba65 --nic=vmk2&#10;{[root@esxi01:~]}esxcli iscsi adapter discovery sendtarget add --adapter=vmhba65 --address=10.0.40.50:3260&#10;{[root@esxi01:~]}esxcli storage core adapter rescan --adapter=vmhba65&#10;#passer le vSwitch et le port VMkernel en trames jumbo&#10;{[root@esxi01:~]}esxcli network vswitch standard set --vswitch-name=vSwitch1 --mtu=9000&#10;{[root@esxi01:~]}esxcli network ip interface set --interface-name=vmk2 --mtu=9000&#10;{[root@esxi01:~]}vmkping -I vmk2 -d -s 8972 10.0.40.50"></div>
+<div class="box astuce"><b>Tester les trames jumbo</b><code>vmkping -d -s 8972</code> envoie un paquet de 8972 octets (9000 moins les en-têtes IP et ICMP) en interdisant la fragmentation. S'il échoue alors qu'un ping normal passe, un équipement du chemin n'est pas réglé à 9000.</div>
+</section>
+
+<section class="ch" id="datastores" data-toc="Les banques de données">
+<h2>Les banques de données</h2>
+<p>Les datastores rendent utilisables les espaces disques vus par les adaptateurs. Avant de les créer, recensez les besoins de chaque usage. Plus les exigences sont fortes, plus le stockage coûte cher.</p>
+<table class="stack"><thead><tr><th>Besoin</th><th>VM_PROD</th><th>VM_TESTS</th><th>MODELES</th><th>ISO</th></tr></thead><tbody>
+<tr><td data-l="Besoin">Performances</td><td data-l="VM_PROD">élevées</td><td data-l="VM_TESTS">moyennes</td><td data-l="MODELES">faibles</td><td data-l="ISO">faibles</td></tr>
+<tr><td data-l="Besoin">Tolérance aux pannes</td><td data-l="VM_PROD">élevée</td><td data-l="VM_TESTS">moyenne</td><td data-l="MODELES">moyenne</td><td data-l="ISO">faible</td></tr>
+<tr><td data-l="Besoin">Criticité</td><td data-l="VM_PROD">élevée</td><td data-l="VM_TESTS">moyenne</td><td data-l="MODELES">moyenne</td><td data-l="ISO">faible</td></tr>
+</tbody></table>
+
+<h3>Les types de datastores</h3>
+<table class="stack"><thead><tr><th>Type</th><th>Description</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>VMFS</b></td><td data-l="Description">système de fichiers de VMware, créé par l'hôte sur un disque local ou un LUN ; il permet à <b>plusieurs hôtes</b> d'accéder au même volume en lecture et en écriture, grâce à un verrouillage par fichier</td></tr>
+<tr><td data-l="Type"><b>NFS</b></td><td data-l="Description">partage d'un NAS monté par l'hôte (NFS 3 ou 4.1) ; le système de fichiers est géré par le NAS</td></tr>
+<tr><td data-l="Type"><b>vSAN</b></td><td data-l="Description">datastore distribué formé des disques locaux des hôtes du cluster</td></tr>
+<tr><td data-l="Type"><b>vVols</b></td><td data-l="Description">volumes virtuels : la baie gère directement chaque disque de VM comme un objet</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Version</th><th>vSphere</th><th>Volume maximal</th><th>Partitionnement</th><th>Bloc</th></tr></thead><tbody>
+<tr><td data-l="Version">VMFS 3</td><td data-l="vSphere">3.x à 5.x</td><td data-l="Max">2 To par extent</td><td data-l="Partitions">MBR</td><td data-l="Bloc">1 à 8 Mo</td></tr>
+<tr><td data-l="Version">VMFS 5</td><td data-l="vSphere">5 et suivantes</td><td data-l="Max">64 To</td><td data-l="Partitions">GPT</td><td data-l="Bloc">1 Mo</td></tr>
+<tr><td data-l="Version"><b>VMFS 6</b></td><td data-l="vSphere">6.5 et suivantes</td><td data-l="Max">64 To, récupération automatique de l'espace libéré (UNMAP)</td><td data-l="Partitions">GPT</td><td data-l="Bloc">1 Mo</td></tr>
+</tbody></table>
+<p>Les principales tâches de gestion sont :</p>
+<ul>
+<li>la création et le formatage ;</li>
+<li>le suivi du taux d'occupation, avec des alarmes ;</li>
+<li>l'extension à chaud, après agrandissement du LUN ;</li>
+<li>la navigation, l'import et l'export de fichiers (ISO, VMDK) ;</li>
+<li>le démontage, avant de retirer un LUN.</li>
+</ul>
+<div class="cb" data-sh="bash" data-code="#périphériques vus par l’hôte et datastores montés&#10;{[root@esxi01:~]}esxcli storage core device list | grep -E &quot;Display Name|Size:&quot;&#10;{[root@esxi01:~]}esxcli storage filesystem list&#10;&gt;Mount Point                                        Volume Name  Type    Size           Free&#10;&gt;/vmfs/volumes/64f1a2b3-…                           VM_PROD      VMFS-6  2198754820096  1210863026176&#10;#monter un partage NFS comme datastore&#10;{[root@esxi01:~]}esxcli storage nfs add --host=10.0.40.60 --share=/export/iso --volume-name=ISO&#10;#parcourir un datastore, fichiers masqués compris&#10;{[root@esxi01:~]}ls -la /vmfs/volumes/VM_PROD/srv-ad01/"></div>
+<div class="box note"><b>Fichiers masqués</b>L'explorateur de datastore du client n'affiche pas tous les fichiers, comme les fichiers de verrou ou les journaux de VMFS. Utilisez la console ou une session SSH sur l'ESXi avec <code>ls -la</code>.</div>
+</section>
+
+<section class="ch" id="disques" data-toc="Les disques des VM">
+<h2>Les disques des VM</h2>
+<p>Une VM obtient de l'espace disque de deux manières.</p>
+<div class="cmp"><div><b>VMDK</b><p>Disque virtuel stocké sous forme de fichier dans un datastore. Simple à gérer, déplacer, sauvegarder et sauvegarder par instantanés. Jusqu'à 62 To par disque sur VMFS 5 et 6. C'est le choix par défaut.</p></div><div><b>RDM</b> (Raw Device Mapping)<p>Un petit fichier de correspondance dans un datastore pointe vers un LUN entier, que la VM utilise directement. Réservé à quelques cas : cluster de basculement Microsoft entre VM, outils de la baie (instantanés, réplication) appliqués à un LUN. L'écart de performances avec un VMDK est négligeable.</p></div></div>
+
+<h3>Provisionnement épais ou fin</h3>
+<table class="stack"><thead><tr><th>Critère</th><th>Thick (épais)</th><th>Thin (fin)</th></tr></thead><tbody>
+<tr><td data-l="Critère">Allocation</td><td data-l="Thick">tout l'espace est réservé à la création</td><td data-l="Thin">l'espace est consommé au fur et à mesure des écritures, jusqu'à la taille indiquée</td></tr>
+<tr><td data-l="Critère">Variantes</td><td data-l="Thick"><b>lazy zeroed</b> (blocs mis à zéro à la première écriture) ou <b>eager zeroed</b> (tout mis à zéro à la création, exigé par FT)</td><td data-l="Thin">—</td></tr>
+<tr><td data-l="Critère">Avantages</td><td data-l="Thick">performances constantes, pas de risque de saturation</td><td data-l="Thin">création immédiate, espace non utilisé disponible pour d'autres VM</td></tr>
+<tr><td data-l="Critère">Inconvénients</td><td data-l="Thick">création plus longue (eager), espace bloqué même s'il ne sert pas</td><td data-l="Thin">risque de <b>surallocation</b> : si le datastore se remplit, les VM qui veulent écrire sont suspendues</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#créer un disque fin de 40 Go, puis le convertir en épais (eager zeroed)&#10;{[root@esxi01:~]}vmkfstools -c 40G -d thin /vmfs/volumes/VM_PROD/srv-fic01/srv-fic01_1.vmdk&#10;{[root@esxi01:~]}vmkfstools -j /vmfs/volumes/VM_PROD/srv-fic01/srv-fic01_1.vmdk&#10;#agrandir un disque à 60 Go (VM éteinte ou disque sans instantané)&#10;{[root@esxi01:~]}vmkfstools -X 60G /vmfs/volumes/VM_PROD/srv-fic01/srv-fic01_1.vmdk"></div>
+<div class="box danger"><b>Instantanés et datastore plein</b>Un instantané oublié fait grossir son fichier delta à chaque écriture. Additionné au provisionnement fin, il peut remplir un datastore et figer toutes ses VM. Surveillez l'occupation, alertez dès 80 %, et ne gardez pas d'instantanés plus de quelques jours.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>mode bloc · fichier</code><p>disque brut · partage</p></div><div><code>SAN · NAS</code><p>LUN en bloc · NFS/SMB en fichier</p></div><div><code>iSCSI</code><p>SCSI sur TCP/IP, port 3260</p></div><div><code>initiateur · cible</code><p>hôte · baie</p></div>
+<div><code>LUN</code><p>unité logique de la baie</p></div><div><code>MTU 9000</code><p>trames jumbo pour le stockage</p></div><div><code>VMFS 6</code><p>datastore partagé, 64 To</p></div><div><code>esxcli storage nfs add</code><p>monter un datastore NFS</p></div>
+<div><code>VMDK · RDM</code><p>fichier disque · accès direct au LUN</p></div><div><code>thick · thin</code><p>réservé · à la demande</p></div><div><code>vmkfstools</code><p>créer, convertir, agrandir un VMDK</p></div><div><code>vSAN</code><p>stockage hyperconvergé</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Un stockage partagé est le prérequis de vMotion, HA et DRS, vus au cours suivant.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

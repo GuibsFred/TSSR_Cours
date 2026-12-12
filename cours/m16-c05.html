@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sécuriser la navigation Internet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m16-c05',module:'Réseau et sécurité',chapter:'Cours 5',short:'Proxy web : rôle, cache, proxy explicite et transparent, configuration des postes (GPO, PAC, WPAD), Squid et SquidGuard, listes noires, interception HTTPS, filtrage DNS, journaux et obligations légales, portail captif',quiz:[
+['Quel est le rôle principal d’un proxy web en entreprise ?',['Attribuer des adresses','Relayer la navigation des utilisateurs vers Internet pour la filtrer, la journaliser et la mettre en cache','Héberger le site public','Chiffrer les disques'],1,'Les postes ne sortent plus directement : tout passe par le proxy.'],
+['Quel est le port par défaut de Squid ?',['80','443','3128','8443'],2,'8080 est aussi très utilisé par d’autres proxys.'],
+['Qu’est-ce qu’un proxy transparent ?',['Un proxy sans journal','Un proxy vers lequel le pare-feu redirige le trafic web sans configuration sur les postes','Un proxy public gratuit','Un proxy pour le DNS'],1,'Pour HTTPS, il ne voit que le nom du site, sauf interception.'],
+['À quoi sert SquidGuard ?',['À sauvegarder Squid','À filtrer les URL par catégories et listes noires','À faire du NAT','À gérer les certificats'],1,'Il s’ajoute à Squid comme redirecteur d’URL.'],
+['Que permet un fichier PAC ou le protocole WPAD ?',['De chiffrer le proxy','De configurer automatiquement le proxy dans les navigateurs','De bloquer le DNS','D’installer Squid'],1,'Le fichier PAC est un petit script JavaScript qui indique quel proxy utiliser selon l’URL.'],
+['Que nécessite l’interception HTTPS (SSL bump) ?',['Rien','Que l’autorité de certification du proxy soit installée comme autorité de confiance sur tous les postes','Un certificat Let’s Encrypt sur chaque poste','Désactiver HTTPS'],1,'Le proxy déchiffre puis rechiffre le trafic, ce qui pose aussi des questions de confidentialité.'],
+['Avec l’option « splice all », que fait Squid du trafic HTTPS ?',['Il le déchiffre entièrement','Il le laisse passer sans le déchiffrer, en filtrant seulement sur le nom du site','Il le bloque','Il le met en cache'],1,'C’est le mode le plus simple et le moins intrusif.'],
+['Pourquoi cocher « Do not allow IP addresses in URL » dans SquidGuard ?',['Pour accélérer','Pour empêcher de contourner le filtrage en tapant l’adresse IP d’un site bloqué','Pour éviter IPv6','Pour le cache'],1,'Le filtrage par nom ne verrait pas l’adresse IP.'],
+['Que doit faire l’employeur avant de filtrer et journaliser la navigation des salariés ?',['Rien','Les informer (charte informatique), consulter le CSE et fixer une durée de conservation des journaux','Demander l’accord de chaque salarié par écrit chaque jour','Publier les journaux'],1,'La CNIL recommande une conservation de 6 mois à 1 an.'],
+['Qu’est-ce qu’un portail captif ?',['Un pare-feu matériel','Une page web qui s’affiche à la connexion à un réseau (souvent Wi-Fi invité) pour accepter des conditions ou s’authentifier','Un VPN','Un antivirus'],1,'Courant dans les hôtels, gares et pour les visiteurs en entreprise.'],
+['Quel est l’avantage du filtrage DNS (pfBlockerNG, DNS filtrant) ?',['Il déchiffre HTTPS','Il bloque des domaines malveillants ou indésirables pour toutes les applications, sans proxy ni certificat','Il remplace le pare-feu','Il accélère le Wi-Fi'],1,'Il est contournable si les postes utilisent un autre DNS : le pare-feu doit l’interdire.'],
+['Comment empêcher un poste de contourner le proxy explicite ?',['Ce n’est pas possible','En bloquant sur le pare-feu les ports 80 et 443 sortants pour les postes, seul le proxy pouvant sortir','En désactivant le DNS','En changeant le port de Squid'],1,'Sinon un utilisateur n’a qu’à retirer le réglage proxy.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Réseau et sécurité · Cours 5</div>
+<h1>Sécuriser la navigation Internet</h1>
+<p class="lead">La navigation web est la première porte d'entrée des logiciels malveillants : sites piégés, téléchargements douteux, hameçonnage. Un proxy permet de contrôler où vont les utilisateurs, de bloquer les catégories de sites interdites et de garder une trace des accès, comme la loi l'exige dans certains cas. Ce cours présente le fonctionnement d'un proxy, sa mise en place avec Squid et SquidGuard sur pfSense, l'interception HTTPS, le filtrage DNS et le portail captif.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 50 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer le rôle d'un proxy et la différence entre proxy explicite et transparent ;</li>
+<li>configurer les postes pour utiliser un proxy ;</li>
+<li>mettre en place Squid et un filtrage par catégories ;</li>
+<li>mesurer les enjeux techniques et juridiques de l'interception HTTPS ;</li>
+<li>situer le filtrage DNS et le portail captif.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="proxy" data-toc="Le proxy web">
+<h2>Le proxy web</h2>
+<p>Un <b>proxy</b> (serveur mandataire) est un intermédiaire : les postes ne contactent plus directement les sites web, ils envoient leurs requêtes au proxy, qui va chercher la page pour eux. Placé entre les utilisateurs et Internet, il peut :</p>
+<ul>
+<li><b>filtrer</b> : bloquer des sites ou des catégories (listes noires), n'autoriser que certains sites (listes blanches), interdire certains types de fichiers ;</li>
+<li><b>journaliser</b> : garder la trace de qui a consulté quoi et quand ;</li>
+<li><b>authentifier</b> : appliquer des règles différentes selon l'utilisateur ou le groupe (Kerberos ou LDAP avec l'Active Directory) ;</li>
+<li><b>mettre en cache</b> : conserver les contenus statiques déjà téléchargés pour les servir plus vite et économiser la bande passante. Avec HTTPS généralisé, ce rôle est devenu marginal ;</li>
+<li><b>analyser</b> les contenus téléchargés avec un antivirus (ICAP).</li>
+</ul>
+<figure class="fig"><svg viewBox="0 0 760 180" role="img" aria-label="Fonctionnement du proxy">
+<defs><marker id="ar140" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="15" y="60" width="160" height="60" rx="10"/><text class="s-t" x="95" y="86">pc-compta01</text><text class="s-m" x="95" y="104">navigateur</text>
+<rect class="s-box" x="285" y="40" width="190" height="100" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="66">Proxy :3128</text><text class="s-m" x="380" y="88">liste noire ? catégorie ?</text><text class="s-m" x="380" y="106">journal · cache</text><text class="s-m" x="380" y="124">antivirus</text>
+<rect class="s-box" x="585" y="20" width="160" height="56" rx="10"/><text class="s-t" x="665" y="45">site autorisé</text><text class="s-m" x="665" y="63">page relayée</text>
+<rect class="s-box" x="585" y="104" width="160" height="56" rx="10"/><text class="s-t" x="665" y="129">site bloqué</text><text class="s-m" x="665" y="147">page de refus</text>
+<text class="s-m" x="230" y="80">requête</text></g>
+<path class="s-ln" d="M175 90L283 90" marker-end="url(#ar140)"/><path class="s-ln" d="M475 75L583 50" marker-end="url(#ar140)"/><path class="s-ln s-dash" d="M475 105L583 130" marker-end="url(#ar140)"/>
+</svg><figcaption><b>Figure 5.1</b> — Le proxy décide pour chaque requête : il va chercher la page, ou renvoie une page de refus invitant à contacter l'administrateur.</figcaption></figure>
+<div class="box note"><b>Proxy et reverse proxy</b>Le proxy « direct » (forward proxy) relaie les utilisateurs internes vers Internet. Le <b>reverse proxy</b>, vu au cours précédent, fait l'inverse : il relaie les visiteurs d'Internet vers les serveurs internes. Squid sait faire les deux.</div>
+<h3>Proxy explicite ou transparent</h3>
+<div class="cmp">
+<div><h4>Proxy explicite</h4><p>Les navigateurs sont <b>configurés</b> avec l'adresse et le port du proxy. Le proxy voit la requête complète, peut authentifier l'utilisateur, et le HTTPS passe par la méthode CONNECT. Il faut déployer la configuration sur les postes et <b>bloquer les sorties directes</b> au pare-feu, sinon il suffit de retirer le réglage.</p></div>
+<div><h4>Proxy transparent</h4><p>Le pare-feu <b>redirige</b> d'office le trafic web des postes vers le proxy : aucune configuration sur les postes, l'utilisateur ne s'en aperçoit pas. Pas d'authentification possible, et pour HTTPS le proxy ne voit que le nom du site (SNI), sauf à intercepter le chiffrement.</p></div>
+</div>
+<h3>Configurer les postes</h3>
+<ul>
+<li><b>GPO</b> : paramètres de proxy de Windows et Edge (Configuration utilisateur &gt; Modèles d'administration &gt; Microsoft Edge &gt; Proxy), ou préférences de stratégie pour les paramètres Internet ;</li>
+<li><b>fichier PAC</b> : petit script JavaScript, publié sur un serveur web interne, qui indique pour chaque URL s'il faut passer par le proxy ou sortir en direct (sites internes) ;</li>
+<li><b>WPAD</b> : découverte automatique du fichier PAC par le DNS (<code>wpad.entreprise.lan</code>) ou le DHCP (option 252). Pratique, mais à sécuriser : un attaquant peut se faire passer pour le serveur WPAD.</li>
+</ul>
+<div class="cb" data-sh="bash" data-code="#fichier proxy.pac publié sur http://srv-web01.entreprise.lan/proxy.pac&#10;&gt;function FindProxyForURL(url, host) {&#10;&gt;  if (dnsDomainIs(host, &quot;.entreprise.lan&quot;) || isPlainHostName(host)) return &quot;DIRECT&quot;;&#10;&gt;  if (isInNet(dnsResolve(host), &quot;172.20.0.0&quot;, &quot;255.255.0.0&quot;)) return &quot;DIRECT&quot;;&#10;&gt;  return &quot;PROXY fw01.entreprise.lan:3128&quot;;&#10;&gt;}"></div>
+<div class="cb" data-sh="cmd" data-code="#proxy des services Windows (mises à jour, applications système), distinct de celui des navigateurs&#10;{C:\&gt;}netsh winhttp set proxy proxy-server=&quot;fw01.entreprise.lan:3128&quot; bypass-list=&quot;*.entreprise.lan;&lt;local&gt;&quot;&#10;{C:\&gt;}netsh winhttp show proxy&#10;{C:\&gt;}netsh winhttp reset proxy"></div>
+<div class="cb" data-sh="bash" data-code="#Linux : proxy pour les outils en ligne de commande et apt&#10;{$}export http_proxy=http://fw01.entreprise.lan:3128 https_proxy=http://fw01.entreprise.lan:3128&#10;{$}echo 'Acquire::http::Proxy &quot;http://fw01.entreprise.lan:3128&quot;;' | sudo tee /etc/apt/apt.conf.d/90proxy&#10;#tester un site à travers le proxy : code 200 si autorisé, 403 si bloqué&#10;{$}curl -x http://fw01.entreprise.lan:3128 -I https://www.entreprise.fr"></div>
+</section>
+
+<section class="ch" id="squid" data-toc="Squid et SquidGuard">
+<h2>Squid et SquidGuard</h2>
+<p><b>Squid</b> est le proxy libre de référence. Sur pfSense, il s'installe comme paquet (Système &gt; Gestionnaire de paquets), avec <b>SquidGuard</b> pour le filtrage par catégories.</p>
+<div class="box note"><b>Avenir des paquets</b>L'éditeur de pfSense a annoncé l'abandon progressif des paquets Squid et SquidGuard. Pour un nouveau projet, on envisage un proxy Squid sur un serveur Linux dédié (configuration ci-dessous), le proxy intégré d'OPNsense, ou un filtrage DNS avec pfBlockerNG.</div>
+<h3>Configurer Squid sur pfSense</h3>
+<ol class="steps">
+<li><b>Cache local</b> (Local Cache) : à configurer en premier, avant d'activer le service. Par exemple 1 024 Mo de cache disque et de cache mémoire.</li>
+<li><b>Général</b> : activer Squid, choisir l'interface des clients, garder le port <b>3128</b>, cocher « Allow users on interface » et « Resolve DNS IPv4 first », activer les <b>journaux</b> et renseigner l'adresse de l'administrateur.</li>
+<li><b>SSL/MITM</b> : choisir le mode HTTPS. « Splice all » laisse passer le HTTPS sans le déchiffrer ; l'interception complète demande un certificat d'autorité (voir plus bas).</li>
+<li><b>Contrôle d'accès</b> (ACLs) : réseau autorisé à utiliser le proxy (le LAN clients), domaines interdits (<code>.reseau-social.example</code>) ou autorisés.</li>
+<li><b>Pare-feu</b> : autoriser les clients vers le proxy en 3128, et bloquer leurs sorties directes en 80 et 443.</li>
+<li><b>Redémarrer</b> le service après chaque modification et tester depuis un poste.</li>
+</ol>
+<h3>Le filtrage par catégories avec SquidGuard</h3>
+<ol class="steps">
+<li>Activer SquidGuard et ses journaux (Services &gt; Proxy filter &gt; General settings).</li>
+<li>Indiquer l'URL d'une <b>liste noire</b> publique et la télécharger (onglet Blacklist). Les listes de l'université Toulouse Capitole, gratuites et classées par catégories (adulte, jeux, réseaux sociaux, malware, phishing…), sont très utilisées.</li>
+<li>Dans <b>Common ACL</b>, choisir pour chaque catégorie : autoriser, refuser ou ignorer. Créer au besoin ses propres catégories (Target categories) avec une liste de domaines.</li>
+<li>Cocher « Do not allow IP addresses in URL » (sinon on contourne le filtrage en tapant l'adresse IP du site) et « Use SafeSearch engine » (filtrage des résultats des moteurs de recherche).</li>
+<li>Appliquer, puis consulter les blocages dans Status &gt; Proxy filter.</li>
+</ol>
+<h3>Squid sur un serveur Linux</h3>
+<div class="cb" data-sh="bash" data-code="{$}sudo apt install squid&#10;#extrait de /etc/squid/squid.conf : réseau autorisé, liste noire, puis refus par défaut&#10;&gt;http_port 3128&#10;&gt;acl lan_clients src 172.20.9.0/25&#10;&gt;acl sites_interdits dstdomain &quot;/etc/squid/sites-interdits.txt&quot;&#10;&gt;acl heures_bureau time MTWHF 08:00-18:00&#10;&gt;http_access deny sites_interdits&#10;&gt;http_access allow lan_clients heures_bureau&#10;&gt;http_access deny all&#10;&gt;access_log daemon:/var/log/squid/access.log squid&#10;#le fichier contient un domaine par ligne, avec un point pour inclure les sous-domaines : .reseau-social.example&#10;{$}sudo squid -k parse&#10;{$}sudo squid -k reconfigure&#10;#suivre les accès et les refus (TCP_DENIED/403)&#10;{$}sudo tail -f /var/log/squid/access.log | grep DENIED"></div>
+<div class="box retiens"><b>À retenir</b>Comme pour un pare-feu, les règles <code>http_access</code> s'évaluent dans l'ordre et la première qui correspond s'applique. La dernière doit toujours être <code>http_access deny all</code>.</div>
+</section>
+
+<section class="ch" id="https" data-toc="HTTPS et interception">
+<h2>HTTPS et interception</h2>
+<p>Plus de 90 % du trafic web est chiffré. Sans interception, le proxy ne voit que le <b>nom du site</b> (indiqué dans la requête CONNECT ou dans le champ SNI de la poignée de main TLS) : il peut bloquer un domaine, pas une page précise ni un fichier, et l'antivirus ne voit rien.</p>
+<div class="cmp">
+<div><h4>Sans interception (splice)</h4><p>Filtrage sur le nom de domaine uniquement. Aucune configuration sur les postes, aucune atteinte à la confidentialité des échanges.</p></div>
+<div><h4>Avec interception (bump, MITM)</h4><p>Le proxy déchiffre le trafic, l'analyse, puis le rechiffre avec un certificat qu'il fabrique à la volée, signé par sa propre <b>autorité de certification</b>. Cette autorité doit être installée dans le magasin des autorités de confiance de <b>tous les postes</b> (par GPO), sinon les navigateurs affichent une alerte sur chaque site.</p></div>
+</div>
+<div class="cb" data-sh="cmd" data-code="#installer à la main le certificat de l'autorité du proxy parmi les autorités racines de confiance du poste&#10;{C:\&gt;}certutil -addstore -f Root C:\Temp\ca-proxy.crt&#10;#en production : GPO, Configuration ordinateur &gt; Stratégies &gt; Paramètres Windows &gt; Paramètres de sécurité &gt; Stratégies de clé publique &gt; Autorités de certification racines de confiance"></div>
+<div class="box danger"><b>Précautions</b>L'interception expose des données personnelles (banque, santé, messagerie privée). On exclut ces catégories du déchiffrement, on en informe les salariés, et on protège strictement la clé privée de l'autorité du proxy : celui qui la possède peut usurper n'importe quel site auprès des postes de l'entreprise. Certaines applications (mises à jour, applications mobiles) refusent tout certificat intercepté : il faut les exclure aussi.</div>
+<h3>Le filtrage DNS</h3>
+<p>Plus simple qu'un proxy, le <b>filtrage DNS</b> refuse de résoudre les domaines malveillants ou indésirables : le poste n'obtient pas d'adresse et ne peut pas joindre le site. Il protège toutes les applications, pas seulement le navigateur, sans certificat ni configuration de proxy. Exemples : <b>pfBlockerNG</b> sur pfSense, Pi-hole, les résolveurs filtrants de fournisseurs, ou le DNS filtrant des services publics de cybersécurité. Pour être efficace, le pare-feu doit interdire aux postes tout autre serveur DNS (port 53, et DNS chiffré sur 443 vers les résolveurs publics connus).</p>
+</section>
+
+<section class="ch" id="legal" data-toc="Journaux et cadre légal">
+<h2>Journaux et cadre légal</h2>
+<ul>
+<li>Les <b>opérateurs</b> et toute personne qui offre un accès à Internet <b>au public</b> (Wi-Fi d'un hôtel, d'un commerce, accès invités) doivent conserver les <b>données de connexion</b> permettant d'identifier l'utilisateur pendant <b>un an</b> (article L34-1 du Code des postes et des communications électroniques).</li>
+<li>Pour la navigation des <b>salariés</b>, l'employeur peut filtrer et journaliser pour des raisons de sécurité, à condition que ce soit <b>proportionné</b> et <b>transparent</b> : information des salariés (charte informatique annexée au règlement intérieur), consultation du CSE, inscription au registre des traitements (RGPD). La CNIL recommande de conserver ces journaux de <b>6 mois à 1 an</b>.</li>
+<li>Les journaux doivent être <b>protégés</b> (accès limité, intégrité) et pouvoir être produits sur réquisition judiciaire : qui, quand, quelle adresse, quel site.</li>
+</ul>
+<div class="box astuce"><b>Astuce</b>Envoyez les journaux du proxy vers un serveur central (syslog, SIEM) : ils sont ainsi conservés même si le proxy est réinstallé, et un attaquant qui le compromet ne peut pas effacer ses traces.</div>
+</section>
+
+<section class="ch" id="captif" data-toc="Le portail captif">
+<h2>Le portail captif</h2>
+<p>Un <b>portail captif</b> intercepte la première connexion web d'un appareil qui rejoint le réseau et affiche une page : logo de l'entreprise, conditions d'utilisation, formulaire d'authentification. Tant que l'utilisateur n'a pas validé, il ne peut rien faire d'autre. On le rencontre dans les hôtels, gares, cafés, écoles et, en entreprise, sur le <b>Wi-Fi invités</b>.</p>
+<p>Méthodes d'accès possibles : simple acceptation des conditions, <b>code</b> (voucher) remis à l'accueil, compte local ou annuaire (RADIUS, LDAP), validation par SMS. pfSense intègre un portail captif (Services &gt; Portail captif) : on l'active sur l'interface du Wi-Fi invités, on choisit la méthode d'authentification, la durée de session, et on personnalise la page.</p>
+<ul>
+<li>le réseau invités reste <b>isolé</b> du réseau interne : seul l'accès Internet est autorisé ;</li>
+<li>les connexions sont <b>journalisées</b> pour répondre à l'obligation de conservation d'un an ;</li>
+<li>pour les salariés, on préfère un Wi-Fi d'entreprise authentifié par <b>802.1X</b> (certificats ou comptes AD via un serveur RADIUS) plutôt qu'un portail captif.</li>
+</ul>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>proxy</code><p>filtrer, journaliser, authentifier</p></div><div><code>3128</code><p>port de Squid</p></div><div><code>explicite · transparent</code><p>configuré · redirigé par le pare-feu</p></div><div><code>PAC · WPAD · GPO</code><p>configurer les postes</p></div>
+<div><code>SquidGuard</code><p>catégories, listes noires</p></div><div><code>http_access deny all</code><p>dernière règle Squid</p></div><div><code>splice · bump</code><p>nom de domaine · déchiffrement</p></div><div><code>autorité du proxy</code><p>sur tous les postes, clé protégée</p></div>
+<div><code>filtrage DNS</code><p>pfBlockerNG, toutes applications</p></div><div><code>journaux</code><p>1 an pour l'accès public, CNIL 6 mois à 1 an</p></div><div><code>portail captif</code><p>Wi-Fi invités, conditions, code</p></div><div><code>netsh winhttp set proxy</code><p>proxy des services Windows</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Cours suivant : la gestion des certificats.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

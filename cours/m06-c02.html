@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Présentation de l'environnement - Installation de GLPI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m06-c02',module:'ITIL et gestion de parc',chapter:'Cours 2',short:'GLPI, Apache, PHP, MariaDB, installation sécurisée',quiz:[
+['Que signifie GLPI ?',['Gestion Locale des Postes Informatiques','Gestion Libre de Parc Informatique','Gestionnaire Linux de Projets Internes','Groupe Logiciel Pour l’Inventaire'],1,'GLPI est un logiciel libre (licence GPL) de gestion de parc et de centre de services.'],
+['Quels sont les trois composants serveur nécessaires à GLPI ?',['Un serveur web, PHP et un SGBD','Active Directory, DNS et DHCP','Samba, NFS et FTP','IIS, SQL Server et .NET uniquement'],0,'GLPI est une application web écrite en PHP qui stocke ses données dans MySQL ou MariaDB.'],
+['À quoi sert mysql_secure_installation ?',['À installer GLPI','À sécuriser MariaDB : comptes anonymes, accès distant de root, base de test','À créer la base glpidb','À sauvegarder la base'],1,'Le script supprime ce qui est inutile et dangereux dans une installation fraîche.'],
+['Pourquoi créer un compte MariaDB dédié à GLPI plutôt qu’utiliser root ?',['C’est obligatoire techniquement','Pour limiter les droits de l’application à sa seule base','Pour aller plus vite','Parce que root n’existe pas'],1,'Principe du moindre privilège : si l’application est compromise, seule sa base est exposée.'],
+['Quelle instruction SQL donne tous les droits sur la base glpidb à l’utilisateur glpi ?',['GRANT ALL PRIVILEGES ON glpidb.* TO \'glpi\'@\'localhost\';','CREATE glpi ON glpidb;','ALLOW glpi glpidb;','SET PRIVILEGES glpidb=glpi;'],0,'GRANT … ON base.* TO \'utilisateur\'@\'hôte\'.'],
+['Avec GLPI 10, vers quel dossier doit pointer le DocumentRoot d’Apache ?',['/var/www','/var/www/glpi/public','/etc/glpi','/var/lib/glpi'],1,'Seul le dossier public est exposé ; les fichiers de configuration et le code restent inaccessibles depuis le navigateur.'],
+['Sous quel compte Apache s’exécute-t-il sur Debian, et donc qui doit pouvoir écrire dans /var/lib/glpi ?',['root','www-data','glpi','nobody'],1,'Les dossiers de données, de configuration et de journaux de GLPI doivent appartenir à www-data.'],
+['Quel est le compte Super-Admin créé par défaut ?',['admin/admin','glpi/glpi','root/root','tech/tech'],1,'glpi/glpi est le super-administrateur ; tech, normal et post-only sont les autres comptes par défaut.'],
+['Que faut-il faire juste après l’installation ?',['Rien','Changer les mots de passe par défaut et supprimer install/install.php','Désactiver Apache','Supprimer la base'],1,'GLPI affiche d’ailleurs un avertissement tant que ces deux actions ne sont pas faites.'],
+['Quel enregistrement DNS permet d’accéder à GLPI par le nom glpi.entreprise.lan alors que le serveur s’appelle srv-glpi ?',['Un enregistrement MX','Un alias CNAME glpi vers srv-glpi','Un enregistrement PTR','Un enregistrement SRV'],1,'L’alias reste valable même si l’application change un jour de serveur.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">ITIL et gestion de parc · Cours 2</div>
+<h1>Présentation de l'environnement et installation de GLPI</h1>
+<p class="lead">GLPI est l'outil libre de gestion de parc et de centre de services le plus répandu en France. Ce cours présente l'environnement de travail du module, puis détaille une installation propre et sécurisée sur Debian : serveur web Apache, PHP, base MariaDB, et assistant de configuration.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>présenter GLPI et ses grands domaines fonctionnels ;</li>
+<li>décrire l'architecture d'une application web PHP et MariaDB ;</li>
+<li>installer et sécuriser MariaDB, créer la base et son compte ;</li>
+<li>déployer GLPI en séparant code, configuration, données et journaux ;</li>
+<li>publier l'application avec un hôte virtuel Apache et un nom DNS ;</li>
+<li>terminer et sécuriser l'installation.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="glpi" data-toc="GLPI">
+<h2>GLPI, un outil d'ITSM libre</h2>
+<div class="box def"><b>GLPI</b><i>Gestion Libre de Parc Informatique</i>. Logiciel libre sous licence GPL, développé par la communauté et l'éditeur Teclib'. C'est un outil d'<b>ITSM</b> conforme au vocabulaire ITIL : il gère l'inventaire du parc et le centre de services. Il fonctionne sous Linux comme sous Windows, pour un petit parc comme pour plusieurs dizaines de milliers de postes.</div>
+<table class="stack"><thead><tr><th>Menu</th><th>Fonctions</th></tr></thead><tbody>
+<tr><td data-l="Menu">Parc</td><td data-l="Fonctions">ordinateurs, moniteurs, logiciels et licences, matériel réseau, imprimantes, consommables, téléphones, baies et centres de données</td></tr>
+<tr><td data-l="Menu">Assistance</td><td data-l="Fonctions">tickets d'incident et de demande, problèmes, changements, planning, statistiques</td></tr>
+<tr><td data-l="Menu">Gestion</td><td data-l="Fonctions">contrats, fournisseurs, budgets, contacts, documents, lignes téléphoniques</td></tr>
+<tr><td data-l="Menu">Outils</td><td data-l="Fonctions">base de connaissances, projets, réservations, rapports, flux RSS</td></tr>
+<tr><td data-l="Menu">Administration</td><td data-l="Fonctions">utilisateurs, groupes, entités, profils, règles, dictionnaires, journaux</td></tr>
+<tr><td data-l="Menu">Configuration</td><td data-l="Fonctions">intitulés, composants, niveaux de service, authentification, collecteurs de courriel, plugins</td></tr>
+</tbody></table>
+<h3>L'environnement de travail du module</h3>
+<p>Les cours suivants s'appuient sur une petite infrastructure d'entreprise fictive, <code>entreprise.lan</code> :</p>
+<table class="stack"><thead><tr><th>Machine</th><th>Système</th><th>Rôle</th><th>Adresse</th></tr></thead><tbody>
+<tr><td data-l="Machine"><code>srv-glpi</code></td><td data-l="Système">Debian 12 sans interface graphique</td><td data-l="Rôle">serveur GLPI : Apache, PHP, MariaDB</td><td data-l="Adresse"><code>192.168.1.2</code></td></tr>
+<tr><td data-l="Machine"><code>srv-ad01</code></td><td data-l="Système">Windows Server</td><td data-l="Rôle">contrôleur de domaine Active Directory et DNS</td><td data-l="Adresse"><code>192.168.1.1</code></td></tr>
+<tr><td data-l="Machine"><code>fw01</code></td><td data-l="Système">pare-feu (pfSense, OPNsense…)</td><td data-l="Rôle">passerelle vers Internet</td><td data-l="Adresse"><code>192.168.1.254</code></td></tr>
+<tr><td data-l="Machine"><code>pc-01</code></td><td data-l="Système">Windows 11 membre du domaine</td><td data-l="Rôle">poste client pour accéder à GLPI</td><td data-l="Adresse">DHCP</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="archi" data-toc="Architecture">
+<h2>Architecture d'une application web</h2>
+<p>GLPI est une application <b>web</b> : rien n'est installé sur les postes, on y accède avec un navigateur. Côté serveur, trois briques coopèrent, souvent appelées pile <b>LAMP</b> (Linux, Apache, MariaDB/MySQL, PHP).</p>
+<figure class="fig"><svg viewBox="0 0 760 230" role="img" aria-label="Architecture de GLPI">
+<defs><marker id="ar66" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="80" width="150" height="70" rx="10"/><text class="s-t" x="95" y="110">Navigateur</text><text class="s-m" x="95" y="132">poste pc-01</text>
+<rect class="s-box s-dash" x="220" y="20" width="520" height="190" rx="14"/><text class="s-m" x="480" y="42">srv-glpi (Debian)</text>
+<rect class="s-box" x="250" y="80" width="150" height="70" rx="10"/><text class="s-t" x="325" y="110">Apache</text><text class="s-m" x="325" y="132">serveur web, port 80/443</text>
+<rect class="s-box" x="430" y="80" width="130" height="70" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="495" y="110">PHP + GLPI</text><text class="s-m s-mono" x="495" y="132">/var/www/glpi</text>
+<rect class="s-box" x="590" y="60" width="130" height="50" rx="10"/><text class="s-t" x="655" y="84">MariaDB</text><text class="s-m s-mono" x="655" y="102">glpidb</text>
+<rect class="s-box" x="590" y="130" width="130" height="64" rx="10"/><text class="s-t" x="655" y="152">fichiers</text><text class="s-m s-mono" x="655" y="170">/etc/glpi</text><text class="s-m s-mono" x="655" y="186">/var/lib/glpi</text>
+</g>
+<path class="s-ln" d="M170 115L248 115" marker-end="url(#ar66)"/><path class="s-ln" d="M400 115L428 115" marker-end="url(#ar66)"/><path class="s-ln" d="M560 105L588 88" marker-end="url(#ar66)"/><path class="s-ln" d="M560 125L588 150" marker-end="url(#ar66)"/>
+</svg><figcaption><b>Figure 2.1</b> — Apache reçoit la requête, PHP exécute GLPI, qui lit et écrit dans la base et dans ses dossiers.</figcaption></figure>
+<table class="stack"><thead><tr><th>Brique</th><th>Rôle</th><th>Alternatives</th></tr></thead><tbody>
+<tr><td data-l="Brique">Serveur web</td><td data-l="Rôle">reçoit les requêtes HTTP et renvoie les pages</td><td data-l="Alternatives">Nginx ; IIS sous Windows</td></tr>
+<tr><td data-l="Brique">PHP</td><td data-l="Rôle">langage dans lequel est écrit GLPI ; ses <b>extensions</b> ajoutent des fonctions (accès base, LDAP, images…)</td><td data-l="Alternatives">PHP-FPM, avec Nginx</td></tr>
+<tr><td data-l="Brique">SGBD</td><td data-l="Rôle">stocke toutes les données dans des tables (cours 6)</td><td data-l="Alternatives">MySQL ; MariaDB en est un dérivé libre</td></tr>
+</tbody></table>
+<div class="box note"><b>Versions</b>Les exemples utilisent GLPI 10, Debian 12 et PHP 8.2. Avant d'installer, vérifiez sur le site du projet la dernière version stable et les versions de PHP qu'elle accepte : c'est la première cause d'échec d'une installation.</div>
+</section>
+
+<section class="ch" id="prerequis" data-toc="Paquets nécessaires">
+<h2>Installer les paquets</h2>
+<p>On part d'une Debian à jour, avec une adresse IP fixe, un nom d'hôte complet (cours 5 du module 4) et un accès aux dépôts.</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-glpi:~#}apt update &amp;&amp; apt full-upgrade&#10;#serveur web et SGBD&#10;{root@srv-glpi:~#}apt install apache2 mariadb-server&#10;#PHP, son module Apache et les extensions demandées par GLPI&#10;{root@srv-glpi:~#}apt install php libapache2-mod-php php-mysql php-mbstring php-curl php-gd php-xml php-intl php-ldap php-zip php-bz2 php-apcu php-cli&#10;{root@srv-glpi:~#}php -v&#10;&gt;PHP 8.2.26 (cli) (built: Nov 25 2024 17:21:51) (NTS)"></div>
+<table class="stack"><thead><tr><th>Extension</th><th>Utilité dans GLPI</th></tr></thead><tbody>
+<tr><td data-l="Extension"><code>php-mysql</code></td><td data-l="Utilité">dialoguer avec MariaDB (obligatoire)</td></tr>
+<tr><td data-l="Extension"><code>php-mbstring</code>, <code>php-intl</code></td><td data-l="Utilité">gérer les caractères accentués et les langues</td></tr>
+<tr><td data-l="Extension"><code>php-xml</code>, <code>php-curl</code></td><td data-l="Utilité">lire le XML, échanger avec d'autres serveurs (agents d'inventaire, marketplace)</td></tr>
+<tr><td data-l="Extension"><code>php-gd</code></td><td data-l="Utilité">générer les images et graphiques</td></tr>
+<tr><td data-l="Extension"><code>php-ldap</code></td><td data-l="Utilité">authentification Active Directory (cours 3)</td></tr>
+<tr><td data-l="Extension"><code>php-zip</code>, <code>php-bz2</code></td><td data-l="Utilité">archives : plugins, sauvegardes</td></tr>
+<tr><td data-l="Extension"><code>php-apcu</code></td><td data-l="Utilité">cache en mémoire, meilleures performances</td></tr>
+<tr><td data-l="Extension"><code>php-imap</code> (facultatif)</td><td data-l="Utilité">collecteur : créer des tickets à partir de courriels</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="mariadb" data-toc="Préparer MariaDB">
+<h2>Préparer la base de données</h2>
+<h3>Sécuriser MariaDB</h3>
+<p>Une installation fraîche contient des éléments inutiles et dangereux. Le script de sécurisation les retire :</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-glpi:~#}mysql_secure_installation&#10;&gt;Switch to unix_socket authentication [Y/n] Y&#10;&gt;Change the root password? [Y/n] n&#10;&gt;Remove anonymous users? [Y/n] Y&#10;&gt;Disallow root login remotely? [Y/n] Y&#10;&gt;Remove test database and access to it? [Y/n] Y&#10;&gt;Reload privilege tables now? [Y/n] Y"></div>
+<table class="stack"><thead><tr><th>Question</th><th>Effet de la réponse conseillée</th></tr></thead><tbody>
+<tr><td data-l="Question">unix_socket</td><td data-l="Effet">le compte <code>root</code> de MariaDB n'est accessible qu'au <code>root</code> du système, sans mot de passe séparé</td></tr>
+<tr><td data-l="Question">Remove anonymous users</td><td data-l="Effet">supprime les comptes sans nom, qui permettraient à n'importe qui de se connecter</td></tr>
+<tr><td data-l="Question">Disallow root login remotely</td><td data-l="Effet">interdit la connexion de root depuis une autre machine</td></tr>
+<tr><td data-l="Question">Remove test database</td><td data-l="Effet">supprime la base de démonstration, accessible à tous</td></tr>
+</tbody></table>
+<h3>Créer la base et son compte</h3>
+<p>GLPI n'utilise pas le compte <code>root</code> de MariaDB : on lui crée un compte qui n'a de droits que sur sa propre base (principe du <b>moindre privilège</b>). Chaque instruction SQL se termine par un point-virgule.</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-glpi:~#}mariadb&#10;CREATE DATABASE glpidb CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;&#10;CREATE USER 'glpi'@'localhost' IDENTIFIED BY 'Un-M0t-De-Passe-Long';&#10;GRANT ALL PRIVILEGES ON glpidb.* TO 'glpi'@'localhost';&#10;#lecture des fuseaux horaires, demandée par GLPI&#10;GRANT SELECT ON mysql.time_zone_name TO 'glpi'@'localhost';&#10;FLUSH PRIVILEGES;&#10;SHOW DATABASES;&#10;SHOW GRANTS FOR 'glpi'@'localhost';&#10;EXIT;&#10;#charger les fuseaux horaires dans MariaDB&#10;{root@srv-glpi:~#}mysql_tzinfo_to_sql /usr/share/zoneinfo | mariadb mysql"></div>
+<div class="box danger"><b>Mot de passe en clair</b>Le mot de passe saisi dans <code>CREATE USER</code> reste dans l'historique du client MariaDB (<code>~/.mysql_history</code>). Sur un serveur de production, purgez cet historique ou saisissez le mot de passe dans une session dont l'historique est désactivé.</div>
+</section>
+
+<section class="ch" id="fichiers" data-toc="Déployer GLPI">
+<h2>Déployer les fichiers de GLPI</h2>
+<p>GLPI se télécharge sous forme d'archive sur le dépôt GitHub du projet. On la décompresse dans <code>/var/www</code>.</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-glpi:~#}cd /tmp&#10;#vérifier le numéro de la dernière version stable sur le site du projet&#10;{root@srv-glpi:/tmp#}wget https://github.com/glpi-project/glpi/releases/download/10.0.18/glpi-10.0.18.tgz&#10;{root@srv-glpi:/tmp#}tar -xzf glpi-10.0.18.tgz -C /var/www/&#10;{root@srv-glpi:/tmp#}rm glpi-10.0.18.tgz&#10;{root@srv-glpi:/tmp#}ls /var/www/glpi&#10;&gt;ajax  bin  config  css  files  front  inc  install  js  locales  marketplace  plugins  public  src  vendor …"></div>
+<h3>Séparer code, configuration, données et journaux</h3>
+<p>Par défaut, tout est dans <code>/var/www/glpi</code>. La bonne pratique, recommandée par le projet, est de ranger chaque type de fichier à sa place dans l'arborescence Linux : les mises à jour et les sauvegardes en sont simplifiées, et rien de sensible ne se trouve sous la racine web.</p>
+<table class="stack"><thead><tr><th>Contenu</th><th>Emplacement par défaut</th><th>Emplacement conseillé</th></tr></thead><tbody>
+<tr><td data-l="Contenu">Code de l'application</td><td data-l="Défaut"><code>/var/www/glpi</code></td><td data-l="Conseillé"><code>/var/www/glpi</code>, propriété de root</td></tr>
+<tr><td data-l="Contenu">Configuration (accès à la base)</td><td data-l="Défaut"><code>/var/www/glpi/config</code></td><td data-l="Conseillé"><code>/etc/glpi</code></td></tr>
+<tr><td data-l="Contenu">Données (documents, sessions, cache)</td><td data-l="Défaut"><code>/var/www/glpi/files</code></td><td data-l="Conseillé"><code>/var/lib/glpi</code></td></tr>
+<tr><td data-l="Contenu">Journaux</td><td data-l="Défaut"><code>/var/www/glpi/files/_log</code></td><td data-l="Conseillé"><code>/var/log/glpi</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{root@srv-glpi:~#}mv /var/www/glpi/config /etc/glpi&#10;{root@srv-glpi:~#}mv /var/www/glpi/files /var/lib/glpi&#10;{root@srv-glpi:~#}mkdir /var/log/glpi&#10;#indiquer à GLPI où se trouve sa configuration&#10;{root@srv-glpi:~#}vim /var/www/glpi/inc/downstream.php&#10;&gt;&lt;?php&#10;&gt;define('GLPI_CONFIG_DIR', '/etc/glpi/');&#10;&gt;if (file_exists(GLPI_CONFIG_DIR . '/local_define.php')) {&#10;&gt;    require_once GLPI_CONFIG_DIR . '/local_define.php';&#10;&gt;}&#10;#puis où se trouvent ses données et ses journaux&#10;{root@srv-glpi:~#}vim /etc/glpi/local_define.php&#10;&gt;&lt;?php&#10;&gt;define('GLPI_VAR_DIR', '/var/lib/glpi');&#10;&gt;define('GLPI_LOG_DIR', '/var/log/glpi');"></div>
+<h3>Les droits</h3>
+<p>Apache, et donc PHP, s'exécute sous le compte <code>www-data</code> (cours 11 du module 4). Il doit pouvoir écrire dans la configuration, les données, les journaux et le dossier des plugins installés depuis la marketplace ; le code, lui, reste à root.</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-glpi:~#}chown -R root:root /var/www/glpi&#10;{root@srv-glpi:~#}chown -R www-data:www-data /etc/glpi /var/lib/glpi /var/log/glpi /var/www/glpi/marketplace&#10;{root@srv-glpi:~#}ls -ld /etc/glpi /var/lib/glpi /var/log/glpi&#10;&gt;drwxr-xr-x  2 www-data www-data 4096 10 déc.  10:37 /etc/glpi&#10;&gt;drwxr-xr-x 15 www-data www-data 4096 10 déc.  10:37 /var/lib/glpi&#10;&gt;drwxr-xr-x  2 www-data www-data 4096 10 déc.  10:33 /var/log/glpi"></div>
+</section>
+
+<section class="ch" id="apache" data-toc="Publier le site">
+<h2>Publier l'application</h2>
+<h3>L'hôte virtuel Apache</h3>
+<p>Un <b>hôte virtuel</b> associe un nom (<code>glpi.entreprise.lan</code>) à un dossier. Depuis GLPI 10, seul le sous-dossier <code>public</code> est exposé ; une règle de réécriture envoie toutes les requêtes vers son <code>index.php</code>.</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-glpi:~#}vim /etc/apache2/sites-available/glpi.conf&#10;&gt;&lt;VirtualHost *:80&gt;&#10;&gt;    ServerName glpi.entreprise.lan&#10;&gt;    DocumentRoot /var/www/glpi/public&#10;&gt;    &lt;Directory /var/www/glpi/public&gt;&#10;&gt;        Require all granted&#10;&gt;        RewriteEngine On&#10;&gt;        RewriteCond %{REQUEST_FILENAME} !-f&#10;&gt;        RewriteRule ^(.*)$ index.php [QSA,L]&#10;&gt;    &lt;/Directory&gt;&#10;&gt;    ErrorLog ${APACHE_LOG_DIR}/glpi-error.log&#10;&gt;    CustomLog ${APACHE_LOG_DIR}/glpi-access.log combined&#10;&gt;&lt;/VirtualHost&gt;&#10;#activer le module de réécriture et le site, désactiver la page par défaut&#10;{root@srv-glpi:~#}a2enmod rewrite&#10;{root@srv-glpi:~#}a2ensite glpi.conf&#10;{root@srv-glpi:~#}a2dissite 000-default.conf&#10;{root@srv-glpi:~#}apache2ctl configtest&#10;&gt;Syntax OK&#10;{root@srv-glpi:~#}systemctl reload apache2"></div>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>a2ensite</code>, <code>a2dissite</code></td><td data-l="Effet">activer ou désactiver un site (lien dans <code>sites-enabled</code>)</td></tr>
+<tr><td data-l="Commande"><code>a2enmod</code>, <code>a2dismod</code></td><td data-l="Effet">activer ou désactiver un module Apache</td></tr>
+<tr><td data-l="Commande"><code>apache2ctl configtest</code></td><td data-l="Effet">vérifier la syntaxe avant de recharger</td></tr>
+<tr><td data-l="Commande"><code>systemctl reload apache2</code></td><td data-l="Effet">relire la configuration sans couper les connexions</td></tr>
+</tbody></table>
+<p>GLPI recommande aussi d'interdire l'accès aux cookies de session par JavaScript. Dans <code>/etc/php/8.2/apache2/php.ini</code>, passez <code>session.cookie_httponly = On</code>, puis rechargez Apache.</p>
+<h3>Le nom DNS</h3>
+<p>Sur le serveur DNS du domaine (<code>srv-ad01</code>), on crée un enregistrement <b>A</b> pour le serveur et un <b>alias CNAME</b> pour l'application : si GLPI change un jour de serveur, seul l'alias est à modifier.</p>
+<table class="stack"><thead><tr><th>Nom</th><th>Type</th><th>Valeur</th></tr></thead><tbody>
+<tr><td data-l="Nom"><code>srv-glpi</code></td><td data-l="Type">A</td><td data-l="Valeur"><code>192.168.1.2</code></td></tr>
+<tr><td data-l="Nom"><code>glpi</code></td><td data-l="Type">CNAME</td><td data-l="Valeur"><code>srv-glpi.entreprise.lan</code></td></tr>
+</tbody></table>
+<div class="box note"><b>Windows Server</b>Dans la console <b>Gestionnaire DNS</b>, clic droit sur la zone <code>entreprise.lan</code> : <i>Nouvel hôte (A ou AAAA)</i>, puis <i>Nouvel alias (CNAME)</i>. En PowerShell : <code>Add-DnsServerResourceRecordCName -ZoneName entreprise.lan -Name glpi -HostNameAlias srv-glpi.entreprise.lan</code>.</div>
+<div class="box astuce"><b>Et HTTPS ?</b>En production, l'accès doit être chiffré : les mots de passe du domaine transitent par ce formulaire. On ajoute un hôte virtuel sur le port 443 avec un certificat (autorité de certification interne, ou Let's Encrypt si le serveur est public), et l'on redirige le port 80 vers le 443.</div>
+</section>
+
+<section class="ch" id="assistant" data-toc="Assistant et sécurisation">
+<h2>Terminer l'installation</h2>
+<p>Depuis le poste client, ouvrez <code>http://glpi.entreprise.lan</code> : l'assistant démarre.</p>
+<ol class="steps">
+<li>Choisir la langue : <b>Français</b>.</li>
+<li>Accepter la licence GPL, puis choisir <b>Installer</b> (ou <b>Mettre à jour</b> pour une version existante).</li>
+<li>Vérifier les <b>prérequis</b> : chaque ligne doit être verte. Une extension PHP manquante s'installe avec apt, suivi d'un <code>systemctl reload apache2</code>.</li>
+<li>Connexion à la base : serveur <code>localhost</code>, utilisateur <code>glpi</code> et son mot de passe.</li>
+<li>Choisir la base <code>glpidb</code> : l'assistant crée les tables.</li>
+<li>Choisir l'envoi ou non de statistiques d'usage anonymes, puis terminer.</li>
+</ol>
+<p>L'installation est aussi possible en ligne de commande, utile pour l'automatiser : <code>php bin/console db:install -H localhost -d glpidb -u glpi -p</code>, lancé depuis <code>/var/www/glpi</code> sous le compte <code>www-data</code>.</p>
+<h3>Les comptes par défaut</h3>
+<table class="stack"><thead><tr><th>Identifiant / mot de passe</th><th>Profil</th></tr></thead><tbody>
+<tr><td data-l="Compte"><code>glpi</code> / <code>glpi</code></td><td data-l="Profil">Super-Admin : tous les droits</td></tr>
+<tr><td data-l="Compte"><code>tech</code> / <code>tech</code></td><td data-l="Profil">Technician</td></tr>
+<tr><td data-l="Compte"><code>normal</code> / <code>normal</code></td><td data-l="Profil">Normal : consultation</td></tr>
+<tr><td data-l="Compte"><code>post-only</code> / <code>postonly</code></td><td data-l="Profil">Self-Service : création de tickets uniquement</td></tr>
+</tbody></table>
+<div class="box danger"><b>À faire immédiatement</b><ul>
+<li>Changer le mot de passe des quatre comptes, ou désactiver ceux qui ne servent pas ; mieux, créer un compte d'administration nominatif puis désactiver <code>glpi</code>.</li>
+<li>Supprimer le script d'installation, qui permettrait de réinitialiser la base : <code>rm /var/www/glpi/install/install.php</code>.</li>
+</ul>Tant que ces actions ne sont pas faites, GLPI affiche un avertissement sur sa page d'accueil.</div>
+<h3>Les actions automatiques</h3>
+<p>GLPI exécute des tâches de fond : envoi des notifications, calcul des délais de SLA, nettoyage. Par défaut, elles ne se déclenchent que lorsqu'un utilisateur navigue. Il est plus fiable de les confier à cron (cours 12 du module 4) :</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-glpi:~#}vim /etc/cron.d/glpi&#10;&gt;* * * * *  www-data  /usr/bin/php /var/www/glpi/front/cron.php"></div>
+<p>Dans GLPI, menu <b>Configuration &gt; Actions automatiques</b>, passez ensuite le mode d'exécution des actions en <b>CLI</b>.</p>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>GLPI</code><p>parc et centre de services, GPL</p></div><div><code>Apache · PHP · MariaDB</code><p>la pile LAMP</p></div><div><code>apt install php-…</code><p>extensions PHP requises</p></div><div><code>mysql_secure_installation</code><p>sécuriser MariaDB</p></div>
+<div><code>CREATE USER · GRANT</code><p>compte dédié, moindre privilège</p></div><div><code>/etc/glpi · /var/lib/glpi</code><p>configuration, données</p></div><div><code>downstream.php</code><p>déclare GLPI_CONFIG_DIR</p></div><div><code>chown www-data</code><p>écriture pour Apache</p></div>
+<div><code>DocumentRoot …/public</code><p>hôte virtuel GLPI 10</p></div><div><code>a2ensite · a2enmod rewrite</code><p>publier le site</p></div><div><code>glpi/glpi</code><p>à changer, install.php à supprimer</p></div><div><code>/etc/cron.d/glpi</code><p>actions automatiques en CLI</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de machines, de domaine, de comptes et les mots de passe de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fichiers et dossiers sous Linux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m03-c05',module:'Utilisation de GNU/Linux',chapter:'Cours 5',short:'Arborescence, fichiers, métacaractères',quiz:[
+['Vous êtes dans /home/user01/docs. Lequel de ces chemins est relatif ?',['/home/user01/docs/notes.txt','../photos','/tmp','/etc/hostname'],1,'Un chemin relatif part du dossier courant ; un chemin absolu commence toujours par /.'],
+['Quel dossier du FHS contient les fichiers de configuration du système ?',['/bin','/etc','/var','/opt'],1,'/etc regroupe la configuration, en fichiers texte. /var contient les données variables comme les journaux.'],
+['Où se trouve le dossier personnel de root ?',['/home/root','/root','/etc/root','/'],1,'/root est placé hors de /home, pour des raisons de sécurité.'],
+['Que fait cd - ?',['Remonte au dossier parent','Revient au dossier précédent (mémorisé dans $OLDPWD)','Revient à la racine','Affiche une erreur'],1,'cd - fait l’aller-retour entre les deux derniers dossiers ; cd .. remonte au parent.'],
+['Quelle commande affiche les caractéristiques du dossier /tmp lui-même, et non son contenu ?',['ls -l /tmp','ls -ld /tmp','ls -a /tmp','ls -R /tmp'],1,'-d traite le dossier comme un fichier ; -l donne le format long.'],
+['Quelle commande crée a/b/c en une fois, même si a n’existe pas ?',['mkdir a/b/c','mkdir -p a/b/c','mkdir -r a/b/c','touch a/b/c'],1,'-p crée les dossiers parents manquants et ne signale pas d’erreur s’ils existent déjà.'],
+['rmdir projets répond « Le dossier n’est pas vide ». Comment supprimer projets et tout son contenu ?',['rmdir -f projets','rm -r projets','rm projets','mv projets /dev/null'],1,'rmdir ne supprime que les dossiers vides ; rm sans -r refuse un dossier.'],
+['Que fait mv rapport.txt bilan.txt, dans un même dossier ?',['Copie rapport.txt','Renomme rapport.txt en bilan.txt','Crée un lien','Supprime les deux fichiers'],1,'mv déplace, ou renomme quand la destination est un nouveau nom. Si bilan.txt existait, il est écrasé.'],
+['Parmi tel2018, tel2018.txt et tel21, que sélectionne ls tel20?? ?',['Les trois','tel2018 seulement','tel2018 et tel2018.txt','tel21 seulement'],1,'? remplace exactement un caractère : tel20 suivi de deux caractères, ni plus ni moins.'],
+['Que liste ls *.{jpg,png} ?',['Le fichier nommé *.{jpg,png}','Les fichiers .jpg puis les fichiers .png','Les dossiers jpg et png','Rien, la syntaxe est fausse'],1,'Les accolades génèrent *.jpg et *.png, que le shell remplace ensuite par les noms correspondants.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Utilisation de GNU/Linux · Cours 5</div>
+<h1>Fichiers et dossiers sous Linux</h1>
+<p class="lead">Linux range tout dans une seule arborescence qui part de la racine. Ce cours en présente l'organisation standard (le FHS), la façon de s'y déplacer avec des chemins absolus ou relatifs, les commandes qui créent, copient, déplacent et suppriment fichiers et dossiers, et les métacaractères qui désignent plusieurs fichiers d'un coup.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer l'arborescence unique et les points de montage ;</li>
+<li>situer les dossiers principaux du FHS ;</li>
+<li>écrire des chemins absolus et relatifs avec <code>.</code>, <code>..</code>, <code>~</code> et <code>-</code> ;</li>
+<li>lire la sortie de <code>ls -l</code> et choisir les bonnes options de ls ;</li>
+<li>manipuler dossiers et fichiers : mkdir, rmdir, touch, cp, mv, rm ;</li>
+<li>sélectionner des fichiers avec <code>*</code>, <code>?</code>, <code>[ ]</code>, <code>{ }</code> et les motifs étendus.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="arbo" data-toc="Une seule arborescence">
+<h2>Une seule arborescence</h2>
+
+<h3>Windows : un arbre par lecteur</h3>
+<p>Sous Windows, le stockage est découpé en <b>lecteurs</b>, chacun avec sa propre racine et sa lettre : <code>C:\</code>, <code>D:\</code>… On y retrouve des dossiers habituels comme <code>C:\Windows</code>, <code>C:\Program Files</code> ou <code>C:\Users</code>.</p>
+
+<h3>Linux : une racine unique</h3>
+<p>Sous Unix et Linux, toutes les données sont rangées dans <b>une seule arborescence</b>, qui part d'une racine unique notée <code>/</code> (<i>slash</i>). Les disques, les partitions, les lecteurs réseau, les clés USB ou les DVD n'ont pas de lettre : ils sont <b>accrochés</b> à l'arborescence dans des dossiers appelés <b>points de montage</b>. On peut donc aller d'un point à l'autre en une seule commande, à condition d'avoir les droits.</p>
+<div class="box def"><b>Point de montage</b>Un dossier de l'arborescence par lequel on accède au contenu d'un support (partition, clé USB, partage réseau). Quand une clé est montée sur <code>/media/user01/CLE</code>, ses fichiers apparaissent dans ce dossier.</div>
+<figure class="fig"><svg viewBox="0 0 760 220" role="img" aria-label="Arborescence Linux depuis la racine">
+<g class="s-ln"><path d="M380 38V60H70V80"/><path d="M380 60H160V80"/><path d="M380 60H250V80"/><path d="M380 60V80"/><path d="M380 60H470V80"/><path d="M380 60H560V80"/><path d="M380 60H670V80"/><path d="M250 110V134H200V150"/><path d="M250 134H300V150"/><path d="M670 110V150"/></g>
+<rect class="s-box" x="355" y="10" width="50" height="28" rx="6" style="stroke:var(--ac)"/><text class="s-t s-mono" x="380" y="29" text-anchor="middle">/</text>
+<g class="s-t s-mono" text-anchor="middle">
+<rect class="s-box" x="40" y="80" width="60" height="30" rx="6"/><text x="70" y="100">bin</text>
+<rect class="s-box" x="130" y="80" width="60" height="30" rx="6"/><text x="160" y="100">etc</text>
+<rect class="s-box" x="220" y="80" width="60" height="30" rx="6"/><text x="250" y="100">home</text>
+<rect class="s-box" x="350" y="80" width="60" height="30" rx="6"/><text x="380" y="100">root</text>
+<rect class="s-box" x="440" y="80" width="60" height="30" rx="6"/><text x="470" y="100">tmp</text>
+<rect class="s-box" x="530" y="80" width="60" height="30" rx="6"/><text x="560" y="100">var</text>
+<rect class="s-box" x="635" y="80" width="70" height="30" rx="6"/><text x="670" y="100">media</text>
+<rect class="s-box" x="160" y="150" width="80" height="30" rx="6"/><text x="200" y="170">user01</text>
+<rect class="s-box" x="260" y="150" width="80" height="30" rx="6"/><text x="300" y="170">user02</text>
+<rect class="s-box s-dash" x="620" y="150" width="100" height="30" rx="6"/><text x="670" y="170">CLE_USB</text>
+</g>
+<text class="s-m" x="200" y="205" text-anchor="middle">dossiers personnels</text>
+<text class="s-m" x="670" y="205" text-anchor="middle">support monté</text>
+</svg><figcaption><b>Figure 1.1</b> — Tout part de /. Une clé USB apparaît comme un dossier de l'arborescence.</figcaption></figure>
+
+<h3>Désigner un fichier</h3>
+<p>Le <code>/</code> sert aussi de <b>séparateur</b> entre les dossiers d'un chemin. <code>/home</code> désigne le dossier home placé sous la racine ; <code>/home/user01/rep01</code> désigne rep01, dans le dossier personnel de user01. Pour désigner un fichier, on ajoute son nom après le dernier <code>/</code>, <b>sans espace</b> :</p>
+<div class="cb" data-sh="bash" data-code="cat /home/user01/rep01/bonjour.txt&#10;&gt;Bonjour le monde"></div>
+<div class="cmp">
+<div><h4>Windows</h4><p><code>C:\Users\user01\Documents</code> : lettre de lecteur, séparateur <code>\</code>, casse ignorée.</p></div>
+<div><h4>Linux</h4><p><code>/home/user01/Documents</code> : racine unique, séparateur <code>/</code>, <b>casse respectée</b> (<code>Documents</code> ≠ <code>documents</code>).</p></div>
+</div>
+<div class="box note"><b>Les extensions</b>Sous Linux, l'extension (<code>.txt</code>, <code>.conf</code>) n'a pas de rôle technique : elle aide les humains à reconnaître un fichier. Un script peut s'appeler <code>sauvegarde</code> sans extension et fonctionner.</div>
+</section>
+
+<section class="ch" id="fhs" data-toc="Le FHS">
+<h2>Le FHS : qui range quoi</h2>
+<p>Le <b>FHS</b> (<i>Filesystem Hierarchy Standard</i>, version 3.0) définit le rôle des dossiers des systèmes de type Unix. Les distributions le suivent, avec quelques variantes : on retrouve les mêmes dossiers sur une Debian, une Ubuntu ou une Rocky Linux.</p>
+<table class="stack"><thead><tr><th>Dossier</th><th>Contenu</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Dossier"><code>/home</code></td><td data-l="Contenu">les dossiers personnels des utilisateurs, un par compte ; l'équivalent de <code>C:\Users</code></td><td data-l="Exemple"><code>/home/user01</code></td></tr>
+<tr><td data-l="Dossier"><code>/root</code></td><td data-l="Contenu">le dossier personnel du super-utilisateur, à part de /home pour des raisons de sécurité</td><td data-l="Exemple">accessible à root seulement</td></tr>
+<tr><td data-l="Dossier"><code>/etc</code></td><td data-l="Contenu">les fichiers de configuration du système et des services, en texte ; le rôle que tient le registre sous Windows</td><td data-l="Exemple"><code>/etc/hostname</code>, <code>/etc/ssh/sshd_config</code></td></tr>
+<tr><td data-l="Dossier"><code>/bin</code>, <code>/usr/bin</code></td><td data-l="Contenu">les commandes utilisables par tous ; sur une Debian récente, <code>/bin</code> est un lien vers <code>/usr/bin</code></td><td data-l="Exemple"><code>ls</code>, <code>cp</code>, <code>bash</code></td></tr>
+<tr><td data-l="Dossier"><code>/usr/local/bin</code></td><td data-l="Contenu">les programmes ajoutés à la main par l'administrateur</td><td data-l="Exemple">un script maison</td></tr>
+<tr><td data-l="Dossier"><code>/sbin</code>, <code>/usr/sbin</code></td><td data-l="Contenu">les commandes d'administration, destinées à root</td><td data-l="Exemple"><code>fdisk</code>, <code>useradd</code></td></tr>
+<tr><td data-l="Dossier"><code>/opt</code></td><td data-l="Contenu">les applications installées hors de la distribution, chacune dans son dossier</td><td data-l="Exemple"><code>/opt/application</code></td></tr>
+<tr><td data-l="Dossier"><code>/boot</code></td><td data-l="Contenu">les fichiers nécessaires au démarrage : noyau, chargeur de démarrage</td><td data-l="Exemple"><code>vmlinuz</code>, <code>grub</code></td></tr>
+<tr><td data-l="Dossier"><code>/dev</code></td><td data-l="Contenu">les périphériques, réels ou virtuels, représentés par des fichiers spéciaux</td><td data-l="Exemple"><code>/dev/sda</code>, <code>/dev/null</code></td></tr>
+<tr><td data-l="Dossier"><code>/var</code></td><td data-l="Contenu">les données qui varient : journaux, files d'attente, caches, bases de données, sites web</td><td data-l="Exemple"><code>/var/log</code>, <code>/var/www</code></td></tr>
+<tr><td data-l="Dossier"><code>/tmp</code></td><td data-l="Contenu">les fichiers temporaires, accessibles à tous, vidés au redémarrage</td><td data-l="Exemple">ne rien y garder d'important</td></tr>
+<tr><td data-l="Dossier"><code>/media</code>, <code>/mnt</code></td><td data-l="Contenu">les points de montage : /media pour les supports amovibles montés automatiquement, /mnt pour les montages temporaires faits à la main</td><td data-l="Exemple"><code>/media/user01/CLE_USB</code></td></tr>
+<tr><td data-l="Dossier"><code>/proc</code>, <code>/sys</code></td><td data-l="Contenu">des dossiers <b>virtuels</b>, présents en mémoire seulement : le noyau y expose l'état des processus et du matériel</td><td data-l="Exemple"><code>/proc/cpuinfo</code></td></tr>
+</tbody></table>
+<div class="box retiens"><b>Dossier personnel ≠ /home</b>Quand on vous demande d'aller dans votre dossier personnel, il s'agit de <code>/home/login</code> (par exemple <code>/home/user01</code>), et non de <code>/home</code>, qui contient les dossiers de tous les utilisateurs.</div>
+<div class="cb" data-sh="bash" data-code="cd /&#10;ls&#10;&gt;bin   dev  home  lib    media  opt   root  sbin  sys  usr&#10;&gt;boot  etc  initrd.img  lib64  mnt  proc  run  srv  tmp  var"></div>
+</section>
+
+<section class="ch" id="chemins" data-toc="Chemins absolus et relatifs">
+<h2>Chemins absolus et relatifs</h2>
+
+<h3>Deux façons de désigner un emplacement</h3>
+<div class="cmp">
+<div><h4>Chemin absolu</h4><p>Commence par <code>/</code> : il part de la racine et fonctionne où que l'on soit. Plus long à écrire, mais sans ambiguïté. <code>/home/user01/mon_rep01/bonjour.txt</code></p></div>
+<div><h4>Chemin relatif</h4><p>Ne commence pas par <code>/</code> : il part du dossier courant, celui qu'affiche <code>pwd</code>. Depuis <code>/home/user01</code> : <code>mon_rep01/bonjour.txt</code></p></div>
+</div>
+
+<h3>Les dossiers spéciaux</h3>
+<p>Chaque dossier, sauf la racine, contient deux entrées particulières : <code>.</code> (le dossier lui-même) et <code>..</code> (son parent). Elles apparaissent avec <code>ls -a</code>.</p>
+<table class="stack"><thead><tr><th>Symbole</th><th>Signification</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Symbole"><code>.</code></td><td data-l="Signification">le dossier courant</td><td data-l="Exemple"><code>ls .</code> équivaut à <code>ls</code> ; <code>./hello.sh</code> lance le script du dossier courant</td></tr>
+<tr><td data-l="Symbole"><code>..</code></td><td data-l="Signification">le dossier parent</td><td data-l="Exemple"><code>cd ..</code> remonte d'un niveau ; <code>cd ../..</code> de deux</td></tr>
+<tr><td data-l="Symbole"><code>~</code></td><td data-l="Signification">le dossier personnel (contenu de <code>$HOME</code>)</td><td data-l="Exemple"><code>cd ~/mon_rep01</code></td></tr>
+<tr><td data-l="Symbole"><code>-</code> (avec cd)</td><td data-l="Signification">le dossier précédent (contenu de <code>$OLDPWD</code>)</td><td data-l="Exemple"><code>cd -</code> fait l'aller-retour entre deux dossiers</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 250" role="img" aria-label="Chemin absolu depuis la racine et chemin relatif depuis le dossier courant">
+<defs><marker id="ar43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g class="s-ln"><path d="M380 40V58H240V74"/><path d="M380 58H560V74"/><path d="M240 104V130"/><path d="M560 104V130"/><path d="M240 160V178H150V194"/><path d="M240 178H330V194"/></g>
+<g class="s-t s-mono" text-anchor="middle">
+<rect class="s-box" x="355" y="12" width="50" height="28" rx="6"/><text x="380" y="31">/</text>
+<rect class="s-box" x="205" y="74" width="70" height="30" rx="6"/><text x="240" y="94">home</text>
+<rect class="s-box" x="525" y="74" width="70" height="30" rx="6"/><text x="560" y="94">etc</text>
+<rect class="s-box" x="195" y="130" width="90" height="30" rx="6" style="stroke:var(--ac);stroke-width:2"/><text x="240" y="150">user01</text>
+<rect class="s-box" x="525" y="130" width="70" height="30" rx="6"/><text x="560" y="150">apt</text>
+<rect class="s-box" x="95" y="194" width="110" height="30" rx="6"/><text x="150" y="214">mon_rep01</text>
+<rect class="s-box" x="285" y="194" width="90" height="30" rx="6"/><text x="330" y="214">scripts</text>
+</g>
+<path class="s-ln s-ac s-dash" d="M410 28C560 28 640 60 610 140" fill="none" marker-end="url(#ar43)"/>
+<text class="s-m" x="650" y="60">cd /etc/apt</text><text class="s-m" x="650" y="78">(absolu)</text>
+<path class="s-ln s-ac s-dash" d="M195 152C120 160 110 175 140 192" fill="none" marker-end="url(#ar43)"/>
+<text class="s-m" x="20" y="160">cd mon_rep01</text><text class="s-m" x="20" y="178">(relatif)</text>
+<path class="s-ln s-ac s-dash" d="M285 140C320 130 310 105 280 96" fill="none" marker-end="url(#ar43)"/>
+<text class="s-m" x="320" y="124">cd ..</text>
+<text class="s-m" x="420" y="236">dossier courant : /home/user01 (pwd)</text>
+</svg><figcaption><b>Figure 3.1</b> — Le chemin absolu part de la racine ; le chemin relatif part du dossier courant.</figcaption></figure>
+
+<h3>Se déplacer avec cd</h3>
+<p><code>cd</code> (<i>Change Directory</i>) accepte un chemin absolu ou relatif. Sans argument, il ramène au dossier personnel : <code>cd</code>, <code>cd ~</code> et <code>cd $HOME</code> sont équivalents. <code>cd -</code> ne revient qu'<b>une étape</b> en arrière : on ne peut pas remonter plusieurs dossiers précédents d'un coup.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}pwd&#10;&gt;/home/user01&#10;{user01@srv-deb01:~$}cd mon_rep01&#10;{user01@srv-deb01:~/mon_rep01$}cd /tmp&#10;{user01@srv-deb01:/tmp$}cd -&#10;&gt;/home/user01/mon_rep01&#10;{user01@srv-deb01:~/mon_rep01$}cd ../..&#10;{user01@srv-deb01:/home$}cd&#10;{user01@srv-deb01:~$}"></div>
+<div class="box astuce"><b>Le prompt vous situe</b>Le dossier courant s'affiche dans le prompt, entre <code>:</code> et <code>$</code>, avec <code>~</code> pour le dossier personnel. En cas de doute, <code>pwd</code> donne le chemin absolu complet. Et pensez à <kbd>Tab</kbd> pour compléter les noms de dossiers.</div>
+</section>
+
+<section class="ch" id="lister" data-toc="Lister avec ls">
+<h2>Lister avec ls</h2>
+<p><code>ls</code> (<i>list</i>) donne des informations sur des fichiers ou sur le contenu de dossiers, avec plus ou moins de détails. Sans argument, il liste le dossier courant. Si la coloration est active, les dossiers apparaissent en bleu, les archives en rouge, les exécutables en vert.</p>
+
+<h3>Les options courantes</h3>
+<table class="stack"><thead><tr><th>Option</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-l</code></td><td data-l="Effet">format long : une ligne par élément avec type, droits, propriétaire, groupe, taille, date et nom</td></tr>
+<tr><td data-l="Option"><code>-a</code></td><td data-l="Effet">montre aussi les fichiers <b>cachés</b>, dont le nom commence par un point (<code>.bash_history</code>, <code>.bashrc</code>), ainsi que <code>.</code> et <code>..</code></td></tr>
+<tr><td data-l="Option"><code>-A</code></td><td data-l="Effet">comme -a, sans <code>.</code> ni <code>..</code></td></tr>
+<tr><td data-l="Option"><code>-h</code></td><td data-l="Effet">tailles lisibles par un humain (48K au lieu de 48440), avec -l</td></tr>
+<tr><td data-l="Option"><code>-d</code></td><td data-l="Effet">décrit le dossier lui-même, sans entrer dedans</td></tr>
+<tr><td data-l="Option"><code>-t</code></td><td data-l="Effet">tri par date de modification, du plus récent au plus ancien</td></tr>
+<tr><td data-l="Option"><code>-r</code></td><td data-l="Effet">inverse l'ordre de tri (alphabétique par défaut)</td></tr>
+<tr><td data-l="Option"><code>-R</code></td><td data-l="Effet">récursif : liste aussi le contenu de chaque sous-dossier</td></tr>
+</tbody></table>
+<p>Les options se combinent : <code>ls -la</code> (tout, en format long), <code>ls -lh</code>, <code>ls -ld /etc</code>. La combinaison <code>ls -ltr</code> place les fichiers modifiés le plus récemment <b>en bas</b> de la liste, juste au-dessus du prompt : c'est le réflexe de l'administrateur qui cherche le dernier journal écrit dans <code>/var/log</code>.</p>
+
+<h3>Lire le format long</h3>
+<figure class="fig"><svg viewBox="0 0 760 130" role="img" aria-label="Les champs d'une ligne de ls -l">
+<g class="s-mono s-t" text-anchor="middle">
+<rect class="s-box" x="10" y="20" width="30" height="34" rx="5" style="stroke:var(--ac)"/><text x="25" y="42">-</text>
+<rect class="s-box" x="46" y="20" width="110" height="34" rx="5"/><text x="101" y="42">rw-r--r--</text>
+<rect class="s-box" x="162" y="20" width="30" height="34" rx="5"/><text x="177" y="42">1</text>
+<rect class="s-box" x="198" y="20" width="80" height="34" rx="5"/><text x="238" y="42">user01</text>
+<rect class="s-box" x="284" y="20" width="80" height="34" rx="5"/><text x="324" y="42">user01</text>
+<rect class="s-box" x="370" y="20" width="60" height="34" rx="5"/><text x="400" y="42">186</text>
+<rect class="s-box" x="436" y="20" width="150" height="34" rx="5"/><text x="511" y="42">16 avril 10:05</text>
+<rect class="s-box" x="592" y="20" width="150" height="34" rx="5" style="stroke:var(--ac)"/><text x="667" y="42">edition.txt</text>
+</g>
+<g class="s-m" text-anchor="middle">
+<text x="25" y="78">type</text><text x="101" y="78">droits</text><text x="177" y="100">liens</text><text x="238" y="78">propriétaire</text><text x="324" y="100">groupe</text><text x="400" y="78">taille</text><text x="511" y="78">dernière modif.</text><text x="667" y="78">nom</text>
+</g>
+</svg><figcaption><b>Figure 4.1</b> — Les champs d'une ligne de <code>ls -l</code>.</figcaption></figure>
+<table class="stack"><thead><tr><th>Premier caractère</th><th>Type</th></tr></thead><tbody>
+<tr><td data-l="Caractère"><code>-</code></td><td data-l="Type">fichier ordinaire (texte, image, programme…)</td></tr>
+<tr><td data-l="Caractère"><code>d</code></td><td data-l="Type">dossier (<i>directory</i>)</td></tr>
+<tr><td data-l="Caractère"><code>l</code></td><td data-l="Type">lien symbolique, un raccourci vers un autre fichier</td></tr>
+<tr><td data-l="Caractère"><code>b</code>, <code>c</code></td><td data-l="Type">périphériques en mode bloc (disques) ou caractère (terminaux), surtout dans /dev</td></tr>
+<tr><td data-l="Caractère"><code>p</code>, <code>s</code></td><td data-l="Type">tube nommé et socket, des fichiers spéciaux de communication entre processus</td></tr>
+</tbody></table>
+<p>Les droits sont détaillés dans le cours sur la gestion des droits. Les fichiers cachés n'ont rien de secret : le point au début du nom sert seulement à ne pas encombrer l'affichage par défaut ; on y trouve surtout des fichiers de configuration propres à l'utilisateur.</p>
+<div class="cb" data-sh="bash" data-code="ls -A&#10;&gt;.bash_history  .bash_logout  .bashrc  .profile  bonjour.txt  mon_rep01  scripts&#10;ls -lh /var/log/syslog&#10;&gt;-rw-r----- 1 root adm 48K 10 déc. 10:41 /var/log/syslog&#10;ls -ld /tmp&#10;&gt;drwxrwxrwt 9 root root 4096 10 déc. 09:12 /tmp&#10;ls /etc/*.conf&#10;&gt;/etc/adduser.conf  /etc/host.conf  /etc/resolv.conf  /etc/sysctl.conf  ..."></div>
+<div class="box exemple"><b>La particularité de /tmp</b><code>ls -ld /tmp</code> montre des droits <code>rwxrwxrwt</code> : tout le monde peut écrire dans /tmp, et le <code>t</code> final (le <i>sticky bit</i>) empêche chacun de supprimer les fichiers des autres. Il sera expliqué avec les droits.</div>
+</section>
+
+<section class="ch" id="dossiers" data-toc="Manipuler les dossiers">
+<h2>Manipuler les dossiers</h2>
+
+<h3>Créer avec mkdir</h3>
+<p><code>mkdir</code> (<i>make directory</i>) crée un ou plusieurs dossiers. Sans option, il ne dit rien quand tout va bien. Sans <code>-p</code>, il refuse de créer un dossier dont le parent n'existe pas.</p>
+<table class="stack"><thead><tr><th>Option</th><th>Effet</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-v</code></td><td data-l="Effet">verbeux : affiche chaque dossier créé</td><td data-l="Exemple"><code>mkdir -v dossier02</code></td></tr>
+<tr><td data-l="Option"><code>-p</code></td><td data-l="Effet">crée les parents manquants ; pas d'erreur si le dossier existe déjà</td><td data-l="Exemple"><code>mkdir -p IR02/IR03</code></td></tr>
+<tr><td data-l="Option">plusieurs noms</td><td data-l="Effet">un dossier par argument</td><td data-l="Exemple"><code>mkdir images videos</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="mkdir dossier01&#10;mkdir -v dossier02&#10;&gt;mkdir: création du répertoire 'dossier02'&#10;mkdir IR02/IR03&#10;&gt;mkdir: impossible de créer le répertoire « IR02/IR03 »: Aucun fichier ou dossier de ce type&#10;mkdir -pv IR02/IR03&#10;&gt;mkdir: création du répertoire 'IR02'&#10;&gt;mkdir: création du répertoire 'IR02/IR03'"></div>
+
+<h3>Supprimer avec rmdir</h3>
+<p><code>rmdir</code> (<i>remove directory</i>) ne supprime que des dossiers <b>vides</b> : c'est une sécurité. <code>-p</code> supprime aussi les parents devenus vides, <code>-v</code> détaille.</p>
+<div class="cb" data-sh="bash" data-code="rmdir -v dossier01&#10;&gt;rmdir: suppression du répertoire, 'dossier01'&#10;rmdir -pv IR02/IR03&#10;&gt;rmdir: suppression du répertoire, 'IR02/IR03'&#10;&gt;rmdir: suppression du répertoire, 'IR02'&#10;rmdir mon_rep01&#10;&gt;rmdir: impossible de supprimer 'mon_rep01': Le dossier n'est pas vide"></div>
+<p>Pour supprimer un dossier qui contient des fichiers, il faut <code>rm -r</code>, vu plus bas. On peut d'ailleurs supprimer un dossier par son chemin sans s'y trouver : <code>rm -r $HOME/Tp/Divers/Sources</code> fonctionne depuis n'importe où.</p>
+</section>
+
+<section class="ch" id="fichiers" data-toc="Manipuler les fichiers">
+<h2>Manipuler les fichiers</h2>
+
+<h3>Créer avec touch</h3>
+<p><code>touch</code> a deux usages. Sur un nom qui n'existe pas, il crée un <b>fichier vide</b> (taille 0). Sur un fichier existant, il met à jour sa <b>date de modification</b> sans toucher au contenu.</p>
+<div class="cb" data-sh="bash" data-code="ls fichier01.txt&#10;&gt;ls: impossible d'accéder à 'fichier01.txt': Aucun fichier ou dossier de ce type&#10;touch fichier01.txt&#10;ls -l fichier01.txt&#10;&gt;-rw-r--r-- 1 user01 user01 0 10 déc. 11:05 fichier01.txt&#10;ls -l edition.txt&#10;&gt;-rw-r--r-- 1 user01 user01 186 16 avril 10:05 edition.txt&#10;touch edition.txt&#10;ls -l edition.txt&#10;&gt;-rw-r--r-- 1 user01 user01 186 10 déc. 11:06 edition.txt"></div>
+
+<h3>Copier avec cp</h3>
+<p><code>cp</code> prend toujours une <b>source</b> puis une <b>destination</b>. La copie est indépendante : modifier l'un des fichiers n'affecte pas l'autre.</p>
+<table class="stack"><thead><tr><th>Option</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-r</code> ou <code>-R</code></td><td data-l="Effet">récursif : indispensable pour copier un dossier et son contenu</td></tr>
+<tr><td data-l="Option"><code>-i</code></td><td data-l="Effet">interactif : demande avant d'écraser un fichier existant</td></tr>
+<tr><td data-l="Option"><code>-f</code></td><td data-l="Effet">force la copie</td></tr>
+<tr><td data-l="Option"><code>-p</code></td><td data-l="Effet">préserve les droits, le propriétaire et les dates de l'original</td></tr>
+<tr><td data-l="Option"><code>-v</code></td><td data-l="Effet">affiche chaque élément copié</td></tr>
+</tbody></table>
+
+<h3>Déplacer ou renommer avec mv</h3>
+<p><code>mv</code> (<i>move</i>) prend aussi une source et une destination. Si la destination est un dossier, le fichier y est <b>déplacé</b> ; si c'est un nouveau nom, il est <b>renommé</b> ; on peut faire les deux à la fois. Il n'y a pas de commande « rename » à apprendre en plus. Options : <code>-i</code> demande avant d'écraser, <code>-f</code> force, <code>-v</code> détaille.</p>
+<div class="cb" data-sh="bash" data-code="mv -v fichier01.txt mon_rep01/&#10;&gt;renommé 'fichier01.txt' -&gt; 'mon_rep01/fichier01.txt'&#10;#renommer dans le même dossier&#10;mv mon_rep01/fichier01.txt mon_rep01/fichier02.txt&#10;#déplacer et renommer en une fois&#10;mv mon_rep01/fichier02.txt archives/fichier02.old&#10;cp archives/fichier02.old copie.txt&#10;cp -rv scripts scripts.bak&#10;&gt;'scripts' -&gt; 'scripts.bak'&#10;&gt;'scripts/hello.sh' -&gt; 'scripts.bak/hello.sh'"></div>
+<div class="box danger"><b>Écrasement silencieux</b>Par défaut, <code>cp</code> et <code>mv</code> écrasent sans prévenir un fichier qui porte déjà le nom de destination. Ajoutez <code>-i</code> quand vous n'êtes pas sûr.</div>
+
+<h3>Supprimer avec rm</h3>
+<p><code>rm</code> (<i>remove</i>) supprime des fichiers. Il n'y a <b>pas de corbeille</b> en ligne de commande : ce qui est supprimé est perdu.</p>
+<table class="stack"><thead><tr><th>Option</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-r</code></td><td data-l="Effet">récursif : supprime un dossier et tout son contenu (sans -r, rm refuse un dossier)</td></tr>
+<tr><td data-l="Option"><code>-i</code></td><td data-l="Effet">demande confirmation pour chaque élément</td></tr>
+<tr><td data-l="Option"><code>-f</code></td><td data-l="Effet">force : ne pose jamais de question, même sur des fichiers protégés</td></tr>
+<tr><td data-l="Option"><code>-v</code></td><td data-l="Effet">affiche chaque suppression</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="rm -v copie.txt&#10;&gt;'copie.txt' supprimé&#10;rm scripts.bak&#10;&gt;rm: impossible de supprimer 'scripts.bak': est un dossier&#10;rm -ri scripts.bak&#10;&gt;rm : descendre dans le répertoire 'scripts.bak' ? o"></div>
+<div class="box danger"><b>rm -rf ne pardonne pas</b><code>rm -rf</code> supprime tout, récursivement, sans aucune question. Une faute dans le chemin (un espace en trop, une variable vide, un <code>/</code> mal placé) peut effacer un dossier entier, voire le système si l'on est root. Relisez la commande deux fois avant de valider.</div>
+<div class="box retiens"><b>Récapitulatif</b><code>touch</code> crée, <code>cp</code> copie, <code>mv</code> déplace ou renomme, <code>rm</code> supprime. Pour un dossier : <code>mkdir</code> crée, <code>rmdir</code> supprime s'il est vide, <code>cp -r</code> copie et <code>rm -r</code> supprime avec son contenu.</div>
+</section>
+
+<section class="ch" id="jokers" data-toc="Les métacaractères">
+<h2>Les métacaractères</h2>
+<p>Les <b>métacaractères</b> (ou caractères génériques, <i>jokers</i>) désignent plusieurs fichiers par un <b>motif</b>. C'est le <b>shell</b> qui remplace le motif par la liste des noms correspondants avant de lancer la commande : ils fonctionnent donc avec ls, cp, mv, rm et toutes les autres. Ils ressemblent aux expressions régulières, vues plus tard, mais sont propres au shell.</p>
+
+<h3>Les jokers de base</h3>
+<table class="stack"><thead><tr><th>Motif</th><th>Signification</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Motif"><code>*</code></td><td data-l="Signification">n'importe quels caractères, en nombre quelconque, <b>y compris aucun</b></td><td data-l="Exemple"><code>*.txt</code>, <code>tel*</code></td></tr>
+<tr><td data-l="Motif"><code>?</code></td><td data-l="Signification">exactement <b>un</b> caractère quelconque</td><td data-l="Exemple"><code>tel20??</code> : tel2018, pas tel2018.txt</td></tr>
+<tr><td data-l="Motif"><code>[abc]</code></td><td data-l="Signification">un caractère parmi ceux de la liste</td><td data-l="Exemple"><code>[Tt]*</code> : commence par t ou T</td></tr>
+<tr><td data-l="Motif"><code>[0-9]</code>, <code>[a-d]</code></td><td data-l="Signification">un caractère dans la plage</td><td data-l="Exemple"><code>tel20[12][0-9]</code> : tel2010 à tel2029</td></tr>
+<tr><td data-l="Motif"><code>[!abc]</code> ou <code>[^abc]</code></td><td data-l="Signification">un caractère qui <b>n'est pas</b> dans la liste</td><td data-l="Exemple"><code>[!Tt]*</code> : ne commence ni par t ni par T</td></tr>
+</tbody></table>
+
+<h3>Des exemples</h3>
+<p>Dans un dossier contenant <code>edition.txt</code>, <code>element.md</code>, <code>tel2018</code>, <code>tel2018.txt</code>, <code>tel2020</code>, <code>tel2021</code> et <code>Tel-aurig1</code> :</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Résultat</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>ls *.txt</code></td><td data-l="Résultat">edition.txt tel2018.txt</td></tr>
+<tr><td data-l="Commande"><code>ls tel*</code></td><td data-l="Résultat">tel2018 tel2018.txt tel2020 tel2021 (pas Tel-aurig1 : la casse compte)</td></tr>
+<tr><td data-l="Commande"><code>ls *[0-9]</code></td><td data-l="Résultat">tel2018 tel2020 tel2021 Tel-aurig1 (se termine par un chiffre)</td></tr>
+<tr><td data-l="Commande"><code>ls *[0-9][0-9]</code></td><td data-l="Résultat">tel2018 tel2020 tel2021 (deux chiffres à la fin : Tel-aurig1 est exclu)</td></tr>
+<tr><td data-l="Commande"><code>ls ?el*</code></td><td data-l="Résultat">tel2018 tel2018.txt tel2020 tel2021 Tel-aurig1 (un seul caractère avant « el »)</td></tr>
+<tr><td data-l="Commande"><code>ls *el*</code></td><td data-l="Résultat">les précédents, plus element.md : « * » accepte aussi zéro caractère</td></tr>
+<tr><td data-l="Commande"><code>ls [!Tt]*</code></td><td data-l="Résultat">edition.txt element.md</td></tr>
+</tbody></table>
+<p>Des usages plus administratifs :</p>
+<div class="cb" data-sh="bash" data-code="#fichiers et dossiers de /etc commençant par a, b, c ou d (sans leur contenu)&#10;ls -d /etc/[a-d]*&#10;#fichiers .conf de /etc dont le nom fait 6 lettres, commence par une consonne&#10;#et dont la dernière lettre est comprise entre f et s&#10;ls -ld /etc/[!aeiouyAEIOUY][a-zA-Z][a-zA-Z][a-zA-Z][a-zA-Z][f-s].conf"></div>
+<div class="box astuce"><b>Utilisez -d avec les jokers</b>Si un motif correspond à un dossier, <code>ls</code> affiche son contenu. Avec <code>ls -d</code>, il affiche seulement le nom du dossier : la liste reste lisible.</div>
+<div class="box note"><b>Aucune correspondance</b>Si aucun fichier ne correspond, Bash transmet le motif tel quel à la commande : <code>ls *.xyz</code> répond « impossible d'accéder à '*.xyz' ». Pour créer un fichier dont le nom contient vraiment une étoile, mettez-le entre apostrophes : <code>touch 'fic*ier'</code>. Évitez cependant ces noms, source d'erreurs.</div>
+</section>
+
+<section class="ch" id="etendus" data-toc="Motifs étendus et accolades">
+<h2>Motifs étendus et accolades</h2>
+
+<h3>Les facteurs d'occurrence (extglob)</h3>
+<p>Bash propose des motifs étendus, qui précisent <b>combien de fois</b> une expression entre parenthèses doit apparaître. Ils nécessitent l'option <b>extglob</b> du shell : <code>shopt extglob</code> affiche son état, <code>shopt -s extglob</code> l'active (elle l'est souvent déjà dans un terminal Debian interactif).</p>
+<table class="stack"><thead><tr><th>Motif</th><th>L'expression entre parenthèses apparaît…</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Motif"><code>?(…)</code></td><td data-l="Apparaît">0 ou 1 fois</td><td data-l="Exemple"><code>ex?(a)mple</code> : exmple, example</td></tr>
+<tr><td data-l="Motif"><code>*(…)</code></td><td data-l="Apparaît">0, 1 ou plusieurs fois</td><td data-l="Exemple"><code>ex*(a)mple</code> : exmple, example, exaample</td></tr>
+<tr><td data-l="Motif"><code>+(…)</code></td><td data-l="Apparaît">au moins 1 fois</td><td data-l="Exemple"><code>ex+(a)mple</code> : example, exaample</td></tr>
+<tr><td data-l="Motif"><code>@(…)</code></td><td data-l="Apparaît">exactement 1 fois, souvent avec un choix</td><td data-l="Exemple"><code>*.@(jpg|png)</code></td></tr>
+<tr><td data-l="Motif"><code>!(…)</code></td><td data-l="Apparaît">jamais</td><td data-l="Exemple"><code>ls !(*.txt)</code> : tout sauf les .txt</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="shopt extglob&#10;&gt;extglob         on&#10;#éléments commençant par une ou plusieurs lettres e ou E&#10;ls -d +([eE])*&#10;ls !(*.txt)"></div>
+
+<h3>Les accolades</h3>
+<p>Les accolades <code>{a,b,c}</code> <b>génèrent</b> chaque variante, séparées par des virgules sans espace. Contrairement aux jokers, elles ne cherchent pas de fichiers existants : elles servent donc aussi à <b>créer</b> plusieurs éléments en une commande, et peuvent s'imbriquer.</p>
+<div class="cb" data-sh="bash" data-code="cd img&#10;ls&#10;&gt;enroute.avi  icontux.ico  linux.jpeg  logo.png  moi.gif  photo1.jpg  plage.jpg&#10;ls *.{jpeg,jpg,png,gif}&#10;&gt;linux.jpeg  photo1.jpg  plage.jpg  logo.png  moi.gif&#10;mkdir photo video&#10;mv *.{jpg,jpeg,png} photo/&#10;mv *.avi video/&#10;ls -R&#10;&gt;.:&#10;&gt;icontux.ico  moi.gif  photo  video&#10;&gt;&#10;&gt;./photo:&#10;&gt;linux.jpeg  logo.png  photo1.jpg  plage.jpg&#10;&gt;&#10;&gt;./video:&#10;&gt;enroute.avi"></div>
+<p>Une arborescence complète en une seule ligne, grâce aux accolades imbriquées et à <code>-p</code> :</p>
+<div class="cb" data-sh="bash" data-code="cd&#10;mkdir -p bin Tp/{Bourne,KornShell,Divers/{Sources,lib,Executables}}&#10;ls -R Tp&#10;&gt;Tp:&#10;&gt;Bourne  Divers  KornShell&#10;&gt;&#10;&gt;Tp/Divers:&#10;&gt;Executables  lib  Sources"></div>
+<div class="box exemple"><b>Ce que voit vraiment la commande</b>Avec <code>mkdir Tp/{Bourne,KornShell}</code>, Bash développe les accolades avant d'exécuter : mkdir reçoit <code>Tp/Bourne Tp/KornShell</code>. Pour le vérifier sans rien créer, préfixez par <code>echo</code> : <code>echo Tp/{Bourne,KornShell}</code>.</div>
+
+<h3>Protéger les caractères spéciaux</h3>
+<p>Pour qu'un caractère spécial ne soit pas interprété, on le <b>protège</b>. Ces mécanismes sont détaillés dans le cours sur les spécificités de Bash.</p>
+<table class="stack"><thead><tr><th>Protection</th><th>Effet</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Protection"><code>" "</code></td><td data-l="Effet">guillemets doubles : les espaces et les jokers sont protégés, mais <code>$variable</code> et <code>$(commande)</code> sont remplacés</td><td data-l="Exemple"><code>echo "Bonjour $USER"</code></td></tr>
+<tr><td data-l="Protection"><code>' '</code></td><td data-l="Effet">apostrophes : rien n'est interprété</td><td data-l="Exemple"><code>echo 'Le prix est de $5'</code></td></tr>
+<tr><td data-l="Protection"><code>\</code></td><td data-l="Effet">antislash : banalise le seul caractère qui suit (caractère d'échappement)</td><td data-l="Exemple"><code>echo Le prix est de \$5</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="echo &quot;Bonjour $USER&quot;&#10;&gt;Bonjour user01&#10;echo 'Bonjour $USER'&#10;&gt;Bonjour $USER&#10;echo Le prix est de \$5&#10;&gt;Le prix est de $5&#10;#$( ) insère le résultat d'une commande&#10;echo &quot;Nous sommes dans $(pwd)&quot;&#10;&gt;Nous sommes dans /home/user01"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>/</code><p>racine unique, points de montage</p></div><div><code>/etc · /var · /home</code><p>config, données, utilisateurs</p></div><div><code>/root · /tmp · /dev</code><p>root, temporaire, périphériques</p></div><div><code>/chemin vs chemin</code><p>absolu, relatif</p></div>
+<div><code>. · .. · ~ · cd -</code><p>ici, parent, maison, précédent</p></div><div><code>ls -la · -ld · -ltr</code><p>lister</p></div><div><code>mkdir -p · rmdir</code><p>dossiers</p></div><div><code>touch · cp -r · mv</code><p>créer, copier, déplacer</p></div>
+<div><code>rm -r · rm -i</code><p>supprimer, sans corbeille</p></div><div><code>* ? [ ] [! ]</code><p>jokers</p></div><div><code>+( ) !( ) shopt -s extglob</code><p>motifs étendus</p></div><div><code>{a,b} · " " · ' ' · \</code><p>accolades, protection</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de comptes, de machines, de fichiers et les sorties de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

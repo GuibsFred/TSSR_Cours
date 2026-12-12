@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Présentation des plugins – Inventaire automatique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m06-c07',module:'ITIL et gestion de parc',chapter:'Cours 7',short:'Plugins, marketplace, agent d’inventaire, règles, Data Injection',quiz:[
+['À quoi sert un plugin GLPI ?',['À remplacer GLPI','À étendre les fonctions de GLPI sans modifier son code de base','À sauvegarder la base','À créer des utilisateurs'],1,'Rapports, inventaire, import, formulaires… s’ajoutent par plugins.'],
+['Où décompresse-t-on un plugin installé à la main ?',['/etc/glpi','Dans le dossier plugins de GLPI, par exemple /var/www/glpi/plugins','/var/log/glpi','/tmp'],1,'Il s’installe puis s’active ensuite depuis Configuration > Plugins.'],
+['Que faut-il pour utiliser la marketplace ?',['Rien','Une clé d’enregistrement gratuite saisie dans la configuration de GLPI','Un abonnement payant obligatoire','Un compte Active Directory'],1,'La clé s’obtient en s’inscrivant sur le site des services GLPI Network.'],
+['Avant de mettre GLPI à jour, que faut-il vérifier pour les plugins ?',['Rien','Qu’ils existent dans une version compatible avec la nouvelle version de GLPI','Qu’ils sont désactivés depuis un an','Qu’ils sont en français'],1,'Un plugin vise une ou plusieurs versions de GLPI ; un plugin incompatible est désactivé.'],
+['Depuis GLPI 10, comment se fait l’inventaire automatique ?',['Uniquement avec le plugin FusionInventory','Nativement, avec l’agent GLPI installé sur les postes','Par import manuel uniquement','Par le DNS'],1,'FusionInventory, utilisé jusqu’à GLPI 9.5, n’est plus maintenu.'],
+['Comment l’agent transmet-il l’inventaire ?',['Par courriel','Par HTTP ou HTTPS vers le serveur GLPI','Par partage SMB','Par SNMP uniquement'],1,'Modèle client-serveur : l’agent contacte régulièrement le serveur.'],
+['Quel port local l’agent écoute-t-il pour qu’on force un inventaire ?',['80','443','62354','3306'],2,'http://localhost:62354 propose un lien « Force an inventory ».'],
+['Quel est le rôle des règles d’import et de liaison des équipements ?',['Choisir le fond d’écran','Décider si un équipement inventorié est créé, rattaché à un existant ou refusé, pour éviter les doublons','Attribuer les tickets','Fixer les SLA'],1,'Elles identifient une machine déjà connue par son numéro de série, son adresse MAC…'],
+['À quoi servent les dictionnaires ?',['À traduire GLPI','À normaliser les données remontées : regrouper « Microsoft Corp. » et « Microsoft Corporation », ignorer des logiciels','À stocker les mots de passe','À créer des catégories'],1,'Ils évitent une liste de fabricants et de logiciels pleine de variantes.'],
+['Quel encodage choisir dans Data Injection pour un fichier CSV enregistré par Excel sous Windows ?',['UTF-8 toujours','ISO-8859-1 (Windows) si le fichier n’est pas en UTF-8','ASCII','Peu importe'],1,'Un mauvais encodage abîme les accents ; Excel propose aussi « CSV UTF-8 ».']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">ITIL et gestion de parc · Cours 7</div>
+<h1>Plugins et inventaire automatique</h1>
+<p class="lead">Saisir chaque ordinateur à la main n'est possible que pour un petit parc. Ce cours présente les plugins qui étendent GLPI, puis l'inventaire automatique par un agent installé sur les postes, et enfin l'import de données en masse depuis un fichier CSV.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>trouver, installer et activer un plugin, à la main ou par la marketplace ;</li>
+<li>expliquer le fonctionnement client-serveur d'un inventaire automatique ;</li>
+<li>déployer et configurer l'agent d'inventaire sous Windows et Linux ;</li>
+<li>forcer un inventaire et le vérifier ;</li>
+<li>préparer GLPI à recevoir l'inventaire : règles, dictionnaires, liste noire ;</li>
+<li>importer des données avec le plugin Data Injection.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="plugins" data-toc="Les plugins">
+<h2>Les plugins</h2>
+<p>Un <b>plugin</b> ajoute des fonctions à GLPI sans modifier son code : les mises à jour de GLPI restent possibles, et l'on n'installe que ce dont on a besoin. Le catalogue officiel se trouve sur <code>plugins.glpi-project.org</code>.</p>
+<table class="stack"><thead><tr><th>Domaine</th><th>Exemples de plugins</th></tr></thead><tbody>
+<tr><td data-l="Domaine">Formulaires</td><td data-l="Exemples"><b>Formcreator</b> : formulaires de demande guidés (intégrés nativement à partir de GLPI 11)</td></tr>
+<tr><td data-l="Domaine">Import</td><td data-l="Exemples"><b>Data Injection</b> : import de fichiers CSV</td></tr>
+<tr><td data-l="Domaine">Inventaire</td><td data-l="Exemples"><b>GLPI Inventory</b> : découverte réseau, SNMP, déploiement de logiciels, en complément de l'inventaire natif</td></tr>
+<tr><td data-l="Domaine">Champs</td><td data-l="Exemples"><b>Fields</b> : champs supplémentaires sur n'importe quel élément</td></tr>
+<tr><td data-l="Domaine">Rapports</td><td data-l="Exemples"><b>Reports</b>, <b>MyDashboard</b> : rapports et tableaux de bord</td></tr>
+<tr><td data-l="Domaine">Gestion</td><td data-l="Exemples"><b>Order</b> (commandes), <b>Accounts</b> (comptes), <b>Behaviors</b> (comportements)</td></tr>
+</tbody></table>
+<div class="box danger"><b>Compatibilité</b>Chaque version d'un plugin vise une ou plusieurs versions de GLPI. Avant toute mise à jour de GLPI, vérifiez que chaque plugin utilisé existe dans une version compatible : un plugin incompatible est désactivé, et ses fonctions disparaissent.</div>
+<h3>Installation manuelle</h3>
+<div class="cb" data-sh="bash" data-code="{root@srv-glpi:~#}cd /var/www/glpi/plugins&#10;#archive téléchargée depuis le catalogue ou le dépôt du plugin&#10;{root@srv-glpi:/var/www/glpi/plugins#}tar -xjf /tmp/datainjection-2.14.0.tar.bz2&#10;{root@srv-glpi:/var/www/glpi/plugins#}chown -R www-data:www-data datainjection&#10;#installer et activer en ligne de commande, ou dans l'interface&#10;{root@srv-glpi:/var/www/glpi#}sudo -u www-data php bin/console plugin:install --username=glpi datainjection&#10;{root@srv-glpi:/var/www/glpi#}sudo -u www-data php bin/console plugin:activate datainjection"></div>
+<p>Dans l'interface, <b>Configuration &gt; Plugins</b> liste les plugins présents ; on clique sur <b>Installer</b> (création des tables), puis sur <b>Activer</b>. Le menu de configuration du plugin dépend de chacun.</p>
+<h3>La marketplace</h3>
+<p>Depuis GLPI 9.5, la <b>marketplace</b> installe et met à jour les plugins depuis l'interface. Il faut une <b>clé d'enregistrement</b>, gratuite, obtenue en créant un compte sur le site des services GLPI Network, puis collée dans <b>Configuration &gt; Générale &gt; GLPI Network</b>. Le dossier <code>/var/www/glpi/marketplace</code> doit appartenir à <code>www-data</code> (cours 2).</p>
+</section>
+
+<section class="ch" id="principe" data-toc="L'inventaire automatique">
+<h2>Le principe de l'inventaire automatique</h2>
+<p>Un <b>agent</b> installé sur chaque machine relève sa configuration (matériel, système, logiciels, réseau) et l'envoie au serveur GLPI, qui crée ou met à jour la fiche. C'est un modèle <b>client-serveur</b> :</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Fonctionnement de l'inventaire automatique">
+<defs><marker id="ar71" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="20" width="180" height="46" rx="8"/><text class="s-t" x="110" y="48">pc-01 (Windows)</text>
+<rect class="s-box" x="20" y="80" width="180" height="46" rx="8"/><text class="s-t" x="110" y="108">srv-web01 (Debian)</text>
+<rect class="s-box" x="20" y="140" width="180" height="46" rx="8"/><text class="s-t" x="110" y="168">mac-03 (macOS)</text>
+<text class="s-m" x="345" y="78">inventaire JSON</text><text class="s-m" x="345" y="96">HTTP(S), à intervalle régulier</text>
+<rect class="s-box" x="490" y="60" width="250" height="86" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="615" y="90">srv-glpi</text><text class="s-m" x="615" y="112">règles d'import, dictionnaires</text><text class="s-m" x="615" y="130">→ fiches du parc</text>
+</g>
+<path class="s-ln" d="M200 43L488 90" marker-end="url(#ar71)"/><path class="s-ln" d="M200 103L488 103" marker-end="url(#ar71)"/><path class="s-ln" d="M200 163L488 118" marker-end="url(#ar71)"/>
+</svg><figcaption><b>Figure 2.1</b> — Chaque agent contacte le serveur ; le serveur peut aussi réveiller un agent pour une communication anticipée.</figcaption></figure>
+<table class="stack"><thead><tr><th>Période</th><th>Solution</th></tr></thead><tbody>
+<tr><td data-l="Période">jusqu'à GLPI 9.5</td><td data-l="Solution">plugin serveur <b>FusionInventory</b> et son agent (Windows, Linux, macOS, Android), communication en XML ; projet aujourd'hui abandonné</td></tr>
+<tr><td data-l="Période">depuis GLPI 10</td><td data-l="Solution"><b>inventaire natif</b> dans GLPI, et <b>agent GLPI</b> (<i>GLPI Agent</i>), successeur de l'agent FusionInventory ; le plugin <b>GLPI Inventory</b> ajoute découverte réseau, inventaire SNMP, déploiement, collecte et Wake-on-LAN</td></tr>
+</tbody></table>
+<div class="box note"><b>Ailleurs</b>Dans un environnement Microsoft, Configuration Manager (SCCM / Intune) assure aussi l'inventaire. OCS Inventory est une autre solution libre, historiquement couplée à GLPI.</div>
+</section>
+
+<section class="ch" id="agent" data-toc="Déployer l'agent">
+<h2>Activer l'inventaire et déployer l'agent</h2>
+<h3>Côté serveur</h3>
+<p>Dans <b>Administration &gt; Inventaire</b>, cochez <b>Activer l'inventaire</b>. Choisissez l'entité de destination et ce qui doit être importé (logiciels, volumes, moniteurs, machines virtuelles…). Les agents enverront leurs données à l'adresse du serveur, par exemple <code>http://glpi.entreprise.lan/</code>.</p>
+<h3>Sous Windows</h3>
+<p>L'agent se télécharge sur le dépôt GitHub du projet GLPI Agent, sous forme de paquet MSI. L'installation en ligne de commande permet de le déployer par stratégie de groupe ou par script :</p>
+<div class="cb" data-sh="cmd" data-code="msiexec /i GLPI-Agent-1.11-x64.msi /quiet SERVER=&quot;http://glpi.entreprise.lan/&quot; RUNNOW=1 ADD_FIREWALL_EXCEPTION=1 TAG=&quot;Nantes&quot;"></div>
+<table class="stack"><thead><tr><th>Option</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>/quiet</code></td><td data-l="Effet">installation silencieuse</td></tr>
+<tr><td data-l="Option"><code>SERVER=</code></td><td data-l="Effet">adresse du serveur GLPI</td></tr>
+<tr><td data-l="Option"><code>RUNNOW=1</code></td><td data-l="Effet">premier inventaire immédiatement après l'installation</td></tr>
+<tr><td data-l="Option"><code>ADD_FIREWALL_EXCEPTION=1</code></td><td data-l="Effet">ouvre le pare-feu Windows pour l'agent</td></tr>
+<tr><td data-l="Option"><code>TAG=</code></td><td data-l="Effet">étiquette libre, utilisable dans les règles (lieu, entité)</td></tr>
+</tbody></table>
+<p>L'agent s'installe comme un <b>service Windows</b>. Sa configuration est stockée dans le registre, sous <code>HKEY_LOCAL_MACHINE\SOFTWARE\GLPI-Agent</code> : modifier la valeur <code>server</code> puis redémarrer le service change le serveur de destination.</p>
+<h3>Sous Debian</h3>
+<div class="cb" data-sh="bash" data-code="{root@srv-web01:~#}apt install glpi-agent&#10;{root@srv-web01:~#}vim /etc/glpi-agent/agent.cfg&#10;&gt;server = http://glpi.entreprise.lan/&#10;&gt;tag = Nantes&#10;{root@srv-web01:~#}systemctl restart glpi-agent&#10;#inventaire immédiat, sans attendre l'échéance&#10;{root@srv-web01:~#}glpi-agent --force&#10;#vérifier ce qui serait envoyé, sans rien envoyer&#10;{root@srv-web01:~#}glpi-inventory | less"></div>
+<h3>Forcer et vérifier un inventaire</h3>
+<p>L'agent écoute sur le port <b>62354</b>. Depuis le poste, <code>http://localhost:62354</code> affiche son état et un lien <b>Force an inventory</b>. Le serveur peut aussi demander une communication anticipée par ce même port, s'il est ouvert. Dans GLPI, la fiche de l'ordinateur apparaît dans <b>Parc &gt; Ordinateurs</b>, avec l'onglet <b>Agent</b> et la date du dernier inventaire.</p>
+<div class="box astuce"><b>En cas d'absence de remontée</b>Vérifiez dans l'ordre : l'inventaire est-il activé dans GLPI ? L'adresse du serveur est-elle joignable depuis le poste (navigateur) ? Le journal de l'agent signale-t-il une erreur ? La machine n'a-t-elle pas été refusée par une règle (<b>Administration &gt; Inventaire &gt; Équipements refusés</b>) ?</div>
+</section>
+
+<section class="ch" id="regles" data-toc="Préparer GLPI">
+<h2>Préparer GLPI à recevoir l'inventaire</h2>
+<p>Un inventaire automatique non préparé remplit GLPI de doublons, de variantes de noms et de logiciels inutiles. Il faut le cadrer <b>avant</b> de déployer les agents.</p>
+<table class="stack"><thead><tr><th>Outil</th><th>Menu</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Outil"><b>Règles d'import et de liaison des équipements</b></td><td data-l="Menu">Administration &gt; Règles</td><td data-l="Rôle">décident si un équipement inventorié est <b>créé</b>, <b>rattaché</b> à une fiche existante (même numéro de série, même adresse MAC…) ou <b>refusé</b> : elles évitent les doublons</td></tr>
+<tr><td data-l="Outil"><b>Règles de lieu</b></td><td data-l="Menu">Administration &gt; Règles</td><td data-l="Rôle">fixent le lieu selon l'étiquette (<code>TAG</code>), le sous-réseau, le nom</td></tr>
+<tr><td data-l="Outil"><b>Règles d'affectation à une entité</b></td><td data-l="Menu">Administration &gt; Règles</td><td data-l="Rôle">rangent l'équipement dans la bonne entité</td></tr>
+<tr><td data-l="Outil"><b>Règles d'informations d'ordinateur</b></td><td data-l="Menu">Administration &gt; Règles</td><td data-l="Rôle">modifient des champs à chaque mise à jour (statut, groupe…)</td></tr>
+<tr><td data-l="Outil"><b>Dictionnaires</b></td><td data-l="Menu">Administration &gt; Dictionnaires</td><td data-l="Rôle">normalisent les fabricants, logiciels, systèmes : « Microsoft Corp. » et « Microsoft Corporation » deviennent « Microsoft » ; ignorent les mises à jour et pilotes</td></tr>
+<tr><td data-l="Outil"><b>Liste noire</b></td><td data-l="Menu">Administration &gt; Inventaire</td><td data-l="Rôle">valeurs à ignorer : numéros de série génériques (<code>To be filled by O.E.M.</code>), adresses MAC virtuelles</td></tr>
+<tr><td data-l="Outil"><b>Équipements refusés</b></td><td data-l="Menu">Administration &gt; Inventaire</td><td data-l="Rôle">ce qui n'a pas pu être importé, et pourquoi</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Relation utilisateur et ordinateur</b>L'agent remonte le dernier utilisateur connecté. Il peut renseigner automatiquement le champ <b>Utilisateur</b> de la fiche, à condition que l'identifiant corresponde à un utilisateur GLPI, importé de l'AD (cours 3). Décidez si ce champ doit suivre la dernière connexion ou rester géré à la main.</div>
+</section>
+
+<section class="ch" id="datainjection" data-toc="Data Injection">
+<h2>Importer des données avec Data Injection</h2>
+<p>Le plugin <b>Data Injection</b> importe des éléments depuis un fichier <b>CSV</b> : utile pour charger un parc existant tenu dans un tableur, des prises réseau, des fournisseurs, ou du matériel que l'agent ne peut pas inventorier (écrans en stock, téléphones). Avec un agent d'inventaire, l'injection des ordinateurs devient souvent inutile.</p>
+<table class="stack"><thead><tr><th>Importables</th><th>Non importables</th></tr></thead><tbody>
+<tr><td data-l="Importables">ordinateurs, moniteurs, imprimantes, matériel réseau, téléphones, périphériques, composants ; utilisateurs, groupes, entités ; contrats, fournisseurs, contacts, informations financières ; ports réseau ; types de cartouches et de consommables ; documents ; logiciels, versions, licences</td><td data-l="Non importables">tickets et catégories de tickets, base de connaissances</td></tr>
+</tbody></table>
+<ol class="steps">
+<li><b>Créer un modèle</b> (<b>Outils &gt; Injection de données &gt; Modèles</b>) : type d'élément (Ordinateur), mode (création, mise à jour, ou les deux), format CSV, séparateur (<code>;</code> pour un fichier Excel français), présence d'une ligne d'en-tête.</li>
+<li><b>Charger un fichier d'exemple</b> contenant au moins la ligne d'en-tête, avec le bon encodage : <b>UTF-8</b> pour un fichier venant de Linux ou enregistré en « CSV UTF-8 », <b>ISO-8859-1</b> pour un CSV Windows classique.</li>
+<li><b>Faire correspondre</b> chaque colonne du fichier à un champ de GLPI (nom, numéro de série, fabricant, modèle, lieu…), et désigner les champs qui identifient un élément existant.</li>
+<li><b>Injecter</b> le fichier rempli, puis lire le <b>rapport</b> : lignes créées, mises à jour, en erreur.</li>
+</ol>
+<div class="cb" data-sh="bash" data-code="#exemple de fichier CSV (séparateur ;)&#10;&gt;nom;numero_serie;fabricant;modele;type;lieu;statut&#10;&gt;PO-COM-0001;5CG1234XYZ;HP;EliteBook 840 G9;Portable;Nantes &gt; Bât A;En service&#10;&gt;PO-COM-0002;5CG1234XZA;HP;EliteBook 840 G9;Portable;Nantes &gt; Bât A;En stock"></div>
+<div class="box danger"><b>Ordre et droits</b>Comme à la main, l'ordre compte : les intitulés (fabricants, modèles, lieux) doivent exister, ou le modèle doit autoriser leur création. L'injection s'exécute avec les droits de l'utilisateur connecté : s'il ne peut pas créer un composant, la ligne échoue. Testez d'abord avec deux ou trois lignes.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>plugins.glpi-project.org</code><p>catalogue des plugins</p></div><div><code>/var/www/glpi/plugins</code><p>installation manuelle</p></div><div><code>Configuration &gt; Plugins</code><p>installer puis activer</p></div><div><code>Marketplace</code><p>clé GLPI Network</p></div>
+<div><code>GLPI Agent</code><p>inventaire natif depuis GLPI 10</p></div><div><code>msiexec /i … SERVER=</code><p>déploiement Windows</p></div><div><code>/etc/glpi-agent/agent.cfg</code><p>configuration Linux</p></div><div><code>glpi-agent --force</code><p>inventaire immédiat</p></div>
+<div><code>localhost:62354</code><p>état de l'agent</p></div><div><code>Règles d'import et de liaison</code><p>éviter les doublons</p></div><div><code>Dictionnaires · liste noire</code><p>normaliser, ignorer</p></div><div><code>Data Injection</code><p>import CSV en masse</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de machines, de serveurs, les numéros de version et de série de ce cours sont des exemples : vérifiez les versions courantes sur les sites des projets.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

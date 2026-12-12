@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le modèle OSI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m01-c01',module:'Bases des réseaux',chapter:'Cours 1',short:'Le modèle OSI',quiz:[
+['Combien de couches compte le modèle OSI ?',['4','5','7','9'],2,'Sept couches, de la couche Physique (1) à la couche Application (7).'],
+['Quel est le nom du PDU de la couche 3 (Réseau) ?',['La trame','Le paquet','Le segment','Le bit'],1,'Couche 1 : bit ; couche 2 : trame ; couche 3 : paquet ; couche 4 : segment (TCP) ou datagramme (UDP).'],
+['Que contient le PDU de la couche N ?',['Uniquement les données de l’utilisateur','Le SDU reçu de la couche N+1 plus le PCI de la couche N','Uniquement l’en-tête de la couche N','Les bits du support physique'],1,'PDU = PCI + SDU : la couche ajoute ses informations de contrôle aux données reçues d’au-dessus.'],
+['Quelle adresse un commutateur (switch) utilise-t-il pour transmettre une trame ?',['L’adresse IP','Le numéro de port','L’adresse MAC','Le nom DNS'],2,'Le commutateur travaille en couche 2 : il lit l’adresse MAC de destination de la trame.'],
+['À quoi sert le FCS placé en fin de trame ?',['À chiffrer la trame','À détecter une trame abîmée pendant le transport','À indiquer le port de destination','À numéroter les trames'],1,'Le FCS est calculé par CRC : le récepteur refait le calcul et jette la trame si le résultat diffère.'],
+['Quel équipement permet de passer d’un réseau à un autre ?',['Le concentrateur (hub)','Le répéteur','Le commutateur de niveau 2','Le routeur'],3,'Le routeur travaille en couche 3 : il choisit la route selon l’adresse IP de destination.'],
+['Quel protocole de transport privilégier pour la voix sur IP ?',['TCP, car il est fiable','UDP, car la rapidité compte plus qu’un paquet perdu','ICMP','ARP'],1,'En temps réel, un paquet renvoyé arrive trop tard : UDP est plus adapté.'],
+['Quel port utilise le bureau à distance Windows (RDP) ?',['22','443','3389','389'],2,'3389/TCP. 22 = SSH, 443 = HTTPS, 389 = LDAP.'],
+['Avec quel câble reliait-on historiquement deux PC directement, sans commutateur ?',['Un câble droit T568B / T568B','Un câble croisé T568A / T568B','Un câble coaxial','Un câble console'],1,'Le câble croisé relie l’émission de l’un à la réception de l’autre. Aujourd’hui, l’Auto MDI-X rend le câble droit suffisant.'],
+['Un poste joint les machines de son réseau mais aucun autre réseau. Quelle couche soupçonner en premier ?',['Couche 1','Couche 2','Couche 3 (passerelle, routage)','Couche 7'],2,'Si le réseau local répond, les couches 1 et 2 fonctionnent : sortir du réseau relève de la couche 3.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Bases des réseaux · Cours 1</div>
+<h1>Le modèle OSI</h1>
+<p class="lead">Pour que deux machines communiquent, des dizaines de problèmes doivent être résolus : transmettre un signal, désigner le destinataire, trouver un chemin, ne rien perdre, comprendre les données reçues. Le modèle OSI range ces problèmes en sept couches. C'est la grille de lecture de toute la formation réseau, et la méthode de diagnostic du technicien.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 30</span><span>Théorie</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>citer les 7 couches du modèle OSI, dans l'ordre, avec leur rôle ;</li>
+<li>nommer l'unité de données (PDU) de chaque couche ;</li>
+<li>expliquer les notions de SDU, PCI et PDU ;</li>
+<li>décrire l'encapsulation et la désencapsulation d'un message ;</li>
+<li>associer protocoles, ports et équipements aux bonnes couches ;</li>
+<li>distinguer TCP et UDP ;</li>
+<li>choisir un câble à paires torsadées adapté ;</li>
+<li>utiliser le modèle pour diagnostiquer une panne couche par couche.</li></ul></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="osi" data-toc="Pourquoi un modèle en couches">
+<h2>Pourquoi un modèle en couches</h2>
+
+<h3>Un problème découpé en sous-problèmes</h3>
+<p>Envoyer un e-mail mobilise un logiciel de messagerie, un système d'exploitation, une carte réseau, des câbles, des commutateurs, des routeurs, et autant d'éléments chez le destinataire, souvent de marques différentes. Pour qu'ils fonctionnent ensemble, il faut des règles communes.</p>
+<p>Le modèle <b>OSI</b> (<i>Open Systems Interconnection</i>), publié par l'<b>ISO</b> en 1984, découpe la communication en <b>7 couches</b>. Chaque couche :</p>
+<ul>
+<li>a une <b>fonction précise</b> (transmettre des bits, adresser une machine, garantir la livraison…) ;</li>
+<li><b>rend un service</b> à la couche du dessus et <b>utilise le service</b> de la couche du dessous ;</li>
+<li>dialogue avec la <b>couche de même niveau</b> de la machine distante, selon un <b>protocole</b>.</li>
+</ul>
+<div class="box def"><b>Définition</b>Un <b>protocole</b> est un ensemble de règles qui fixe le format des messages échangés et la manière de les échanger, entre deux entités d'une même couche. HTTP, TCP, IP et Ethernet sont des protocoles.</div>
+<p>Ce découpage a trois avantages : un fabricant peut concevoir une carte réseau sans se soucier des applications ; on peut remplacer une technologie (le Wi-Fi au lieu du câble) sans toucher aux autres couches ; et le technicien peut <b>diagnostiquer couche par couche</b>.</p>
+
+<h3>Les 7 couches</h3>
+<figure class="fig"><svg viewBox="0 0 680 340" role="img" aria-label="Les 7 couches du modèle OSI avec leur PDU, des exemples et la correspondance TCP/IP">
+<text class="s-m" x="30" y="16">N°</text><text class="s-m" x="66" y="16">Couche OSI</text><text class="s-m" x="250" y="16">PDU</text><text class="s-m" x="350" y="16">Exemples</text><text class="s-m" x="610" y="16" text-anchor="middle">TCP/IP</text>
+<rect class="s-box" x="20" y="24" width="530" height="36" rx="6"/><text class="s-t" x="34" y="47">7</text><text class="s-t" x="66" y="47">Application</text><text class="s-mono" x="250" y="47">données</text><text class="s-m" x="350" y="47">HTTP, DNS, SMTP, FTP</text>
+<rect class="s-box" x="20" y="64" width="530" height="36" rx="6"/><text class="s-t" x="34" y="87">6</text><text class="s-t" x="66" y="87">Présentation</text><text class="s-mono" x="250" y="87">données</text><text class="s-m" x="350" y="87">TLS, JPEG, UTF-8</text>
+<rect class="s-box" x="20" y="104" width="530" height="36" rx="6"/><text class="s-t" x="34" y="127">5</text><text class="s-t" x="66" y="127">Session</text><text class="s-mono" x="250" y="127">données</text><text class="s-m" x="350" y="127">RPC, NetBIOS</text>
+<rect class="s-box" x="20" y="144" width="530" height="36" rx="6" style="stroke:var(--ac)"/><text class="s-t" x="34" y="167">4</text><text class="s-t" x="66" y="167">Transport</text><text class="s-mono" x="250" y="167">segment</text><text class="s-m" x="350" y="167">TCP, UDP · ports</text>
+<rect class="s-box" x="20" y="184" width="530" height="36" rx="6" style="stroke:var(--ac)"/><text class="s-t" x="34" y="207">3</text><text class="s-t" x="66" y="207">Réseau</text><text class="s-mono" x="250" y="207">paquet</text><text class="s-m" x="350" y="207">IPv4, IPv6, ICMP · routeur</text>
+<rect class="s-box" x="20" y="224" width="530" height="36" rx="6" style="stroke:var(--ac)"/><text class="s-t" x="34" y="247">2</text><text class="s-t" x="66" y="247">Liaison de données</text><text class="s-mono" x="250" y="247">trame</text><text class="s-m" x="350" y="247">Ethernet, Wi-Fi · switch</text>
+<rect class="s-box" x="20" y="264" width="530" height="36" rx="6" style="stroke:var(--ac)"/><text class="s-t" x="34" y="287">1</text><text class="s-t" x="66" y="287">Physique</text><text class="s-mono" x="250" y="287">bit</text><text class="s-m" x="350" y="287">câble, fibre, radio · hub</text>
+<rect class="s-box" x="562" y="24" width="96" height="116" rx="6"/><text class="s-t" x="610" y="86" text-anchor="middle">Application</text>
+<rect class="s-box" x="562" y="144" width="96" height="36" rx="6"/><text class="s-t" x="610" y="167" text-anchor="middle">Transport</text>
+<rect class="s-box" x="562" y="184" width="96" height="36" rx="6"/><text class="s-t" x="610" y="207" text-anchor="middle">Internet</text>
+<rect class="s-box" x="562" y="224" width="96" height="76" rx="6"/><text class="s-t" x="610" y="266" text-anchor="middle">Accès réseau</text>
+<text class="s-m" x="20" y="326">Couches 1 à 4 (cadre coloré) : acheminement des données · couches 5 à 7 : orientées application</text>
+</svg><figcaption><b>Figure 1.1</b> — Les 7 couches, leur unité de données (PDU) et la correspondance avec le modèle TCP/IP.</figcaption></figure>
+<div class="box astuce"><b>Moyen mnémotechnique</b>De la couche 1 à la couche 7 : « <b>P</b>our <b>L</b>e <b>R</b>éseau, <b>T</b>out <b>S</b>e <b>P</b>asse <b>A</b>utomatiquement » : Physique, Liaison, Réseau, Transport, Session, Présentation, Application.</div>
+
+<h3>Le modèle OSI et le modèle TCP/IP</h3>
+<p>OSI est un <b>modèle de référence</b> : il sert à raisonner et à nommer les choses. Internet repose, lui, sur la pile <b>TCP/IP</b>, conçue dans les années 1970, qui ne compte que 4 couches :</p>
+<table class="stack"><thead><tr><th>Couche TCP/IP</th><th>Couches OSI équivalentes</th><th>Protocoles</th></tr></thead><tbody>
+<tr><td data-l="TCP/IP">Application</td><td data-l="OSI">5 Session, 6 Présentation, 7 Application</td><td data-l="Protocoles">HTTP, DNS, DHCP, SMTP, SSH</td></tr>
+<tr><td data-l="TCP/IP">Transport</td><td data-l="OSI">4 Transport</td><td data-l="Protocoles">TCP, UDP</td></tr>
+<tr><td data-l="TCP/IP">Internet</td><td data-l="OSI">3 Réseau</td><td data-l="Protocoles">IPv4, IPv6, ICMP</td></tr>
+<tr><td data-l="TCP/IP">Accès réseau</td><td data-l="OSI">1 Physique, 2 Liaison de données</td><td data-l="Protocoles">Ethernet, Wi-Fi</td></tr>
+</tbody></table>
+<div class="box retiens"><b>À retenir</b>Dans le métier, on garde le vocabulaire OSI : on parle d'un « commutateur de niveau 2 », d'un « problème de couche 3 » ou d'un « pare-feu de niveau 7 ».</div>
+</section>
+
+<section class="ch" id="pdu" data-toc="PDU, SDU et PCI">
+<h2>PDU, SDU et PCI</h2>
+
+<h3>L'unité de données de chaque couche</h3>
+<div class="box def"><b>Définition</b>Le <b>PDU</b> (<i>Protocol Data Unit</i>, unité de données de protocole) est le bloc de données qu'une couche échange avec la couche de même niveau de la machine distante. Il contient les données utiles et les informations de contrôle de la couche.</div>
+<table class="stack"><thead><tr><th>Couche</th><th>Nom du PDU</th><th>Sigle OSI</th></tr></thead><tbody>
+<tr><td data-l="Couche">7 · 6 · 5</td><td data-l="PDU">données</td><td data-l="Sigle">APDU, PPDU, SPDU</td></tr>
+<tr><td data-l="Couche">4 Transport</td><td data-l="PDU"><b>segment</b> (TCP) ou <b>datagramme</b> (UDP)</td><td data-l="Sigle">TPDU</td></tr>
+<tr><td data-l="Couche">3 Réseau</td><td data-l="PDU"><b>paquet</b></td><td data-l="Sigle">RPDU (ou NPDU)</td></tr>
+<tr><td data-l="Couche">2 Liaison</td><td data-l="PDU"><b>trame</b></td><td data-l="Sigle">LPDU</td></tr>
+<tr><td data-l="Couche">1 Physique</td><td data-l="PDU"><b>bit</b></td><td data-l="Sigle">—</td></tr>
+</tbody></table>
+
+<h3>Le passage d'une couche à l'autre</h3>
+<p>Quand une couche reçoit des données de la couche du dessus, elle ne les lit pas : pour elle, c'est un bloc opaque à transporter. Trois termes décrivent ce mécanisme :</p>
+<div class="cmp">
+<div><h4>SDU · Service Data Unit</h4><p>Les données que la couche N+1 confie à la couche N. La couche N les transporte sans les interpréter.</p></div>
+<div><h4>PCI · Protocol Control Information</h4><p>Les informations de contrôle ajoutées par la couche N pour faire son travail : adresses, ports, numéros de séquence, contrôle d'erreurs. C'est l'<b>en-tête</b> (et parfois une <b>queue</b>).</p></div>
+</div>
+<div class="box retiens"><b>La formule</b>PDU (N) = PCI (N) + SDU (N), et le PDU de la couche N+1 devient le SDU de la couche N.</div>
+<figure class="fig"><svg viewBox="0 0 680 200" role="img" aria-label="Le segment TCP devient le SDU de la couche réseau, qui ajoute son PCI pour former un paquet">
+<defs><marker id="ar22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<text class="s-m" x="20" y="40">Couche 4</text>
+<rect class="s-box" x="250" y="20" width="90" height="32" rx="4" style="stroke:var(--ac)"/><text class="s-mono" x="295" y="41" text-anchor="middle">en-tête TCP</text>
+<rect class="s-box" x="340" y="20" width="240" height="32" rx="4"/><text class="s-t" x="460" y="41" text-anchor="middle">données</text>
+<text class="s-m" x="600" y="41">PDU = segment</text>
+<g class="s-ac" marker-end="url(#ar22)"><path class="s-ln" d="M415 58V92"/></g>
+<text class="s-m" x="425" y="80">devient le SDU de la couche 3</text>
+<text class="s-m" x="20" y="130">Couche 3</text>
+<rect class="s-box" x="160" y="110" width="90" height="32" rx="4" style="stroke:var(--ac)"/><text class="s-mono" x="205" y="131" text-anchor="middle">en-tête IP</text>
+<rect class="s-box s-dash" x="250" y="110" width="330" height="32" rx="4"/><text class="s-t" x="415" y="131" text-anchor="middle">SDU (segment complet, non lu)</text>
+<text class="s-m" x="600" y="131">PDU = paquet</text>
+<text class="s-m" x="205" y="166" text-anchor="middle">PCI ajouté :</text><text class="s-m" x="205" y="184" text-anchor="middle">IP source, IP destination, TTL</text>
+</svg><figcaption><b>Figure 2.1</b> — De la couche Transport à la couche Réseau : le segment devient SDU, l'en-tête IP est le PCI, le tout forme un paquet.</figcaption></figure>
+</section>
+
+<section class="ch" id="encap" data-toc="Encapsulation et désencapsulation">
+<h2>Encapsulation et désencapsulation</h2>
+
+<h3>Le principe</h3>
+<p>À l'<b>émission</b>, les données descendent de la couche 7 vers la couche 1 : chaque couche les <b>encapsule</b> en ajoutant son en-tête, comme on glisse une lettre dans une enveloppe, puis l'enveloppe dans un sac postal. La couche 2 ajoute aussi une <b>queue de trame</b>, le <b>FCS</b> (contrôle d'erreurs). La couche 1 transforme le tout en signaux.</p>
+<p>À la <b>réception</b>, le chemin est inverse : chaque couche lit l'en-tête qui la concerne, vérifie qu'il est correct, le retire et transmet le reste à la couche du dessus. C'est la <b>désencapsulation</b>.</p>
+<figure class="fig"><svg viewBox="0 0 680 250" role="img" aria-label="Encapsulation des données de la couche 7 à la couche 1">
+<defs><marker id="ar23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<text class="s-m" x="20" y="34">Couches 7-5</text>
+<rect class="s-box" x="330" y="16" width="200" height="28" rx="4"/><text class="s-t" x="430" y="35" text-anchor="middle">Données</text>
+<text class="s-m" x="20" y="82">4 · segment</text>
+<rect class="s-box" x="250" y="64" width="80" height="28" rx="4" style="stroke:var(--ac)"/><text class="s-mono" x="290" y="83" text-anchor="middle">TCP</text>
+<rect class="s-box" x="330" y="64" width="200" height="28" rx="4"/><text class="s-t" x="430" y="83" text-anchor="middle">Données</text>
+<text class="s-m" x="20" y="130">3 · paquet</text>
+<rect class="s-box" x="170" y="112" width="80" height="28" rx="4" style="stroke:var(--ac)"/><text class="s-mono" x="210" y="131" text-anchor="middle">IP</text>
+<rect class="s-box" x="250" y="112" width="80" height="28" rx="4"/><text class="s-mono" x="290" y="131" text-anchor="middle">TCP</text>
+<rect class="s-box" x="330" y="112" width="200" height="28" rx="4"/><text class="s-t" x="430" y="131" text-anchor="middle">Données</text>
+<text class="s-m" x="20" y="178">2 · trame</text>
+<rect class="s-box" x="90" y="160" width="80" height="28" rx="4" style="stroke:var(--ac)"/><text class="s-mono" x="130" y="179" text-anchor="middle">MAC</text>
+<rect class="s-box" x="170" y="160" width="80" height="28" rx="4"/><text class="s-mono" x="210" y="179" text-anchor="middle">IP</text>
+<rect class="s-box" x="250" y="160" width="80" height="28" rx="4"/><text class="s-mono" x="290" y="179" text-anchor="middle">TCP</text>
+<rect class="s-box" x="330" y="160" width="200" height="28" rx="4"/><text class="s-t" x="430" y="179" text-anchor="middle">Données</text>
+<rect class="s-box" x="530" y="160" width="70" height="28" rx="4" style="stroke:var(--ac)"/><text class="s-mono" x="565" y="179" text-anchor="middle">FCS</text>
+<text class="s-m" x="20" y="226">1 · bits</text>
+<text class="s-mono" x="90" y="226">01001101 10110010 00011101 11100100 0101…</text>
+<g class="s-ac" marker-end="url(#ar23)"><path class="s-ln" d="M640 30V210"/></g>
+<text class="s-m" x="660" y="244" text-anchor="end">émission ↓ · réception ↑</text>
+</svg><figcaption><b>Figure 3.1</b> — Chaque couche ajoute son en-tête à l'émission et le retire à la réception.</figcaption></figure>
+
+<h3>Exemple : l'envoi d'un e-mail</h3>
+<p>Suivons, couche par couche, un message envoyé depuis un logiciel de messagerie vers le serveur de messagerie. Cliquez sur chaque étape :</p>
+<div data-kit="explorer"><script type="application/json">{"items":[
+["7 · Application","Le logiciel de messagerie remet le message (texte et pièces jointes) au protocole SMTP, chargé de l'envoi.","APDU"],
+["6 · Présentation","Les données sont mises dans un format standard (encodage des caractères, pièces jointes) ; si la connexion est sécurisée, TLS chiffre le contenu.","PPDU"],
+["5 · Session","Le dialogue entre le client et le serveur de messagerie est ouvert, suivi, puis fermé à la fin de l'envoi.","SPDU"],
+["4 · Transport","TCP découpe le flux en segments numérotés. L'en-tête porte le port de destination (25 ou 587 pour SMTP), le port source du client et les numéros de séquence.","TPDU = segment"],
+["3 · Réseau","Chaque segment reçoit un en-tête IP : adresse IP du poste (source) et du serveur de messagerie (destination).","RPDU = paquet"],
+["2 · Liaison","Chaque paquet est placé dans une trame : adresse MAC du poste, adresse MAC de la passerelle (le routeur de sortie), et FCS en fin de trame.","LPDU = trame"],
+["1 · Physique","La trame devient une suite de bits, transmise sous forme de signaux électriques, lumineux ou radio. Aucun en-tête n'est ajouté ici.","bits"]],"start":0}</script></div>
+
+<h3>À l'arrivée</h3>
+<ol class="steps">
+<li><b>Couche 1</b> : le serveur reçoit les signaux et reconstitue les bits.</li>
+<li><b>Couche 2</b> : la carte réseau vérifie que l'adresse MAC de destination est la sienne et que le FCS est correct, puis retire l'en-tête et la queue de trame.</li>
+<li><b>Couche 3</b> : le système vérifie que l'adresse IP de destination est la sienne et retire l'en-tête IP.</li>
+<li><b>Couche 4</b> : TCP remet les segments dans l'ordre, demande ceux qui manquent, lit le port de destination pour savoir à quel service remettre les données, et retire l'en-tête TCP.</li>
+<li><b>Couches 5 à 7</b> : la session est suivie, les données sont déchiffrées, puis le service de messagerie reçoit le message complet.</li>
+</ol>
+<div class="box exemple"><b>Analogie : le courrier</b>Écrire la lettre (application), la rédiger dans la langue du destinataire (présentation), convenir d'un échange suivi (session), numéroter les pages d'un long dossier envoyé en plusieurs enveloppes (transport), écrire l'adresse postale (réseau), confier l'enveloppe au centre de tri local (liaison), qui la met dans un camion (physique). À l'arrivée, on ouvre les emballages dans l'ordre inverse.</div>
+</section>
+
+<section class="ch" id="couches-basses" data-toc="Les couches 1 et 2">
+<h2>Les couches 1 et 2</h2>
+
+<h3>Couche 1 : Physique</h3>
+<p>La couche Physique fournit la « route » sur laquelle circulent les données. Elle transmet des <b>bits</b> sans savoir ce qu'ils signifient : elle ne gère ni les adresses ni les erreurs.</p>
+<table class="stack"><thead><tr><th>Fonction</th><th>Description</th></tr></thead><tbody>
+<tr><td data-l="Fonction">Support de transmission</td><td data-l="Description">cuivre (paires torsadées, coaxial), fibre optique, ondes radio, avec leurs limites de longueur et de fréquence</td></tr>
+<tr><td data-l="Fonction">Codage et synchronisation</td><td data-l="Description">représenter un 0 et un 1 par un signal, et rester au même rythme que l'émetteur</td></tr>
+<tr><td data-l="Fonction">Débit</td><td data-l="Description">quantité de bits transmis par seconde (Mbit/s, Gbit/s), limitée par le support et les équipements</td></tr>
+<tr><td data-l="Fonction">Topologie physique</td><td data-l="Description">la façon dont les équipements sont reliés (voir ci-dessous)</td></tr>
+<tr><td data-l="Fonction">État de la ligne</td><td data-l="Description">établir, maintenir et couper la liaison ; détecter si le support est libre ou occupé</td></tr>
+</tbody></table>
+<p><b>Équipements</b> : câbles, connecteurs RJ45, cartes et émetteurs radio, <b>répéteurs</b> (qui régénèrent le signal sur une longue distance), <b>concentrateurs</b> (hubs, qui recopient le signal sur tous leurs ports), <b>modems</b> (qui convertissent le signal numérique en signal adapté à la ligne).</p>
+<h4>Les topologies physiques</h4>
+<figure class="fig"><svg viewBox="0 0 680 170" role="img" aria-label="Topologies en bus, anneau, étoile et maillée">
+<g>
+<path class="s-ln" d="M20 60H150"/><circle cx="40" cy="60" r="0"/>
+<rect class="s-box" x="28" y="26" width="22" height="18" rx="3"/><rect class="s-box" x="74" y="26" width="22" height="18" rx="3"/><rect class="s-box" x="120" y="26" width="22" height="18" rx="3"/>
+<rect class="s-box" x="51" y="76" width="22" height="18" rx="3"/><rect class="s-box" x="97" y="76" width="22" height="18" rx="3"/>
+<path class="s-ln" d="M39 44V60M85 44V60M131 44V60M62 60V76M108 60V76"/>
+<text class="s-t" x="85" y="130" text-anchor="middle">Bus</text><text class="s-m" x="85" y="148" text-anchor="middle">un câble partagé</text>
+</g>
+<g>
+<circle cx="250" cy="62" r="38" class="s-ln" style="fill:none"/>
+<rect class="s-box" x="239" y="15" width="22" height="18" rx="3"/><rect class="s-box" x="277" y="53" width="22" height="18" rx="3"/><rect class="s-box" x="239" y="91" width="22" height="18" rx="3"/><rect class="s-box" x="201" y="53" width="22" height="18" rx="3"/>
+<text class="s-t" x="250" y="130" text-anchor="middle">Anneau</text><text class="s-m" x="250" y="148" text-anchor="middle">de proche en proche</text>
+</g>
+<g>
+<path class="s-ln" d="M420 62L375 25M420 62L465 25M420 62L375 99M420 62L465 99"/>
+<rect class="s-box" x="404" y="50" width="32" height="24" rx="4" style="stroke:var(--ac)"/>
+<rect class="s-box" x="364" y="16" width="22" height="18" rx="3"/><rect class="s-box" x="454" y="16" width="22" height="18" rx="3"/><rect class="s-box" x="364" y="90" width="22" height="18" rx="3"/><rect class="s-box" x="454" y="90" width="22" height="18" rx="3"/>
+<text class="s-t" x="420" y="130" text-anchor="middle">Étoile</text><text class="s-m" x="420" y="148" text-anchor="middle">tout part d'un switch</text>
+</g>
+<g>
+<path class="s-ln" d="M560 25L640 25L640 99L560 99Z M560 25L640 99M640 25L560 99"/>
+<rect class="s-box" x="549" y="16" width="22" height="18" rx="3"/><rect class="s-box" x="629" y="16" width="22" height="18" rx="3"/><rect class="s-box" x="549" y="90" width="22" height="18" rx="3"/><rect class="s-box" x="629" y="90" width="22" height="18" rx="3"/>
+<text class="s-t" x="600" y="130" text-anchor="middle">Maillée</text><text class="s-m" x="600" y="148" text-anchor="middle">liens redondants</text>
+</g>
+</svg><figcaption><b>Figure 4.1</b> — Les réseaux locaux actuels sont en étoile ; le maillage est utilisé entre routeurs pour la redondance.</figcaption></figure>
+
+<h4>Le câble à paires torsadées</h4>
+<p>Le câble Ethernet contient <b>4 paires</b> de fils de cuivre torsadés deux à deux : la torsade réduit les interférences électromagnétiques. La longueur maximale d'un lien est de <b>100 m</b>.</p>
+<table class="stack"><thead><tr><th>Catégorie</th><th>Débit courant</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Catégorie">Cat 5e</td><td data-l="Débit">1 Gbit/s</td><td data-l="Usage">installations existantes</td></tr>
+<tr><td data-l="Catégorie">Cat 6</td><td data-l="Débit">1 Gbit/s (10 Gbit/s sur 55 m)</td><td data-l="Usage">câblage de bureau actuel</td></tr>
+<tr><td data-l="Catégorie">Cat 6a</td><td data-l="Débit">10 Gbit/s sur 100 m</td><td data-l="Usage">installations neuves, baies</td></tr>
+</tbody></table>
+<div class="cmp">
+<div><h4>UTP · non blindé</h4><p><i>Unshielded Twisted Pair</i>. Léger, souple, économique : le plus répandu dans les bureaux, mais plus sensible aux perturbations.</p></div>
+<div><h4>STP / FTP · blindé</h4><p>Un blindage par paire (STP) ou global (FTP) protège des interférences : utile près de moteurs, d'ascenseurs, de néons ou en milieu industriel. Plus cher et plus rigide.</p></div>
+</div>
+<h4>Câble droit et câble croisé</h4>
+<p>Le connecteur RJ45 a 8 broches. Deux normes fixent l'ordre des couleurs, <b>T568A</b> et <b>T568B</b> ; elles ne diffèrent que par l'inversion des paires orange et verte.</p>
+<table class="stack"><thead><tr><th>Broche</th><th>T568A</th><th>T568B</th></tr></thead><tbody>
+<tr><td data-l="Broche">1</td><td data-l="T568A">blanc/vert</td><td data-l="T568B">blanc/orange</td></tr>
+<tr><td data-l="Broche">2</td><td data-l="T568A">vert</td><td data-l="T568B">orange</td></tr>
+<tr><td data-l="Broche">3</td><td data-l="T568A">blanc/orange</td><td data-l="T568B">blanc/vert</td></tr>
+<tr><td data-l="Broche">4</td><td data-l="T568A">bleu</td><td data-l="T568B">bleu</td></tr>
+<tr><td data-l="Broche">5</td><td data-l="T568A">blanc/bleu</td><td data-l="T568B">blanc/bleu</td></tr>
+<tr><td data-l="Broche">6</td><td data-l="T568A">orange</td><td data-l="T568B">vert</td></tr>
+<tr><td data-l="Broche">7</td><td data-l="T568A">blanc/marron</td><td data-l="T568B">blanc/marron</td></tr>
+<tr><td data-l="Broche">8</td><td data-l="T568A">marron</td><td data-l="T568B">marron</td></tr>
+</tbody></table>
+<div class="cmp">
+<div><h4>Câble droit</h4><p>Même norme aux deux extrémités (en général T568B / T568B). Il relie des équipements <b>de types différents</b> : PC ↔ commutateur, commutateur ↔ routeur.</p></div>
+<div><h4>Câble croisé</h4><p>T568A à un bout, T568B à l'autre : l'émission (TX) de l'un arrive sur la réception (RX) de l'autre. Il reliait des équipements <b>de même type</b> : PC ↔ PC, commutateur ↔ commutateur, routeur ↔ routeur.</p></div>
+</div>
+<div class="box note"><b>Aujourd'hui</b>Les cartes réseau et commutateurs actuels intègrent l'<b>Auto MDI-X</b> : ils détectent le câble et inversent eux-mêmes émission et réception. En pratique, on n'utilise plus que des câbles droits. La distinction reste une question classique d'examen et de simulateur.</div>
+
+<h3>Couche 2 : Liaison de données</h3>
+<p>Elle assure un transfert fiable entre deux équipements <b>directement reliés, sur le même réseau local</b>. Elle place le paquet dans une <b>trame</b>, qui délimite le début et la fin des données et porte les adresses physiques.</p>
+<h4>La trame Ethernet</h4>
+<figure class="fig"><svg viewBox="0 0 680 120" role="img" aria-label="Structure d'une trame Ethernet">
+<rect class="s-box" x="10" y="20" width="120" height="40" rx="4" style="stroke:var(--ac)"/><text class="s-mono" x="70" y="38" text-anchor="middle">MAC dest.</text><text class="s-m" x="70" y="54" text-anchor="middle">6 octets</text>
+<rect class="s-box" x="130" y="20" width="120" height="40" rx="4" style="stroke:var(--ac)"/><text class="s-mono" x="190" y="38" text-anchor="middle">MAC source</text><text class="s-m" x="190" y="54" text-anchor="middle">6 octets</text>
+<rect class="s-box" x="250" y="20" width="80" height="40" rx="4" style="stroke:var(--ac)"/><text class="s-mono" x="290" y="38" text-anchor="middle">Type</text><text class="s-m" x="290" y="54" text-anchor="middle">2 octets</text>
+<rect class="s-box" x="330" y="20" width="230" height="40" rx="4"/><text class="s-t" x="445" y="38" text-anchor="middle">Données (le paquet)</text><text class="s-m" x="445" y="54" text-anchor="middle">46 à 1 500 octets</text>
+<rect class="s-box" x="560" y="20" width="110" height="40" rx="4" style="stroke:var(--ac)"/><text class="s-mono" x="615" y="38" text-anchor="middle">FCS</text><text class="s-m" x="615" y="54" text-anchor="middle">4 octets</text>
+<text class="s-m" x="170" y="88" text-anchor="middle">en-tête</text><path class="s-dash" d="M10 76H330"/>
+<text class="s-m" x="615" y="88" text-anchor="middle">queue</text><path class="s-dash" d="M560 76H670"/>
+<text class="s-m" x="290" y="110" text-anchor="middle">Type : 0x0800 = IPv4, 0x86DD = IPv6, 0x0806 = ARP</text>
+</svg><figcaption><b>Figure 4.2</b> — Une trame Ethernet : 1 500 octets de données au maximum (la MTU).</figcaption></figure>
+<ul>
+<li>L'<b>adresse MAC</b> (48 bits, notée <code>00:0C:29:4B:7A:12</code>) est attribuée à la carte réseau par son fabricant. Elle identifie l'équipement <b>sur le réseau local</b>.</li>
+<li>Le <b>FCS</b> (<i>Frame Check Sequence</i>) est calculé par <b>CRC</b> (contrôle de redondance cyclique) : le récepteur refait le calcul et jette la trame si le résultat diffère.</li>
+</ul>
+<h4>Deux sous-couches</h4>
+<div class="cmp">
+<div><h4>LLC · Logical Link Control</h4><p>Interface avec la couche Réseau : indique quel protocole est transporté (IPv4, IPv6, ARP…), ce qui permet à plusieurs protocoles de partager le même support.</p></div>
+<div><h4>MAC · Media Access Control</h4><p>Adressage physique et règles d'accès au support : qui a le droit d'émettre, et quand. Par exemple CSMA/CD sur l'Ethernet partagé historique, CSMA/CA en Wi-Fi.</p></div>
+</div>
+<h4>Fonctions et équipements</h4>
+<ul>
+<li><b>Mise en trames</b>, <b>adressage MAC</b>, <b>détection d'erreurs</b>, <b>contrôle de flux</b> (ne pas submerger le récepteur), <b>contrôle d'accès au support</b> (éviter les collisions).</li>
+<li>Équipements : le <b>commutateur</b> (switch), qui apprend quelles adresses MAC se trouvent derrière chacun de ses ports et n'envoie la trame que sur le bon port ; le <b>pont</b> (bridge), son ancêtre ; la <b>carte réseau</b> et le <b>point d'accès Wi-Fi</b>.</li>
+</ul>
+<div class="box danger"><b>Limite</b>La couche 2 ne sait pas sortir du réseau local. Pour joindre un autre réseau, il faut la couche 3 et un routeur.</div>
+</section>
+
+<section class="ch" id="couches-34" data-toc="Les couches 3 et 4">
+<h2>Les couches 3 et 4</h2>
+
+<h3>Couche 3 : Réseau</h3>
+<p>Elle permet de communiquer <b>entre réseaux différents</b>. Comme la Poste choisit l'itinéraire d'un colis d'après l'adresse du destinataire, la couche Réseau choisit le chemin de chaque paquet d'après son <b>adresse IP de destination</b>.</p>
+<table class="stack"><thead><tr><th>Fonction</th><th>Description</th></tr></thead><tbody>
+<tr><td data-l="Fonction">Adressage logique</td><td data-l="Description">l'adresse IP (32 bits en IPv4, 128 bits en IPv6), fixe ou attribuée par DHCP, indépendante du matériel</td></tr>
+<tr><td data-l="Fonction">Routage</td><td data-l="Description">le routeur consulte sa table de routage pour choisir l'interface de sortie ; RIP et OSPF lui permettent d'apprendre les routes automatiquement</td></tr>
+<tr><td data-l="Fonction">Fragmentation</td><td data-l="Description">un paquet trop gros pour un lien est découpé, puis réassemblé à l'arrivée</td></tr>
+<tr><td data-l="Fonction">Congestion et erreurs</td><td data-l="Description">signaler une destination injoignable ou un réseau saturé, grâce à ICMP</td></tr>
+</tbody></table>
+<div class="cmp">
+<div><h4>Adresse MAC (couche 2)</h4><p>Liée à la carte réseau, utile sur le réseau local uniquement. Elle change à chaque saut : le routeur reconstruit une nouvelle trame.</p></div>
+<div><h4>Adresse IP (couche 3)</h4><p>Liée à la configuration, organisée en réseaux. Elle reste la même de bout en bout (sauf traduction d'adresses).</p></div>
+</div>
+<p><b>Protocoles</b> : IPv4, IPv6, ICMP (messages d'erreur et tests comme <code>ping</code>), OSPF et RIP (routage). ARP, qui trouve l'adresse MAC correspondant à une adresse IP, se situe à la frontière des couches 2 et 3. <b>Équipements</b> : le <b>routeur</b>, la <b>passerelle</b> (le routeur qui relie le réseau local aux autres réseaux, par exemple la box vers Internet) et le <b>commutateur de niveau 3</b>.</p>
+<div class="box retiens"><b>IP ne garantit rien</b>La couche Réseau fait « au mieux » (<i>best effort</i>) : un paquet peut se perdre ou arriver dans le désordre. C'est la couche Transport qui assure la fiabilité quand l'application en a besoin.</div>
+
+<h3>Couche 4 : Transport</h3>
+<p>C'est la première couche <b>de bout en bout</b> : elle ne concerne que les deux machines aux extrémités, pas les routeurs intermédiaires. Elle fonctionne dans le système d'exploitation, sans matériel dédié.</p>
+<ul>
+<li><b>Segmentation et réassemblage</b> : les données sont découpées en segments numérotés, remis dans l'ordre à l'arrivée.</li>
+<li><b>Contrôle d'erreurs</b> : un segment perdu ou abîmé est renvoyé.</li>
+<li><b>Contrôle de flux</b> : l'émetteur adapte son débit à la capacité du récepteur.</li>
+<li><b>Multiplexage</b> : grâce aux <b>ports</b>, plusieurs applications partagent la même adresse IP et la même carte réseau.</li>
+</ul>
+<h4>TCP ou UDP</h4>
+<table class="stack"><thead><tr><th></th><th>TCP</th><th>UDP</th></tr></thead><tbody>
+<tr><td data-l="">Connexion</td><td data-l="TCP">établie avant l'échange (poignée de main en trois temps)</td><td data-l="UDP">aucune : on envoie directement</td></tr>
+<tr><td data-l="">Fiabilité</td><td data-l="TCP">accusés de réception, retransmission, remise dans l'ordre</td><td data-l="UDP">aucune garantie de livraison ni d'ordre</td></tr>
+<tr><td data-l="">Rapidité</td><td data-l="TCP">plus lent (contrôles, attentes)</td><td data-l="UDP">plus léger et plus rapide</td></tr>
+<tr><td data-l="">PDU</td><td data-l="TCP">segment</td><td data-l="UDP">datagramme</td></tr>
+<tr><td data-l="">Usages</td><td data-l="TCP">web, messagerie, transfert de fichiers, SSH, RDP</td><td data-l="UDP">voix sur IP, vidéo en direct, jeux, DNS, DHCP</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 680 190" role="img" aria-label="Poignée de main TCP en trois temps">
+<defs><marker id="ar24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="60" y="10" width="120" height="32" rx="6"/><text class="s-t" x="120" y="31" text-anchor="middle">Client</text>
+<rect class="s-box" x="500" y="10" width="120" height="32" rx="6"/><text class="s-t" x="560" y="31" text-anchor="middle">Serveur :443</text>
+<path class="s-ln" d="M120 42V180M560 42V180"/>
+<g class="s-ac" marker-end="url(#ar24)"><path class="s-ln" d="M120 66L558 92"/></g><text class="s-mono" x="340" y="70" text-anchor="middle">1. SYN</text>
+<g class="s-ac" marker-end="url(#ar24)"><path class="s-ln" d="M560 106L122 132"/></g><text class="s-mono" x="340" y="112" text-anchor="middle">2. SYN-ACK</text>
+<g class="s-ac" marker-end="url(#ar24)"><path class="s-ln" d="M120 146L558 172"/></g><text class="s-mono" x="340" y="152" text-anchor="middle">3. ACK → connexion établie</text>
+</svg><figcaption><b>Figure 5.1</b> — Avant tout échange, TCP synchronise les deux machines en trois messages.</figcaption></figure>
+
+<h3>Les ports</h3>
+<p>Un <b>port</b> est un numéro de 0 à 65 535, placé dans l'en-tête TCP ou UDP. Un service serveur <b>écoute</b> sur un port connu ; le client utilise un port source temporaire, choisi au hasard. Le couple adresse IP + port s'appelle un <b>socket</b> : <code>192.168.1.10:443</code>.</p>
+<table class="stack"><thead><tr><th>Port</th><th>Protocole</th><th>Transport</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Port"><code>20, 21</code></td><td data-l="Protocole">FTP</td><td data-l="Transport">TCP</td><td data-l="Usage">transfert de fichiers (données, commandes)</td></tr>
+<tr><td data-l="Port"><code>22</code></td><td data-l="Protocole">SSH</td><td data-l="Transport">TCP</td><td data-l="Usage">administration à distance chiffrée</td></tr>
+<tr><td data-l="Port"><code>23</code></td><td data-l="Protocole">Telnet</td><td data-l="Transport">TCP</td><td data-l="Usage">administration à distance non chiffrée (à proscrire)</td></tr>
+<tr><td data-l="Port"><code>25</code></td><td data-l="Protocole">SMTP</td><td data-l="Transport">TCP</td><td data-l="Usage">envoi de courrier entre serveurs</td></tr>
+<tr><td data-l="Port"><code>53</code></td><td data-l="Protocole">DNS</td><td data-l="Transport">UDP et TCP</td><td data-l="Usage">résolution de noms</td></tr>
+<tr><td data-l="Port"><code>67, 68</code></td><td data-l="Protocole">DHCP</td><td data-l="Transport">UDP</td><td data-l="Usage">attribution automatique d'adresses (serveur, client)</td></tr>
+<tr><td data-l="Port"><code>80</code></td><td data-l="Protocole">HTTP</td><td data-l="Transport">TCP</td><td data-l="Usage">web non chiffré</td></tr>
+<tr><td data-l="Port"><code>110</code> · <code>143</code></td><td data-l="Protocole">POP3 · IMAP</td><td data-l="Transport">TCP</td><td data-l="Usage">relève · consultation du courrier</td></tr>
+<tr><td data-l="Port"><code>161, 162</code></td><td data-l="Protocole">SNMP</td><td data-l="Transport">UDP</td><td data-l="Usage">supervision (requêtes, alertes)</td></tr>
+<tr><td data-l="Port"><code>389</code></td><td data-l="Protocole">LDAP</td><td data-l="Transport">TCP</td><td data-l="Usage">annuaires (Active Directory…)</td></tr>
+<tr><td data-l="Port"><code>443</code></td><td data-l="Protocole">HTTPS</td><td data-l="Transport">TCP (UDP pour HTTP/3)</td><td data-l="Usage">web chiffré</td></tr>
+<tr><td data-l="Port"><code>445</code></td><td data-l="Protocole">SMB</td><td data-l="Transport">TCP</td><td data-l="Usage">partage de fichiers Windows</td></tr>
+<tr><td data-l="Port"><code>3389</code></td><td data-l="Protocole">RDP</td><td data-l="Transport">TCP</td><td data-l="Usage">bureau à distance Windows</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Trois plages de ports</b><b>0 à 1023</b> : ports bien connus, réservés aux services standard. <b>1024 à 49151</b> : ports enregistrés par des éditeurs. <b>49152 à 65535</b> : ports dynamiques, pris comme ports source temporaires par les clients.</div>
+<p>Les <b>pare-feux</b> s'appuient sur la couche 4 : bloquer le port TCP 3389 vers un serveur coupe le bureau à distance sans toucher au reste.</p>
+</section>
+
+<section class="ch" id="couches-hautes" data-toc="Les couches 5 à 7">
+<h2>Les couches 5 à 7</h2>
+
+<h3>Couche 5 : Session</h3>
+<p>Elle <b>ouvre, maintient, synchronise et ferme</b> le dialogue entre deux applications. Elle peut poser des points de reprise : un long transfert interrompu reprend au dernier point au lieu de recommencer. Exemples : RPC (appel de procédure à distance, très utilisé par Windows), NetBIOS (sessions entre postes d'un réseau local Windows).</p>
+
+<h3>Couche 6 : Présentation</h3>
+<p>C'est la « traductrice » : elle met les données dans un format compréhensible par les deux parties.</p>
+<ul>
+<li><b>Encodage</b> des caractères (ASCII, UTF-8) et des fichiers multimédias (JPEG, PNG, MPEG) ;</li>
+<li><b>compression</b>, pour réduire le volume transmis ;</li>
+<li><b>chiffrement</b> et déchiffrement : SSL, puis son successeur <b>TLS</b>, qui protège HTTPS.</li>
+</ul>
+
+<h3>Couche 7 : Application</h3>
+<p>Le point d'entrée des logiciels utilisés par l'utilisateur. Attention : le navigateur web n'est pas la couche 7, c'est le <b>protocole</b> qu'il utilise (HTTP) qui en fait partie.</p>
+<table class="stack"><thead><tr><th>Protocole</th><th>Service</th></tr></thead><tbody>
+<tr><td data-l="Protocole">HTTP / HTTPS</td><td data-l="Service">navigation web</td></tr>
+<tr><td data-l="Protocole">SMTP · POP3 · IMAP</td><td data-l="Service">envoi · relève · consultation du courrier</td></tr>
+<tr><td data-l="Protocole">FTP · SFTP</td><td data-l="Service">transfert de fichiers</td></tr>
+<tr><td data-l="Protocole">DNS</td><td data-l="Service">traduction d'un nom (www.exemple.fr) en adresse IP</td></tr>
+<tr><td data-l="Protocole">DHCP</td><td data-l="Service">configuration IP automatique des postes</td></tr>
+<tr><td data-l="Protocole">SSH · RDP</td><td data-l="Service">administration et prise de main à distance</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="synthese-couches" data-toc="Le modèle au service du technicien">
+<h2>Le modèle au service du technicien</h2>
+
+<h3>Équipements et couches</h3>
+<table class="stack"><thead><tr><th>Équipement</th><th>Couche</th><th>Il se fonde sur</th><th>Comportement</th></tr></thead><tbody>
+<tr><td data-l="Équipement">Répéteur, concentrateur (hub)</td><td data-l="Couche">1</td><td data-l="Fonde">le signal</td><td data-l="Comportement">recopie le signal sur tous les ports, sans rien comprendre</td></tr>
+<tr><td data-l="Équipement">Commutateur (switch), pont</td><td data-l="Couche">2</td><td data-l="Fonde">l'adresse MAC</td><td data-l="Comportement">envoie la trame sur le seul port du destinataire</td></tr>
+<tr><td data-l="Équipement">Routeur, commutateur de niveau 3</td><td data-l="Couche">3</td><td data-l="Fonde">l'adresse IP</td><td data-l="Comportement">choisit la route vers un autre réseau</td></tr>
+<tr><td data-l="Équipement">Pare-feu</td><td data-l="Couche">3-4, jusqu'à 7</td><td data-l="Fonde">adresses, ports, contenu</td><td data-l="Comportement">autorise ou bloque les flux selon des règles</td></tr>
+</tbody></table>
+
+<h3>Exemple : l'ouverture d'une page web</h3>
+<ol class="steps">
+<li>L'utilisateur tape <code>www.exemple.fr</code> : le poste demande au serveur <b>DNS</b> l'adresse IP correspondante (couche 7, UDP 53).</li>
+<li>Le navigateur ouvre une connexion <b>TCP</b> vers le port 443 du serveur : poignée de main en trois temps (couche 4).</li>
+<li><b>TLS</b> négocie le chiffrement (couche 6).</li>
+<li>La requête <b>HTTP</b> « donne-moi la page » est envoyée (couche 7), encapsulée en segments, paquets IP et trames.</li>
+<li>Chaque <b>routeur</b> traversé lit l'adresse IP de destination et réencapsule le paquet dans une nouvelle trame pour le lien suivant (couches 2-3).</li>
+<li>Le serveur désencapsule, répond, et la page s'affiche après le chemin inverse.</li>
+</ol>
+
+<h3>Diagnostiquer couche par couche</h3>
+<p>Devant « Internet ne marche pas », le technicien remonte les couches, de la plus basse à la plus haute, et s'arrête à la première qui échoue :</p>
+<table class="stack"><thead><tr><th>Couche</th><th>Question</th><th>Vérification</th></tr></thead><tbody>
+<tr><td data-l="Couche">1</td><td data-l="Question">Le câble est-il branché, le Wi-Fi connecté ?</td><td data-l="Vérification">voyants de la carte et du switch, icône réseau</td></tr>
+<tr><td data-l="Couche">2</td><td data-l="Question">La carte est-elle active ?</td><td data-l="Vérification"><code>ipconfig /all</code>, <code>ip link</code></td></tr>
+<tr><td data-l="Couche">3</td><td data-l="Question">L'adresse IP et la passerelle sont-elles correctes ? La passerelle répond-elle ?</td><td data-l="Vérification"><code>ipconfig</code>, <code>ping</code> de la passerelle, <code>tracert</code></td></tr>
+<tr><td data-l="Couche">4</td><td data-l="Question">Le port du service est-il ouvert, non bloqué par un pare-feu ?</td><td data-l="Vérification"><code>Test-NetConnection srv -Port 443</code>, <code>ss -tln</code></td></tr>
+<tr><td data-l="Couche">7</td><td data-l="Question">Le nom est-il résolu, le service répond-il ?</td><td data-l="Vérification"><code>nslookup</code>, navigateur</td></tr>
+</tbody></table>
+<p>Exemple sous Linux, une commande par couche (ces commandes sont détaillées dans le cours 5) :</p>
+<div class="cb" data-sh="bash" data-code="#couche 2 : état et adresse MAC des cartes&#10;ip -br link&#10;&gt;ens33   UP   00:0c:29:4b:7a:12 &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt;&#10;#couche 3 : adresse IP et route par défaut&#10;ip -br addr&#10;&gt;ens33   UP   192.168.1.20/24&#10;ip route&#10;&gt;default via 192.168.1.1 dev ens33&#10;#couche 3 : la passerelle répond-elle ?&#10;ping -c 2 192.168.1.1&#10;#couche 4 : quels ports TCP sont en écoute ?&#10;ss -tln"></div>
+<div data-kit="verif"><script type="application/json">{"q":"Un poste a une adresse IP correcte et joint les machines de son réseau, mais aucun autre réseau. Quelle couche soupçonner en premier ?","o":["La couche 1 : le câble","La couche 3 : passerelle par défaut ou routage","La couche 7 : l'application"],"a":1,"e":"Si le réseau local répond, les couches 1 et 2 fonctionnent. Sortir du réseau, c'est le rôle de la couche 3 : on vérifie la passerelle et la route par défaut."}</script></div>
+</section>
+
+<section class="ch" id="simulateur" data-toc="Un simulateur : Packet Tracer">
+<h2>Un simulateur : Cisco Packet Tracer</h2>
+
+<h3>Présentation</h3>
+<p><b>Cisco Packet Tracer</b> permet de construire et de simuler un réseau sans matériel : routeurs, commutateurs, pare-feux, points d'accès, postes, serveurs, objets connectés. Il est gratuit : on crée un compte sur le site de la <b>Cisco Networking Academy</b>, on s'inscrit au court module « Getting Started with Cisco Packet Tracer » (en anglais), puis on télécharge le logiciel dans la rubrique des ressources. Les identifiants du compte sont demandés au premier lancement.</p>
+<div class="cmp">
+<div><h4>Mode temps réel</h4><p>Le réseau fonctionne en continu, comme un vrai : on teste un <code>ping</code>, une page web, une configuration.</p></div>
+<div><h4>Mode simulation</h4><p>On avance paquet par paquet et on ouvre chacun pour voir ce que fait chaque couche OSI : idéal pour visualiser l'encapsulation.</p></div>
+</div>
+<p>Il permet aussi d'utiliser la <b>ligne de commande Cisco IOS</b> des équipements, comme sur du vrai matériel, et d'enregistrer ses maquettes dans des fichiers <code>.pkt</code>.</p>
+
+<h3>L'interface</h3>
+<table class="stack"><thead><tr><th>Zone</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Zone">Menu matériel (en bas à gauche)</td><td data-l="Contenu"><b>Équipements réseau</b> (routeurs, commutateurs, concentrateurs, sans-fil, sécurité, émulation WAN) ; <b>terminaux</b> (PC, serveurs, imprimantes, maison et ville connectées…) ; <b>composants</b> (cartes, capteurs, actionneurs) ; <b>connexions</b> (câbles)</td></tr>
+<tr><td data-l="Zone">Espace de travail</td><td data-l="Contenu">on y glisse les équipements, nommés automatiquement (Router0, Switch1, PC2…)</td></tr>
+<tr><td data-l="Zone">Barre de mode (en bas à droite)</td><td data-l="Contenu">bascule entre temps réel et simulation</td></tr>
+</tbody></table>
+
+<h3>Configurer et relier les équipements</h3>
+<p>Un clic sur un équipement ouvre sa fenêtre, avec quatre onglets :</p>
+<table class="stack"><thead><tr><th>Onglet</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Onglet">Physique</td><td data-l="Rôle">vue de l'appareil, bouton d'alimentation, emplacements de modules. Un module (carte réseau supplémentaire…) s'ajoute <b>appareil éteint</b>, par glisser-déposer</td></tr>
+<tr><td data-l="Onglet">Configuration</td><td data-l="Rôle">réglages graphiques : nom, adresses IP des interfaces, routage, sauvegarde ; affiche les commandes IOS équivalentes</td></tr>
+<tr><td data-l="Onglet">CLI</td><td data-l="Rôle">la ligne de commande de l'équipement</td></tr>
+<tr><td data-l="Onglet">Attributs</td><td data-l="Rôle">caractéristiques avancées de l'appareil</td></tr>
+</tbody></table>
+<ol class="steps">
+<li>Dans <b>Connexions</b>, choisir le type de câble (droit, croisé, console, fibre…).</li>
+<li>Cliquer sur l'équipement d'origine et choisir l'interface.</li>
+<li>Cliquer sur l'équipement de destination et choisir l'interface.</li>
+<li>Après quelques secondes, les voyants passent au vert : la liaison est établie (orange : en cours de négociation).</li>
+<li>Configurer l'adressage de chaque équipement pour qu'ils communiquent.</li>
+</ol>
+<div class="box astuce"><b>Astuce</b><b>Options › Préférences</b> permet d'afficher en permanence le nom des ports sur les liaisons : indispensable pour s'y retrouver dans une maquette.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>7 couches</code><p>Physique, Liaison, Réseau, Transport, Session, Présentation, Application</p></div>
+<div><code>bit · trame · paquet · segment</code><p>PDU des couches 1 à 4</p></div>
+<div><code>PDU = PCI + SDU</code><p>encapsulation à l'émission, désencapsulation à la réception</p></div>
+<div><code>MAC · switch</code><p>couche 2, réseau local</p></div>
+<div><code>IP · routeur</code><p>couche 3, entre réseaux</p></div>
+<div><code>TCP fiable · UDP rapide</code><p>couche 4, ports</p></div>
+<div><code>22 · 53 · 80 · 443 · 3389</code><p>SSH, DNS, HTTP, HTTPS, RDP</p></div>
+<div><code>diagnostic 1 → 7</code><p>remonter les couches</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les adresses et sorties de commandes de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

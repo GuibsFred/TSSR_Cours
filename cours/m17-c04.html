@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Déploiement d'un système d'exploitation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m17-c04',module:'Services transverses Microsoft (RDS/WDS)',chapter:'Cours 4',short:'Pourquoi déployer, images de partition et images d’installation WIM, images complètes ou légères, Sysprep, DISM, WinPE et ADK, fichier de réponses, démarrage PXE, solutions WDS, MDT, Configuration Manager, Intune et Autopilot, FOG, Clonezilla, et les quatre scénarios de déploiement',quiz:[
+['Quel est l’objectif d’un processus de déploiement ?',['Sauvegarder les postes','Rendre un poste neuf opérationnel pour l’entreprise : système configuré, pilotes et applications, de façon simple, rapide et automatisée','Inventorier le parc','Chiffrer les disques'],1,'Poste neuf → déploiement → poste opérationnel.'],
+['Quelle est la contrainte d’une image de partition ?',['Elle ne contient pas les applications','Les postes cibles doivent avoir un matériel identique ou très proche du poste modèle','Elle est réservée à Linux','Elle est plus petite'],1,'Elle copie une partition déjà installée, pilotes compris.'],
+['Pourquoi une image d’installation WIM s’adapte-t-elle à des matériels différents ?',['Elle contient tous les pilotes du monde','Son déploiement passe par un processus d’installation qui détecte le matériel','Elle est compressée','Elle n’a pas de pilotes'],1,'Une même image peut être déployée sur des modèles différents.'],
+['Quelle caractéristique du format WIM permet de stocker plusieurs éditions dans un seul fichier ?',['Le chiffrement','Le stockage par fichiers avec instance unique : les fichiers communs aux images ne sont stockés qu’une fois','La compression ZIP','Le format secteur'],1,'Chaque édition est un index du fichier install.wim.'],
+['Que fait sysprep /generalize avant la capture d’un poste modèle ?',['Il chiffre le disque','Il retire les informations propres à la machine (SID, nom, pilotes spécifiques) pour que l’image puisse être réutilisée','Il installe les mises à jour','Il formate le disque'],1,'Avec /oobe /shutdown, le poste s’arrête prêt à être capturé.'],
+['Quel environnement minimal démarre le poste pendant un déploiement ?',['Windows Server','Windows PE (WinPE)','MS-DOS','Le BIOS'],1,'WinPE est fourni par le module complémentaire du Windows ADK.'],
+['Quel rôle intègre les services PXE et TFTP pour démarrer les postes par le réseau ?',['MDT','WDS','IIS','DHCP'],1,'Il est fourni avec Windows Server et doit être installé.'],
+['Qu’est-ce que MDT ?',['Un rôle Windows Server','Un ensemble d’outils gratuits pour automatiser le déploiement (séquences de tâches, applications, pilotes), souvent couplé à WDS','Un antivirus','Un service cloud'],1,'Microsoft en a annoncé la fin du support : les nouveaux projets s’orientent vers Configuration Manager ou Intune et Autopilot.'],
+['Quel scénario conserve les données de l’utilisateur en réinstallant le système sur le même poste ?',['Nouvelle installation','Actualiser (Refresh, wipe-and-load)','Remplacer','Aucun'],1,'Les données sont sauvegardées (USMT), le système réinstallé, puis les données restaurées.'],
+['Quel scénario transfère les données d’un ancien poste vers un nouveau ?',['Mise à niveau','Remplacer (Replace)','Actualiser','Nouvelle installation'],1,'On capture l’état utilisateur sur l’ancien poste avant de déployer le nouveau.'],
+['Quelle solution Microsoft gère les postes sur toute leur durée de vie (déploiement, mises à jour, logiciels, inventaire) sur site ?',['WDS','Configuration Manager','Le Bloc-notes','RDS'],1,'Solution haut de gamme, anciennement SCCM.'],
+['Avec Windows Autopilot, comment est préparé un poste neuf ?',['Par une image capturée','L’utilisateur l’allume, se connecte avec son compte professionnel, et le poste se configure depuis Intune avec le Windows préinstallé par le constructeur','Par une clé USB','Par PXE uniquement'],1,'Aucune image à maintenir : on transforme le système existant au lieu de le réinstaller.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services transverses Microsoft (RDS/WDS) · Cours 4</div>
+<h1>Déploiement d'un système d'exploitation</h1>
+<p class="lead">Installer Windows à la main sur chaque poste prend du temps et donne des résultats inégaux. Le déploiement automatisé prépare des dizaines de postes identiques, conformes aux besoins de l'entreprise. Ce cours pose les bases : types d'images, outils de préparation, démarrage par le réseau, solutions du marché et scénarios de déploiement.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 40 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer l'intérêt d'un processus de déploiement ;</li>
+<li>comparer images de partition et images d'installation WIM ;</li>
+<li>situer Sysprep, DISM, WinPE, l'ADK et le fichier de réponses ;</li>
+<li>décrire le démarrage PXE ;</li>
+<li>choisir entre WDS, MDT, Configuration Manager, Intune et les outils libres ;</li>
+<li>distinguer les quatre scénarios de déploiement.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="contexte" data-toc="Pourquoi déployer">
+<h2>Pourquoi déployer</h2>
+<p>Le poste de travail, fixe ou portable, est le principal point d'entrée dans le système d'information. Sorti du carton, il n'est pas utilisable : il lui faut un système configuré pour l'entreprise, les bons pilotes et les applications des utilisateurs. Le <b>processus de déploiement</b> fait passer le poste de l'état neuf à l'état opérationnel.</p>
+<ol class="steps">
+<li><b>Poste neuf</b> : disque vierge ou système du constructeur.</li>
+<li><b>Déploiement</b> : installation du système, des pilotes, des applications, des réglages, jonction au domaine.</li>
+<li><b>Poste opérationnel</b> : conforme au modèle de l'entreprise, prêt pour l'utilisateur.</li>
+</ol>
+<p>Les besoins diffèrent d'une TPE à un grand groupe, mais les attentes se ressemblent : un processus <b>simple, rapide et automatisé</b>, capable de déployer plusieurs systèmes et éditions, d'ajouter applications et pilotes, et d'évoluer avec le parc. Un déploiement automatisé garantit aussi des postes <b>identiques</b>, donc plus faciles à dépanner et à sécuriser.</p>
+</section>
+
+<section class="ch" id="images" data-toc="Les types d'images">
+<h2>Les types d'images</h2>
+<div class="cmp">
+<div><h4>Image de partition (secteur)</h4><p>Copie bloc par bloc d'une partition déjà installée et configurée (Clonezilla, Ghost, FOG). Elle contient le système, les pilotes et les applications. Rapide à appliquer, mais les postes cibles doivent avoir un <b>matériel identique ou très proche</b> du poste modèle.</p></div>
+<div><h4>Image d'installation (WIM)</h4><p>Format <b>Windows Imaging</b>, fourni sur le média d'installation (<code>sources\install.wim</code>). Son déploiement passe par le programme d'installation, qui <b>détecte le matériel</b> : une même image sert pour des modèles différents.</p></div>
+</div>
+<table class="stack"><thead><tr><th>Caractéristique du WIM</th><th>Intérêt</th></tr></thead><tbody>
+<tr><td data-l="Caractéristique">Stockage par fichiers</td><td data-l="Intérêt">indépendant de la taille de la partition et du secteur ; on peut monter l'image et la modifier hors ligne</td></tr>
+<tr><td data-l="Caractéristique">Instance unique</td><td data-l="Intérêt">un fichier présent dans plusieurs images n'est stocké qu'une fois : un seul install.wim contient toutes les éditions (Famille, Pro, Entreprise…)</td></tr>
+<tr><td data-l="Caractéristique">Index</td><td data-l="Intérêt">chaque image du fichier porte un numéro et un nom</td></tr>
+<tr><td data-l="Caractéristique">Deux images de démarrage</td><td data-l="Intérêt"><code>boot.wim</code> contient WinPE et le programme d'installation ; <code>install.wim</code> contient les systèmes à installer</td></tr>
+</tbody></table>
+<h3>Image complète ou légère</h3>
+<table class="stack"><thead><tr><th>Approche</th><th>Contenu de l'image</th><th>Avantages et limites</th></tr></thead><tbody>
+<tr><td data-l="Approche">Image complète (thick)</td><td data-l="Contenu">système, applications, réglages</td><td data-l="Avantages">déploiement rapide, mais image à recapturer à chaque mise à jour d'application</td></tr>
+<tr><td data-l="Approche"><b>Image légère</b> (thin)</td><td data-l="Contenu">système seul (WIM d'origine), applications installées pendant le déploiement</td><td data-l="Avantages">une image unique et facile à maintenir ; déploiement plus long. Approche recommandée</td></tr>
+<tr><td data-l="Approche">Hybride</td><td data-l="Contenu">système et socle commun (runtime, agent antivirus)</td><td data-l="Avantages">compromis : le reste s'installe selon le service</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="outils" data-toc="Les outils de préparation">
+<h2>Les outils de préparation</h2>
+<table class="stack"><thead><tr><th>Outil</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Outil"><b>Windows ADK</b></td><td data-l="Rôle">kit de déploiement gratuit : DISM, Windows SIM, USMT… avec son module complémentaire <b>WinPE</b></td></tr>
+<tr><td data-l="Outil"><b>WinPE</b></td><td data-l="Rôle">Windows minimal qui démarre en mémoire (par le réseau ou une clé) pour partitionner le disque et appliquer l'image</td></tr>
+<tr><td data-l="Outil"><b>Sysprep</b></td><td data-l="Rôle">généralise un poste modèle avant capture : supprime le SID, le nom, les journaux et les pilotes propres à la machine</td></tr>
+<tr><td data-l="Outil"><b>DISM</b></td><td data-l="Rôle">lister, capturer, appliquer, monter et modifier des images WIM (ajouter des pilotes, des mises à jour)</td></tr>
+<tr><td data-l="Outil">Fichier de réponses <code>unattend.xml</code></td><td data-l="Rôle">répond automatiquement aux questions de l'installation (langue, partitionnement, clé, compte, domaine) ; il se crée avec Windows SIM</td></tr>
+<tr><td data-l="Outil">USMT</td><td data-l="Rôle">capture et restaure l'état des utilisateurs (profils, documents, réglages) : <code>scanstate</code> et <code>loadstate</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="#éditions contenues dans une image d'installation&#10;{C:\&gt;}dism /Get-WimInfo /WimFile:D:\sources\install.wim&#10;#extraire la seule édition Professionnel (index 6) dans un nouveau fichier&#10;{C:\&gt;}dism /Export-Image /SourceImageFile:D:\sources\install.wim /SourceIndex:6 /DestinationImageFile:E:\Images\w11-pro.wim&#10;#monter l'image, y injecter des pilotes, puis enregistrer&#10;{C:\&gt;}dism /Mount-Image /ImageFile:E:\Images\w11-pro.wim /Index:1 /MountDir:C:\Montage&#10;{C:\&gt;}dism /Image:C:\Montage /Add-Driver /Driver:E:\Pilotes /Recurse&#10;{C:\&gt;}dism /Unmount-Image /MountDir:C:\Montage /Commit"></div>
+<div class="cb" data-sh="cmd" data-code="#sur le poste modèle : généraliser et éteindre&#10;{C:\&gt;}C:\Windows\System32\Sysprep\sysprep.exe /generalize /oobe /shutdown&#10;#depuis WinPE : capturer la partition Windows&#10;{X:\&gt;}dism /Capture-Image /ImageFile:\\srv-deploy01\Images\modele.wim /CaptureDir:C:\ /Name:&quot;Modele W11&quot; /Compress:max&#10;#appliquer une image sur un disque préparé&#10;{X:\&gt;}dism /Apply-Image /ImageFile:\\srv-deploy01\Images\modele.wim /Index:1 /ApplyDir:W:\"></div>
+</section>
+
+<section class="ch" id="pxe" data-toc="Le démarrage PXE">
+<h2>Le démarrage PXE</h2>
+<p>Pour déployer sans clé USB ni DVD, le poste démarre par sa carte réseau grâce à <b>PXE</b> (Preboot eXecution Environment) :</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Démarrage PXE">
+<defs><marker id="ar147" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="70" width="140" height="60" rx="10"/><text class="s-t" x="80" y="96">Poste neuf</text><text class="s-m" x="80" y="115">carte réseau PXE</text>
+<rect class="s-box" x="300" y="10" width="170" height="54" rx="10"/><text class="s-t" x="385" y="34">DHCP</text><text class="s-m" x="385" y="52">adresse IP</text>
+<rect class="s-box" x="300" y="80" width="170" height="54" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="385" y="104">Serveur PXE (WDS)</text><text class="s-m" x="385" y="122">programme de démarrage</text>
+<rect class="s-box" x="300" y="146" width="170" height="54" rx="10"/><text class="s-t" x="385" y="170">TFTP</text><text class="s-m" x="385" y="188">image WinPE (boot.wim)</text>
+<rect class="s-box" x="580" y="70" width="170" height="60" rx="10"/><text class="s-t" x="665" y="96">WinPE en mémoire</text><text class="s-m" x="665" y="115">applique install.wim</text></g>
+<path class="s-ln" d="M150 90L298 40" marker-end="url(#ar147)"/><path class="s-ln" d="M150 100L298 106" marker-end="url(#ar147)"/><path class="s-ln" d="M150 112L298 170" marker-end="url(#ar147)"/><path class="s-ln" d="M470 172L578 118" marker-end="url(#ar147)"/>
+</svg><figcaption><b>Figure 4.1</b> — Le poste obtient une adresse, découvre le serveur PXE, télécharge en TFTP le programme de démarrage puis WinPE, qui installe le système.</figcaption></figure>
+<p>Le poste doit être réglé pour démarrer sur le réseau (touche F12 au démarrage, ou ordre de démarrage du firmware UEFI). Le détail de WDS fait l'objet du cours suivant.</p>
+</section>
+
+<section class="ch" id="solutions" data-toc="Les solutions">
+<h2>Les solutions</h2>
+<table class="stack"><thead><tr><th>Solution</th><th>Nature</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Solution"><b>WDS</b> (Services de déploiement Windows)</td><td data-l="Nature">rôle de Windows Server, avec PXE et TFTP</td><td data-l="Usage">démarrer les postes par le réseau et déployer des images WIM</td></tr>
+<tr><td data-l="Solution"><b>MDT</b> (Microsoft Deployment Toolkit)</td><td data-l="Nature">ensemble d'outils gratuits, à installer avec l'ADK</td><td data-l="Usage">automatiser le déploiement : séquences de tâches, applications, pilotes, règles ; souvent couplé à WDS pour le démarrage réseau</td></tr>
+<tr><td data-l="Solution"><b>Configuration Manager</b> (ex-SCCM)</td><td data-l="Nature">solution haut de gamme, payante</td><td data-l="Usage">gestion des postes sur toute leur durée de vie : déploiement, mises à jour, logiciels, inventaire</td></tr>
+<tr><td data-l="Solution"><b>Intune et Windows Autopilot</b></td><td data-l="Nature">services cloud de Microsoft 365</td><td data-l="Usage">le poste neuf, livré directement à l'utilisateur, se configure à la première connexion avec le compte professionnel ; aucune image à maintenir</td></tr>
+<tr><td data-l="Solution">FOG Project</td><td data-l="Nature">libre, serveur Linux</td><td data-l="Usage">capture et déploiement d'images par le réseau, multidiffusion, inventaire</td></tr>
+<tr><td data-l="Solution">Clonezilla, Ghost</td><td data-l="Nature">outils de clonage</td><td data-l="Usage">images de partition, clonage de disques</td></tr>
+</tbody></table>
+<div class="box danger"><b>Évolutions récentes</b>Microsoft a annoncé la <b>fin du support de MDT</b>, et WDS ne permet plus d'utiliser le <code>boot.wim</code> des médias récents de Windows 11 et Windows Server 2025 pour lancer l'installation : WDS reste utilisé comme serveur PXE, avec une image de démarrage WinPE produite par MDT ou Configuration Manager. Ces outils restent très présents en entreprise, mais les nouveaux projets s'orientent vers Configuration Manager ou Intune et Autopilot.</div>
+</section>
+
+<section class="ch" id="scenarios" data-toc="Les scénarios">
+<h2>Les scénarios</h2>
+<table class="stack"><thead><tr><th>Scénario</th><th>Situation</th><th>Données utilisateur</th></tr></thead><tbody>
+<tr><td data-l="Scénario"><b>Nouvelle installation</b> (New Computer, bare-metal)</td><td data-l="Situation">poste neuf au disque vierge, ou réinstallation complète</td><td data-l="Données">aucune, ou écrasées</td></tr>
+<tr><td data-l="Scénario"><b>Actualiser</b> (Refresh, wipe-and-load)</td><td data-l="Situation">même poste, système défaillant ou à remettre au propre</td><td data-l="Données">sauvegardées (USMT), système réinstallé, données restaurées</td></tr>
+<tr><td data-l="Scénario"><b>Remplacer</b> (Replace)</td><td data-l="Situation">ancien poste obsolète remplacé par un nouveau</td><td data-l="Données">capturées sur l'ancien, restaurées sur le nouveau</td></tr>
+<tr><td data-l="Scénario"><b>Mise à niveau</b> (In-place upgrade)</td><td data-l="Situation">nouvelle version de Windows sur le poste existant</td><td data-l="Données">conservées avec les applications et réglages</td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="#scénario Remplacer : capturer l'état des utilisateurs sur l'ancien poste (USMT)&#10;{C:\&gt;}scanstate \\srv-deploy01\USMT\pc-ancien /i:migdocs.xml /i:migapp.xml /o /c&#10;#le restaurer sur le nouveau poste&#10;{C:\&gt;}loadstate \\srv-deploy01\USMT\pc-ancien /i:migdocs.xml /i:migapp.xml /c"></div>
+<div class="box retiens"><b>À retenir</b>Le déploiement Microsoft classique combine une image d'installation WIM (légère, valable pour tout matériel), un démarrage PXE fourni par WDS, l'environnement WinPE et une automatisation (fichier de réponses, MDT). Le choix du scénario dépend de ce qu'il faut faire des données de l'utilisateur.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>neuf → opérationnel</code><p>le rôle du déploiement</p></div><div><code>image de partition</code><p>matériel identique</p></div><div><code>image WIM</code><p>détecte le matériel</p></div><div><code>install.wim · boot.wim</code><p>systèmes · WinPE</p></div>
+<div><code>image légère</code><p>applications à part</p></div><div><code>sysprep /generalize</code><p>avant capture</p></div><div><code>DISM</code><p>lister, capturer, appliquer</p></div><div><code>unattend.xml</code><p>installation sans question</p></div>
+<div><code>PXE · TFTP</code><p>démarrage réseau</p></div><div><code>WDS · MDT · ConfigMgr</code><p>solutions Microsoft</p></div><div><code>Intune · Autopilot</code><p>déploiement par le cloud</p></div><div><code>nouveau · actualiser · remplacer · mettre à niveau</code><p>quatre scénarios</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Prochain cours : les services de déploiement Windows (WDS).</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

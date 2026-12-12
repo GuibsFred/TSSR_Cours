@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administration Windows Server</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m08-c01',module:'Services réseau Microsoft',chapter:'Cours 1',short:'Éditions, rôles et fonctionnalités, outils, stockage et RAID',quiz:[
+['Quelle édition de Windows Server autorise un nombre illimité de machines virtuelles Windows sur l’hôte licencié ?',['Essentials','Standard','Datacenter','Core'],2,'Standard couvre deux machines virtuelles par licence complète ; Datacenter, un nombre illimité.'],
+['Qu’est-ce qu’une CAL ?',['Un câble de console','Une licence d’accès client, nécessaire pour chaque utilisateur ou appareil qui utilise les services du serveur','Un type de disque','Une console MMC'],1,'La licence du serveur ne suffit pas : chaque accès client se licencie aussi.'],
+['Quel est le mode d’installation proposé par défaut ?',['Expérience de bureau','Server Core, sans interface graphique','Nano Server','Essentials'],1,'Server Core réduit la surface d’attaque, les mises à jour et la consommation de ressources.'],
+['Quelle est la différence entre un rôle et une fonctionnalité ?',['Aucune','Un rôle fournit un service aux clients du réseau ; une fonctionnalité ajoute un outil ou un composant au serveur lui-même','Un rôle est payant','Une fonctionnalité nécessite un redémarrage'],1,'DHCP est un rôle ; la Sauvegarde Windows Server ou les outils RSAT sont des fonctionnalités.'],
+['Quelle commande installe le rôle DHCP avec sa console ?',['Add-Role DHCP','Install-WindowsFeature DHCP -IncludeManagementTools','apt install dhcp','Enable-DHCP'],1,'Sans -IncludeManagementTools, seul le rôle est installé, sans la console de gestion.'],
+['Quelle limite concerne une table de partitionnement MBR ?',['128 partitions','4 partitions principales et 2 To environ par partition','Aucune','UEFI obligatoire'],1,'GPT permet 128 partitions, des disques bien plus grands et garde une copie de la table en fin de disque.'],
+['Quel volume dynamique offre la tolérance de panne avec seulement deux disques ?',['Volume fractionné','Volume agrégé par bandes (RAID 0)','Volume en miroir (RAID 1)','RAID 5'],2,'Les deux disques contiennent les mêmes données ; la capacité utile est celle d’un seul disque.'],
+['Combien de disques faut-il au minimum pour un RAID 5 ?',['1','2','3','4'],2,'La parité occupe l’équivalent d’un disque, réparti sur l’ensemble.'],
+['Avec trois disques de 100 Go en RAID 5, quelle est la capacité utile ?',['100 Go','200 Go','300 Go','150 Go'],1,'(n − 1) × taille : 2 × 100 Go.'],
+['Quel système de fichiers est le standard des volumes Windows, avec les droits d’accès et le chiffrement ?',['FAT32','exFAT','NTFS','ext4'],2,'ReFS est réservé aux usages serveurs particuliers (espaces de stockage, Hyper-V).']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services réseau Microsoft · Cours 1</div>
+<h1>Administration Windows Server</h1>
+<p class="lead">Windows Server fait fonctionner l'annuaire, les fichiers partagés, l'adressage et la résolution de noms de la plupart des entreprises. Ce premier cours du module présente les éditions et leurs licences, l'installation et la configuration initiale, l'ajout de rôles, les outils d'administration, puis la gestion du stockage : partitions, volumes et RAID logiciel.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>choisir une édition et comprendre les licences ;</li>
+<li>installer un serveur et faire sa configuration initiale ;</li>
+<li>ajouter des rôles et des fonctionnalités, en graphique ou en PowerShell ;</li>
+<li>utiliser les outils d'administration locaux et à distance ;</li>
+<li>partitionner, créer des volumes et du RAID logiciel, et formater.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="versions" data-toc="Versions et éditions">
+<h2>Versions et éditions</h2>
+<p>Microsoft distingue deux familles de systèmes : les systèmes <b>clients</b> (Windows 10, Windows 11), installés sur les postes de travail, et les systèmes <b>serveurs</b>, conçus pour fournir des services à tout le réseau.</p>
+<table class="stack"><thead><tr><th>Windows Server</th><th>Client contemporain</th><th>À retenir</th></tr></thead><tbody>
+<tr><td data-l="Serveur">2012 / 2012 R2</td><td data-l="Client">Windows 8 / 8.1</td><td data-l="À retenir">hors support depuis 2023</td></tr>
+<tr><td data-l="Serveur">2016</td><td data-l="Client">Windows 10</td><td data-l="À retenir">support étendu jusqu'en 2027</td></tr>
+<tr><td data-l="Serveur">2019</td><td data-l="Client">Windows 10</td><td data-l="À retenir">encore très répandu</td></tr>
+<tr><td data-l="Serveur">2022</td><td data-l="Client">Windows 11</td><td data-l="À retenir">sécurité renforcée (« secured-core »)</td></tr>
+<tr><td data-l="Serveur">2025</td><td data-l="Client">Windows 11</td><td data-l="À retenir">version actuelle, mises à jour à chaud</td></tr>
+</tbody></table>
+<h3>Les éditions</h3>
+<table class="stack"><thead><tr><th>Édition</th><th>Virtualisation</th><th>Licence</th><th>Pour qui ?</th></tr></thead><tbody>
+<tr><td data-l="Édition"><b>Standard</b></td><td data-l="Virtualisation">2 machines virtuelles Windows par licence complète</td><td data-l="Licence">par cœur (16 cœurs au minimum par serveur) + CAL</td><td data-l="Pour qui ?">serveurs physiques peu virtualisés</td></tr>
+<tr><td data-l="Édition"><b>Datacenter</b></td><td data-l="Virtualisation">machines virtuelles Windows illimitées</td><td data-l="Licence">par cœur + CAL</td><td data-l="Pour qui ?">hôtes de virtualisation très chargés</td></tr>
+<tr><td data-l="Édition"><b>Essentials</b></td><td data-l="Virtualisation">aucune</td><td data-l="Licence">licence serveur, pas de CAL (25 utilisateurs maximum)</td><td data-l="Pour qui ?">très petites entreprises, vendue avec le matériel</td></tr>
+</tbody></table>
+<div class="box def"><b>CAL (Client Access License)</b>Licence d'accès client. Elle donne à un utilisateur (CAL utilisateur) ou à un appareil (CAL appareil) le droit d'utiliser les services d'un serveur Windows. Certains services, comme les bureaux à distance (RDS), demandent des CAL supplémentaires spécifiques.</div>
+<h3>Configuration minimale</h3>
+<p>Processeur 64 bits à 1,4 GHz, 512 Mo de RAM en Server Core (2 Go avec l'expérience de bureau) et 32 Go de disque. Ces valeurs permettent seulement de démarrer : un contrôleur de domaine ou un serveur de fichiers réel demande au moins 4 à 8 Go de RAM.</p>
+</section>
+
+<section class="ch" id="roles" data-toc="Les services de Windows Server">
+<h2>Les services de Windows Server</h2>
+<p>Un serveur fournit des services : on les ajoute sous forme de <b>rôles</b>. Voici les principaux, dont la plupart sont étudiés dans ce module et le suivant.</p>
+<table class="stack"><thead><tr><th>Rôle</th><th>Service fourni</th></tr></thead><tbody>
+<tr><td data-l="Rôle"><b>AD DS</b> (services de domaine Active Directory)</td><td data-l="Service">annuaire, authentification centralisée, domaine</td></tr>
+<tr><td data-l="Rôle"><b>AD CS</b> (services de certificats)</td><td data-l="Service">autorité de certification, infrastructure à clés publiques</td></tr>
+<tr><td data-l="Rôle"><b>AD FS</b> (fédération)</td><td data-l="Service">authentification unique avec des applications externes</td></tr>
+<tr><td data-l="Rôle"><b>AD RMS</b> (gestion des droits)</td><td data-l="Service">protection de documents : interdire la copie, l'impression…</td></tr>
+<tr><td data-l="Rôle"><b>DNS</b></td><td data-l="Service">résolution de noms</td></tr>
+<tr><td data-l="Rôle"><b>DHCP</b></td><td data-l="Service">attribution automatique des adresses IP</td></tr>
+<tr><td data-l="Rôle"><b>Services de fichiers et de stockage</b></td><td data-l="Service">partages, quotas, DFS, déduplication</td></tr>
+<tr><td data-l="Rôle"><b>Services d'impression</b></td><td data-l="Service">serveur d'impression centralisé</td></tr>
+<tr><td data-l="Rôle"><b>Hyper-V</b></td><td data-l="Service">hyperviseur pour machines virtuelles</td></tr>
+<tr><td data-l="Rôle"><b>IIS</b> (serveur web)</td><td data-l="Service">sites et applications web</td></tr>
+<tr><td data-l="Rôle"><b>WDS</b></td><td data-l="Service">déploiement de Windows par le réseau</td></tr>
+<tr><td data-l="Rôle"><b>WSUS</b></td><td data-l="Service">distribution centralisée des mises à jour</td></tr>
+<tr><td data-l="Rôle"><b>RDS</b></td><td data-l="Service">bureaux et applications à distance</td></tr>
+</tbody></table>
+<p>D'autres produits s'installent par-dessus Windows Server, avec leurs propres licences : SQL Server pour les bases de données, Exchange pour la messagerie…</p>
+<div class="box astuce"><b>Un rôle, un serveur</b>Dans la mesure du possible, on sépare les rôles sur des serveurs différents, souvent virtuels : une panne ou une mise à jour n'affecte alors qu'un service. On évite en particulier d'installer des applications sur un contrôleur de domaine.</div>
+</section>
+
+<section class="ch" id="installation" data-toc="Installation et configuration initiale">
+<h2>Installation et configuration initiale</h2>
+<h3>Les deux modes d'installation</h3>
+<div class="cmp"><div><h4>Server Core (par défaut)</h4><p>Pas d'interface graphique : administration en PowerShell, avec <code>sconfig</code> ou à distance. Moins de mises à jour, moins de redémarrages, moins de failles possibles, moins de ressources consommées.</p></div><div><h4>Expérience de bureau</h4><p>Interface graphique complète, comme sur un poste Windows. Plus simple pour débuter et pour les logiciels qui l'exigent. On ne peut pas passer de l'un à l'autre après l'installation.</p></div></div>
+<h3>La configuration initiale</h3>
+<p>Après l'installation, avant tout ajout de rôle :</p>
+<ol class="steps">
+<li>Renommer le serveur selon le plan de nommage (le nom aléatoire par défaut ne dit rien).</li>
+<li>Lui attribuer une <b>adresse IP fixe</b>, un masque, une passerelle et des serveurs DNS.</li>
+<li>Régler le fuseau horaire et appliquer les mises à jour.</li>
+<li>Activer le bureau à distance si l'on administre à distance.</li>
+<li>Redémarrer pour appliquer le nouveau nom.</li>
+</ol>
+<div class="cb" data-sh="ps" data-code="#repérer le nom de la carte réseau&#10;{PS C:\&gt;}Get-NetAdapter&#10;&gt;Name       InterfaceDescription                  ifIndex Status&#10;&gt;Ethernet0  Intel(R) 82574L Gigabit Network Conn       6 Up&#10;#adresse fixe, passerelle et DNS&#10;{PS C:\&gt;}New-NetIPAddress -InterfaceAlias Ethernet0 -IPAddress 192.168.10.10 -PrefixLength 24 -DefaultGateway 192.168.10.254&#10;{PS C:\&gt;}Set-DnsClientServerAddress -InterfaceAlias Ethernet0 -ServerAddresses 192.168.10.10,192.168.10.11&#10;#fuseau horaire&#10;{PS C:\&gt;}Set-TimeZone -Id 'Romance Standard Time'&#10;#bureau à distance et règle de pare-feu associée&#10;{PS C:\&gt;}Set-ItemProperty 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections -Value 0&#10;{PS C:\&gt;}Enable-NetFirewallRule -DisplayGroup 'Bureau à distance'&#10;#nouveau nom, avec redémarrage&#10;{PS C:\&gt;}Rename-Computer -NewName SRV-AD01 -Restart"></div>
+<div class="box note"><b>Sur Server Core</b>La commande <code>sconfig</code> ouvre un menu texte qui regroupe ces réglages : nom, domaine, réseau, mises à jour, bureau à distance, date et heure.</div>
+<h3>Les modèles et Sysprep</h3>
+<p>En virtualisation, on installe une fois un serveur « modèle », puis on le clone. Avant le clonage, il faut le généraliser avec <b>Sysprep</b> : l'outil supprime l'identifiant de sécurité (SID) de la machine et les éléments propres à l'installation. Deux machines clonées sans Sysprep ont le même SID, ce qui pose problème dans un domaine.</p>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}C:\Windows\System32\Sysprep\sysprep.exe /generalize /oobe /shutdown"></div>
+</section>
+
+<section class="ch" id="ajout" data-toc="Rôles et fonctionnalités">
+<h2>Ajouter des rôles et des fonctionnalités</h2>
+<div class="cmp"><div><h4>Rôle</h4><p>Un service rendu aux clients du réseau : DHCP, DNS, AD DS, serveur de fichiers…</p></div><div><h4>Fonctionnalité</h4><p>Un outil ou un composant utile au serveur lui-même : Sauvegarde Windows Server, outils d'administration (RSAT), client Telnet, .NET Framework…</p></div></div>
+<p>En graphique, on passe par le <b>Gestionnaire de serveur</b> &gt; <i>Gérer</i> &gt; <i>Ajouter des rôles et fonctionnalités</i>. L'assistant propose d'ajouter automatiquement les composants dépendants et les consoles de gestion. En PowerShell :</p>
+<div class="cb" data-sh="ps" data-code="#lister les rôles et fonctionnalités, installés ou non&#10;{PS C:\&gt;}Get-WindowsFeature&#10;{PS C:\&gt;}Get-WindowsFeature | Where-Object Installed&#10;{PS C:\&gt;}Get-WindowsFeature *dhcp*&#10;#installer un rôle avec ses outils de gestion&#10;{PS C:\&gt;}Install-WindowsFeature DHCP -IncludeManagementTools&#10;#plusieurs composants à la fois&#10;{PS C:\&gt;}Install-WindowsFeature Web-Server, Windows-Server-Backup -IncludeManagementTools&#10;#sur un serveur distant&#10;{PS C:\&gt;}Install-WindowsFeature DNS -ComputerName SRV-AD02 -IncludeManagementTools&#10;#désinstaller&#10;{PS C:\&gt;}Uninstall-WindowsFeature Web-Server -Restart"></div>
+<div class="box exemple"><b>Vérifier IIS</b>Après l'installation du rôle Serveur web (IIS), l'adresse <code>http://localhost</code> dans le navigateur du serveur affiche la page d'accueil par défaut d'IIS : le service fonctionne.</div>
+</section>
+
+<section class="ch" id="outils" data-toc="Les outils d'administration">
+<h2>Les outils d'administration</h2>
+<table class="stack"><thead><tr><th>Outil</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Outil"><b>Gestionnaire de serveur</b></td><td data-l="Usage">point central : état des serveurs, ajout de rôles, accès aux consoles ; peut gérer plusieurs serveurs</td></tr>
+<tr><td data-l="Outil"><b>Consoles MMC</b> (<code>.msc</code>)</td><td data-l="Usage">une par service, installée avec le rôle ou avec les outils RSAT sur un poste d'administration</td></tr>
+<tr><td data-l="Outil"><b>PowerShell</b></td><td data-l="Usage">tout faire en ligne de commande, automatiser, administrer à distance</td></tr>
+<tr><td data-l="Outil"><b>Invite de commandes</b> (cmd)</td><td data-l="Usage">anciennes commandes : <code>ipconfig</code>, <code>diskpart</code>, <code>netsh</code></td></tr>
+<tr><td data-l="Outil"><b>Windows Admin Center</b></td><td data-l="Usage">console web moderne et gratuite pour gérer serveurs et clusters</td></tr>
+<tr><td data-l="Outil"><b>Bureau à distance</b> (<code>mstsc</code>)</td><td data-l="Usage">ouvrir une session graphique sur le serveur</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Console</th><th>Commande</th></tr></thead><tbody>
+<tr><td data-l="Console">Gestion de l'ordinateur</td><td data-l="Commande"><code>compmgmt.msc</code></td></tr>
+<tr><td data-l="Console">Gestion des disques</td><td data-l="Commande"><code>diskmgmt.msc</code></td></tr>
+<tr><td data-l="Console">Services</td><td data-l="Commande"><code>services.msc</code></td></tr>
+<tr><td data-l="Console">Observateur d'événements</td><td data-l="Commande"><code>eventvwr.msc</code></td></tr>
+<tr><td data-l="Console">Utilisateurs et ordinateurs Active Directory</td><td data-l="Commande"><code>dsa.msc</code></td></tr>
+<tr><td data-l="Console">DNS / DHCP</td><td data-l="Commande"><code>dnsmgmt.msc</code> / <code>dhcpmgmt.msc</code></td></tr>
+<tr><td data-l="Console">Gestion des stratégies de groupe</td><td data-l="Commande"><code>gpmc.msc</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#ouvrir une session PowerShell sur un serveur distant&#10;{PS C:\&gt;}Enter-PSSession -ComputerName SRV-AD01&#10;{[SRV-AD01]: PS C:\&gt;}Get-Service DNS&#10;{[SRV-AD01]: PS C:\&gt;}Exit-PSSession&#10;#lancer une commande sur plusieurs serveurs&#10;{PS C:\&gt;}Invoke-Command -ComputerName SRV-AD01,SRV-FIC01 -ScriptBlock { Get-Volume }&#10;#bureau à distance en ligne de commande&#10;{PS C:\&gt;}mstsc /v:SRV-AD01"></div>
+<div class="box astuce"><b>Administrer depuis son poste</b>Plutôt que d'ouvrir une session sur chaque serveur, installez les outils RSAT sur un poste d'administration Windows 11 (<i>Paramètres</i> &gt; <i>Système</i> &gt; <i>Fonctionnalités facultatives</i>) : les consoles se connectent aux serveurs à distance.</div>
+</section>
+
+<section class="ch" id="partitions" data-toc="Partitions et disques">
+<h2>Tables de partitionnement et types de disques</h2>
+<p>Avant d'utiliser un disque, on y écrit une <b>table de partitionnement</b>, qui décrit le nombre, la taille et la position des partitions.</p>
+<table class="stack"><thead><tr><th></th><th>MBR (années 1980)</th><th>GPT (années 2000)</th></tr></thead><tbody>
+<tr><td data-l="Critère">Partitions</td><td data-l="MBR">4 principales, ou 3 + 1 étendue contenant des lecteurs logiques</td><td data-l="GPT">128 sous Windows</td></tr>
+<tr><td data-l="Critère">Taille maximale</td><td data-l="MBR">≈ 2,2 To</td><td data-l="GPT">sans limite pratique</td></tr>
+<tr><td data-l="Critère">Robustesse</td><td data-l="MBR">une seule copie en début de disque</td><td data-l="GPT">copie de secours en fin de disque, sommes de contrôle</td></tr>
+<tr><td data-l="Critère">Démarrage</td><td data-l="MBR">BIOS</td><td data-l="GPT">UEFI (obligatoire pour démarrer en GPT)</td></tr>
+</tbody></table>
+<p>La conversion MBR ↔ GPT se fait sans risque sur un disque vide ; sur un disque contenant des données, il faut l'outil <code>mbr2gpt</code> (pour le disque système) ou supprimer les partitions.</p>
+<h3>Disques de base et disques dynamiques</h3>
+<div class="cmp"><div><h4>Disque de base</h4><p>Contient des partitions, sur un seul disque physique. C'est le type par défaut, le plus simple et le plus portable.</p></div><div><h4>Disque dynamique</h4><p>Contient des <b>volumes</b>, qui peuvent s'étendre sur plusieurs disques : nécessaire au RAID logiciel classique. La conversion de base vers dynamique conserve les données ; le retour exige de supprimer les volumes.</p></div></div>
+<div class="box note"><b>Une technologie ancienne</b>Microsoft considère les disques dynamiques comme obsolètes et recommande les <b>espaces de stockage</b> (Storage Spaces), plus souples. Les disques dynamiques restent cependant au programme et présents sur de nombreux serveurs.</div>
+</section>
+
+<section class="ch" id="raid" data-toc="Volumes et RAID">
+<h2>Les volumes dynamiques et le RAID logiciel</h2>
+<table class="stack"><thead><tr><th>Volume</th><th>Disques</th><th>Capacité utile</th><th>Tolérance de panne</th><th>Intérêt</th></tr></thead><tbody>
+<tr><td data-l="Volume"><b>Simple</b></td><td data-l="Disques">1</td><td data-l="Capacité">totale</td><td data-l="Tolérance">non</td><td data-l="Intérêt">extensible sur le même disque</td></tr>
+<tr><td data-l="Volume"><b>Fractionné</b></td><td data-l="Disques">2 ou plus</td><td data-l="Capacité">somme des espaces</td><td data-l="Tolérance">non : la perte d'un disque perd tout</td><td data-l="Intérêt">agrandir un volume avec l'espace d'un autre disque</td></tr>
+<tr><td data-l="Volume"><b>Agrégé par bandes</b> (RAID 0)</td><td data-l="Disques">2 ou plus</td><td data-l="Capacité">totale</td><td data-l="Tolérance">non</td><td data-l="Intérêt">performances en lecture et en écriture</td></tr>
+<tr><td data-l="Volume"><b>En miroir</b> (RAID 1)</td><td data-l="Disques">2</td><td data-l="Capacité">la moitié</td><td data-l="Tolérance">oui : un disque</td><td data-l="Intérêt">sécurité simple, idéal pour le système</td></tr>
+<tr><td data-l="Volume"><b>Agrégé par bandes avec parité</b> (RAID 5)</td><td data-l="Disques">3 ou plus</td><td data-l="Capacité">(n − 1) × taille</td><td data-l="Tolérance">oui : un disque</td><td data-l="Intérêt">bon compromis capacité / sécurité</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 250" role="img" aria-label="RAID 0, RAID 1 et RAID 5">
+<g text-anchor="middle">
+<text class="s-t" x="120" y="24">RAID 0 — bandes</text>
+<rect class="s-box" x="40" y="40" width="70" height="170" rx="8"/><rect class="s-box" x="130" y="40" width="70" height="170" rx="8"/>
+<text class="s-m s-mono" x="75" y="80">A1</text><text class="s-m s-mono" x="75" y="120">A3</text><text class="s-m s-mono" x="75" y="160">A5</text>
+<text class="s-m s-mono" x="165" y="80">A2</text><text class="s-m s-mono" x="165" y="120">A4</text><text class="s-m s-mono" x="165" y="160">A6</text>
+<text class="s-m" x="120" y="235">rapide, aucune sécurité</text>
+<text class="s-t" x="370" y="24">RAID 1 — miroir</text>
+<rect class="s-box" x="290" y="40" width="70" height="170" rx="8"/><rect class="s-box" x="380" y="40" width="70" height="170" rx="8"/>
+<text class="s-m s-mono" x="325" y="80">A1</text><text class="s-m s-mono" x="325" y="120">A2</text><text class="s-m s-mono" x="325" y="160">A3</text>
+<text class="s-m s-mono" x="415" y="80">A1</text><text class="s-m s-mono" x="415" y="120">A2</text><text class="s-m s-mono" x="415" y="160">A3</text>
+<text class="s-m" x="370" y="235">copie identique, 50 % utile</text>
+<text class="s-t" x="625" y="24">RAID 5 — parité</text>
+<rect class="s-box" x="520" y="40" width="65" height="170" rx="8"/><rect class="s-box" x="595" y="40" width="65" height="170" rx="8"/><rect class="s-box" x="670" y="40" width="65" height="170" rx="8"/>
+<text class="s-m s-mono" x="552" y="80">A1</text><text class="s-m s-mono" x="552" y="120">B1</text><text class="s-m s-mono" x="552" y="160" style="fill:var(--ac)">Cp</text>
+<text class="s-m s-mono" x="627" y="80">A2</text><text class="s-m s-mono" x="627" y="120" style="fill:var(--ac)">Bp</text><text class="s-m s-mono" x="627" y="160">C1</text>
+<text class="s-m s-mono" x="702" y="80" style="fill:var(--ac)">Ap</text><text class="s-m s-mono" x="702" y="120">B2</text><text class="s-m s-mono" x="702" y="160">C2</text>
+<text class="s-m" x="625" y="235">parité répartie, (n − 1) utiles</text>
+</g>
+</svg><figcaption><b>Figure 7.1</b> — Répartition des blocs de données : bandes, miroir, bandes avec parité (p).</figcaption></figure>
+<p>En RAID 5, la parité d'une bande permet de recalculer le bloc manquant si un disque disparaît. Le volume continue de fonctionner en mode dégradé, plus lentement, jusqu'au remplacement du disque et à la reconstruction.</p>
+<div class="box danger"><b>Le RAID n'est pas une sauvegarde</b>Le RAID protège contre la panne d'un disque, pas contre une suppression, un chiffrement par rançongiciel, un incendie ou une erreur : ces événements touchent toutes les copies à la fois. Une vraie sauvegarde reste indispensable.</div>
+<div class="box astuce"><b>RAID matériel</b>En production, le RAID est le plus souvent géré par une carte contrôleur du serveur : Windows ne voit qu'un seul disque, et le processeur est déchargé du calcul de parité. Le RAID logiciel de Windows reste utile pour les petits serveurs et les machines virtuelles.</div>
+</section>
+
+<section class="ch" id="formatage" data-toc="Formatage et outils">
+<h2>Le formatage et les outils de stockage</h2>
+<p>Une partition ou un volume doit être <b>formaté</b> avant usage : on y installe un système de fichiers, puis on lui attribue une lettre de lecteur ou un dossier de montage.</p>
+<table class="stack"><thead><tr><th>Système de fichiers</th><th>Caractéristiques</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Système">FAT32</td><td data-l="Caractéristiques">fichiers de 4 Go au maximum, aucun droit</td><td data-l="Usage">clés USB, partition de démarrage UEFI</td></tr>
+<tr><td data-l="Système">exFAT</td><td data-l="Caractéristiques">gros fichiers, aucun droit</td><td data-l="Usage">supports amovibles partagés entre systèmes</td></tr>
+<tr><td data-l="Système"><b>NTFS</b></td><td data-l="Caractéristiques">droits d'accès, journalisation, quotas, chiffrement, compression</td><td data-l="Usage">volumes système et données : le standard</td></tr>
+<tr><td data-l="Système">ReFS</td><td data-l="Caractéristiques">résistant à la corruption, très grands volumes</td><td data-l="Usage">espaces de stockage, stockage Hyper-V, sauvegardes</td></tr>
+</tbody></table>
+<h3>Les outils</h3>
+<p>La console <b>Gestion des disques</b> (<code>diskmgmt.msc</code>) fait tout en graphique : clic droit sur un espace non alloué pour créer un volume, sur un volume pour l'étendre, le réduire, le mettre en miroir. En ligne de commande :</p>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}diskpart&#10;{DISKPART&gt;}list disk&#10;{DISKPART&gt;}select disk 1&#10;{DISKPART&gt;}convert gpt&#10;{DISKPART&gt;}create partition primary size=20480&#10;{DISKPART&gt;}format fs=ntfs label=Donnees quick&#10;{DISKPART&gt;}assign letter=D&#10;#volume miroir de 4 Go sur les disques dynamiques 1 et 3, monté dans un dossier&#10;{DISKPART&gt;}select disk 1&#10;{DISKPART&gt;}convert dynamic&#10;{DISKPART&gt;}select disk 3&#10;{DISKPART&gt;}convert dynamic&#10;{DISKPART&gt;}create volume mirror size=4096 disk=1,3&#10;{DISKPART&gt;}format fs=ntfs label=Outils quick&#10;{DISKPART&gt;}assign mount=C:\Outils&#10;#volume RAID 5 sur trois disques dynamiques&#10;{DISKPART&gt;}create volume raid size=3072 disk=1,2,3&#10;{DISKPART&gt;}exit"></div>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-Disk&#10;&gt;Number Friendly Name   Size   Partition Style&#10;&gt;0      VMware Disk     60 GB  GPT&#10;&gt;1      VMware Disk     10 GB  RAW&#10;{PS C:\&gt;}Initialize-Disk -Number 1 -PartitionStyle GPT&#10;{PS C:\&gt;}New-Partition -DiskNumber 1 -UseMaximumSize -DriveLetter E&#10;{PS C:\&gt;}Format-Volume -DriveLetter E -FileSystem NTFS -NewFileSystemLabel Database&#10;{PS C:\&gt;}Get-Volume&#10;#agrandir une partition avec l'espace libre qui suit&#10;{PS C:\&gt;}Resize-Partition -DriveLetter E -Size (Get-PartitionSupportedSize -DriveLetter E).SizeMax"></div>
+<div class="box note"><b>Les espaces de stockage</b>L'alternative moderne regroupe des disques dans un <b>pool</b>, dans lequel on crée des disques virtuels en miroir ou avec parité : <code>New-StoragePool</code>, puis <code>New-VirtualDisk -ResiliencySettingName Mirror</code>. On peut ajouter des disques au pool à tout moment.</div>
+<div class="box retiens"><b>Réparer un volume tolérant aux pannes</b>Après la panne d'un disque d'un miroir ou d'un RAID 5, le volume apparaît « Échec de la redondance ». On ajoute un disque neuf, on le convertit en dynamique, puis clic droit sur le volume &gt; <i>Réparer le volume</i> (RAID 5) ou suppression et recréation du miroir vers le nouveau disque (RAID 1).</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>Standard · Datacenter</code><p>2 VM ou illimité</p></div><div><code>CAL</code><p>licence d'accès client</p></div><div><code>Server Core</code><p>sans interface graphique</p></div><div><code>sconfig</code><p>configuration en mode Core</p></div>
+<div><code>New-NetIPAddress</code><p>adresse IP fixe</p></div><div><code>Rename-Computer</code><p>renommer le serveur</p></div><div><code>Install-WindowsFeature</code><p>ajouter un rôle</p></div><div><code>Enter-PSSession</code><p>administration à distance</p></div>
+<div><code>MBR · GPT</code><p>tables de partitionnement</p></div><div><code>RAID 0 · 1 · 5</code><p>bandes, miroir, parité</p></div><div><code>diskpart</code><p>stockage en ligne de commande</p></div><div><code>NTFS · ReFS</code><p>systèmes de fichiers serveurs</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les conditions de licence évoluent : vérifiez-les auprès de l'éditeur avant tout achat.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

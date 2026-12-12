@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imposer un fond d'écran aux non-administrateurs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'t-windows-gpo-fond-ecran',module:'Tutoriel Windows',chapter:'Stratégies locales',short:'Fond d’écran par GPO locale ciblée'}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Tutoriel Windows · Stratégies locales</div>
+<h1>Imposer un fond d'écran aux non-administrateurs</h1>
+<p class="lead">Sur un poste Windows 11 Professionnel hors domaine, tous les comptes standard doivent afficher le fond d'écran de l'entreprise sans pouvoir le changer, tandis que les administrateurs gardent la main. On utilise une <b>stratégie de groupe locale ciblée</b>, construite dans une console MMC.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 15 min</span><span>Windows 11 Pro</span><span>Console MMC</span></div>
+<div class="obj"><b>Prérequis et résultat attendu</b><ul>
+<li>Windows 11 Professionnel, Entreprise ou Éducation (pas Famille) ;</li>
+<li>un compte administrateur et un compte standard pour tester (<code>user01</code>) ;</li>
+<li>en fin de procédure : <code>user01</code> a le fond imposé, grisé dans les paramètres ; <code>admin01</code> n'est pas concerné.</li></ul></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principe" data-toc="Les couches de stratégie locale">
+<h2>Les couches de stratégie locale</h2>
+<p>Depuis Windows Vista, un poste peut porter plusieurs <b>stratégies locales</b> (MLGPO) qui s'empilent. <code>gpedit.msc</code> n'ouvre que la première, commune à tous ; la console MMC donne accès aux deux autres couches.</p>
+<figure class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Trois couches : stratégie locale commune, puis Administrateurs ou Non-administrateurs, puis un utilisateur précis">
+<defs><marker id="ar160" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="20" width="560" height="42" rx="8"/><text class="s-t" x="40" y="46">1 · Stratégie de l'ordinateur local</text><text class="s-m" x="560" y="46" text-anchor="end">tous les comptes</text>
+<rect class="s-box" x="50" y="74" width="250" height="42" rx="8"/><text class="s-t" x="70" y="100">2 · Administrateurs</text>
+<rect class="s-box" x="320" y="74" width="260" height="42" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="340" y="100">2 · Non-administrateurs</text>
+<rect class="s-box" x="80" y="128" width="500" height="42" rx="8"/><text class="s-t" x="100" y="154">3 · Un utilisateur précis</text><text class="s-m" x="560" y="154" text-anchor="end">prioritaire</text>
+<line class="s-ln" x1="680" y1="24" x2="680" y2="166" marker-end="url(#ar160)"/><text class="s-m" x="692" y="100">ordre</text>
+</svg><figcaption><b>Figure 1</b> — Le fond d'écran se règle dans la couche « Non-administrateurs ».</figcaption></figure>
+<div class="box retiens"><b>En entreprise</b>Sur un domaine, on ferait la même chose avec une GPO liée à l'unité d'organisation des utilisateurs (module 8). La stratégie locale sert aux postes isolés.</div>
+</section>
+
+<section class="ch" id="image" data-toc="Préparer l'image">
+<h2>Étape 1 — Placer l'image à un endroit lisible par tous</h2>
+<p>Copier l'image JPG dans un dossier que les comptes standard peuvent <b>lire</b>, jamais dans le profil d'un administrateur :</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}New-Item -ItemType Directory &quot;C:\Windows\Web\Wallpaper\Entreprise&quot; -Force&#10;{PS C:\&gt;}Copy-Item &quot;$env:USERPROFILE\Downloads\fond.jpg&quot; &quot;C:\Windows\Web\Wallpaper\Entreprise\&quot;"></div>
+<p>Noter le chemin complet : <code>C:\Windows\Web\Wallpaper\Entreprise\fond.jpg</code>.</p>
+</section>
+
+<section class="ch" id="cibler" data-toc="Cibler les comptes">
+<h2>Étape 2 — Créer la console ciblée</h2>
+<ol class="steps">
+<li><kbd>Win</kbd> + <kbd>R</kbd>, taper <code>mmc</code>, valider.</li>
+<li><b>Fichier › Ajouter/Supprimer un composant logiciel enfichable</b>, choisir <b>Éditeur d'objets de stratégie de groupe</b>, cliquer sur <b>Ajouter</b>.</li>
+<li>Dans l'assistant, <b>Parcourir</b>, onglet <b>Utilisateurs</b>, sélectionner <b>Non-administrateurs</b>, puis <b>OK</b> et <b>Terminer</b>.</li>
+<li>La console affiche « Stratégie Ordinateur local\Non-administrateurs ». L'enregistrer (<code>Fichier › Enregistrer</code>) pour la retrouver.</li>
+</ol>
+<div class="box danger"><b>Ne pas se tromper de couche</b>Si la racine affiche seulement « Stratégie Ordinateur local », le réglage toucherait aussi les administrateurs.</div>
+</section>
+
+<section class="ch" id="regler" data-toc="Régler la stratégie">
+<h2>Étape 3 — Régler le papier peint</h2>
+<ol class="steps">
+<li>Dérouler <b>Configuration utilisateur › Modèles d'administration › Bureau › Bureau</b>.</li>
+<li>Ouvrir <b>Papier peint du Bureau</b>, choisir <b>Activé</b>.</li>
+<li>Nom du papier peint : <code>C:\Windows\Web\Wallpaper\Entreprise\fond.jpg</code>. Style : <b>Remplir</b> ou <b>Ajuster</b>.</li>
+<li>Valider. Facultatif : dans <b>Panneau de configuration › Personnalisation</b>, activer « Empêcher la modification de l'arrière-plan du Bureau ».</li>
+</ol>
+</section>
+
+<section class="ch" id="tester" data-toc="Appliquer et tester">
+<h2>Étape 4 — Appliquer et tester</h2>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}gpupdate /force&#10;&gt;La mise à jour de la stratégie d'ordinateur s'est terminée sans erreur.&#10;&gt;La mise à jour de la stratégie utilisateur s'est terminée sans erreur."></div>
+<ol class="steps">
+<li>Ouvrir une session avec <code>user01</code> : le fond imposé s'affiche et le choix de l'arrière-plan est grisé dans <b>Paramètres › Personnalisation</b>.</li>
+<li>Ouvrir une session avec <code>admin01</code> : il peut toujours changer son fond.</li>
+</ol>
+<div class="box note"><b>Le fond ne change pas ?</b>Le papier peint est lu à l'ouverture de session : se déconnecter puis se reconnecter, redémarrer si besoin. <code>gpresult /r</code> lancé sous <code>user01</code> peut indiquer la stratégie appliquée alors que le Bureau affiche encore l'ancien fond.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>C:\Windows\Web\Wallpaper\…</code><p>image lisible par tous</p></div><div><code>mmc</code><p>console personnalisée</p></div><div><code>Non-administrateurs</code><p>la bonne couche</p></div><div><code>Bureau › Bureau</code><p>Papier peint du Bureau</p></div>
+<div><code>Activé + chemin complet</code><p>régler</p></div><div><code>gpupdate /force</code><p>appliquer</p></div><div><code>déconnexion</code><p>le fond est lu à l'ouverture</p></div><div><code>tester les deux comptes</code><p>standard et admin</p></div>
+</div>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de comptes et chemins de ce tutoriel sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

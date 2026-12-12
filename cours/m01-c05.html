@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les premières commandes réseau</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m01-c05',module:'Bases des réseaux',chapter:'Cours 5',short:'Les premières commandes',quiz:[
+['Sous Windows, quelle commande affiche l’adresse MAC et les serveurs DNS de la carte réseau ?',['ipconfig','ipconfig /all','arp -a','netstat -r'],1,'ipconfig seul donne l’essentiel (IP, masque, passerelle) ; /all ajoute MAC, DHCP, bail et DNS.'],
+['Quelle commande demande une nouvelle adresse au serveur DHCP sous Windows ?',['ipconfig /flushdns','ipconfig /renew','arp -d','route print'],1,'/release libère le bail, /renew en demande un nouveau.'],
+['Sous Linux, quelle commande affiche les adresses IP de façon brève ?',['ip -br addr','ifconfig -a','ip link set','ss -tuln'],0,'ip -br addr (ou ip -br a) : une ligne par interface, avec état et adresses.'],
+['Une adresse ajoutée avec ip addr add est-elle conservée au redémarrage ?',['Oui','Non, c’est temporaire','Seulement sous Debian','Seulement avec sudo'],1,'Les modifications faites avec ip sont perdues au redémarrage ; la configuration permanente se fait dans les fichiers de la distribution.'],
+['Quelle option de ping fixe le nombre d’envois sous Linux ? Et sous Windows ?',['-n sous Linux, -c sous Windows','-c sous Linux, -n sous Windows','-t dans les deux cas','-i dans les deux cas'],1,'Linux : ping -c 4 ; Windows : ping -n 4. Windows envoie 4 requêtes par défaut, Linux pinge en continu.'],
+['Un ping vers 9.9.9.9 répond, mais pas vers un nom de site. Que soupçonner ?',['Le câble','La passerelle','La résolution DNS','Le pare-feu local'],2,'La connectivité IP vers Internet fonctionne : c’est la traduction nom → adresse qui pose problème.'],
+['Sur quel mécanisme repose traceroute / tracert ?',['L’augmentation progressive du TTL','La table ARP','Le cache DNS','Le bail DHCP'],0,'Chaque routeur qui ramène le TTL à 0 renvoie un message ICMP « délai dépassé », ce qui révèle son adresse.'],
+['Quelle commande Linux remplace netstat pour lister les ports en écoute ?',['ip route','ss -tuln','arp -a','ifconfig'],1,'ss fait partie d’iproute2 : -t TCP, -u UDP, -l en écoute, -n sans résolution de noms.'],
+['Que signifie l’état TCP LISTEN ?',['Connexion établie','Le service attend des connexions sur ce port','Connexion refusée','Connexion en cours de fermeture'],1,'LISTEN = port en écoute ; ESTABLISHED = connexion active.'],
+['Quel signe dans la table ARP peut révéler un empoisonnement ARP ?',['Une entrée statique','Deux adresses IP avec la même adresse MAC','Une adresse en ff-ff-ff-ff-ff-ff','Une entrée dynamique'],1,'Un attaquant qui se fait passer pour la passerelle fait apparaître sa MAC pour plusieurs IP.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Bases des réseaux · Cours 5</div>
+<h1>Les premières commandes réseau</h1>
+<p class="lead">Quelques outils suffisent à diagnostiquer la grande majorité des pannes réseau : lire sa configuration, tester la connectivité, suivre le chemin des paquets, lister les connexions, consulter la table ARP. Chacun existe sous Windows et sous Linux ; ce cours les présente ensemble, puis les assemble dans une méthode de diagnostic.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 30</span><span>Windows et Linux</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>lire et modifier une configuration réseau avec <code>ipconfig</code> et <code>ip</code> ;</li>
+<li>tester la connectivité avec <code>ping</code> et interpréter chaque message ;</li>
+<li>suivre le chemin des paquets avec <code>tracert</code> et <code>traceroute</code> ;</li>
+<li>lister connexions et ports avec <code>netstat</code> et <code>ss</code> ;</li>
+<li>consulter et gérer le cache ARP ;</li>
+<li>enchaîner ces commandes dans une méthode de diagnostic ordonnée.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="equivalences" data-toc="Windows et Linux : les équivalences">
+<h2>Windows et Linux : les équivalences</h2>
+
+<h3>Où taper les commandes</h3>
+<p>Sous Windows, ces commandes se tapent dans l'invite de commandes (cmd) ou dans PowerShell ; certaines actions (vider le cache ARP, ajouter une route) demandent une console <b>administrateur</b>. Sous Linux, on les tape dans un terminal ; les modifications demandent <code>sudo</code>.</p>
+<p>Les commandes Linux modernes viennent de la suite <b>iproute2</b> (<code>ip</code>, <code>ss</code>). Les anciennes (<code>ifconfig</code>, <code>netstat</code>, <code>arp</code>, <code>route</code>) appartiennent au paquet <b>net-tools</b>, qui n'est plus installé par défaut sur Debian : on les rencontre encore dans de vieilles documentations.</p>
+
+<h3>Le tableau des équivalences</h3>
+<table class="stack"><thead><tr><th>Besoin</th><th>cmd</th><th>PowerShell</th><th>Linux</th></tr></thead><tbody>
+<tr><td data-l="Besoin">Voir la configuration IP</td><td data-l="cmd"><code>ipconfig</code>, <code>ipconfig /all</code></td><td data-l="PowerShell"><code>Get-NetIPConfiguration</code></td><td data-l="Linux"><code>ip addr</code>, <code>ip -br a</code></td></tr>
+<tr><td data-l="Besoin">Table de routage</td><td data-l="cmd"><code>route print</code></td><td data-l="PowerShell"><code>Get-NetRoute</code></td><td data-l="Linux"><code>ip route</code></td></tr>
+<tr><td data-l="Besoin">Cache ARP</td><td data-l="cmd"><code>arp -a</code></td><td data-l="PowerShell"><code>Get-NetNeighbor</code></td><td data-l="Linux"><code>ip neigh</code></td></tr>
+<tr><td data-l="Besoin">Tester la connectivité</td><td data-l="cmd"><code>ping</code></td><td data-l="PowerShell"><code>Test-Connection</code></td><td data-l="Linux"><code>ping</code></td></tr>
+<tr><td data-l="Besoin">Tester un port</td><td data-l="cmd">—</td><td data-l="PowerShell"><code>Test-NetConnection -Port</code></td><td data-l="Linux"><code>nc -zv</code></td></tr>
+<tr><td data-l="Besoin">Suivre le chemin</td><td data-l="cmd"><code>tracert</code></td><td data-l="PowerShell"><code>Test-NetConnection -TraceRoute</code></td><td data-l="Linux"><code>traceroute</code>, <code>tracepath</code></td></tr>
+<tr><td data-l="Besoin">Connexions et ports</td><td data-l="cmd"><code>netstat -ano</code></td><td data-l="PowerShell"><code>Get-NetTCPConnection</code></td><td data-l="Linux"><code>ss -tuln</code></td></tr>
+<tr><td data-l="Besoin">Résolution de noms</td><td data-l="cmd"><code>nslookup</code></td><td data-l="PowerShell"><code>Resolve-DnsName</code></td><td data-l="Linux"><code>dig</code>, <code>host</code>, <code>nslookup</code></td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="config" data-toc="Voir sa configuration : ipconfig et ip">
+<h2>Voir sa configuration : ipconfig et ip</h2>
+
+<h3>ipconfig (Windows)</h3>
+<p><code>ipconfig</code> affiche la configuration IP de toutes les cartes réseau actives et agit sur le DHCP et le cache DNS. Syntaxe : <code>ipconfig [/option]</code>.</p>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}ipconfig&#10;&gt;Carte Ethernet Ethernet :&#10;&gt;   Suffixe DNS propre à la connexion. . . : exemple.lan&#10;&gt;   Adresse IPv4. . . . . . . . . . . . . .: 192.168.1.100&#10;&gt;   Masque de sous-réseau. . . . . . . . . : 255.255.255.0&#10;&gt;   Passerelle par défaut. . . . . . . . . : 192.168.1.1"></div>
+<table class="stack"><thead><tr><th>Option</th><th>Effet</th><th>Quand l'utiliser</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>/all</code></td><td data-l="Effet">vue complète : description de la carte, adresse physique (MAC), DHCP activé ou non, serveur DHCP, dates du bail, serveurs DNS</td><td data-l="Usage">premier réflexe face à un poste qui n'accède à rien</td></tr>
+<tr><td data-l="Option"><code>/release</code></td><td data-l="Effet">rend l'adresse obtenue par DHCP : la carte n'a plus d'adresse IPv4</td><td data-l="Usage">avant un /renew, ou pour libérer une adresse</td></tr>
+<tr><td data-l="Option"><code>/renew</code></td><td data-l="Effet">demande une nouvelle adresse au serveur DHCP ; sans réponse, le poste finit en 169.254.x.x (APIPA)</td><td data-l="Usage">après un changement de réseau ou de VLAN, un conflit d'adresses</td></tr>
+<tr><td data-l="Option"><code>/displaydns</code></td><td data-l="Effet">affiche le cache DNS : les noms déjà résolus et leur adresse</td><td data-l="Usage">vérifier ce que le poste « croit » savoir</td></tr>
+<tr><td data-l="Option"><code>/flushdns</code></td><td data-l="Effet">vide le cache DNS</td><td data-l="Usage">un nom pointe encore vers une ancienne adresse</td></tr>
+<tr><td data-l="Option"><code>/registerdns</code></td><td data-l="Effet">réenregistre le nom du poste auprès du serveur DNS dynamique et renouvelle le bail DHCP</td><td data-l="Usage">en domaine Active Directory</td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="#extrait de ipconfig /all&#10;{C:\&gt;}ipconfig /all&#10;&gt;   Description. . . . . . . . . . . . . . : Intel(R) Ethernet Connection I219-LM&#10;&gt;   Adresse physique . . . . . . . . . . . : 00-1B-44-11-3A-B7&#10;&gt;   DHCP activé. . . . . . . . . . . . . . : Oui&#10;&gt;   Bail obtenu. . . . . . . . . . . . . . : mercredi 9 décembre 2026 08:12:40&#10;&gt;   Serveur DHCP . . . . . . . . . . . . . : 192.168.1.1&#10;&gt;   Serveurs DNS. . .  . . . . . . . . . . : 192.168.1.1&#10;#libérer puis renouveler le bail DHCP&#10;{C:\&gt;}ipconfig /release&#10;{C:\&gt;}ipconfig /renew"></div>
+<p>En PowerShell, <code>Get-NetIPConfiguration</code> donne un résumé lisible par carte (adresse, passerelle, DNS). <code>ipconfig</code> ne sait pas <b>modifier</b> une adresse : on utilise pour cela l'interface graphique, <code>netsh</code> ou <code>New-NetIPAddress</code>, vus dans les modules Windows.</p>
+
+<h3>ip (Linux)</h3>
+<p>La commande <code>ip</code> s'écrit <code>ip [options] objet [action]</code>. Les noms d'objets peuvent s'abréger : <code>ip a</code>, <code>ip r</code>, <code>ip n</code>.</p>
+<table class="stack"><thead><tr><th>Objet</th><th>Gère</th><th>Option</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Objet"><code>link</code></td><td data-l="Gère">les interfaces (état, MAC)</td><td data-l="Option"><code>-br</code></td><td data-l="Effet">affichage bref, une ligne par interface</td></tr>
+<tr><td data-l="Objet"><code>addr</code></td><td data-l="Gère">les adresses IP</td><td data-l="Option"><code>-4</code> / <code>-6</code></td><td data-l="Effet">IPv4 / IPv6 seulement</td></tr>
+<tr><td data-l="Objet"><code>route</code></td><td data-l="Gère">la table de routage</td><td data-l="Option"><code>-s</code></td><td data-l="Effet">statistiques (paquets, erreurs)</td></tr>
+<tr><td data-l="Objet"><code>neigh</code></td><td data-l="Gère">les voisins (cache ARP)</td><td data-l="Option"><code>-c</code></td><td data-l="Effet">sortie en couleurs</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#les interfaces et leur état&#10;ip link&#10;&gt;1: lo: &lt;LOOPBACK,UP,LOWER_UP&gt; mtu 65536 state UNKNOWN&#10;&gt;    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00&#10;&gt;2: ens33: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 state UP&#10;&gt;    link/ether 00:0c:29:5e:41:0a brd ff:ff:ff:ff:ff:ff&#10;#les adresses, en version brève&#10;ip -br addr&#10;&gt;lo      UNKNOWN  127.0.0.1/8 ::1/128&#10;&gt;ens33   UP       192.168.1.100/24 fe80::20c:29ff:fe5e:410a/64&#10;#la table de routage&#10;ip route&#10;&gt;default via 192.168.1.1 dev ens33&#10;&gt;192.168.1.0/24 dev ens33 proto kernel scope link src 192.168.1.100"></div>
+<h4>Modifier la configuration</h4>
+<p>Cliquez sur chaque partie de cette commande :</p>
+<div data-kit="clickline"><script type="application/json">{"parts":[["sudo","Modifier la configuration demande les droits d'administration."],["ip","La commande de la suite iproute2."],["addr","L'objet manipulé : les adresses IP."],["add","L'action : ajouter (del pour supprimer, show pour afficher)."],["192.168.1.200/24","L'adresse et son préfixe : sans préfixe, Linux suppose /32."],["dev ens33","L'interface concernée (son nom apparaît dans ip link)."]]}</script></div>
+<div class="cb" data-sh="bash" data-code="#désactiver puis réactiver une interface&#10;sudo ip link set dev ens33 down&#10;sudo ip link set dev ens33 up&#10;#ajouter puis retirer une adresse&#10;sudo ip addr add 192.168.1.200/24 dev ens33&#10;sudo ip addr del 192.168.1.200/24 dev ens33&#10;#ajouter puis retirer une route&#10;sudo ip route add 192.168.2.0/24 via 192.168.1.1 dev ens33&#10;sudo ip route del 192.168.2.0/24"></div>
+<div class="box danger"><b>Des changements temporaires</b>Ce que l'on fait avec <code>ip</code> disparaît au redémarrage. Pour une configuration permanente, on modifie la configuration réseau de la distribution (fichier <code>/etc/network/interfaces</code> sous Debian, NetworkManager, systemd-networkd…), vue dans les modules Linux. L'ancienne commande <code>ifconfig</code> est dépréciée.</div>
+</section>
+
+<section class="ch" id="ping" data-toc="Tester la connectivité : ping">
+<h2>Tester la connectivité : ping</h2>
+
+<h3>Fonctionnement</h3>
+<p><code>ping</code> envoie des messages <b>ICMP Echo Request</b> à une cible (adresse IP ou nom) ; si elle est joignable, elle répond par des <b>Echo Reply</b>. On obtient trois informations : la cible est-elle joignable, quel est le temps aller-retour (<b>RTT</b>, <i>Round-Trip Time</i>), y a-t-il des pertes.</p>
+<div class="cb" data-sh="bash" data-code="ping -c 3 192.168.1.1&#10;&gt;PING 192.168.1.1 (192.168.1.1) 56(84) bytes of data.&#10;&gt;64 bytes from 192.168.1.1: icmp_seq=1 ttl=64 time=0.412 ms&#10;&gt;64 bytes from 192.168.1.1: icmp_seq=2 ttl=64 time=0.388 ms&#10;&gt;64 bytes from 192.168.1.1: icmp_seq=3 ttl=64 time=0.401 ms&#10;&gt;--- 192.168.1.1 ping statistics ---&#10;&gt;3 packets transmitted, 3 received, 0% packet loss, time 2003ms&#10;&gt;rtt min/avg/max/mdev = 0.388/0.400/0.412/0.010 ms"></div>
+<ul>
+<li><b>icmp_seq</b> : numéro de la requête ; un numéro manquant signale une perte.</li>
+<li><b>ttl</b> : durée de vie restante du paquet de réponse. Au départ 64 (Linux) ou 128 (Windows) : on en déduit le nombre de routeurs traversés.</li>
+<li><b>time</b> : temps aller-retour en millisecondes.</li>
+<li><b>statistiques</b> : paquets envoyés et reçus, pourcentage de pertes, temps minimal, moyen et maximal.</li>
+</ul>
+
+<h3>Options utiles</h3>
+<table class="stack"><thead><tr><th>Besoin</th><th>Windows</th><th>Linux</th></tr></thead><tbody>
+<tr><td data-l="Besoin">Comportement par défaut</td><td data-l="Windows">4 envois puis arrêt</td><td data-l="Linux">continu, jusqu'à <kbd>Ctrl</kbd> + <kbd>C</kbd></td></tr>
+<tr><td data-l="Besoin">Nombre d'envois</td><td data-l="Windows"><code>-n 10</code></td><td data-l="Linux"><code>-c 10</code></td></tr>
+<tr><td data-l="Besoin">Ping continu</td><td data-l="Windows"><code>-t</code></td><td data-l="Linux">par défaut</td></tr>
+<tr><td data-l="Besoin">Taille des données</td><td data-l="Windows"><code>-l 1000</code></td><td data-l="Linux"><code>-s 1000</code></td></tr>
+<tr><td data-l="Besoin">Intervalle entre envois</td><td data-l="Windows">—</td><td data-l="Linux"><code>-i 0.5</code></td></tr>
+<tr><td data-l="Besoin">Résumé seul</td><td data-l="Windows">—</td><td data-l="Linux"><code>-q</code></td></tr>
+<tr><td data-l="Besoin">Forcer IPv4 / IPv6</td><td data-l="Windows"><code>-4</code> / <code>-6</code></td><td data-l="Linux"><code>-4</code> / <code>-6</code></td></tr>
+<tr><td data-l="Besoin">Afficher le nom d'une IP</td><td data-l="Windows"><code>-a</code></td><td data-l="Linux">—</td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}ping -n 2 9.9.9.9&#10;&gt;Envoi d'une requête 'Ping'  9.9.9.9 avec 32 octets de données :&#10;&gt;Réponse de 9.9.9.9 : octets=32 temps=13 ms TTL=58&#10;&gt;Réponse de 9.9.9.9 : octets=32 temps=12 ms TTL=58&#10;&gt;Statistiques Ping pour 9.9.9.9:&#10;&gt;    Paquets : envoyés = 2, reçus = 2, perdus = 0 (perte 0%)"></div>
+<div class="cb" data-sh="ps" data-code="Test-Connection 9.9.9.9 -Count 2"></div>
+
+<h3>Interpréter les messages</h3>
+<table class="stack"><thead><tr><th>Message</th><th>Signification probable</th></tr></thead><tbody>
+<tr><td data-l="Message">réponses régulières, 0 % de perte</td><td data-l="Signification">la cible est joignable dans les deux sens</td></tr>
+<tr><td data-l="Message"><code>Délai d'attente de la demande dépassé</code> / <code>Request timeout</code></td><td data-l="Signification">cible éteinte, ICMP filtré par un pare-feu, ou retour impossible (passerelle absente côté cible)</td></tr>
+<tr><td data-l="Message"><code>Impossible de joindre l'hôte de destination</code> / <code>Destination Host Unreachable</code></td><td data-l="Signification">pas de réponse ARP sur le réseau local, ou un routeur signale qu'il ne peut livrer</td></tr>
+<tr><td data-l="Message"><code>Défaillance générale</code> / <code>Network is unreachable</code></td><td data-l="Signification">aucune route : passerelle absente ou interface sans adresse</td></tr>
+<tr><td data-l="Message"><code>La requête Ping n'a pas pu trouver l'hôte</code> / <code>Name or service not known</code></td><td data-l="Signification">le nom n'a pas pu être résolu : problème DNS</td></tr>
+<tr><td data-l="Message">temps élevés ou très variables, pertes</td><td data-l="Signification">congestion, Wi-Fi de mauvaise qualité, lien saturé</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Ping n'est qu'un indice</b>Beaucoup de serveurs et de pare-feux (dont celui de Windows par défaut) bloquent ICMP : une absence de réponse ne prouve pas que la machine est éteinte. Certains routeurs traitent ICMP en basse priorité, ce qui fausse la mesure de latence. Et ping ne mesure pas le débit.</div>
+</section>
+
+<section class="ch" id="traceroute" data-toc="Suivre le chemin : tracert et traceroute">
+<h2>Suivre le chemin : tracert et traceroute</h2>
+
+<h3>Le principe du TTL croissant</h3>
+<p>Ces outils listent les routeurs (les <b>sauts</b>) entre vous et la destination. Un premier paquet part avec un TTL de 1 : le premier routeur le ramène à 0, le détruit et renvoie un message ICMP « délai dépassé » qui révèle son adresse. Puis un paquet part avec un TTL de 2, et ainsi de suite jusqu'à la destination.</p>
+<figure class="fig"><svg viewBox="0 0 680 150" role="img" aria-label="Principe de traceroute avec un TTL croissant">
+<defs><marker id="ar27" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="10" y="50" width="90" height="40" rx="8"/><text class="s-t" x="55" y="75" text-anchor="middle">PC</text>
+<rect class="s-box" x="180" y="50" width="100" height="40" rx="20"/><text class="s-t" x="230" y="75" text-anchor="middle">Routeur 1</text>
+<rect class="s-box" x="360" y="50" width="100" height="40" rx="20"/><text class="s-t" x="410" y="75" text-anchor="middle">Routeur 2</text>
+<rect class="s-box" x="540" y="50" width="130" height="40" rx="8" style="stroke:var(--ac)"/><text class="s-t" x="605" y="75" text-anchor="middle">Destination</text>
+<path class="s-ln" d="M100 70H180M280 70H360M460 70H540"/>
+<g class="s-ac" marker-end="url(#ar27)"><path class="s-ln s-dash" d="M60 46C110 10 190 10 224 46"/></g><text class="s-m" x="140" y="18" text-anchor="middle">TTL 1 → réponse du routeur 1</text>
+<g class="s-ac" marker-end="url(#ar27)"><path class="s-ln s-dash" d="M60 94C150 140 340 140 406 94"/></g><text class="s-m" x="230" y="146" text-anchor="middle">TTL 2 → réponse du routeur 2</text>
+<text class="s-m" x="605" y="112" text-anchor="middle">TTL 3 → réponse</text><text class="s-m" x="605" y="126" text-anchor="middle">de la destination</text>
+</svg><figcaption><b>Figure 4.1</b> — Chaque valeur de TTL fait « parler » un routeur de plus.</figcaption></figure>
+
+<h3>tracert (Windows)</h3>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}tracert -d 9.9.9.9&#10;&gt;Détermination de l'itinéraire vers 9.9.9.9 avec un maximum de 30 sauts.&#10;&gt;  1    &lt;1 ms    &lt;1 ms    &lt;1 ms  192.168.1.1&#10;&gt;  2     9 ms     8 ms     9 ms  100.64.0.1&#10;&gt;  3     *        *        *     Délai d'attente de la demande dépassé.&#10;&gt;  4    14 ms    13 ms    13 ms  9.9.9.9&#10;&gt;Itinéraire déterminé."></div>
+<table class="stack"><thead><tr><th>Option</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-d</code></td><td data-l="Effet">n'affiche pas les noms des routeurs, seulement leurs adresses (beaucoup plus rapide)</td></tr>
+<tr><td data-l="Option"><code>-h 15</code></td><td data-l="Effet">nombre maximal de sauts (30 par défaut)</td></tr>
+<tr><td data-l="Option"><code>-w 1000</code></td><td data-l="Effet">attente maximale de chaque réponse, en millisecondes (4 000 par défaut)</td></tr>
+<tr><td data-l="Option"><code>-4</code> / <code>-6</code></td><td data-l="Effet">forcer IPv4 / IPv6</td></tr>
+</tbody></table>
+<p>Windows accepte indifféremment le tiret ou la barre oblique : <code>tracert /d /h 15 /w 1000 www.exemple.fr</code>.</p>
+
+<h3>traceroute (Linux)</h3>
+<p><code>traceroute</code> est souvent à installer (<code>sudo apt install traceroute</code> sous Debian) ; <code>tracepath</code>, plus simple, est en général présent. Contrairement à tracert, traceroute envoie par défaut des datagrammes <b>UDP</b>.</p>
+<div class="cb" data-sh="bash" data-code="#sans résolution de noms&#10;traceroute -n 9.9.9.9&#10;#avec des sondes ICMP, comme tracert (droits root)&#10;sudo traceroute -I 9.9.9.9&#10;#maximum 15 sauts&#10;traceroute -m 15 9.9.9.9"></div>
+
+<h3>Lire le résultat</h3>
+<ul>
+<li>Une ligne par saut, trois mesures de temps par saut.</li>
+<li>Des <code>* * *</code> isolés : un routeur qui ne répond pas à ces sondes (filtrage), sans gravité si la suite répond.</li>
+<li>Tout s'arrête dès le saut 1 : problème local (passerelle, réseau du poste).</li>
+<li>Cela s'arrête plus loin : problème chez l'opérateur ou au-delà.</li>
+<li>Le temps augmente brutalement à un saut donné : point de congestion, ou liaison longue distance.</li>
+</ul>
+<p>Avec le routage dynamique, le chemin peut changer d'une exécution à l'autre.</p>
+</section>
+
+<section class="ch" id="netstat" data-toc="Connexions et ports : netstat et ss">
+<h2>Connexions et ports : netstat et ss</h2>
+
+<h3>À quoi servent-elles</h3>
+<p>Ces commandes montrent les <b>connexions</b> en cours et les <b>ports en écoute</b> de la machine : quel service attend sur quel port, qui est connecté à quoi, quel processus est derrière. Usages : vérifier qu'un service écoute bien, repérer une connexion suspecte, comprendre de quoi dépend une application. <code>netstat</code> existe sous Windows et Linux ; sous Linux, <code>ss</code> le remplace, et sous Windows PowerShell propose <code>Get-NetTCPConnection</code>.</p>
+
+<h3>Les options</h3>
+<table class="stack"><thead><tr><th>Option</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-a</code></td><td data-l="Effet">tout : connexions établies et ports en écoute</td></tr>
+<tr><td data-l="Option"><code>-n</code></td><td data-l="Effet">adresses et ports en chiffres, sans résolution de noms (plus rapide)</td></tr>
+<tr><td data-l="Option"><code>-t</code> / <code>-u</code> (Linux)</td><td data-l="Effet">connexions TCP / UDP seulement</td></tr>
+<tr><td data-l="Option"><code>-l</code> (Linux)</td><td data-l="Effet">seulement les ports en écoute (<i>listening</i>)</td></tr>
+<tr><td data-l="Option"><code>-p</code> (Linux) / <code>-o</code> (Windows)</td><td data-l="Effet">processus propriétaire (nom et PID sous Linux, PID sous Windows) ; droits administrateur nécessaires pour tout voir</td></tr>
+<tr><td data-l="Option"><code>-b</code> (Windows)</td><td data-l="Effet">nom de l'exécutable (console administrateur)</td></tr>
+<tr><td data-l="Option"><code>-r</code></td><td data-l="Effet">table de routage (netstat)</td></tr>
+<tr><td data-l="Option"><code>-e</code> (Windows)</td><td data-l="Effet">statistiques Ethernet : octets et paquets envoyés et reçus, erreurs</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#ports TCP et UDP en écoute, en chiffres&#10;ss -tuln&#10;&gt;Netid State  Recv-Q Send-Q Local Address:Port Peer Address:Port&#10;&gt;tcp   LISTEN 0      128          0.0.0.0:22        0.0.0.0:*&#10;&gt;tcp   LISTEN 0      511        127.0.0.1:3306      0.0.0.0:*&#10;#le service web écoute-t-il sur 443, et quel processus ?&#10;sudo ss -tlnp | grep :443"></div>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}netstat -ano | findstr :3389&#10;&gt;  TCP    0.0.0.0:3389     0.0.0.0:0        LISTENING       1180&#10;&gt;  TCP    192.168.1.100:3389  192.168.1.20:52114  ESTABLISHED  1180"></div>
+<div class="cb" data-sh="ps" data-code="Get-NetTCPConnection -State Listen | Sort-Object LocalPort"></div>
+
+<h3>Lire les états TCP</h3>
+<table class="stack"><thead><tr><th>État</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="État"><b>LISTEN</b> (LISTENING)</td><td data-l="Signification">le service attend des connexions sur ce port</td></tr>
+<tr><td data-l="État"><b>ESTABLISHED</b></td><td data-l="Signification">connexion active</td></tr>
+<tr><td data-l="État"><b>SYN_SENT</b></td><td data-l="Signification">demande envoyée, pas encore de réponse (souvent un filtrage)</td></tr>
+<tr><td data-l="État"><b>TIME_WAIT</b></td><td data-l="Signification">connexion fermée, en attente de sécurité avant libération</td></tr>
+<tr><td data-l="État"><b>CLOSE_WAIT</b></td><td data-l="Signification">fermée par l'autre côté, l'application locale n'a pas encore fermé</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Le bon réflexe</b>Regardez l'adresse d'écoute : <code>127.0.0.1:3306</code> signifie que le service n'est accessible que depuis la machine elle-même ; <code>0.0.0.0:22</code> qu'il écoute sur toutes les interfaces.</div>
+</section>
+
+<section class="ch" id="arp" data-toc="La table ARP">
+<h2>La table ARP</h2>
+
+<h3>Rappel du rôle d'ARP</h3>
+<p><b>ARP</b> (<i>Address Resolution Protocol</i>) fait le lien entre la couche 3 et la couche 2 : il trouve l'adresse MAC qui correspond à une adresse IP <b>du réseau local</b>. Les réponses sont gardées quelques minutes dans un <b>cache</b>, pour éviter de redemander à chaque paquet. La commande <code>arp</code> permet de consulter ce cache, d'y ajouter des entrées statiques et d'en supprimer.</p>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}arp -a&#10;&gt;Interface : 192.168.1.100 --- 0x7&#10;&gt;  Adresse Internet      Adresse physique      Type&#10;&gt;  192.168.1.1           3c-52-82-11-9e-01     dynamique&#10;&gt;  192.168.1.20          00-0c-29-a1-04-7f     dynamique&#10;&gt;  192.168.1.255         ff-ff-ff-ff-ff-ff     statique"></div>
+<p>Colonnes : <b>Adresse Internet</b> (l'IP), <b>Adresse physique</b> (la MAC), <b>Type</b> (dynamique = apprise par ARP, statique = saisie à la main ou réservée).</p>
+
+<h3>Gérer le cache</h3>
+<table class="stack"><thead><tr><th>Action</th><th>Windows (administrateur)</th><th>Linux</th></tr></thead><tbody>
+<tr><td data-l="Action">Afficher le cache</td><td data-l="Windows"><code>arp -a</code></td><td data-l="Linux"><code>ip neigh</code></td></tr>
+<tr><td data-l="Action">Ajouter une entrée statique</td><td data-l="Windows"><code>arp -s 192.168.1.200 00-14-22-01-23-45</code></td><td data-l="Linux"><code>sudo ip neigh add 192.168.1.200 lladdr 00:14:22:01:23:45 dev ens33</code></td></tr>
+<tr><td data-l="Action">Supprimer une entrée</td><td data-l="Windows"><code>arp -d 192.168.1.200</code></td><td data-l="Linux"><code>sudo ip neigh del 192.168.1.200 dev ens33</code></td></tr>
+<tr><td data-l="Action">Vider tout le cache</td><td data-l="Windows"><code>arp -d *</code></td><td data-l="Linux"><code>sudo ip neigh flush all</code></td></tr>
+</tbody></table>
+<p>Usages : vérifier qu'une machine qui ne répond pas a bien été « vue » sur le réseau (sa MAC est-elle connue ?), vider une entrée devenue fausse après le remplacement d'un équipement, figer une correspondance sur un équipement critique.</p>
+
+<h3>ARP et sécurité</h3>
+<div class="box danger"><b>L'empoisonnement ARP</b>ARP croit toutes les réponses, même non sollicitées. Un attaquant peut annoncer sa propre MAC pour l'IP de la passerelle et intercepter le trafic : c'est l'<b>empoisonnement ARP</b> (<i>ARP spoofing</i>). Signe d'alerte : deux adresses IP différentes avec la même MAC dans la table. Les commutateurs professionnels proposent des protections (<i>Dynamic ARP Inspection</i>).</div>
+<p>ARP n'existe qu'en IPv4 et ne sert que sur le réseau local, sur Ethernet et Wi-Fi. En IPv6, il est remplacé par <b>NDP</b> (<i>Neighbor Discovery Protocol</i>), qui s'appuie sur ICMPv6.</p>
+</section>
+
+<section class="ch" id="diagnostic" data-toc="Une méthode de diagnostic">
+<h2>Une méthode de diagnostic</h2>
+
+<h3>Les étapes</h3>
+<p>Face à « Internet ne marche pas », on remonte les couches, du plus proche au plus lointain. Chaque étape réussie élimine une cause.</p>
+<table class="stack"><thead><tr><th>Étape</th><th>Test</th><th>En cas d'échec</th></tr></thead><tbody>
+<tr><td data-l="Étape">1. Lien physique</td><td data-l="Test">voyants, câble, Wi-Fi ; <code>ip link</code> : interface UP ?</td><td data-l="Échec">câble, port du switch, carte désactivée</td></tr>
+<tr><td data-l="Étape">2. Configuration IP</td><td data-l="Test"><code>ipconfig /all</code>, <code>ip a</code> : adresse, masque, passerelle, DNS cohérents ?</td><td data-l="Échec">169.254.x.x : DHCP injoignable ; sinon erreur de saisie</td></tr>
+<tr><td data-l="Étape">3. Boucle locale</td><td data-l="Test"><code>ping 127.0.0.1</code></td><td data-l="Échec">pile TCP/IP endommagée (rare)</td></tr>
+<tr><td data-l="Étape">4. Passerelle</td><td data-l="Test"><code>ping</code> de la passerelle</td><td data-l="Échec">câble, VLAN, conflit d'adresses (vérifier <code>arp -a</code>)</td></tr>
+<tr><td data-l="Étape">5. IP externe</td><td data-l="Test"><code>ping 9.9.9.9</code></td><td data-l="Échec"><code>tracert</code> pour voir où cela bloque : box, opérateur</td></tr>
+<tr><td data-l="Étape">6. Résolution de noms</td><td data-l="Test"><code>ping</code> d'un nom, <code>nslookup</code></td><td data-l="Échec">serveurs DNS configurés, <code>ipconfig /flushdns</code></td></tr>
+<tr><td data-l="Étape">7. Le service</td><td data-l="Test"><code>Test-NetConnection srv -Port 443</code> ; <code>ss</code> / <code>netstat</code> côté serveur</td><td data-l="Échec">service arrêté, pare-feu, mauvais port</td></tr>
+</tbody></table>
+
+<h3>Cas commenté : « aucun site ne s'ouvre »</h3>
+<p>Un utilisateur se plaint qu'aucun site web ne s'ouvre sur son poste Linux. Voici le diagnostic, dans l'ordre :</p>
+<div class="cb" data-sh="bash" data-code="#1-2. l'interface est active et a une adresse cohérente&#10;ip -br addr&#10;&gt;ens33   UP   192.168.1.112/24&#10;#la route par défaut existe&#10;ip route&#10;&gt;default via 192.168.1.1 dev ens33&#10;#4. la passerelle répond&#10;ping -c 2 192.168.1.1&#10;&gt;2 packets transmitted, 2 received, 0% packet loss&#10;#5. une adresse d'Internet répond&#10;ping -c 2 9.9.9.9&#10;&gt;2 packets transmitted, 2 received, 0% packet loss&#10;#6. mais un nom ne se résout pas&#10;ping -c 2 www.exemple.fr&#10;&gt;ping: www.exemple.fr: Temporary failure in name resolution&#10;#quel serveur DNS le poste utilise-t-il ?&#10;cat /etc/resolv.conf&#10;&gt;nameserver 192.168.1.250&#10;ping -c 2 192.168.1.250&#10;&gt;From 192.168.1.112 icmp_seq=1 Destination Host Unreachable"></div>
+<div class="box exemple"><b>Conclusion</b>Le réseau local, la passerelle et Internet fonctionnent : les couches 1 à 3 sont saines. Seule la résolution de noms échoue, parce que le serveur DNS déclaré (192.168.1.250) ne répond pas. Il faut remettre ce serveur en service ou corriger le serveur DNS configuré sur le poste.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>ipconfig /all</code><p>configuration complète (Windows)</p></div>
+<div><code>ip a · ip r · ip n</code><p>adresses, routes, voisins (Linux)</p></div>
+<div><code>ping</code><p>joignable ? RTT ? pertes ?</p></div>
+<div><code>tracert / traceroute</code><p>les sauts, grâce au TTL</p></div>
+<div><code>ss -tuln · netstat -ano</code><p>ports en écoute, connexions</p></div>
+<div><code>arp -a · ip neigh</code><p>cache IP → MAC</p></div>
+<div><code>/release · /renew</code><p>bail DHCP</p></div>
+<div><code>/flushdns</code><p>vider le cache DNS</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les adresses, noms de machines et sorties de commandes de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

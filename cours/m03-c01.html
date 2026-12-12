@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Introduction à Unix et Linux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m03-c01',module:'Utilisation de GNU/Linux',chapter:'Cours 1',short:'Unix, Linux et le libre',quiz:[
+['De quel projet les chercheurs des laboratoires Bell se retirent-ils avant de créer Unics, futur Unix ?',['Minix','Multics','GNU','BSD'],1,'Multics était jugé trop lourd ; Unics en est un clin d’œil, devenu Unix en 1970.'],
+['Pourquoi la réécriture d’Unix en langage C (1973) est-elle décisive ?',['Elle le rend gratuit','Elle le rend portable d’une machine à l’autre','Elle ajoute une interface graphique','Elle supprime le noyau'],1,'Un système écrit dans un langage de haut niveau peut être recompilé pour d’autres matériels.'],
+['Quelle branche d’Unix naît à Berkeley en 1977 et existe toujours ?',['GNU','BSD','Minix','Slackware'],1,'Bill Joy compile BSD à partir d’Unix V6 ; 2BSD apporte le C shell et l’éditeur vi.'],
+['Que manquait-il au projet GNU jusqu’au début des années 1990 ?',['Un shell','Un compilateur','Un noyau','Une licence'],2,'Le noyau Linux de Linus Torvalds vient compléter les outils GNU : on parle de GNU/Linux.'],
+['Qu’appelle-t-on une distribution ?',['Un noyau','Un système complet : noyau Linux, outils GNU, logiciels, installateur et gestionnaire de paquets','Une licence libre','Un environnement graphique'],1,'Debian, Ubuntu, Red Hat, SUSE… assemblent chacune ces éléments à leur manière.'],
+['Que signifie CLI ?',['Command Line Interface','Computer Linux Installer','Client Linux Interne','Central Logical Interface'],0,'L’interface en ligne de commande, par opposition à l’interface graphique (GUI). C’est l’outil principal de l’administrateur Linux.'],
+['Que signifie LTS pour une version d’Ubuntu ?',['Light Terminal System','Long Term Support : environ 5 ans de mises à jour','Linux Testing Server','Licensed Total Software'],1,'En entreprise, on choisit une version LTS ; les versions intermédiaires ne sont suivies que quelques mois.'],
+['« Libre » signifie-t-il « gratuit » ?',['Oui, toujours','Non : libre parle de libertés ; Red Hat Enterprise Linux, par exemple, est libre mais vendu avec un abonnement','Oui, sauf pour les serveurs','Non, un logiciel libre est toujours payant'],1,'« Free as in free speech, not as in free beer. »'],
+['Quelle licence impose que les versions modifiées et distribuées restent sous la même licence (copyleft) ?',['BSD','GNU GPL','Apache','MIT'],1,'La GPL est copyleft ; BSD, MIT et Apache sont dites permissives.'],
+['Quelle licence libre est rédigée selon le droit français ?',['CeCILL','Creative Commons','BSD','Apache'],0,'CeCILL (CEA, CNRS, Inria) respecte les principes du logiciel libre et le droit français.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Utilisation de GNU/Linux · Cours 1</div>
+<h1>Introduction à Unix et Linux</h1>
+<p class="lead">D'où vient Linux, ce qu'est une distribution, où on le rencontre en entreprise, et ce que veut dire « logiciel libre ». Ce cours pose les bases culturelles indispensables avant de toucher au clavier : l'histoire d'Unix, la naissance de GNU et de Linux, les grandes distributions et les licences libres.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 45 min</span><span>Culture générale</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>situer les grandes dates d'Unix et de Linux ;</li>
+<li>distinguer le noyau Linux, les outils GNU et une distribution ;</li>
+<li>citer les distributions et les usages courants en entreprise ;</li>
+<li>choisir une version selon sa durée de support ;</li>
+<li>expliquer les quatre libertés et comparer les licences libres.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="unix" data-toc="Historique d'Unix">
+<h2>Historique d'Unix</h2>
+<p>Unix naît à la fin des années 1960 dans les laboratoires Bell d'AT&amp;T. Ses idées (tout est fichier, de petits outils que l'on enchaîne, un système multi-utilisateur et multitâche) se retrouvent aujourd'hui dans Linux, macOS, Android et les BSD.</p>
+
+<h3>Les grandes dates</h3>
+<table class="stack"><thead><tr><th>Année</th><th>Événement</th></tr></thead><tbody>
+<tr><td data-l="Année"><b>1969-1970</b></td><td data-l="Événement">Les chercheurs des laboratoires Bell quittent le projet <b>Multics</b>, jugé trop lourd. Ken Thompson, Dennis Ritchie et Brian Kernighan créent un nouveau système, baptisé <b>Unics</b> par clin d'œil, qui devient <b>Unix</b> en 1970</td></tr>
+<tr><td data-l="Année"><b>1971</b></td><td data-l="Événement">Première version officielle d'Unix, sur un mini-ordinateur PDP-11</td></tr>
+<tr><td data-l="Année"><b>1972</b></td><td data-l="Événement">Dennis Ritchie crée le <b>langage C</b>, à partir du langage B</td></tr>
+<tr><td data-l="Année"><b>1973</b></td><td data-l="Événement">Le noyau Unix est réécrit en C : il devient <b>portable</b> d'un matériel à l'autre. L'université de <b>Berkeley</b> est la première à disposer d'Unix avec ses sources</td></tr>
+<tr><td data-l="Année"><b>1976</b></td><td data-l="Événement"><b>Unix Time-Sharing System V6</b>, diffusé avec ses sources aux universités pour une somme symbolique : on peut comprendre, améliorer et adapter le système</td></tr>
+<tr><td data-l="Année"><b>1977</b></td><td data-l="Événement">À Berkeley, l'étudiant <b>Bill Joy</b> crée <b>1BSD</b> à partir d'Unix V6 : naissance de la branche BSD, toujours active (FreeBSD, OpenBSD, NetBSD)</td></tr>
+<tr><td data-l="Année"><b>1979</b></td><td data-l="Événement"><b>2BSD</b> apporte deux outils encore utilisés aujourd'hui, écrits par Bill Joy : le <b>C Shell</b> et l'éditeur <b>vi</b></td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 180" role="img" aria-label="Frise chronologique d'Unix à Ubuntu">
+<defs><marker id="ar39" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<line class="s-ln" x1="20" y1="90" x2="745" y2="90" marker-end="url(#ar39)"/>
+<circle class="s-acf" cx="45" cy="90" r="6"/><text class="s-t" x="45" y="70" text-anchor="middle">1969</text><text class="s-m" x="45" y="116" text-anchor="middle">Unix</text>
+<circle class="s-acf" cx="130" cy="90" r="6"/><text class="s-t" x="130" y="70" text-anchor="middle">1973</text><text class="s-m" x="130" y="116" text-anchor="middle">réécrit en C</text>
+<circle class="s-acf" cx="215" cy="90" r="6"/><text class="s-t" x="215" y="70" text-anchor="middle">1977</text><text class="s-m" x="215" y="116" text-anchor="middle">BSD</text>
+<circle class="s-acf" cx="300" cy="90" r="6"/><text class="s-t" x="300" y="70" text-anchor="middle">1983</text><text class="s-m" x="300" y="116" text-anchor="middle">projet GNU</text>
+<circle class="s-acf" cx="380" cy="90" r="6"/><text class="s-t" x="380" y="70" text-anchor="middle">1987</text><text class="s-m" x="380" y="116" text-anchor="middle">Minix</text>
+<circle class="s-acf" cx="465" cy="90" r="9"/><text class="s-t" x="465" y="70" text-anchor="middle">1991</text><text class="s-m" x="465" y="116" text-anchor="middle">noyau Linux</text>
+<circle class="s-acf" cx="560" cy="90" r="6"/><text class="s-t" x="560" y="70" text-anchor="middle">1993-94</text><text class="s-m" x="560" y="116" text-anchor="middle">Debian, Red Hat,</text><text class="s-m" x="560" y="132" text-anchor="middle">SuSE</text>
+<circle class="s-acf" cx="665" cy="90" r="6"/><text class="s-t" x="665" y="70" text-anchor="middle">2004</text><text class="s-m" x="665" y="116" text-anchor="middle">Ubuntu</text>
+</svg><figcaption><b>Figure 1.1</b> — D'Unix à Linux : les dates clés.</figcaption></figure>
+<div class="box astuce"><b>Le saviez-vous ?</b>Bill Joy participe ensuite à la fondation de Sun Microsystems, société connue pour Java et pour la suite bureautique qui deviendra OpenOffice. La licence BSD a permis à Apple de bâtir une partie de macOS sur du code BSD.</div>
+</section>
+
+<section class="ch" id="gnu" data-toc="GNU et le logiciel libre">
+<h2>GNU et le logiciel libre</h2>
+<p>Au début des années 1980, de nombreux industriels ferment les sources de leurs versions d'Unix. En réaction naît le mouvement du logiciel libre.</p>
+<table class="stack"><thead><tr><th>Année</th><th>Événement</th></tr></thead><tbody>
+<tr><td data-l="Année"><b>1983</b></td><td data-l="Événement">Richard Matthew <b>Stallman</b>, chercheur au MIT, lance le projet <b>GNU</b> (« GNU's Not Unix ») : un système de type Unix entièrement composé de <b>logiciels libres</b>, dont le code source est accessible et modifiable</td></tr>
+<tr><td data-l="Année"><b>1985</b></td><td data-l="Événement">Stallman fonde la <b>Free Software Foundation</b> (FSF)</td></tr>
+<tr><td data-l="Année"><b>1987</b></td><td data-l="Événement">Le professeur Andrew <b>Tanenbaum</b> crée <b>Minix</b>, un petit Unix pour PC destiné à l'enseignement. Il inspirera Linus Torvalds</td></tr>
+</tbody></table>
+<p>Le projet GNU produit les outils d'un système complet : compilateur (gcc), shell (bash), commandes de base (ls, cp, grep…), éditeur (emacs). Mais jusqu'au début des années 1990, il lui manque une pièce essentielle : le <b>noyau</b>.</p>
+</section>
+
+<section class="ch" id="linux-hist" data-toc="Historique de Linux">
+<h2>Historique de Linux</h2>
+
+<h3>La naissance</h3>
+<p>Le <b>25 août 1991</b>, Linus <b>Torvalds</b>, étudiant à Helsinki, annonce aux utilisateurs de Minix qu'il développe un système d'exploitation libre pour les PC à processeur i386, « juste un passe-temps ». Ce noyau, <b>Linux</b>, vient combler le manque du projet GNU : leur rencontre donne <b>GNU/Linux</b>.</p>
+
+<h3>L'essor</h3>
+<table class="stack"><thead><tr><th>Année</th><th>Événement</th></tr></thead><tbody>
+<tr><td data-l="Année"><b>1992</b></td><td data-l="Événement">Sortie de la première distribution GNU/Linux : <b>SLS</b></td></tr>
+<tr><td data-l="Année"><b>1993</b></td><td data-l="Événement">SLS laisse place à <b>Slackware</b> ; création de <b>Debian</b></td></tr>
+<tr><td data-l="Année"><b>1994</b></td><td data-l="Événement">Création de <b>Red Hat Linux</b> et de <b>SuSE Linux</b></td></tr>
+<tr><td data-l="Année"><b>1996</b></td><td data-l="Événement">Création de la mascotte <b>Tux</b>, le manchot ; création de l'environnement graphique <b>KDE</b></td></tr>
+<tr><td data-l="Année"><b>1997</b></td><td data-l="Événement">Création de l'environnement graphique <b>GNOME</b></td></tr>
+<tr><td data-l="Année"><b>2004</b></td><td data-l="Événement">Mark <b>Shuttleworth</b> crée <b>Ubuntu</b>, une distribution pensée pour le grand public</td></tr>
+<tr><td data-l="Année"><b>2011</b></td><td data-l="Événement">Décès de Steve Jobs le 5 octobre, puis de <b>Dennis Ritchie</b> le 11 octobre : père du langage C et d'Unix, une figure majeure souvent oubliée</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Trente ans plus tard</b>Slackware, Debian, SUSE et Red Hat, nées entre 1993 et 1994, sont toujours des distributions actives.</div>
+</section>
+
+<section class="ch" id="linux" data-toc="Qu'est-ce que Linux ?">
+<h2>Qu'est-ce que Linux ?</h2>
+
+<h3>Noyau, GNU, distribution</h3>
+<p>Linux est un système d'exploitation majeur, issu d'Unix. Au sens strict, <b>Linux</b> est le <b>noyau</b> : le cœur du système, qui pilote le matériel, la mémoire, les processus et les fichiers. Avec les outils du projet <b>GNU</b> et des milliers d'autres logiciels, il forme un système complet : <b>GNU/Linux</b>.</p>
+<div class="box def"><b>Distribution</b>Assemblage prêt à l'emploi d'un noyau Linux, des outils GNU, de logiciels, d'un installateur et d'un gestionnaire de paquets, avec des choix de configuration propres. On en compte plusieurs centaines.</div>
+<figure class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Couches d'une distribution GNU/Linux">
+<rect class="s-box" x="20" y="10" width="720" height="36" rx="8"/><text class="s-t" x="380" y="33" text-anchor="middle">Applications : navigateur, serveur web, base de données, bureautique…</text>
+<rect class="s-box" x="20" y="54" width="720" height="36" rx="8"/><text class="s-t" x="380" y="77" text-anchor="middle">Outils GNU : bash, ls, cp, grep, gcc…</text>
+<rect class="s-box" x="20" y="98" width="720" height="36" rx="8"/><text class="s-t" x="380" y="121" text-anchor="middle">Noyau Linux : processus, mémoire, fichiers, pilotes</text>
+<rect class="s-box s-dash" x="20" y="142" width="720" height="36" rx="8"/><text class="s-m" x="380" y="165" text-anchor="middle">Matériel : processeur, mémoire, disques, réseau</text>
+</svg><figcaption><b>Figure 4.1</b> — Les couches d'un système GNU/Linux.</figcaption></figure>
+<div class="cb" data-sh="bash" data-code="#quel système, quel noyau ?&#10;uname -o&#10;&gt;GNU/Linux&#10;uname -r&#10;&gt;6.12.38-amd64&#10;#quelle distribution, quelle version ?&#10;cat /etc/os-release&#10;&gt;PRETTY_NAME=&quot;Debian GNU/Linux 13 (trixie)&quot;"></div>
+
+<h3>CLI et GUI</h3>
+<p>Linux s'utilise principalement à travers une <b>ligne de commande</b> : on parle de <b>CLI</b> (<i>Command Line Interface</i>), par opposition aux interfaces graphiques ou <b>GUI</b> (<i>Graphical User Interface</i>). Pour l'administrateur, c'est l'outil principal, que la connexion soit locale ou à distance (SSH).</p>
+<p>Des environnements graphiques existent (<b>GNOME</b>, <b>KDE Plasma</b>, <b>Xfce</b>, <b>LXDE</b>), mais restent rares en entreprise sur les serveurs, qui n'en ont généralement pas. Linux, moins gourmand que Windows, permet aussi de redonner vie à du matériel vieillissant.</p>
+
+<h3>Où le rencontre-t-on ?</h3>
+<table class="stack"><thead><tr><th>Domaine</th><th>Exemples</th></tr></thead><tbody>
+<tr><td data-l="Domaine"><b>Serveurs web</b></td><td data-l="Exemples">Apache, Nginx : la grande majorité des sites Internet</td></tr>
+<tr><td data-l="Domaine"><b>Serveurs d'applications</b></td><td data-l="Exemples">applications Java, conteneurs, cloud</td></tr>
+<tr><td data-l="Domaine"><b>Serveurs de bases de données</b></td><td data-l="Exemples">MariaDB, PostgreSQL</td></tr>
+<tr><td data-l="Domaine"><b>Smartphones</b></td><td data-l="Exemples">Android repose sur le noyau Linux</td></tr>
+<tr><td data-l="Domaine"><b>Internet des objets</b></td><td data-l="Exemples">montres, téléviseurs, box, véhicules, équipements réseau</td></tr>
+<tr><td data-l="Domaine"><b>Calcul</b></td><td data-l="Exemples">la totalité des 500 superordinateurs les plus puissants</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="distrib" data-toc="Les distributions">
+<h2>Les distributions</h2>
+
+<h3>En entreprise</h3>
+<table class="stack"><thead><tr><th>Distribution</th><th>Caractéristiques</th></tr></thead><tbody>
+<tr><td data-l="Distribution"><b>Debian</b></td><td data-l="Caractéristiques">entièrement libre et gratuite, réputée pour sa <b>stabilité</b> ; base d'Ubuntu et de nombreuses autres</td></tr>
+<tr><td data-l="Distribution"><b>Ubuntu</b></td><td data-l="Caractéristiques">grand public à l'origine, aussi en version <b>Server</b> ; versions <b>LTS</b> suivies environ 5 ans</td></tr>
+<tr><td data-l="Distribution"><b>Red Hat Enterprise Linux</b> (RHEL)</td><td data-l="Caractéristiques">vendue avec un <b>abonnement</b> qui donne accès au support et aux mises à jour en production</td></tr>
+<tr><td data-l="Distribution"><b>Rocky Linux</b>, <b>AlmaLinux</b></td><td data-l="Caractéristiques">reconstructions gratuites compatibles RHEL, qui ont pris le relais de CentOS (devenue CentOS Stream en 2021, moins adaptée à la production)</td></tr>
+<tr><td data-l="Distribution"><b>SUSE Linux Enterprise</b>, <b>openSUSE</b></td><td data-l="Caractéristiques">version commerciale et version communautaire ; fréquente dans les <i>appliances</i> (système dédié à un produit)</td></tr>
+</tbody></table>
+<div class="box danger"><b>Libre ne veut pas dire gratuit</b>Red Hat Enterprise Linux est un logiciel libre, mais son usage en production passe par un abonnement payant. Inversement, un logiciel gratuit n'est pas forcément libre.</div>
+<div class="box retiens"><b>Vérifier la fin de support</b>Avant de choisir une version, vérifiez jusqu'à quand elle recevra des correctifs de sécurité. En entreprise, on privilégie les versions <b>LTS</b> (<i>Long Term Support</i>) d'Ubuntu et les versions <b>stables</b> de Debian, suivies plusieurs années.</div>
+
+<h3>Sur le poste de travail</h3>
+<table class="stack"><thead><tr><th>Distribution</th><th>Particularité</th></tr></thead><tbody>
+<tr><td data-l="Distribution"><b>Linux Mint</b></td><td data-l="Particularité">dérivée d'Ubuntu, très populaire, adaptée aux débutants comme aux utilisateurs avancés</td></tr>
+<tr><td data-l="Distribution"><b>Zorin OS</b></td><td data-l="Particularité">facilite la transition depuis Windows ou macOS ; existe en versions légère et éducative</td></tr>
+<tr><td data-l="Distribution"><b>Kubuntu, Xubuntu, Lubuntu</b></td><td data-l="Particularité">Ubuntu avec d'autres environnements graphiques (KDE, Xfce, LXQt)</td></tr>
+</tbody></table>
+
+<h3>Les distributions spécialisées</h3>
+<table class="stack"><thead><tr><th>Distribution</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Distribution"><b>Kali Linux</b></td><td data-l="Usage">sécurité, outils de test d'intrusion</td></tr>
+<tr><td data-l="Distribution"><b>Raspberry Pi OS</b> (ex-Raspbian)</td><td data-l="Usage">Debian adaptée au nano-ordinateur Raspberry Pi</td></tr>
+<tr><td data-l="Distribution"><b>3CX</b></td><td data-l="Usage">basée sur Debian, pour la solution de téléphonie du même nom</td></tr>
+<tr><td data-l="Distribution"><b>SystemRescue</b></td><td data-l="Usage">récupération de système et de données depuis un CD ou une clé USB</td></tr>
+<tr><td data-l="Distribution"><b>PrimTux</b></td><td data-l="Usage">orientée éducation, pour les écoles</td></tr>
+</tbody></table>
+<div class="box danger"><b>Kali en entreprise</b>Les outils de Kali servent à tester la sécurité. Utilisés sans autorisation sur le réseau de l'entreprise, ils peuvent être assimilés à une tentative de piratage interne.</div>
+
+<h3>Debian, la distribution de cette formation</h3>
+<p>Debian est développée par une communauté de bénévoles. La version stable actuelle est <b>Debian 13 « Trixie »</b> ; ses noms de versions sont empruntés aux personnages des films <i>Toy Story</i> (Buster, Bullseye, Bookworm, Trixie…).</p>
+<ul>
+<li>distribution GNU/Linux <b>libre</b> ;</li>
+<li>fondée sur un <b>contrat social</b> public, qui engage le projet à rester totalement libre et à servir ses utilisateurs ;</li>
+<li><b>redistribution</b> libre et gratuite ;</li>
+<li><b>inclusion du code source</b> de tous les logiciels.</li>
+</ul>
+</section>
+
+<section class="ch" id="licences" data-toc="Licences et logiciels libres">
+<h2>Licences et logiciels libres</h2>
+
+<h3>Le principe</h3>
+<p>La notion de logiciel libre est sous-jacente à tout l'écosystème GNU/Linux : le <b>code source</b> est disponible, et chacun est libre de le lire, de le modifier, de l'améliorer et de le partager.</p>
+<p>La <b>Free Software Foundation</b>, fondée par Richard Stallman, promeut les logiciels libres et défend leurs utilisateurs. Sa devise : « <i>Free as in free speech, not as in free beer</i> » (libre comme la liberté d'expression, pas comme une bière gratuite).</p>
+<div class="box def"><b>Les quatre libertés de la GNU GPL</b>1. <b>Exécuter</b> le logiciel, pour n'importe quel usage. 2. <b>Étudier</b> le programme et l'adapter, grâce à l'accès au code source. 3. <b>Redistribuer</b> des copies. 4. <b>Faire bénéficier</b> la communauté des versions modifiées.</div>
+
+<h3>Copyleft et licences permissives</h3>
+<div class="cmp">
+<div><h4>Copyleft</h4><p>Un logiciel dérivé, s'il est distribué, doit rester sous la même licence, avec ses sources : la liberté se transmet. C'est le cas de la GPL.</p></div>
+<div><h4>Permissive</h4><p>La réutilisation est presque sans contrainte, y compris dans un logiciel fermé, à condition de conserver les mentions de copyright. C'est le cas de BSD, MIT, Apache.</p></div>
+</div>
+
+<h3>Les principales licences</h3>
+<p>Différentes licences libres coexistent ; elles précisent des droits et des devoirs qui peuvent diverger sur la forme comme sur le fond.</p>
+<table class="stack"><thead><tr><th>Licence</th><th>Caractéristiques</th><th>Type</th></tr></thead><tbody>
+<tr><td data-l="Licence"><b>GNU GPL</b></td><td data-l="Caractéristiques">licence du noyau Linux et des outils GNU ; les quatre libertés ; plusieurs versions (GPLv2, GPLv3)</td><td data-l="Type">copyleft</td></tr>
+<tr><td data-l="Licence"><b>Apache</b></td><td data-l="Caractéristiques">gérée par l'Apache Software Foundation ; autorise la modification et la distribution du code, dans le respect du copyright ; clause sur les brevets</td><td data-l="Type">permissive</td></tr>
+<tr><td data-l="Licence"><b>BSD</b></td><td data-l="Caractéristiques">réutilisation sans restriction, proche du domaine public, librement modifiable ; plusieurs versions (2 et 3 clauses)</td><td data-l="Type">permissive</td></tr>
+<tr><td data-l="Licence"><b>MIT</b></td><td data-l="Caractéristiques">très courte, proche de la BSD, très répandue dans les projets web</td><td data-l="Type">permissive</td></tr>
+<tr><td data-l="Licence"><b>CeCILL</b></td><td data-l="Caractéristiques">« CEA CNRS INRIA Logiciel Libre » : conforme au droit français, respecte les principes du logiciel libre, compatible avec la GPL</td><td data-l="Type">copyleft (variantes)</td></tr>
+<tr><td data-l="Licence"><b>Creative Commons</b></td><td data-l="Caractéristiques">pour les créations artistiques (photos, logos, graphismes, musiques) plutôt que pour le code ; nombreuses variantes : BY (attribution), SA (partage à l'identique), NC (pas d'usage commercial), ND (pas de modification)</td><td data-l="Type">selon la variante</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Exemple</b>Une entreprise modifie un logiciel sous GPL et vend la version modifiée à ses clients. C'est permis, mais elle doit distribuer ce logiciel sous GPL, avec son code source modifié. Si elle l'utilise seulement en interne, sans le distribuer, elle n'a pas d'obligation de publication.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>1969 · Bell Labs</code><p>naissance d'Unix</p></div><div><code>1973 · langage C</code><p>Unix portable</p></div><div><code>1977 · BSD</code><p>branche de Berkeley</p></div><div><code>1983 · GNU</code><p>outils libres, sans noyau</p></div>
+<div><code>1991 · Linux</code><p>le noyau de Torvalds</p></div><div><code>distribution</code><p>noyau + GNU + logiciels</p></div><div><code>CLI · GUI</code><p>ligne de commande · graphique</p></div><div><code>LTS · stable</code><p>support long en entreprise</p></div>
+<div><code>Debian 13 Trixie</code><p>libre, contrat social</p></div><div><code>libre ≠ gratuit</code><p>Red Hat : abonnement</p></div><div><code>GPL</code><p>4 libertés, copyleft</p></div><div><code>BSD · MIT · Apache</code><p>permissives</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les versions de noyau et de distribution affichées sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

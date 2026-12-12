@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notions de base sur Excel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m18-c03',module:'Microsoft 365 – Outils collaboratifs',chapter:'Cours 3',short:'Classeur, feuilles et limites, cellules et références, noms, pointeurs et recopie, formules et priorité des opérateurs, fonctions courantes, références relatives et absolues, tableaux, listes déroulantes, mise en forme conditionnelle, CSV, Excel avec SharePoint et OneDrive',quiz:[
+['Comment s’appelle un fichier Excel ?',['Une feuille','Un classeur','Une table','Un document'],1,'Un classeur contient une ou plusieurs feuilles de calcul.'],
+['Combien de lignes compte une feuille Excel ?',['65 536','1 048 576','10 millions','255'],1,'Et 16 384 colonnes, de A à XFD : la dernière cellule est XFD1048576.'],
+['Par quel caractère commence toujours une formule ?',['#','=','$','@'],1,'Par exemple =A1+B2.'],
+['Que donne =2+3*4 ?',['20','14','24','9'],1,'La multiplication passe avant l’addition ; les parenthèses changent l’ordre : =(2+3)*4 donne 20.'],
+['Quelle touche permet de modifier le contenu d’une cellule ?',['F1','F2','F5','F9'],1,'On peut aussi double-cliquer sur la cellule ou passer par la barre de formule.'],
+['Que fait la poignée de recopie (petite croix noire en bas à droite de la cellule) ?',['Elle supprime la cellule','Elle recopie le contenu, la formule et la mise en forme, en incrémentant les séries quand c’est possible','Elle déplace la cellule','Elle trie la colonne'],1,'Sélectionner 5 et 15 puis tirer prolonge la série de 10 en 10.'],
+['Que devient =A2*B2 recopiée une ligne plus bas ?',['=A2*B2','=A3*B3','=B2*C2','#REF!'],1,'Les références relatives s’adaptent à la position.'],
+['Que signifie $F$1 dans une formule ?',['Une valeur en euros','Une référence absolue : ni la colonne ni la ligne ne changent à la recopie','Une cellule masquée','Une erreur'],1,'La touche F4 fait défiler $F$1, F$1, $F1 et F1.'],
+['Quelle fonction affiche « Admis » si B2 vaut au moins 10, sinon « Ajourné » ?',['=ET(B2>=10)','=SI(B2>=10;"Admis";"Ajourné")','=SOMME(B2;10)','=RECHERCHEV(B2)'],1,'Dans Excel en français, les arguments sont séparés par des points-virgules.'],
+['Quelle fonction moderne remplace avantageusement RECHERCHEV ?',['RECHERCHEH','RECHERCHEX','CHERCHE','INDEX seule'],1,'RECHERCHEX cherche dans n’importe quelle colonne, renvoie une valeur exacte par défaut et gère l’absence de résultat.'],
+['Comment limiter la saisie d’une cellule à une liste de valeurs ?',['Avec un filtre','Avec Données > Validation des données > Liste','Avec une macro','En protégeant la feuille'],1,'Une liste déroulante apparaît dans la cellule.'],
+['Quel avantage apporte l’enregistrement d’un classeur sur SharePoint ou OneDrive ?',['Il devient plus léger','L’enregistrement automatique, l’historique des versions avec restauration, et la coédition','Il est chiffré par Excel','Rien'],1,'On sait qui a modifié quoi, ce qu’un serveur de fichiers classique ne montre pas facilement.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Microsoft 365 – Outils collaboratifs · Cours 3</div>
+<h1>Notions de base sur Excel</h1>
+<p class="lead">Inventaire du parc, suivi des licences, planning d'astreinte, export d'utilisateurs de l'annuaire : le technicien manipule des tableaux Excel tous les jours. Ce cours présente le classeur et les cellules, l'écriture de formules et de fonctions, la recopie avec références relatives et absolues, les outils qui fiabilisent un tableau, et le travail collaboratif avec SharePoint.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 45 min</span><span>Théorie et pratique</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>vous repérer dans un classeur et ses cellules ;</li>
+<li>écrire des formules en respectant la priorité des opérateurs ;</li>
+<li>utiliser les fonctions courantes ;</li>
+<li>recopier des formules avec des références relatives et absolues ;</li>
+<li>fiabiliser un tableau : mise sous forme de tableau, listes, mise en forme conditionnelle ;</li>
+<li>partager un classeur et en retrouver les versions.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="classeur" data-toc="Le classeur et les cellules">
+<h2>Le classeur et les cellules</h2>
+<p>Un fichier Excel est un <b>classeur</b> (.xlsx), qui contient des <b>feuilles de calcul</b>. On le crée vierge ou à partir d'un modèle, et on rouvre les classeurs récents depuis le poste, le réseau, OneDrive ou SharePoint.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Limite</th></tr></thead><tbody>
+<tr><td data-l="Élément">Feuilles par classeur</td><td data-l="Limite">limitées par la mémoire disponible</td></tr>
+<tr><td data-l="Élément">Lignes par feuille</td><td data-l="Limite">1 048 576</td></tr>
+<tr><td data-l="Élément">Colonnes par feuille</td><td data-l="Limite">16 384 (de A à XFD)</td></tr>
+<tr><td data-l="Élément">Nom d'une feuille</td><td data-l="Limite">31 caractères</td></tr>
+<tr><td data-l="Élément">Contenu d'une cellule</td><td data-l="Limite">32 767 caractères ; une formule, 8 192</td></tr>
+<tr><td data-l="Élément">Précision des nombres</td><td data-l="Limite">15 chiffres significatifs ; au-delà de 11 caractères en format Standard, affichage en notation scientifique</td></tr>
+</tbody></table>
+<div class="box danger"><b>Les numéros longs</b>Un numéro de série, un IMEI ou un numéro de carte de 16 chiffres saisi comme nombre perd ses derniers chiffres (précision de 15 chiffres) et s'affiche en notation scientifique. Saisissez-le au format <b>Texte</b> (ou précédé d'une apostrophe).</div>
+<h3>Les références</h3>
+<p>Une cellule est désignée par sa <b>colonne</b> (lettres) et sa <b>ligne</b> (nombre) : <code>A1</code> en haut à gauche, <code>XFD1048576</code> en bas à droite. La référence de la cellule active apparaît dans la <b>zone Nom</b>, à gauche de la barre de formule. Une plage s'écrit <code>A1:D10</code>. On peut <b>nommer</b> une cellule ou une plage (taper le nom dans la zone Nom) et retrouver tous les noms dans <b>Formules &gt; Gestionnaire de noms</b> : <code>=Prix*TauxTVA</code> se lit mieux que <code>=B2*$F$1</code>.</p>
+<h3>Sélectionner, modifier, recopier</h3>
+<table class="stack"><thead><tr><th>Pointeur ou action</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Pointeur">Croix blanche</td><td data-l="Effet">sélectionner une cellule ou une plage ; la taille de la sélection s'affiche</td></tr>
+<tr><td data-l="Pointeur">F2, double-clic ou barre de formule</td><td data-l="Effet">modifier le contenu</td></tr>
+<tr><td data-l="Pointeur">Flèche sur le bord de la sélection</td><td data-l="Effet">déplacer le contenu et sa mise en forme ; avec Ctrl, le copier</td></tr>
+<tr><td data-l="Pointeur"><b>Croix noire</b> (poignée de recopie)</td><td data-l="Effet">recopier contenu, formule et mise en forme ; incrémente les séries (lundi, mardi… ; janvier, février…)</td></tr>
+<tr><td data-l="Pointeur">Deux cellules sélectionnées puis recopie</td><td data-l="Effet">prolonge le pas : 5, 15 donne 25, 35…</td></tr>
+<tr><td data-l="Pointeur">Ctrl pendant la recopie d'un nombre</td><td data-l="Effet">incrémente de 1 au lieu de recopier la valeur</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="formules" data-toc="Formules et fonctions">
+<h2>Formules et fonctions</h2>
+<p>Une formule commence toujours par <code>=</code>. Excel est d'abord une calculatrice : avec 50 en A1 et 10 en B2, <code>=A1+B2</code> donne 60, <code>=A1-B2</code> 40, <code>=A1*B2</code> 500 et <code>=A1/B2</code> 5.</p>
+<table class="stack"><thead><tr><th>Priorité</th><th>Opérateur</th></tr></thead><tbody>
+<tr><td data-l="Priorité">1</td><td data-l="Opérateur">parenthèses</td></tr>
+<tr><td data-l="Priorité">2</td><td data-l="Opérateur">signe négatif, pourcentage (%)</td></tr>
+<tr><td data-l="Priorité">3</td><td data-l="Opérateur">puissance (^)</td></tr>
+<tr><td data-l="Priorité">4</td><td data-l="Opérateur">multiplication et division</td></tr>
+<tr><td data-l="Priorité">5</td><td data-l="Opérateur">addition et soustraction</td></tr>
+<tr><td data-l="Priorité">6</td><td data-l="Opérateur">concaténation de texte (&amp;)</td></tr>
+<tr><td data-l="Priorité">7</td><td data-l="Opérateur">comparaisons (= &lt; &gt; &lt;= &gt;= &lt;&gt;)</td></tr>
+</tbody></table>
+<p>Une <b>fonction</b> est une formule prédéfinie qui reçoit des arguments et renvoie un résultat. On tape <code>=SOM</code> : Excel propose les fonctions correspondantes ; Tab ou double-clic la sélectionne et une info-bulle rappelle ses arguments. Le bouton <b>fx</b> ouvre un assistant détaillé, recommandé au début. Dans Excel en français, les arguments sont séparés par des <b>points-virgules</b>.</p>
+<table class="stack"><thead><tr><th>Famille</th><th>Fonction</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Famille">Statistiques</td><td data-l="Fonction">SOMME, MOYENNE, MIN, MAX, NB, NBVAL</td><td data-l="Exemple"><code>=SOMME(A2:A10)</code></td></tr>
+<tr><td data-l="Famille">Conditionnelles</td><td data-l="Fonction">NB.SI, SOMME.SI, NB.SI.ENS</td><td data-l="Exemple"><code>=NB.SI(C2:C200;"En panne")</code></td></tr>
+<tr><td data-l="Famille">Logiques</td><td data-l="Fonction">SI, ET, OU, SI.CONDITIONS, SIERREUR</td><td data-l="Exemple"><code>=SI(B2&gt;=10;"Admis";"Ajourné")</code></td></tr>
+<tr><td data-l="Famille">Texte</td><td data-l="Fonction">GAUCHE, DROITE, NBCAR, MAJUSCULE, MINUSCULE, SUPPRESPACE, CONCAT, JOINDRE.TEXTE</td><td data-l="Exemple"><code>=MINUSCULE(A2&amp;"."&amp;B2&amp;"@entreprise.fr")</code></td></tr>
+<tr><td data-l="Famille">Recherche</td><td data-l="Fonction"><b>RECHERCHEX</b>, RECHERCHEV, RECHERCHEH, INDEX, EQUIV</td><td data-l="Exemple"><code>=RECHERCHEX(A2;Parc!A:A;Parc!D:D;"inconnu")</code></td></tr>
+<tr><td data-l="Famille">Date et heure</td><td data-l="Fonction">AUJOURDHUI, MAINTENANT, DATEDIF, NB.JOURS.OUVRES</td><td data-l="Exemple"><code>=DATEDIF(D2;AUJOURDHUI();"y")</code> (âge d'un poste en années)</td></tr>
+<tr><td data-l="Famille">Arrondi</td><td data-l="Fonction">ARRONDI, ARRONDI.SUP, ARRONDI.INF</td><td data-l="Exemple"><code>=ARRONDI(SOMME(B2:B9);1)</code></td></tr>
+</tbody></table>
+<p>Les fonctions s'<b>imbriquent</b> : <code>=SI(SOMME(B2:B9)&gt;1000;"Budget dépassé";"OK")</code>. <code>RECHERCHEV(valeur;table;n°colonne;FAUX)</code> cherche dans la <b>première</b> colonne de la table ; oublier <code>FAUX</code> donne une correspondance approchée, source d'erreurs. <code>RECHERCHEX</code>, disponible dans Microsoft 365, évite ces pièges.</p>
+</section>
+
+<section class="ch" id="references" data-toc="Relatives et absolues">
+<h2>Relatives et absolues</h2>
+<p>Quand on recopie une formule, ses références <b>relatives</b> se décalent : <code>=SOMME(A2:D2)</code> en E2 devient <code>=SOMME(A3:D3)</code> en E3 ; recopiée vers la droite, une colonne avance. C'est ce qui permet d'écrire une formule une seule fois pour tout un tableau. Pour qu'une référence ne bouge pas, on la rend <b>absolue</b> avec <code>$</code>.</p>
+<figure class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="Références relatives et absolues">
+<defs><marker id="ar152" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<text class="s-t" x="110" y="22">Prix HT (B)</text><text class="s-t" x="330" y="22">Prix TTC (C)</text><text class="s-t" x="620" y="22">Taux (F1)</text>
+<rect class="s-box" x="40" y="35" width="140" height="40"/><text class="s-mono" x="110" y="60">B2 : 100</text>
+<rect class="s-box" x="40" y="85" width="140" height="40"/><text class="s-mono" x="110" y="110">B3 : 250</text>
+<rect class="s-box" x="40" y="135" width="140" height="40"/><text class="s-mono" x="110" y="160">B4 : 80</text>
+<rect class="s-box" x="220" y="35" width="220" height="40" style="stroke:var(--ac);stroke-width:2"/><text class="s-mono" x="330" y="60">=B2*(1+$F$1)</text>
+<rect class="s-box" x="220" y="85" width="220" height="40"/><text class="s-mono" x="330" y="110">=B3*(1+$F$1)</text>
+<rect class="s-box" x="220" y="135" width="220" height="40"/><text class="s-mono" x="330" y="160">=B4*(1+$F$1)</text>
+<rect class="s-box" x="560" y="35" width="120" height="40" style="stroke:var(--ac);stroke-width:2"/><text class="s-mono" x="620" y="60">20 %</text>
+<text class="s-m" x="330" y="200">B2 → B3 → B4 se décale (relative) ; $F$1 reste fixe (absolue)</text></g>
+<path class="s-ln s-dash" d="M450 70L450 160" marker-end="url(#ar152)"/>
+<path class="s-ln" d="M440 55L558 55" marker-end="url(#ar152)"/><path class="s-ln" d="M440 105L560 70" marker-end="url(#ar152)"/><path class="s-ln" d="M440 155L566 74" marker-end="url(#ar152)"/>
+</svg><figcaption><b>Figure 3.1</b> — Recopiée vers le bas, la formule suit chaque ligne pour le prix, mais pointe toujours vers le même taux.</figcaption></figure>
+<table class="stack"><thead><tr><th>Écriture</th><th>À la recopie</th></tr></thead><tbody>
+<tr><td data-l="Écriture"><code>F1</code></td><td data-l="À la recopie">colonne et ligne évoluent (relative)</td></tr>
+<tr><td data-l="Écriture"><code>$F$1</code></td><td data-l="À la recopie">rien ne bouge (absolue)</td></tr>
+<tr><td data-l="Écriture"><code>$F1</code></td><td data-l="À la recopie">colonne fixe, ligne évolue (mixte)</td></tr>
+<tr><td data-l="Écriture"><code>F$1</code></td><td data-l="À la recopie">ligne fixe, colonne évolue (mixte)</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Astuce</b>Dans la barre de formule, placez le curseur sur une référence et appuyez sur <b>F4</b> pour faire défiler <code>$F$1</code>, <code>F$1</code>, <code>$F1</code>, <code>F1</code>. Pour coller seulement la formule sans la mise en forme : clic droit &gt; Options de collage &gt; <b>Formules</b> (icône fx).</div>
+</section>
+
+<section class="ch" id="fiabiliser" data-toc="Fiabiliser un tableau">
+<h2>Fiabiliser un tableau</h2>
+<table class="stack"><thead><tr><th>Outil</th><th>Où</th><th>Apport</th></tr></thead><tbody>
+<tr><td data-l="Outil"><b>Mettre sous forme de tableau</b> (Ctrl+L)</td><td data-l="Où">Accueil</td><td data-l="Apport">en-têtes, filtres et tri automatiques, lignes en bandes, formules recopiées d'office, plage qui s'étend avec les nouvelles lignes</td></tr>
+<tr><td data-l="Outil"><b>Validation des données</b></td><td data-l="Où">Données</td><td data-l="Apport">liste déroulante (En service, En panne, Rebut), nombres ou dates dans une plage, message d'erreur</td></tr>
+<tr><td data-l="Outil"><b>Mise en forme conditionnelle</b></td><td data-l="Où">Accueil</td><td data-l="Apport">couleur selon la valeur : « Acquis » en vert, « Non acquis » en rouge ; garantie expirée en orange</td></tr>
+<tr><td data-l="Outil">Filtres et tris</td><td data-l="Où">Données</td><td data-l="Apport">n'afficher que les postes d'un site, trier par date d'achat</td></tr>
+<tr><td data-l="Outil">Figer les volets</td><td data-l="Où">Affichage</td><td data-l="Apport">garder la ligne d'en-tête visible en faisant défiler</td></tr>
+<tr><td data-l="Outil">Tableau croisé dynamique</td><td data-l="Où">Insertion</td><td data-l="Apport">synthèse en quelques clics : nombre de postes par site et par modèle</td></tr>
+</tbody></table>
+<h3>Échanger avec d'autres outils : le CSV</h3>
+<p>Le format <b>CSV</b> (valeurs séparées par un caractère) sert de passerelle entre Excel et les outils d'administration. En France, Excel utilise le <b>point-virgule</b> comme séparateur et attend un encodage UTF-8 avec BOM pour les accents.</p>
+<div class="cb" data-sh="ps" data-code="#exporter les utilisateurs de l'annuaire vers un CSV lisible par Excel&#10;{PS C:\&gt;}Get-ADUser -Filter * -Properties Department, LastLogonDate | Select-Object Name, SamAccountName, Department, LastLogonDate | Export-Csv C:\Temp\utilisateurs.csv -Delimiter &quot;;&quot; -Encoding utf8BOM -NoTypeInformation&#10;#relire un fichier préparé dans Excel (enregistré en CSV UTF-8)&#10;{PS C:\&gt;}Import-Csv C:\Temp\nouveaux.csv -Delimiter &quot;;&quot; | Format-Table"></div>
+</section>
+
+<section class="ch" id="sharepoint" data-toc="Excel et SharePoint">
+<h2>Excel et SharePoint</h2>
+<p>Un classeur stocké dans une bibliothèque <b>SharePoint</b> ou dans <b>OneDrive</b> gagne :</p>
+<ul>
+<li>l'<b>enregistrement automatique</b> de chaque modification ;</li>
+<li>l'<b>historique des versions</b> : Fichier &gt; Informations &gt; Historique des versions ; on ouvre une ancienne version sans écraser la version courante, puis on la restaure si besoin ;</li>
+<li>le <b>suivi</b> de qui a modifié quoi et quand, beaucoup plus lisible que sur un serveur de fichiers classique ;</li>
+<li>la <b>coédition</b> : plusieurs personnes travaillent dans le même classeur, dans l'application ou dans Excel pour le web.</li>
+</ul>
+<p>Pour enregistrer dans SharePoint : cliquer sur la flèche à côté du nom du classeur dans la barre de titre, ou Fichier &gt; Enregistrer sous, puis choisir le site et la bibliothèque, et renommer le fichier.</p>
+<div class="box retiens"><b>À retenir</b>Une formule commence par =, suit la priorité des opérateurs et se recopie grâce aux références relatives, que l'on fige avec $ quand il le faut. Un tableau fiable s'appuie sur la mise sous forme de tableau, la validation des données et la mise en forme conditionnelle. Stocké sur SharePoint ou OneDrive, il est versionné et partagé.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>classeur · feuille</code><p>fichier · onglet</p></div><div><code>A1 … XFD1048576</code><p>références</p></div><div><code>F2</code><p>modifier une cellule</p></div><div><code>poignée de recopie</code><p>séries et formules</p></div>
+<div><code>=</code><p>début de toute formule</p></div><div><code>* / avant + -</code><p>priorité des opérateurs</p></div><div><code>SI · SOMME · NB.SI</code><p>fonctions courantes</p></div><div><code>RECHERCHEX</code><p>croiser des tableaux</p></div>
+<div><code>$F$1 · F4</code><p>référence absolue</p></div><div><code>Ctrl+L</code><p>mettre sous forme de tableau</p></div><div><code>validation · MFC</code><p>listes et couleurs</p></div><div><code>historique des versions</code><p>SharePoint, OneDrive</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Prochain cours : Outlook et son dépannage.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

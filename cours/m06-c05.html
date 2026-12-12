@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistance - Traitements automatisés des tickets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m06-c05',module:'ITIL et gestion de parc',chapter:'Cours 5',short:'Tickets, catégories, gabarits, règles métier, SLA, escalades',quiz:[
+['Quels sont les deux types de ticket dans GLPI ?',['Urgent et normal','Incident et demande','Matériel et logiciel','Interne et externe'],1,'Un incident signale une panne ; une demande sollicite un service prévu.'],
+['Quel statut signifie que le technicien a apporté une solution, en attente de l’accord du demandeur ?',['En attente','Résolu','Clos','Nouveau'],1,'Le ticket passe ensuite à Clos, automatiquement après un délai ou à l’approbation du demandeur.'],
+['Quelle adresse ouvre le formulaire de ticket anonyme ?',['/front/helpdesk.html','/front/ticket.php','/install/install.php','/front/central.php'],0,'Ce formulaire ne demande pas d’authentification ; il peut être désactivé.'],
+['À quoi sert un gabarit de ticket ?',['À fixer la priorité et le SLA','À personnaliser le formulaire : champs obligatoires, masqués, prédéfinis','À supprimer les tickets anciens','À créer les catégories'],1,'Bonne pratique : le gabarit gère l’affichage, les règles métier gèrent le paramétrage.'],
+['Comment un gabarit est-il chargé automatiquement ?',['Selon l’heure de création','Par la combinaison catégorie et type du ticket','Selon le lieu du demandeur','Il ne l’est jamais'],1,'Chaque catégorie peut désigner un gabarit pour les incidents et un pour les demandes.'],
+['Quand les règles métier pour les tickets sont-elles évaluées, au minimum ?',['À la création du ticket','À la clôture seulement','Une fois par jour','À la connexion du technicien'],0,'Elles peuvent aussi être déclenchées à la mise à jour selon la condition choisie.'],
+['Que mesure un SLA de type « temps de prise en charge » (TTO) ?',['Le délai jusqu’à la clôture','Le délai jusqu’à la première action d’un technicien','Le temps passé sur le ticket','Le délai de réponse du demandeur'],1,'Le temps de résolution (TTR) mesure le délai jusqu’à la solution.'],
+['Pourquoi associer un calendrier à un niveau de service ?',['Pour afficher la date','Pour que les délais ne comptent que pendant les heures ouvrées','Pour planifier les sauvegardes','Pour bloquer les tickets le week-end'],1,'Un délai de 8 h ouvrées commencé vendredi à 16 h se termine lundi.'],
+['Que permet un niveau d’escalade ?',['De fermer automatiquement le ticket','De modifier le ticket automatiquement quand une échéance approche ou est dépassée','De supprimer le SLA','De changer de demandeur'],1,'Par exemple passer la priorité à Haute et ajouter un responsable 4 h avant la date butoir.'],
+['Dans quel ordre configurer l’assistance automatisée ?',['Règles, SLA, catégories','Catégories, gabarits, calendriers et SLA, escalades, règles métier','Gabarits, puis catégories','L’ordre n’a pas d’importance'],1,'Chaque élément s’appuie sur les précédents : une règle désigne un SLA, qui s’appuie sur un calendrier.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">ITIL et gestion de parc · Cours 5</div>
+<h1>Assistance : le traitement automatisé des tickets</h1>
+<p class="lead">Le centre de services vit au rythme des tickets. Bien configuré, GLPI présente à l'utilisateur un formulaire adapté à sa demande, classe le ticket, l'attribue à la bonne équipe, calcule ses échéances et alerte quand elles approchent. Ce cours présente le ticket et son cycle de vie, puis les quatre outils de l'automatisation : catégories, gabarits, règles métier et niveaux de service.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et méthode</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>décrire un ticket, ses types et son cycle de vie ;</li>
+<li>connaître les différentes façons de créer un ticket ;</li>
+<li>organiser des catégories de tickets ;</li>
+<li>créer des gabarits de ticket et les lier aux catégories ;</li>
+<li>écrire des règles métier pour attribuer et paramétrer les tickets ;</li>
+<li>définir calendriers, niveaux de service et escalades.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="ticket" data-toc="Le ticket">
+<h2>Le ticket</h2>
+<p>Le <b>ticket</b> est la trace écrite d'une sollicitation du centre de services. Il apporte la <b>traçabilité</b> (qui a demandé quoi, qui a fait quoi, quand), la <b>répartition des tâches</b> entre techniciens, la <b>communication</b> avec l'utilisateur, et permet la <b>détection des problèmes</b> en repérant les incidents qui se répètent.</p>
+<table class="stack"><thead><tr><th>Type</th><th>Définition</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Incident</b></td><td data-l="Définition">interruption ou dégradation d'un service</td><td data-l="Exemple">« Excel se ferme à l'ouverture de mon fichier. »</td></tr>
+<tr><td data-l="Type"><b>Demande</b></td><td data-l="Définition">sollicitation standard, sans panne</td><td data-l="Exemple">« Je souhaite un accès au dossier partagé Comptabilité. »</td></tr>
+</tbody></table>
+<h3>Le cycle de vie</h3>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="Cycle de vie d'un ticket">
+<defs><marker id="ar69" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="40" width="110" height="50" rx="8"/><text class="s-t" x="65" y="70">Nouveau</text>
+<rect class="s-box" x="160" y="40" width="130" height="50" rx="8"/><text class="s-t" x="225" y="62">En cours</text><text class="s-m" x="225" y="80">attribué, planifié</text>
+<rect class="s-box s-dash" x="330" y="40" width="110" height="50" rx="8"/><text class="s-t" x="385" y="70">En attente</text>
+<rect class="s-box" x="480" y="40" width="110" height="50" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="535" y="70">Résolu</text>
+<rect class="s-box" x="630" y="40" width="110" height="50" rx="8"/><text class="s-t" x="685" y="70">Clos</text>
+<text class="s-m" x="385" y="125">attente du demandeur, d'un fournisseur, d'une pièce</text>
+</g>
+<path class="s-ln" d="M120 65L158 65" marker-end="url(#ar69)"/><path class="s-ln" d="M290 58L328 58" marker-end="url(#ar69)"/><path class="s-ln" d="M330 76L292 76" marker-end="url(#ar69)"/><path class="s-ln" d="M440 65L478 65" marker-end="url(#ar69)"/><path class="s-ln" d="M590 65L628 65" marker-end="url(#ar69)"/>
+</svg><figcaption><b>Figure 1.1</b> — Le ticket ne se ferme qu'après la résolution acceptée par le demandeur.</figcaption></figure>
+<p>À l'état <b>Résolu</b>, le demandeur peut approuver la solution (le ticket passe à <b>Clos</b>) ou la refuser (le ticket revient <b>En cours</b>). Sans réponse, GLPI clôt le ticket automatiquement après un délai configurable.</p>
+<h3>Le contenu d'un ticket</h3>
+<table class="stack"><thead><tr><th>Champ</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Champ">Titre, description</td><td data-l="Rôle">ce que vit l'utilisateur, avec le message d'erreur exact</td></tr>
+<tr><td data-l="Champ">Catégorie</td><td data-l="Rôle">le domaine concerné ; pilote les gabarits et les règles</td></tr>
+<tr><td data-l="Champ">Acteurs</td><td data-l="Rôle"><b>demandeur</b>, <b>observateurs</b> (informés), <b>attribué à</b> (technicien ou groupe)</td></tr>
+<tr><td data-l="Champ">Urgence, impact, priorité</td><td data-l="Rôle">la priorité se calcule à partir de l'urgence et de l'impact (cours 1)</td></tr>
+<tr><td data-l="Champ">Éléments associés</td><td data-l="Rôle">le matériel ou le logiciel concerné, lié à l'inventaire</td></tr>
+<tr><td data-l="Champ">Suivis, tâches, solution</td><td data-l="Rôle">échanges avec le demandeur ; actions techniques avec leur durée ; réponse finale</td></tr>
+<tr><td data-l="Champ">Lieu, source de la demande</td><td data-l="Rôle">où ; par quel canal (téléphone, courriel, formulaire)</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="creation" data-toc="Créer un ticket">
+<h2>Les canaux de création</h2>
+<table class="stack"><thead><tr><th>Canal</th><th>Fonctionnement</th><th>Remarques</th></tr></thead><tbody>
+<tr><td data-l="Canal">Formulaire anonyme</td><td data-l="Fonctionnement"><code>http://glpi.entreprise.lan/front/helpdesk.html</code>, sans authentification</td><td data-l="Remarques">rattaché à l'entité racine, personnalisable, à désactiver s'il n'est pas utilisé</td></tr>
+<tr><td data-l="Canal">Interface simplifiée</td><td data-l="Fonctionnement">l'utilisateur authentifié remplit un formulaire géré par un gabarit</td><td data-l="Remarques">pièces jointes (capture d'écran), suivi par courriel, récapitulatif de ses tickets</td></tr>
+<tr><td data-l="Canal">Interface standard</td><td data-l="Fonctionnement"><b>Assistance &gt; Créer un ticket</b> par un technicien, souvent pendant un appel</td><td data-l="Remarques">tous les champs ; utilisée par le support N1 et N2</td></tr>
+<tr><td data-l="Canal">Courriel</td><td data-l="Fonctionnement">un <b>collecteur</b> relève une boîte (IMAP) et transforme chaque message en ticket ou en suivi</td><td data-l="Remarques"><b>Configuration &gt; Collecteurs</b> ; extension <code>php-imap</code></td></tr>
+</tbody></table>
+<div class="box astuce"><b>Le téléphone n'est pas un canal à part</b>Un appel doit toujours devenir un ticket, saisi par le technicien avec la source « Téléphone ». Sans ticket, l'intervention n'existe pas : ni statistique, ni historique, ni détection de problème.</div>
+</section>
+
+<section class="ch" id="categories" data-toc="Catégories de tickets">
+<h2>Les catégories de tickets</h2>
+<p>Les catégories (<b>Configuration &gt; Intitulés &gt; Catégories ITIL</b>) forment une liste arborescente. Ce sont elles qui déclenchent l'automatisation : le choix d'une catégorie charge un gabarit et active des règles. Une bonne arborescence reste courte et compréhensible par l'utilisateur.</p>
+<table class="stack"><thead><tr><th>Catégorie</th><th>Sous-catégories</th></tr></thead><tbody>
+<tr><td data-l="Catégorie"><code>Matériel</code></td><td data-l="Sous-catégories"><code>Poste de travail</code>, <code>Écran</code>, <code>Souris / clavier</code>, <code>Imprimante</code></td></tr>
+<tr><td data-l="Catégorie"><code>Logiciel</code></td><td data-l="Sous-catégories"><code>Bureautique &gt; Traitement de texte</code>, <code>Bureautique &gt; Tableur</code>, <code>Bureautique &gt; Messagerie</code>, <code>Métier</code></td></tr>
+<tr><td data-l="Catégorie"><code>Serveur</code></td><td data-l="Sous-catégories"><code>Virtualisation</code>, <code>Active Directory</code>, <code>Fichiers</code></td></tr>
+<tr><td data-l="Catégorie"><code>Comptes et accès</code></td><td data-l="Sous-catégories"><code>Mot de passe</code>, <code>Nouvel arrivant</code>, <code>Droits sur un partage</code></td></tr>
+</tbody></table>
+<p>Chaque catégorie peut aussi préciser si elle est visible pour les incidents, les demandes ou les deux, et dans l'interface simplifiée.</p>
+</section>
+
+<section class="ch" id="gabarits" data-toc="Gabarits de ticket">
+<h2>Les gabarits de ticket</h2>
+<p>Un <b>gabarit de ticket</b> (<b>Assistance &gt; Tickets &gt; Gabarits</b>) personnalise le formulaire de saisie, dans l'interface standard comme dans la simplifiée :</p>
+<table class="stack"><thead><tr><th>Onglet du gabarit</th><th>Effet</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Onglet">Champs obligatoires</td><td data-l="Effet">le ticket ne peut pas être enregistré sans eux</td><td data-l="Exemple">titre, description, lieu, éléments associés</td></tr>
+<tr><td data-l="Onglet">Champs masqués</td><td data-l="Effet">l'utilisateur ne les voit pas</td><td data-l="Exemple">urgence et impact, que l'utilisateur surestime souvent</td></tr>
+<tr><td data-l="Onglet">Champs prédéfinis</td><td data-l="Effet">valeur remplie d'avance</td><td data-l="Exemple">description qui guide la saisie : « Nom du logiciel, message d'erreur, depuis quand ? »</td></tr>
+<tr><td data-l="Onglet">Aperçu</td><td data-l="Effet">rendu du formulaire</td><td data-l="Exemple">vérifier avant de mettre en service</td></tr>
+</tbody></table>
+<p>Le gabarit se charge selon la <b>catégorie</b> et le <b>type</b> : dans chaque catégorie, on désigne un gabarit pour les incidents et un pour les demandes. Sans correspondance, c'est le <b>gabarit par défaut</b> de l'entité, ou celui du profil, qui s'applique. Attention à l'entité active lors de la création : un gabarit créé dans une sous-entité n'est pas visible ailleurs sans récursivité.</p>
+<div class="box retiens"><b>Bonnes pratiques</b><ul>
+<li>Nommer les gabarits « catégorie-type » : <code>Bureautique-Incident</code>, <code>Bureautique-Demande</code>, <code>Serveur-Incident</code>.</li>
+<li>Deux gabarits au plus par catégorie, liés depuis la fiche de la catégorie ; la <b>modification en masse</b> lie un gabarit à plusieurs catégories d'un coup.</li>
+<li>Le gabarit ne sert qu'à l'<b>affichage</b>. La priorité, l'attribution et le SLA relèvent des <b>règles métier</b>, plus faciles à maintenir.</li>
+</ul></div>
+</section>
+
+<section class="ch" id="regles" data-toc="Règles métier">
+<h2>Les règles métier pour les tickets</h2>
+<p><b>Administration &gt; Règles &gt; Règles métier pour les tickets</b>. Une règle examine le ticket (critères) et le modifie (actions), sans intervention humaine. La configuration est ainsi centralisée : changer d'équipe d'astreinte se fait dans une règle, pas dans chaque ticket.</p>
+<ul>
+<li>Les règles sont évaluées à la <b>création</b> du ticket et, selon la condition choisie, à sa <b>mise à jour</b>.</li>
+<li>Toutes les règles actives sont lues, dans l'<b>ordre</b> de la liste : si deux règles modifient le même champ, la dernière l'emporte. L'option « arrêter le traitement » d'une règle empêche les suivantes de s'appliquer.</li>
+<li>Les critères se combinent par <b>ET</b> ou par <b>OU</b> : pour « catégorie Serveur, Virtualisation ou Active Directory », il faut l'opérateur OU.</li>
+</ul>
+<table class="stack"><thead><tr><th>Règle</th><th>Critères</th><th>Actions</th></tr></thead><tbody>
+<tr><td data-l="Règle">Incidents serveur</td><td data-l="Critères">catégorie est <code>Serveur</code> (ou ses enfants) ET type est Incident</td><td data-l="Actions">groupe attribué <code>Équipe système</code>, priorité Moyenne, SLA de prise en charge et de résolution « Serveur »</td></tr>
+<tr><td data-l="Règle">Incidents bureautique</td><td data-l="Critères">catégorie <code>Bureautique</code> et enfants ET type Incident</td><td data-l="Actions">groupe <code>Support N1</code>, priorité Basse, SLA « Bureautique »</td></tr>
+<tr><td data-l="Règle">Demandes bureautique</td><td data-l="Critères">catégorie <code>Bureautique</code> et enfants ET type Demande</td><td data-l="Actions">groupe <code>Support N1</code>, priorité Très basse, SLA « Demande »</td></tr>
+<tr><td data-l="Règle">Direction</td><td data-l="Critères">demandeur membre du groupe <code>Direction</code></td><td data-l="Actions">ajouter l'observateur <code>Responsable support</code></td></tr>
+</tbody></table>
+<div class="box astuce"><b>Tester avant d'activer</b>Le bouton <b>Tester</b> d'une règle, et <b>Tester le moteur de règles</b> dans la liste, simulent le résultat sur des valeurs saisies. Une règle mal écrite peut réattribuer tous les nouveaux tickets.</div>
+</section>
+
+<section class="ch" id="sla" data-toc="Niveaux de service">
+<h2>Calendriers, niveaux de service et escalades</h2>
+<h3>Les calendriers</h3>
+<p>Un délai de « 8 heures » n'a de sens qu'en <b>heures ouvrées</b>. Un calendrier (<b>Configuration &gt; Intitulés &gt; Calendriers</b>) définit les plages de travail de chaque jour et les <b>jours fériés</b>.</p>
+<table class="stack"><thead><tr><th>Calendrier</th><th>Plages</th></tr></thead><tbody>
+<tr><td data-l="Calendrier"><code>Cal-Serveurs</code></td><td data-l="Plages">lundi à jeudi 8 h - 18 h ; vendredi 8 h - 17 h 30</td></tr>
+<tr><td data-l="Calendrier"><code>Cal-Utilisateurs</code></td><td data-l="Plages">lundi à vendredi 9 h - 17 h 30</td></tr>
+</tbody></table>
+<h3>Les niveaux de service</h3>
+<p><b>Configuration &gt; Niveaux de services</b>. Un niveau de service (SLM) regroupe, sur un calendrier, des objets <b>SLA</b> (engagements envers le demandeur) et <b>OLA</b> (engagements internes entre équipes). Chacun est de l'un des deux types :</p>
+<table class="stack"><thead><tr><th>Type</th><th>Mesure</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Temps de prise en charge</b> (TTO, <i>Time To Own</i>)</td><td data-l="Mesure">délai avant la première action d'un technicien</td><td data-l="Exemple">1 h pour un incident serveur</td></tr>
+<tr><td data-l="Type"><b>Temps de résolution</b> (TTR, <i>Time To Resolve</i>)</td><td data-l="Mesure">délai avant la solution</td><td data-l="Exemple">8 h pour un incident serveur, 2 jours pour la bureautique</td></tr>
+</tbody></table>
+<p>Le SLA est appliqué au ticket à la main ou, mieux, par une règle métier. GLPI calcule alors les <b>dates butoirs</b> d'après le calendrier. Dépasser une date butoir ne bloque rien : c'est une information, visible dans les listes et les statistiques.</p>
+<h3>Les niveaux d'escalade</h3>
+<p>Un niveau d'escalade, défini dans un SLA, modifie automatiquement le ticket à un moment donné par rapport à l'échéance, si ses critères sont remplis. Il s'appuie sur les actions automatiques de GLPI (cron, cours 2).</p>
+<table class="stack"><thead><tr><th>SLA</th><th>Déclenchement</th><th>Actions</th></tr></thead><tbody>
+<tr><td data-l="SLA">Prise en charge serveur (1 h)</td><td data-l="Déclenchement">10 min après la création, si toujours non pris en charge</td><td data-l="Actions">ajouter le groupe <code>Administrateurs</code> et le responsable comme observateur</td></tr>
+<tr><td data-l="SLA">Résolution serveur (8 h)</td><td data-l="Déclenchement">4 h avant la date butoir</td><td data-l="Actions">priorité Haute, ajouter le technicien référent</td></tr>
+<tr><td data-l="SLA">Résolution serveur (8 h)</td><td data-l="Déclenchement">3 h avant la date butoir</td><td data-l="Actions">priorité Très haute, informer le directeur</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="ordre" data-toc="Ordre de mise en place">
+<h2>L'ordre de mise en place</h2>
+<p>Chaque élément s'appuie sur les précédents. Respecter cet ordre évite de revenir en arrière :</p>
+<ol class="steps">
+<li><b>Catégories de tickets</b> : <code>Matériel</code>, <code>Logiciel &gt; Bureautique</code>, <code>Serveur</code>…</li>
+<li><b>Gabarits de ticket</b> (champs obligatoires, masqués, prédéfinis), puis liaison à chaque catégorie pour chaque type.</li>
+<li><b>Calendriers</b>, puis <b>niveaux de service</b> avec leurs SLA de prise en charge et de résolution.</li>
+<li><b>Niveaux d'escalade</b> des SLA : déclencheur, critères (catégorie, type…), actions (priorité, attribution).</li>
+<li><b>Règles métier</b> : critères (type, catégorie) et actions (groupe attribué, SLA, priorité).</li>
+<li><b>Test</b> : créer un ticket de chaque type avec un compte Self-Service, puis vérifier le gabarit, l'attribution, la priorité et les dates butoirs.</li>
+</ol>
+<div class="box exemple"><b>Le parcours d'un ticket</b>Un utilisateur choisit la catégorie <code>Serveur &gt; Active Directory</code> et le type Incident : le gabarit <code>Serveur-Incident</code> s'affiche, avec le lieu obligatoire et l'urgence masquée. À l'enregistrement, la règle « Incidents serveur » l'attribue à l'équipe système, fixe la priorité et applique les SLA : prise en charge avant 1 h, résolution avant 8 h ouvrées. Personne ne l'a pris après 10 minutes : l'escalade ajoute le groupe des administrateurs.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>Incident · Demande</code><p>les deux types de ticket</p></div><div><code>Nouveau → Clos</code><p>cycle de vie</p></div><div><code>/front/helpdesk.html</code><p>formulaire anonyme</p></div><div><code>Collecteur</code><p>tickets par courriel</p></div>
+<div><code>Catégories ITIL</code><p>arborescence, déclencheur</p></div><div><code>Gabarit</code><p>obligatoire, masqué, prédéfini</p></div><div><code>Catégorie + type</code><p>charge le gabarit</p></div><div><code>Règles métier</code><p>attribution, priorité, SLA</p></div>
+<div><code>Calendrier</code><p>heures ouvrées, jours fériés</p></div><div><code>TTO · TTR</code><p>prise en charge, résolution</p></div><div><code>Escalade</code><p>action avant l'échéance</p></div><div><code>Catégories → règles</code><p>ordre de mise en place</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de catégories, de groupes, de calendriers et les délais de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

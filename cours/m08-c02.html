@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Active Directory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m08-c02',module:'Services réseau Microsoft',chapter:'Cours 2',short:'Forêt, domaine, contrôleurs, objets, groupes, NTFS, partages, AGDLP, impression',quiz:[
+['Sur quels protocoles standard Active Directory repose-t-il ?',['HTTP, FTP, SMTP','DNS, LDAP, Kerberos','DHCP, SNMP, NTP','SSH, TFTP, RIP'],1,'DNS localise les contrôleurs, LDAP interroge l’annuaire, Kerberos authentifie.'],
+['Qu’est-ce qu’une forêt Active Directory ?',['Un ensemble d’unités d’organisation','Un ou plusieurs domaines qui partagent le même schéma et la même configuration','Un site physique','Un groupe de sécurité'],1,'Les domaines d’une forêt sont reliés par des approbations transitives bidirectionnelles.'],
+['Quel rôle FSMO distribue les blocs d’identifiants relatifs servant à créer les SID ?',['Maître de schéma','Maître RID','Émulateur PDC','Maître d’infrastructure'],1,'Chaque contrôleur puise dans son bloc pour attribuer les SID des nouveaux objets.'],
+['Quelle commande crée une nouvelle forêt en PowerShell ?',['New-ADForest','Install-ADDSForest','dcpromo /forest','Add-Domain'],1,'Elle s’exécute après l’installation du rôle AD-Domain-Services.'],
+['Pourquoi créer des unités d’organisation plutôt que tout laisser dans Users et Computers ?',['Pour gagner de la place','Pour appliquer des GPO et déléguer l’administration','Parce que Users est supprimé','Pour créer des groupes'],1,'Les conteneurs système ne peuvent pas recevoir de GPO.'],
+['Quel groupe sert à regrouper des utilisateurs du même domaine selon leur fonction ?',['Domaine local','Global','Local','Distribution'],1,'GG_Commercial, GG_Production… ; les groupes de domaine local portent les droits sur une ressource.'],
+['Que signifie AGDLP ?',['Accounts → Global groups → Domain Local groups → Permissions','Active Global Directory Local Policy','Une méthode de sauvegarde','Un protocole d’authentification'],0,'Les comptes vont dans des groupes globaux, eux-mêmes membres de groupes de domaine local qui reçoivent les autorisations.'],
+['Un utilisateur a Lecture par un groupe et Modification par un autre (NTFS). Quel est son droit effectif ?',['Lecture','Modification','Aucun','Contrôle total'],1,'Les autorisations NTFS se cumulent ; seul un refus explicite l’emporte.'],
+['Un partage donne Lecture à Tout le monde ; le NTFS donne Modification au groupe. Que peut faire un membre du groupe depuis le réseau ?',['Modifier','Lire seulement','Rien','Tout'],1,'À travers le réseau, on combine partage et NTFS : le plus restrictif s’applique.'],
+['Un fichier est déplacé dans un dossier du même volume NTFS. Que deviennent ses autorisations ?',['Il hérite du dossier de destination','Il conserve ses autorisations','Elles sont supprimées','Il devient en contrôle total'],1,'Un déplacement sur le même volume conserve les autorisations ; une copie ou un changement de volume applique l’héritage de la destination.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services réseau Microsoft · Cours 2</div>
+<h1>Active Directory</h1>
+<p class="lead">Dans une entreprise, on ne crée pas les comptes utilisateurs poste par poste : un annuaire central les gère tous, authentifie chaque connexion et sert de base aux droits d'accès. Chez Microsoft, cet annuaire s'appelle Active Directory. Ce cours couvre sa structure, la création d'un domaine, la gestion des objets, puis l'accès aux ressources : autorisations NTFS, partages, méthode AGDLP et serveur d'impression.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 3 h</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>décrire forêt, domaine, contrôleur, site et rôles FSMO ;</li>
+<li>promouvoir un contrôleur de domaine et joindre des postes ;</li>
+<li>organiser l'annuaire en unités d'organisation et gérer utilisateurs, ordinateurs et groupes ;</li>
+<li>combiner autorisations NTFS et autorisations de partage ;</li>
+<li>appliquer la méthode AGDLP ;</li>
+<li>mettre en place un serveur d'impression.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="annuaire" data-toc="Le service d'annuaire">
+<h2>Le service d'annuaire</h2>
+<p>Sans domaine, chaque ordinateur Windows a sa propre base de comptes locale (la base <b>SAM</b>) : c'est le mode <b>groupe de travail</b>. Au-delà d'une dizaine de postes, il devient impossible de tenir les comptes et les mots de passe à jour partout.</p>
+<p>Un domaine Active Directory (AD DS) apporte :</p>
+<ul>
+<li>une <b>authentification centralisée</b> : un seul compte par personne, valable sur tous les postes ;</li>
+<li>un <b>référentiel</b> des utilisateurs, ordinateurs, groupes, imprimantes, partages ;</li>
+<li>une <b>gestion centralisée des paramètres</b> par les stratégies de groupe (cours suivant) ;</li>
+<li>une base pour d'autres services : messagerie, bureaux à distance, déploiement…</li>
+</ul>
+<table class="stack"><thead><tr><th>Protocole</th><th>Rôle dans Active Directory</th></tr></thead><tbody>
+<tr><td data-l="Protocole"><b>DNS</b></td><td data-l="Rôle">résoudre les noms et <b>localiser les contrôleurs de domaine</b> grâce aux enregistrements SRV ; sans DNS, pas de domaine</td></tr>
+<tr><td data-l="Protocole"><b>LDAP</b></td><td data-l="Rôle">interroger et modifier l'annuaire, organisé en arborescence (ports 389, 636 en LDAPS)</td></tr>
+<tr><td data-l="Protocole"><b>Kerberos</b></td><td data-l="Rôle">authentifier par tickets, sans envoyer le mot de passe sur le réseau (port 88)</td></tr>
+</tbody></table>
+<div class="box def"><b>Nom distinctif (DN)</b>Chaque objet est identifié par son chemin LDAP dans l'arborescence, lu de l'objet vers la racine : <code>CN=user01,OU=Commercial,OU=Entreprise,DC=entreprise,DC=lan</code>.</div>
+</section>
+
+<section class="ch" id="structure" data-toc="Forêt, domaines et contrôleurs">
+<h2>Forêt, domaines et contrôleurs</h2>
+<figure class="fig"><svg viewBox="0 0 760 260" role="img" aria-label="Forêt Active Directory">
+<defs><marker id="ar82" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box s-dash" x="10" y="10" width="740" height="240" rx="14"/>
+<g text-anchor="middle">
+<text class="s-m" x="80" y="34">Forêt</text>
+<rect class="s-box" x="150" y="40" width="200" height="56" rx="28" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="250" y="64">entreprise.lan</text><text class="s-m" x="250" y="82">domaine racine</text>
+<rect class="s-box" x="60" y="170" width="200" height="56" rx="28"/><text class="s-t" x="160" y="194">nantes.entreprise.lan</text><text class="s-m" x="160" y="212">domaine enfant</text>
+<rect class="s-box" x="280" y="170" width="200" height="56" rx="28"/><text class="s-t" x="380" y="194">rennes.entreprise.lan</text><text class="s-m" x="380" y="212">domaine enfant</text>
+<rect class="s-box" x="530" y="40" width="200" height="56" rx="28"/><text class="s-t" x="630" y="64">filiale.lan</text><text class="s-m" x="630" y="82">second arbre</text>
+<text class="s-m" x="440" y="130">approbations transitives bidirectionnelles</text>
+</g>
+<path class="s-ln" d="M220 96L170 168" marker-start="url(#ar82)" marker-end="url(#ar82)"/><path class="s-ln" d="M280 96L360 168" marker-start="url(#ar82)" marker-end="url(#ar82)"/><path class="s-ln" d="M350 68L528 68" marker-start="url(#ar82)" marker-end="url(#ar82)"/>
+</svg><figcaption><b>Figure 2.1</b> — Une forêt de deux arbres : les domaines s'approuvent mutuellement.</figcaption></figure>
+<table class="stack"><thead><tr><th>Composant</th><th>Définition</th></tr></thead><tbody>
+<tr><td data-l="Composant"><b>Forêt</b></td><td data-l="Définition">un ou plusieurs domaines partageant le même schéma (la liste des types d'objets et de leurs attributs) et la même configuration ; c'est la frontière de sécurité</td></tr>
+<tr><td data-l="Composant"><b>Arbre</b></td><td data-l="Définition">des domaines à l'espace de noms continu (<code>entreprise.lan</code>, <code>nantes.entreprise.lan</code>)</td></tr>
+<tr><td data-l="Composant"><b>Domaine</b></td><td data-l="Définition">ensemble d'ordinateurs et de comptes administrés ensemble, partageant une base commune</td></tr>
+<tr><td data-l="Composant"><b>Contrôleur de domaine</b> (DC)</td><td data-l="Définition">serveur qui héberge une copie de la base AD et authentifie ; on en prévoit au moins deux par domaine</td></tr>
+<tr><td data-l="Composant"><b>Catalogue global</b></td><td data-l="Définition">DC qui contient un extrait de tous les objets de la forêt, pour les recherches et les connexions</td></tr>
+<tr><td data-l="Composant"><b>Site</b></td><td data-l="Définition">un ou plusieurs sous-réseaux bien reliés (une agence) ; sert à optimiser la réplication et à diriger les clients vers le DC le plus proche</td></tr>
+</tbody></table>
+<p>Les machines d'un domaine sont soit des <b>contrôleurs</b>, soit des <b>membres</b> (serveurs et postes joints au domaine). Un serveur non joint est dit <b>autonome</b>.</p>
+<h3>Les niveaux fonctionnels</h3>
+<p>Le niveau fonctionnel d'un domaine ou d'une forêt détermine les fonctions disponibles (corbeille AD depuis 2008 R2, par exemple). Il ne peut pas dépasser la version du plus ancien contrôleur. On le relève une fois les anciens DC retirés.</p>
+<h3>Les rôles FSMO</h3>
+<p>Tous les DC sont égaux, sauf pour cinq opérations qui ne doivent être faites que par un seul serveur à la fois : les rôles <b>FSMO</b> (maîtres d'opérations).</p>
+<table class="stack"><thead><tr><th>Rôle</th><th>Portée</th><th>Fonction</th></tr></thead><tbody>
+<tr><td data-l="Rôle">Maître de schéma</td><td data-l="Portée">forêt</td><td data-l="Fonction">seul à pouvoir modifier le schéma</td></tr>
+<tr><td data-l="Rôle">Maître d'attribution de noms de domaine</td><td data-l="Portée">forêt</td><td data-l="Fonction">ajout, suppression et renommage des domaines</td></tr>
+<tr><td data-l="Rôle">Maître RID</td><td data-l="Portée">domaine</td><td data-l="Fonction">distribue aux DC des blocs d'identifiants relatifs pour créer les SID</td></tr>
+<tr><td data-l="Rôle">Maître d'infrastructure</td><td data-l="Portée">domaine</td><td data-l="Fonction">met à jour les références aux objets des autres domaines</td></tr>
+<tr><td data-l="Rôle">Émulateur PDC</td><td data-l="Portée">domaine</td><td data-l="Fonction">référence des changements de mots de passe, des GPO et de l'heure du domaine</td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}netdom query fsmo&#10;&gt;Contrôleur de schéma        SRV-AD01.entreprise.lan&#10;&gt;Maître des noms de domaine  SRV-AD01.entreprise.lan&#10;&gt;Contrôleur domaine princ.   SRV-AD01.entreprise.lan&#10;&gt;Gestionnaire du pool RID    SRV-AD01.entreprise.lan&#10;&gt;Maître d'infrastructure     SRV-AD01.entreprise.lan"></div>
+<div class="box note"><b>L'heure compte</b>Kerberos refuse un ticket si l'écart d'horloge dépasse 5 minutes. L'émulateur PDC se synchronise sur une source fiable et tous les membres du domaine se synchronisent sur lui.</div>
+</section>
+
+<section class="ch" id="installation" data-toc="Créer un domaine">
+<h2>Créer un domaine</h2>
+<h3>Les prérequis</h3>
+<ol class="steps">
+<li>Nom définitif du serveur (renommer un DC est délicat).</li>
+<li>Adresse IP fixe ; DNS pointant vers lui-même (ou vers un DC existant).</li>
+<li>Nom de domaine choisi : un sous-domaine d'un nom possédé (<code>ad.entreprise.fr</code>) ou un nom interne (<code>entreprise.lan</code>) ; jamais <code>.local</code>, réservé au multicast DNS.</li>
+<li>Analyse de l'existant : domaine déjà présent, nombre de sites, DC à prévoir.</li>
+</ol>
+<h3>La promotion</h3>
+<p>On installe le rôle AD DS, puis on <b>promeut</b> le serveur en contrôleur : nouvelle forêt, nouveau domaine dans une forêt existante, ou DC supplémentaire. L'assistant installe aussi le DNS et demande un mot de passe de restauration (DSRM).</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Install-WindowsFeature AD-Domain-Services -IncludeManagementTools&#10;#premier DC : nouvelle forêt&#10;{PS C:\&gt;}Install-ADDSForest -DomainName entreprise.lan -DomainNetbiosName ENTREPRISE -InstallDns&#10;#second DC dans le domaine existant&#10;{PS C:\&gt;}Install-ADDSDomainController -DomainName entreprise.lan -InstallDns -Credential (Get-Credential)&#10;#vérifier&#10;{PS C:\&gt;}Get-ADDomainController -Filter * | Select-Object Name, Site, IsGlobalCatalog&#10;{PS C:\&gt;}dcdiag /q"></div>
+<h3>Joindre un poste au domaine</h3>
+<p>Le poste doit utiliser le DNS du domaine (sinon il ne trouve pas les contrôleurs). La jonction crée un <b>compte ordinateur</b> dans l'annuaire.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 192.168.10.10&#10;{PS C:\&gt;}Add-Computer -DomainName entreprise.lan -OUPath 'OU=Postes,OU=Entreprise,DC=entreprise,DC=lan' -Restart"></div>
+<h3>Rétrograder un contrôleur</h3>
+<p>Retirer un DC touche toute la forêt. Avant, on transfère ses rôles FSMO et on vérifie qu'un autre DC assure DNS et catalogue global.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Move-ADDirectoryServerOperationMasterRole -Identity SRV-AD02 -OperationMasterRole 0,1,2,3,4&#10;{PS C:\&gt;}Uninstall-ADDSDomainController"></div>
+<div class="box retiens"><b>Le domaine dépend du DNS</b>Si le service DNS du DC est arrêté, un utilisateur qui s'est déjà connecté au poste peut encore ouvrir une session grâce aux <b>identifiants mis en cache</b>, mais un utilisateur jamais connecté sur ce poste est refusé. L'arrêt du service <b>Netlogon</b> empêche lui aussi l'authentification. C'est une piste de dépannage classique.</div>
+</section>
+
+<section class="ch" id="objets" data-toc="Objets et unités d'organisation">
+<h2>Les objets et les unités d'organisation</h2>
+<p>Les objets principaux sont les <b>entités de sécurité</b> (utilisateurs, ordinateurs, groupes : chacun a un SID) et les <b>conteneurs</b>. On les gère avec :</p>
+<ul>
+<li>la console <b>Utilisateurs et ordinateurs Active Directory</b> (<code>dsa.msc</code>) ;</li>
+<li>le <b>Centre d'administration Active Directory</b> (<code>dsac.exe</code>), qui affiche les commandes PowerShell équivalentes ;</li>
+<li>le module PowerShell <b>ActiveDirectory</b>.</li>
+</ul>
+<h3>Les conteneurs par défaut</h3>
+<table class="stack"><thead><tr><th>Conteneur</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Conteneur"><b>Builtin</b></td><td data-l="Contenu">groupes locaux intégrés (Administrateurs, Opérateurs de sauvegarde…)</td></tr>
+<tr><td data-l="Conteneur"><b>Computers</b></td><td data-l="Contenu">emplacement par défaut des ordinateurs joints</td></tr>
+<tr><td data-l="Conteneur"><b>Users</b></td><td data-l="Contenu">comptes et groupes par défaut (Administrateur, Admins du domaine…)</td></tr>
+<tr><td data-l="Conteneur"><b>Domain Controllers</b></td><td data-l="Contenu">les DC (c'est une unité d'organisation)</td></tr>
+<tr><td data-l="Conteneur"><b>System</b></td><td data-l="Contenu">éléments internes au fonctionnement de l'annuaire (visible en affichage avancé)</td></tr>
+</tbody></table>
+<h3>Les unités d'organisation (UO)</h3>
+<p>On crée sa propre arborescence d'<b>unités d'organisation</b>. Elle sert à trois choses : appliquer des <b>stratégies de groupe</b> (impossible sur Users et Computers), <b>déléguer</b> l'administration (un technicien gère une agence) et <b>ranger</b> les objets. Un objet ne se trouve que dans une seule UO.</p>
+<div class="box exemple"><b>Une arborescence par site puis par type</b><code>Entreprise</code> › <code>Nantes</code>, <code>Rennes</code> (sites) › <code>Utilisateurs</code>, <code>Ordinateurs</code>, <code>Groupes</code>. Autre choix courant : par type d'objet puis par service. L'important est d'y réfléchir en fonction des GPO et des délégations prévues.</div>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}New-ADOrganizationalUnit -Name Entreprise -Path 'DC=entreprise,DC=lan'&#10;{PS C:\&gt;}New-ADOrganizationalUnit -Name Nantes -Path 'OU=Entreprise,DC=entreprise,DC=lan'&#10;#nouveaux ordinateurs dans une UO plutôt que dans Computers&#10;{PS C:\&gt;}redircmp 'OU=Postes,OU=Entreprise,DC=entreprise,DC=lan'"></div>
+<div class="box note"><b>Protection contre la suppression</b>Les UO créées sont protégées contre la suppression accidentelle. Pour en supprimer une, décochez l'option dans l'onglet <i>Objet</i> (affichage des fonctionnalités avancées activé).</div>
+</section>
+
+<section class="ch" id="utilisateurs" data-toc="Utilisateurs et ordinateurs">
+<h2>Utilisateurs et ordinateurs</h2>
+<h3>Le compte utilisateur</h3>
+<p>Ses propriétés sont réparties en onglets : <i>Général</i>, <i>Adresse</i>, <i>Organisation</i> (service, responsable), <i>Compte</i> (identifiant, horaires d'accès, postes autorisés, expiration), <i>Profil</i> (chemin du profil, dossier de base), <i>Membre de</i>, <i>Appel entrant</i> et les onglets de bureau à distance.</p>
+<table class="stack"><thead><tr><th>Réglage de l'onglet Compte</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Réglage">Horaires d'accès</td><td data-l="Usage">limiter la connexion à des plages (équipe du matin de 6 h à 12 h)</td></tr>
+<tr><td data-l="Réglage">Se connecter à…</td><td data-l="Usage">limiter à certains postes</td></tr>
+<tr><td data-l="Réglage">Date d'expiration</td><td data-l="Usage">comptes d'intérimaires ou de stagiaires</td></tr>
+<tr><td data-l="Réglage">Changer le mot de passe à la prochaine ouverture</td><td data-l="Usage">premier mot de passe fourni par l'administrateur</td></tr>
+</tbody></table>
+<h3>Les modèles de comptes</h3>
+<p>On crée un compte <b>modèle</b> par service, désactivé, au nom explicite (<code>_modele_commercial</code>), avec un maximum de propriétés communes : groupes, horaires, postes autorisés, société, service, chemin de profil. On le <b>copie</b> pour chaque nouvel arrivant : seuls le nom et le mot de passe restent à saisir.</p>
+<h3>Les profils</h3>
+<div class="cmp"><div><h4>Profil local</h4><p>Créé à la première connexion dans <code>C:\Users\identifiant</code>. Les documents et réglages restent sur ce poste.</p></div><div><h4>Profil itinérant</h4><p>Stocké sur un partage (<code>\\srv-fic01\profils$\%username%</code>), copié sur le poste à l'ouverture et resynchronisé à la fermeture. L'utilisateur retrouve son environnement sur tout poste. Lourd si le profil grossit : on lui préfère souvent la redirection de dossiers.</p></div></div>
+<h3>Créer des comptes en PowerShell</h3>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}New-ADUser -Name 'user01' -GivenName Camille -Surname Martin -SamAccountName user01 -UserPrincipalName user01@entreprise.lan -Path 'OU=Utilisateurs,OU=Nantes,OU=Entreprise,DC=entreprise,DC=lan' -AccountPassword (Read-Host -AsSecureString 'Mot de passe') -ChangePasswordAtLogon $true -Enabled $true&#10;#rechercher et modifier&#10;{PS C:\&gt;}Get-ADUser user01 -Properties Department, LastLogonDate&#10;{PS C:\&gt;}Set-ADUser user01 -Department Commercial&#10;{PS C:\&gt;}Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly&#10;{PS C:\&gt;}Unlock-ADAccount user01&#10;{PS C:\&gt;}Disable-ADAccount user01"></div>
+<h3>L'import en masse</h3>
+<p>Pour des dizaines de comptes, on part d'un fichier CSV exporté des ressources humaines.</p>
+<div class="cb" data-sh="ps" data-code="#utilisateurs.csv : Prenom;Nom;Identifiant;Service&#10;{PS C:\&gt;}Import-Csv .\utilisateurs.csv -Delimiter ';' | ForEach-Object {&#10;{&gt;&gt;}  New-ADUser -Name $_.Identifiant -GivenName $_.Prenom -Surname $_.Nom -SamAccountName $_.Identifiant -Department $_.Service -Path &quot;OU=$($_.Service),OU=Entreprise,DC=entreprise,DC=lan&quot; -AccountPassword (ConvertTo-SecureString 'Provisoire!2026' -AsPlainText -Force) -ChangePasswordAtLogon $true -Enabled $true }&#10;#export des comptes avec l'ancien outil csvde&#10;{PS C:\&gt;}csvde -f export.csv -r '(objectClass=user)' -l 'cn,sAMAccountName,department'"></div>
+<h3>Les comptes ordinateurs</h3>
+<p>Un ordinateur membre s'authentifie lui aussi auprès du domaine, avec son propre compte et un mot de passe changé automatiquement tous les 30 jours. Si le lien est rompu (restauration d'un vieil instantané de machine virtuelle), l'ouverture de session échoue avec « la relation d'approbation a échoué » :</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Test-ComputerSecureChannel -Repair -Credential ENTREPRISE\admin01"></div>
+</section>
+
+<section class="ch" id="groupes" data-toc="Les groupes">
+<h2>Les groupes</h2>
+<p>On n'attribue jamais de droits directement à un utilisateur : on passe par des groupes. Chaque groupe a un <b>type</b> et une <b>étendue</b>.</p>
+<div class="cmp"><div><h4>Groupe de sécurité</h4><p>Possède un SID : il peut recevoir des autorisations et servir de liste de diffusion.</p></div><div><h4>Groupe de distribution</h4><p>Pas de SID : il ne sert qu'à la messagerie.</p></div></div>
+<table class="stack"><thead><tr><th>Étendue</th><th>Membres possibles</th><th>Utilisable sur</th><th>Usage</th><th>Exemple de nom</th></tr></thead><tbody>
+<tr><td data-l="Étendue"><b>Global</b> (GG)</td><td data-l="Membres">utilisateurs, ordinateurs et groupes globaux du même domaine</td><td data-l="Utilisable">toute la forêt et les domaines approuvés</td><td data-l="Usage">regrouper des personnes par fonction</td><td data-l="Nom"><code>GG_Commercial_Nantes</code></td></tr>
+<tr><td data-l="Étendue"><b>Domaine local</b> (DL)</td><td data-l="Membres">comptes et groupes globaux ou universels de toute la forêt</td><td data-l="Utilisable">ressources de son domaine uniquement</td><td data-l="Usage">porter un niveau de droit sur une ressource</td><td data-l="Nom"><code>DL_Compta_SRV-FIC01_M</code></td></tr>
+<tr><td data-l="Étendue"><b>Universel</b></td><td data-l="Membres">comptes et groupes de toute la forêt</td><td data-l="Utilisable">toute la forêt</td><td data-l="Usage">grandes forêts multidomaines</td><td data-l="Nom"><code>GU_Direction</code></td></tr>
+<tr><td data-l="Étendue"><b>Local</b></td><td data-l="Membres">comptes locaux et du domaine</td><td data-l="Utilisable">uniquement le poste où il existe (base SAM)</td><td data-l="Usage">seul type utilisable hors domaine</td><td data-l="Nom">Administrateurs</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}New-ADGroup -Name GG_Commercial -GroupScope Global -GroupCategory Security -Path 'OU=Groupes,OU=Entreprise,DC=entreprise,DC=lan'&#10;{PS C:\&gt;}New-ADGroup -Name DL_Prospects_M -GroupScope DomainLocal -Path 'OU=Groupes,OU=Entreprise,DC=entreprise,DC=lan'&#10;{PS C:\&gt;}Add-ADGroupMember GG_Commercial -Members user01, user02&#10;{PS C:\&gt;}Add-ADGroupMember DL_Prospects_M -Members GG_Commercial&#10;{PS C:\&gt;}Get-ADGroupMember DL_Prospects_M -Recursive"></div>
+<div class="box danger"><b>Les groupes à privilèges</b>Les membres d'<b>Admins du domaine</b> contrôlent tout le domaine. N'y placez que des comptes d'administration dédiés (<code>adm-user01</code>), distincts des comptes utilisés pour la messagerie et la navigation.</div>
+</section>
+
+<section class="ch" id="ntfs" data-toc="Les autorisations NTFS">
+<h2>Les autorisations NTFS</h2>
+<p>Sur un volume NTFS ou ReFS, chaque fichier et dossier porte une liste de contrôle d'accès, visible dans l'onglet <i>Sécurité</i>. Ces autorisations s'appliquent <b>en local comme à travers le réseau</b>.</p>
+<table class="stack"><thead><tr><th>Autorisation de base</th><th>Permet</th></tr></thead><tbody>
+<tr><td data-l="Autorisation">Lecture</td><td data-l="Permet">voir le contenu et les attributs</td></tr>
+<tr><td data-l="Autorisation">Affichage du contenu du dossier</td><td data-l="Permet">lister le dossier (dossiers uniquement)</td></tr>
+<tr><td data-l="Autorisation">Lecture et exécution</td><td data-l="Permet">lire et lancer des programmes</td></tr>
+<tr><td data-l="Autorisation">Écriture</td><td data-l="Permet">créer des fichiers et modifier, sans supprimer</td></tr>
+<tr><td data-l="Autorisation"><b>Modification</b></td><td data-l="Permet">lire, écrire et supprimer : le droit habituel des utilisateurs</td></tr>
+<tr><td data-l="Autorisation"><b>Contrôle total</b></td><td data-l="Permet">tout, y compris changer les autorisations et s'approprier</td></tr>
+</tbody></table>
+<p>Les <b>autorisations avancées</b> détaillent ces droits : création de fichiers, création de dossiers, suppression de sous-dossiers et fichiers, modification des autorisations, appropriation…</p>
+<h3>Les règles de calcul</h3>
+<ul>
+<li>Les autorisations venant de plusieurs groupes se <b>cumulent</b>.</li>
+<li>Sans règle qui le concerne, l'utilisateur est <b>refusé implicitement</b>.</li>
+<li>Un <b>refus explicite l'emporte</b> sur une autorisation : à réserver à des cas précis.</li>
+<li>Les autorisations d'un dossier sont <b>héritées</b> par son contenu. On peut désactiver l'héritage à un endroit de l'arborescence.</li>
+</ul>
+<table class="stack"><thead><tr><th>Opération</th><th>Même volume</th><th>Autre volume</th></tr></thead><tbody>
+<tr><td data-l="Opération">Déplacer</td><td data-l="Même volume"><b>conserve</b> ses autorisations</td><td data-l="Autre volume">hérite de la destination</td></tr>
+<tr><td data-l="Opération">Copier</td><td data-l="Même volume">hérite de la destination</td><td data-l="Autre volume">hérite de la destination</td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="#afficher les autorisations&#10;{C:\&gt;}icacls D:\Partages\Prospects&#10;#donner Modification au groupe, héritée par les sous-dossiers (CI) et fichiers (OI)&#10;{C:\&gt;}icacls D:\Partages\Prospects /grant &quot;ENTREPRISE\DL_Prospects_M:(OI)(CI)M&quot;&#10;#couper l'héritage en copiant les règles héritées&#10;{C:\&gt;}icacls D:\Partages\Prospects /inheritance:d&#10;#retirer un groupe&#10;{C:\&gt;}icacls D:\Partages\Prospects /remove &quot;Utilisateurs&quot;"></div>
+</section>
+
+<section class="ch" id="partages" data-toc="Le partage de fichiers">
+<h2>Le partage de fichiers</h2>
+<p>Partager un dossier le rend accessible par le réseau, au format <code>\\serveur\partage</code> (protocole SMB, port 445). Le partage a ses propres autorisations, plus simples : <b>Lecture</b>, <b>Modification</b>, <b>Contrôle total</b>, chacune autorisée ou refusée.</p>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="Autorisations résultantes">
+<defs><marker id="ar83" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="45" width="140" height="56" rx="8"/><text class="s-t" x="90" y="70">poste client</text><text class="s-m" x="90" y="88">user01</text>
+<rect class="s-box" x="230" y="45" width="160" height="56" rx="8"/><text class="s-t" x="310" y="70">1. partage</text><text class="s-m" x="310" y="88">Lecture</text>
+<rect class="s-box" x="460" y="45" width="160" height="56" rx="8"/><text class="s-t" x="540" y="70">2. NTFS</text><text class="s-m" x="540" y="88">Modification</text>
+<rect class="s-box" x="660" y="45" width="90" height="56" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="705" y="70">résultat</text><text class="s-m" x="705" y="88">Lecture</text>
+<text class="s-m" x="420" y="135">à travers le réseau, le plus restrictif des deux s'applique</text>
+</g>
+<path class="s-ln" d="M160 73L228 73" marker-end="url(#ar83)"/><path class="s-ln" d="M390 73L458 73" marker-end="url(#ar83)"/><path class="s-ln" d="M620 73L658 73" marker-end="url(#ar83)"/>
+</svg><figcaption><b>Figure 8.1</b> — Le partage puis le NTFS : le plus restrictif gagne.</figcaption></figure>
+<div class="box astuce"><b>La pratique courante</b>Pour ne gérer les droits qu'à un seul endroit, on donne <b>Contrôle total</b> (ou Modification) aux <i>Utilisateurs authentifiés</i> sur le partage, et l'on règle finement les droits en <b>NTFS</b>.</div>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}New-Item D:\Partages\Prospects -ItemType Directory&#10;{PS C:\&gt;}New-SmbShare -Name Prospects -Path D:\Partages\Prospects -FullAccess 'ENTREPRISE\Utilisateurs authentifiés' -FolderEnumerationMode AccessBased&#10;{PS C:\&gt;}Get-SmbShare&#10;#un nom terminé par $ masque le partage dans le voisinage réseau&#10;{PS C:\&gt;}New-SmbShare -Name 'profils$' -Path D:\Profils -ChangeAccess 'ENTREPRISE\Utilisateurs du domaine'&#10;#côté client : connecter un lecteur&#10;{PS C:\&gt;}net use P: \\srv-fic01\Prospects /persistent:yes"></div>
+<p>L'option <b>énumération basée sur l'accès</b> (ABE) masque aux utilisateurs les dossiers qu'ils n'ont pas le droit d'ouvrir. Un partage peut aussi être <b>publié</b> dans l'annuaire, pour que les utilisateurs le trouvent par une recherche dans Active Directory.</p>
+</section>
+
+<section class="ch" id="agdlp" data-toc="La méthode AGDLP">
+<h2>La méthode AGDLP</h2>
+<p>Microsoft recommande d'imbriquer les groupes pour séparer la gestion des personnes de la gestion des ressources.</p>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="AGDLP">
+<defs><marker id="ar84" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="40" width="160" height="60" rx="8"/><text class="s-t" x="90" y="64">A — comptes</text><text class="s-m s-mono" x="90" y="84">user01, user02</text>
+<rect class="s-box" x="205" y="40" width="160" height="60" rx="8"/><text class="s-t" x="285" y="64">G — global</text><text class="s-m s-mono" x="285" y="84">GG_Commercial</text>
+<rect class="s-box" x="400" y="40" width="160" height="60" rx="8"/><text class="s-t" x="480" y="64">DL — domaine local</text><text class="s-m s-mono" x="480" y="84">DL_Prospects_M</text>
+<rect class="s-box" x="595" y="40" width="155" height="60" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="672" y="64">P — permission</text><text class="s-m" x="672" y="84">Modification NTFS</text>
+<text class="s-m" x="187" y="130">gestion des utilisateurs</text><text class="s-m" x="577" y="130">gestion de la ressource</text>
+</g>
+<path class="s-ln" d="M170 70L203 70" marker-end="url(#ar84)"/><path class="s-ln" d="M365 70L398 70" marker-end="url(#ar84)"/><path class="s-ln" d="M560 70L593 70" marker-end="url(#ar84)"/>
+</svg><figcaption><b>Figure 9.1</b> — Les comptes vont dans un groupe global, membre d'un groupe de domaine local qui reçoit le droit.</figcaption></figure>
+<ol class="steps">
+<li><b>A</b> : créer les comptes utilisateurs (Accounts).</li>
+<li><b>G</b> : les placer dans des groupes <b>globaux</b> selon leur fonction.</li>
+<li><b>DL</b> : pour chaque ressource, créer un groupe de <b>domaine local</b> par niveau de droit : <code>_CT</code> (contrôle total), <code>_M</code> (modification), <code>_L</code> (lecture), <code>_R</code> (refus).</li>
+<li><b>P</b> : donner la permission NTFS correspondante à chaque groupe DL, puis y placer les groupes globaux concernés.</li>
+</ol>
+<div class="box exemple"><b>Le dossier Production</b><code>DL_Production_CT</code> reçoit Contrôle total et contient <code>GG_Informatique_Admin</code> ; <code>DL_Production_M</code> reçoit Modification et contient <code>GG_Production</code> ; <code>DL_Production_L</code> reçoit Lecture et exécution et contient <code>GG_Direction</code> ; <code>DL_Production_R</code> reçoit un refus et contient <code>GG_Interimaires</code>. Quand une personne change de service, on change seulement ses groupes globaux.</div>
+<div class="box retiens"><b>Variante AGUDLP</b>Dans une forêt de plusieurs domaines, on ajoute un niveau de groupes <b>universels</b> entre les groupes globaux et les groupes de domaine local.</div>
+</section>
+
+<section class="ch" id="impression" data-toc="Le serveur d'impression">
+<h2>Le serveur d'impression</h2>
+<p>Le service de rôle <b>Serveur d'impression</b> centralise les imprimantes : les postes impriment vers le serveur, qui gère les files d'attente, les pilotes et les droits.</p>
+<table class="stack"><thead><tr><th>Terme</th><th>Définition</th></tr></thead><tbody>
+<tr><td data-l="Terme">Port d'impression</td><td data-l="Définition">lien entre le serveur et le périphérique : port TCP/IP standard vers l'adresse de l'imprimante, USB…</td></tr>
+<tr><td data-l="Terme">File d'attente</td><td data-l="Définition">liste des documents en attente pour une imprimante</td></tr>
+<tr><td data-l="Terme">Imprimante locale</td><td data-l="Définition">reliée physiquement à un poste ou un serveur</td></tr>
+<tr><td data-l="Terme">Imprimante réseau</td><td data-l="Définition">périphérique autonome avec sa carte réseau et souvent une interface web</td></tr>
+<tr><td data-l="Terme">Imprimante partagée</td><td data-l="Définition">rendue accessible par le réseau depuis un serveur, qui doit être allumé</td></tr>
+</tbody></table>
+<p>La console <b>Gestion de l'impression</b> (<code>printmanagement.msc</code>) montre l'état des imprimantes, des pilotes et des ports, et prépare le déploiement par GPO.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Install-WindowsFeature Print-Server -IncludeManagementTools&#10;{PS C:\&gt;}Add-PrinterPort -Name IP_192.168.10.46 -PrinterHostAddress 192.168.10.46&#10;{PS C:\&gt;}Add-PrinterDriver -Name 'HP Universal Printing PCL 6'&#10;{PS C:\&gt;}Add-Printer -Name IMP-COM-RDC -DriverName 'HP Universal Printing PCL 6' -PortName IP_192.168.10.46 -Shared -ShareName IMP-COM-RDC -Published&#10;#côté client&#10;{PS C:\&gt;}Add-Printer -ConnectionName \\srv-imp01\IMP-COM-RDC"></div>
+<table class="stack"><thead><tr><th>Autorisation</th><th>Permet</th></tr></thead><tbody>
+<tr><td data-l="Autorisation">Imprimer</td><td data-l="Permet">envoyer des documents et gérer les siens (Tout le monde par défaut)</td></tr>
+<tr><td data-l="Autorisation">Gérer les documents</td><td data-l="Permet">suspendre, reprendre, supprimer les documents de tous</td></tr>
+<tr><td data-l="Autorisation">Gérer l'imprimante</td><td data-l="Permet">configurer, partager, changer les autorisations</td></tr>
+</tbody></table>
+<p>On applique AGDLP aux imprimantes aussi : <code>DL_IMP-COM-RDC_Imprimer</code> contient <code>GG_Commercial</code>, <code>DL_IMP-COM-RDC_Gerer</code> contient le groupe des techniciens. Le déploiement se fait à la main, par script ou, le plus souvent, par <b>stratégie de groupe</b>.</p>
+<div class="box note"><b>Options utiles</b>Le <b>pool d'impression</b> associe plusieurs ports (plusieurs imprimantes identiques) à une seule file : le serveur envoie au premier libre. Les <b>priorités</b> et les <b>horaires</b> permettent de créer deux files vers la même imprimante, l'une prioritaire pour la direction.</div>
+<div class="box danger"><b>Sécurité du spouleur</b>Le service Spouleur d'impression a connu des failles graves (PrintNightmare, 2021). Désactivez-le sur les serveurs qui n'impriment pas, en particulier les contrôleurs de domaine, et gardez les serveurs d'impression à jour.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>DNS · LDAP · Kerberos</code><p>socle d'Active Directory</p></div><div><code>Forêt › domaine › UO</code><p>structure logique</p></div><div><code>5 rôles FSMO</code><p>netdom query fsmo</p></div><div><code>Install-ADDSForest</code><p>créer le domaine</p></div>
+<div><code>Add-Computer</code><p>joindre un poste</p></div><div><code>New-ADUser · Import-Csv</code><p>comptes, en masse</p></div><div><code>Global · domaine local</code><p>étendues des groupes</p></div><div><code>Refus &gt; autorisation</code><p>règles NTFS</p></div>
+<div><code>icacls</code><p>NTFS en ligne de commande</p></div><div><code>New-SmbShare</code><p>créer un partage</p></div><div><code>A → G → DL → P</code><p>méthode AGDLP</p></div><div><code>Add-Printer</code><p>imprimante partagée</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de domaine, de serveurs et de comptes de ce cours sont des exemples génériques.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

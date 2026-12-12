@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mécanismes avancés : processus, redirections, archives</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m03-c09',module:'Utilisation de GNU/Linux',chapter:'Cours 9',short:'Processus, redirections, tar, alias, variables',quiz:[
+['Quelle commande affiche tous les processus du système, de tous les utilisateurs, avec leur consommation ?',['ps','ps aux','jobs','pwd'],1,'ps seul ne montre que les processus de la session. ps aux (ou ps -ef) montre tout.'],
+['Quel signal kill envoie-t-il par défaut ?',['SIGKILL (9)','SIGTERM (15)','SIGSTOP (19)','SIGHUP (1)'],1,'kill PID envoie SIGTERM : une demande d’arrêt propre. kill -9 (SIGKILL) force l’arrêt, en dernier recours.'],
+['Une commande longue occupe le terminal. Comment la passer en arrière-plan sans l’arrêter ?',['Ctrl+C puis bg','Ctrl+Z puis bg','Ctrl+D','fg'],1,'Ctrl+Z la suspend ; bg la relance en arrière-plan ; fg la ramène au premier plan.'],
+['Quelle redirection ajoute à la fin d’un fichier sans l’écraser ?',['>','>>','<','2>'],1,'> écrase (ou crée) le fichier ; >> ajoute à la suite.'],
+['Comment envoyer la sortie normale et les erreurs dans journal.log ?',['commande 2>&1 > journal.log','commande > journal.log 2>&1','commande | journal.log','commande < journal.log'],1,'On redirige d’abord stdout vers le fichier, puis stderr (2) vers la même destination que stdout (&1). L’ordre compte. Bash accepte aussi &> journal.log.'],
+['À quoi sert tee ?',['À compter les lignes','À afficher le résultat à l’écran tout en l’écrivant dans un fichier','À lire un fichier en entrée','À compresser'],1,'commande | tee fichier : la sortie est dupliquée ; -a ajoute au lieu d’écraser.'],
+['Dans commande1 && commande2, quand commande2 s’exécute-t-elle ?',['Toujours','Seulement si commande1 a réussi','Seulement si commande1 a échoué','En même temps que commande1'],1,'&& : si succès (code retour 0) ; || : si échec ; ; : dans tous les cas.'],
+['Que fait tar -czf sauvegarde.tar.gz /etc ?',['Extrait une archive','Crée une archive de /etc compressée avec gzip','Liste le contenu d’une archive','Compresse sans archiver'],1,'c : créer, z : gzip, f : nom de l’archive (suivi immédiatement du nom). x extrait, t liste.'],
+['Comment rendre un alias permanent ?',['alias -p','L’écrire dans ~/.bashrc','export alias','Le créer en root'],1,'Un alias tapé dans le terminal disparaît à la fermeture. Dans ~/.bashrc, il est rechargé à chaque session ; source ~/.bashrc l’applique tout de suite.'],
+['Une variable créée avec monnom=$LOGNAME est vide dans un sous-shell. Pourquoi ?',['Elle a été mal écrite','Elle est locale : il faut l’exporter avec export monnom','Les sous-shells n’ont pas de variables','$LOGNAME est vide'],1,'export transforme une variable locale en variable d’environnement, héritée par les shells enfants.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Utilisation de GNU/Linux · Cours 9</div>
+<h1>Mécanismes avancés : processus, redirections, archives</h1>
+<p class="lead">Les outils qui font passer de l'utilisation à la maîtrise du système : observer et piloter les processus, travailler en arrière-plan, rediriger les flux vers des fichiers, enchaîner les commandes selon leur résultat, archiver et compresser avec tar, créer ses alias et faire vivre ses variables au-delà du shell courant.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 45</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>lister les processus, lire leur état et les surveiller en temps réel ;</li>
+<li>envoyer un signal à un processus et ajuster sa priorité ;</li>
+<li>travailler en arrière-plan avec &amp;, jobs, fg, bg et nohup ;</li>
+<li>rediriger stdin, stdout et stderr, et utiliser tee ;</li>
+<li>enchaîner des commandes avec <code>;</code>, <code>&amp;&amp;</code> et <code>||</code> ;</li>
+<li>créer, lister, mettre à jour et extraire une archive tar compressée ;</li>
+<li>définir des alias permanents, exporter des variables et modifier le PATH.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="processus" data-toc="Les processus">
+<h2>Les processus</h2>
+
+<h3>Définition</h3>
+<div class="box def"><b>Processus</b>Un <b>processus</b> est un programme en cours d'exécution. Il possède un identifiant unique, le <b>PID</b> (<i>Process ID</i>), un <b>propriétaire</b> (l'utilisateur qui l'a lancé), un <b>état</b> et des <b>ressources</b> : mémoire, temps processeur, fichiers ouverts. Chaque processus est lancé par un autre, son <b>parent</b>, dont l'identifiant est le <b>PPID</b>.</div>
+<p>Le premier processus lancé par le noyau au démarrage, <b>systemd</b> sur une Debian récente, porte le PID 1 : tous les autres en descendent. Quand vous tapez <code>ls</code> dans Bash, Bash crée un processus enfant qui exécute ls, puis reprend la main quand il se termine.</p>
+
+<h3>Lister avec ps</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Affiche</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>ps</code></td><td data-l="Affiche">les processus du terminal courant seulement</td></tr>
+<tr><td data-l="Commande"><code>ps -e</code></td><td data-l="Affiche">tous les processus du système (PID, terminal, temps, commande)</td></tr>
+<tr><td data-l="Commande"><code>ps aux</code></td><td data-l="Affiche">tous les processus avec propriétaire, consommation processeur et mémoire, état (syntaxe BSD, sans tiret)</td></tr>
+<tr><td data-l="Commande"><code>ps -ef</code></td><td data-l="Affiche">tous les processus avec le PPID (syntaxe System V)</td></tr>
+<tr><td data-l="Commande"><code>ps fax</code> ou <code>pstree</code></td><td data-l="Affiche">l'arborescence des processus : qui a lancé qui</td></tr>
+<tr><td data-l="Commande"><code>pgrep -l ssh</code></td><td data-l="Affiche">les PID des processus dont le nom contient ssh</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="ps&#10;&gt;    PID TTY          TIME CMD&#10;&gt;   3809 pts/0    00:00:00 bash&#10;&gt;   4345 pts/0    00:00:00 ps&#10;ps aux | head -n 3&#10;&gt;USER  PID %CPU %MEM    VSZ   RSS TTY  STAT START  TIME COMMAND&#10;&gt;root    1  0.0  0.6 168048 12600 ?    Ss   08:00  0:02 /sbin/init&#10;&gt;root    2  0.0  0.0      0     0 ?    S    08:00  0:00 [kthreadd]&#10;#les processus dont le nom finit par d (souvent des démons), enregistrés dans un fichier&#10;mkdir $HOME/process&#10;ps -e | grep d$ &gt; $HOME/process/daemons.txt"></div>
+<table class="stack"><thead><tr><th>Colonne de ps aux</th><th>Sens</th></tr></thead><tbody>
+<tr><td data-l="Colonne"><code>USER</code>, <code>PID</code></td><td data-l="Sens">propriétaire et identifiant</td></tr>
+<tr><td data-l="Colonne"><code>%CPU</code>, <code>%MEM</code></td><td data-l="Sens">part du processeur et de la mémoire utilisée</td></tr>
+<tr><td data-l="Colonne"><code>VSZ</code>, <code>RSS</code></td><td data-l="Sens">mémoire virtuelle et mémoire physique réellement occupée, en Kio</td></tr>
+<tr><td data-l="Colonne"><code>TTY</code></td><td data-l="Sens">terminal de rattachement ; <code>?</code> pour un service sans terminal</td></tr>
+<tr><td data-l="Colonne"><code>STAT</code></td><td data-l="Sens">état (voir ci-dessous)</td></tr>
+<tr><td data-l="Colonne"><code>START</code>, <code>TIME</code>, <code>COMMAND</code></td><td data-l="Sens">heure de lancement, temps processeur consommé, commande</td></tr>
+</tbody></table>
+
+<h3>Les états</h3>
+<table class="stack"><thead><tr><th>Code</th><th>État</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Code"><code>R</code></td><td data-l="État">Running</td><td data-l="Signification">en cours d'exécution ou prêt à s'exécuter</td></tr>
+<tr><td data-l="Code"><code>S</code></td><td data-l="État">Sleeping</td><td data-l="Signification">en attente d'un événement (saisie, réseau, minuterie) ; l'état le plus courant</td></tr>
+<tr><td data-l="Code"><code>D</code></td><td data-l="État">Uninterruptible</td><td data-l="Signification">en attente d'une opération disque ou matérielle, impossible à interrompre</td></tr>
+<tr><td data-l="Code"><code>T</code></td><td data-l="État">Stopped</td><td data-l="Signification">suspendu, par <kbd>Ctrl</kbd> + <kbd>Z</kbd> ou par un signal</td></tr>
+<tr><td data-l="Code"><code>Z</code></td><td data-l="État">Zombie</td><td data-l="Signification">terminé, mais son parent n'a pas encore récupéré son code de retour</td></tr>
+</tbody></table>
+<div class="box note"><b>Les démons</b>Un <b>démon</b> (<i>daemon</i>) est un processus qui tourne en arrière-plan, sans terminal, pour rendre un service : <code>sshd</code>, <code>cron</code>, <code>systemd-journald</code>… Leur nom se termine souvent par un d. C'est l'équivalent des services Windows.</div>
+</section>
+
+<section class="ch" id="surveiller" data-toc="Surveiller et mesurer">
+<h2>Surveiller et mesurer</h2>
+
+<h3>top et htop</h3>
+<p><code>top</code> affiche les processus en <b>temps réel</b>, triés par consommation processeur, avec en en-tête la charge du système, le nombre de tâches et l'occupation de la mémoire. C'est l'équivalent du Gestionnaire des tâches de Windows. <code>htop</code>, à installer, en est une version plus lisible, en couleurs, utilisable à la souris.</p>
+<table class="stack"><thead><tr><th>Touche dans top</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Touche"><kbd>P</kbd> / <kbd>M</kbd></td><td data-l="Effet">trier par processeur / par mémoire</td></tr>
+<tr><td data-l="Touche"><kbd>u</kbd></td><td data-l="Effet">n'afficher que les processus d'un utilisateur</td></tr>
+<tr><td data-l="Touche"><kbd>k</kbd></td><td data-l="Effet">envoyer un signal à un processus (demande le PID)</td></tr>
+<tr><td data-l="Touche"><kbd>1</kbd></td><td data-l="Effet">détailler chaque cœur du processeur</td></tr>
+<tr><td data-l="Touche"><kbd>q</kbd></td><td data-l="Effet">quitter</td></tr>
+</tbody></table>
+
+<h3>Mesurer une durée avec time</h3>
+<p><code>time commande</code> exécute la commande puis affiche trois durées : <b>real</b>, le temps total écoulé ; <b>user</b>, le temps processeur passé dans le programme ; <b>sys</b>, le temps passé dans le noyau pour son compte (accès disque, réseau).</p>
+<div class="cb" data-sh="bash" data-code="time find / -mount -type f -name &quot;*.conf&quot; 2&gt;/dev/null | wc -l&#10;&gt;412&#10;&gt;&#10;&gt;real    0m1,284s&#10;&gt;user    0m0,301s&#10;&gt;sys     0m0,822s"></div>
+<div class="box astuce"><b>Rester sur le bon système de fichiers</b>L'option <code>-mount</code> (ou <code>-xdev</code>) de find ne descend pas dans les autres systèmes de fichiers montés (clés USB, partages réseau, <code>/proc</code>) : la recherche reste sur la partition de départ et va bien plus vite.</div>
+</section>
+
+<section class="ch" id="signaux" data-toc="Signaux et priorités">
+<h2>Signaux et priorités</h2>
+
+<h3>Envoyer un signal</h3>
+<p>On agit sur un processus en lui envoyant un <b>signal</b>, avec <code>kill</code> suivi du PID. Malgré son nom, kill ne fait pas que « tuer » : il transmet le signal demandé, <b>SIGTERM</b> par défaut. <code>kill -l</code> liste tous les signaux.</p>
+<table class="stack"><thead><tr><th>Signal</th><th>Numéro</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Signal"><code>SIGTERM</code></td><td data-l="Numéro">15</td><td data-l="Effet">demande au processus de se terminer <b>proprement</b> (fermer ses fichiers, enregistrer) ; signal par défaut</td></tr>
+<tr><td data-l="Signal"><code>SIGKILL</code></td><td data-l="Numéro">9</td><td data-l="Effet">arrêt <b>immédiat</b>, imposé par le noyau, sans que le processus puisse réagir ; en dernier recours</td></tr>
+<tr><td data-l="Signal"><code>SIGHUP</code></td><td data-l="Numéro">1</td><td data-l="Effet">envoyé à la fermeture du terminal ; beaucoup de démons l'utilisent pour relire leur configuration</td></tr>
+<tr><td data-l="Signal"><code>SIGINT</code></td><td data-l="Numéro">2</td><td data-l="Effet">interruption, celle de <kbd>Ctrl</kbd> + <kbd>C</kbd></td></tr>
+<tr><td data-l="Signal"><code>SIGSTOP</code> / <code>SIGTSTP</code></td><td data-l="Numéro">19 / 20</td><td data-l="Effet">suspendre ; SIGTSTP est celui de <kbd>Ctrl</kbd> + <kbd>Z</kbd></td></tr>
+<tr><td data-l="Signal"><code>SIGCONT</code></td><td data-l="Numéro">18</td><td data-l="Effet">reprendre un processus suspendu</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="kill 1234&#10;kill -15 1234&#10;#si le processus ne répond plus&#10;kill -9 1234&#10;#suspendre puis reprendre&#10;kill -19 1234&#10;kill -18 1234&#10;#par nom plutôt que par PID&#10;killall sleep&#10;pkill -u user02 firefox"></div>
+<div class="box danger"><b>kill -9 en dernier recours</b>SIGKILL ne laisse au processus aucune chance de se fermer correctement : fichiers à moitié écrits, données non enregistrées. Essayez toujours d'abord un simple <code>kill</code>. Un utilisateur ne peut signaler que ses propres processus ; root peut tous les signaler.</div>
+
+<h3>La priorité : nice et renice</h3>
+<p>La <b>gentillesse</b> (<i>niceness</i>) d'un processus va de <b>-20</b> (priorité la plus haute) à <b>19</b> (la plus basse) ; elle vaut 0 par défaut. Un processus « gentil » laisse passer les autres. Un utilisateur peut seulement baisser la priorité de ses processus ; seul root peut l'augmenter (valeur négative).</p>
+<div class="cb" data-sh="bash" data-code="#lancer une sauvegarde avec une priorité basse&#10;nice -n 10 tar -czf /tmp/sauvegarde.tar.gz /home&#10;#changer la priorité d'un processus existant&#10;renice 5 -p 1234&#10;&gt;1234 (process ID) old priority 0, new priority 5"></div>
+</section>
+
+<section class="ch" id="jobs" data-toc="Premier et arrière-plan">
+<h2>Premier plan et arrière-plan</h2>
+<p>Une commande lancée normalement est au <b>premier plan</b> : elle occupe le terminal jusqu'à sa fin. Terminée par <code>&amp;</code>, elle part en <b>arrière-plan</b> et le prompt revient aussitôt. Bash appelle ces commandes des <b>jobs</b> et les numérote : <code>%1</code>, <code>%2</code>…</p>
+<table class="stack"><thead><tr><th>Commande ou touche</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>commande &amp;</code></td><td data-l="Effet">lance en arrière-plan ; Bash affiche le numéro de job et le PID</td></tr>
+<tr><td data-l="Commande"><code>jobs</code></td><td data-l="Effet">liste les jobs du terminal et leur état</td></tr>
+<tr><td data-l="Commande"><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td data-l="Effet">suspend la commande au premier plan</td></tr>
+<tr><td data-l="Commande"><code>bg %1</code></td><td data-l="Effet">relance le job 1, suspendu, en arrière-plan</td></tr>
+<tr><td data-l="Commande"><code>fg %1</code></td><td data-l="Effet">ramène le job 1 au premier plan</td></tr>
+<tr><td data-l="Commande"><kbd>Ctrl</kbd> + <kbd>C</kbd></td><td data-l="Effet">interrompt la commande au premier plan</td></tr>
+<tr><td data-l="Commande"><code>kill %1</code></td><td data-l="Effet">envoie SIGTERM au job 1</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="Passer un job du premier plan à l'arrière-plan">
+<defs><marker id="ar48" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="70" width="190" height="60" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="115" y="98" text-anchor="middle">Premier plan</text><text class="s-m" x="115" y="118" text-anchor="middle">occupe le terminal</text>
+<rect class="s-box" x="285" y="70" width="190" height="60" rx="12"/><text class="s-t" x="380" y="98" text-anchor="middle">Suspendu</text><text class="s-m" x="380" y="118" text-anchor="middle">état T</text>
+<rect class="s-box" x="550" y="70" width="190" height="60" rx="12"/><text class="s-t" x="645" y="98" text-anchor="middle">Arrière-plan</text><text class="s-m" x="645" y="118" text-anchor="middle">le prompt est libre</text>
+<path class="s-ln s-ac" d="M210 88H281" marker-end="url(#ar48)"/><text class="s-m" x="246" y="78" text-anchor="middle">Ctrl+Z</text>
+<path class="s-ln s-ac" d="M475 88H546" marker-end="url(#ar48)"/><text class="s-mono s-m" x="511" y="78" text-anchor="middle">bg</text>
+<path class="s-ln" d="M645 130C645 190 115 190 115 134" fill="none" marker-end="url(#ar48)"/><text class="s-mono s-m" x="380" y="200" text-anchor="middle">fg</text>
+<path class="s-ln s-dash" d="M115 30H645V66" fill="none" marker-end="url(#ar48)"/><text class="s-mono s-m" x="380" y="22" text-anchor="middle">commande &amp; : directement en arrière-plan</text>
+</svg><figcaption><b>Figure 4.1</b> — Ctrl+Z suspend, bg relance en arrière-plan, fg ramène au premier plan.</figcaption></figure>
+<div class="cb" data-sh="bash" data-code="sleep 500 &amp;&#10;&gt;[1] 4412&#10;sleep 600&#10;#Ctrl+Z&#10;&gt;[2]+  Stoppé                 sleep 600&#10;bg %2&#10;&gt;[2]+ sleep 600 &amp;&#10;jobs&#10;&gt;[1]-  En cours d'exécution   sleep 500 &amp;&#10;&gt;[2]+  En cours d'exécution   sleep 600 &amp;&#10;fg %1&#10;#Ctrl+C pour l'interrompre"></div>
+
+<h3>Survivre à la déconnexion : nohup</h3>
+<p>À la fermeture du terminal ou de la session SSH, Bash envoie SIGHUP à ses jobs, qui s'arrêtent. <code>nohup</code> (<i>no hang up</i>) lance une commande qui ignore ce signal : elle continue après la déconnexion. Sa sortie est écrite dans <code>nohup.out</code>, sauf redirection.</p>
+<div class="cb" data-sh="bash" data-code="nohup ./sauvegarde.sh &amp;&#10;nohup ./sauvegarde.sh &gt; sauvegarde.log 2&gt;&amp;1 &amp;"></div>
+<div class="box note"><b>Un job appartient à son terminal</b>Une commande lancée dans une session n'apparaît pas dans le <code>jobs</code> ou le <code>ps</code> simple d'une autre session : il faut <code>ps aux</code> pour voir l'ensemble du système. Pour les tâches longues sur un serveur, les outils <code>screen</code> ou <code>tmux</code> permettent aussi de retrouver sa session après déconnexion.</div>
+</section>
+
+<section class="ch" id="redirections" data-toc="Les redirections">
+<h2>Les redirections</h2>
+
+<h3>Les trois flux</h3>
+<p>Chaque commande dispose de trois flux standard, numérotés. Par défaut, l'entrée vient du clavier et les deux sorties vont à l'écran ; les <b>redirections</b> les envoient ailleurs.</p>
+<table class="stack"><thead><tr><th>Flux</th><th>Numéro</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Flux"><b>stdin</b> (entrée standard)</td><td data-l="Numéro">0</td><td data-l="Rôle">les données lues par la commande : clavier, fichier ou tube</td></tr>
+<tr><td data-l="Flux"><b>stdout</b> (sortie standard)</td><td data-l="Numéro">1</td><td data-l="Rôle">le résultat normal</td></tr>
+<tr><td data-l="Flux"><b>stderr</b> (sortie d'erreur)</td><td data-l="Numéro">2</td><td data-l="Rôle">les messages d'erreur, séparés du résultat pour pouvoir les traiter à part</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Les trois flux d'une commande et leurs redirections">
+<defs><marker id="ar49" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="290" y="60" width="180" height="80" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="106" text-anchor="middle">commande</text>
+<rect class="s-box" x="20" y="75" width="150" height="50" rx="10"/><text class="s-m" x="95" y="97" text-anchor="middle">clavier</text><text class="s-mono s-m" x="95" y="115" text-anchor="middle">ou &lt; fichier</text>
+<rect class="s-box" x="590" y="20" width="150" height="50" rx="10"/><text class="s-m" x="665" y="42" text-anchor="middle">écran</text><text class="s-mono s-m" x="665" y="60" text-anchor="middle">ou &gt; fichier</text>
+<rect class="s-box" x="590" y="130" width="150" height="50" rx="10"/><text class="s-m" x="665" y="152" text-anchor="middle">écran</text><text class="s-mono s-m" x="665" y="170" text-anchor="middle">ou 2&gt; erreurs</text>
+<path class="s-ln s-ac" d="M170 100H286" marker-end="url(#ar49)"/><text class="s-mono s-m" x="228" y="90" text-anchor="middle">0 stdin</text>
+<path class="s-ln s-ac" d="M470 85C530 85 530 45 586 45" fill="none" marker-end="url(#ar49)"/><text class="s-mono s-m" x="525" y="40" text-anchor="middle">1 stdout</text>
+<path class="s-ln s-dash" d="M470 115C530 115 530 155 586 155" fill="none" marker-end="url(#ar49)"/><text class="s-mono s-m" x="525" y="170" text-anchor="middle">2 stderr</text>
+</svg><figcaption><b>Figure 5.1</b> — Une entrée, deux sorties : chacune peut être redirigée séparément.</figcaption></figure>
+
+<h3>Les opérateurs</h3>
+<table class="stack"><thead><tr><th>Opérateur</th><th>Effet</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Opérateur"><code>&gt;</code></td><td data-l="Effet">envoie stdout dans un fichier, qui est <b>créé ou écrasé</b></td><td data-l="Exemple"><code>ls &gt; liste.txt</code></td></tr>
+<tr><td data-l="Opérateur"><code>&gt;&gt;</code></td><td data-l="Effet">ajoute stdout à la fin du fichier</td><td data-l="Exemple"><code>date &gt;&gt; journal.txt</code></td></tr>
+<tr><td data-l="Opérateur"><code>2&gt;</code></td><td data-l="Effet">envoie stderr dans un fichier</td><td data-l="Exemple"><code>find / -name x 2&gt; erreurs.log</code></td></tr>
+<tr><td data-l="Opérateur"><code>2&gt;/dev/null</code></td><td data-l="Effet">fait disparaître les erreurs ; <code>/dev/null</code> est un « trou noir » qui avale tout</td><td data-l="Exemple"><code>cat absent 2&gt;/dev/null</code></td></tr>
+<tr><td data-l="Opérateur"><code>&gt; f 2&gt;&amp;1</code></td><td data-l="Effet">stdout dans f, puis stderr vers la même destination que stdout</td><td data-l="Exemple"><code>script.sh &gt; tout.log 2&gt;&amp;1</code></td></tr>
+<tr><td data-l="Opérateur"><code>&amp;&gt;</code></td><td data-l="Effet">raccourci de Bash pour les deux sorties (absent de certains shells)</td><td data-l="Exemple"><code>script.sh &amp;&gt; tout.log</code></td></tr>
+<tr><td data-l="Opérateur"><code>&lt;</code></td><td data-l="Effet">lit stdin depuis un fichier</td><td data-l="Exemple"><code>wall &lt; message.txt</code></td></tr>
+<tr><td data-l="Opérateur"><code>|</code></td><td data-l="Effet">envoie stdout dans stdin de la commande suivante</td><td data-l="Exemple"><code>cat f | grep terme</code></td></tr>
+</tbody></table>
+<div class="box danger"><b>L'ordre compte</b><code>commande &gt; f 2&gt;&amp;1</code> envoie les deux sorties dans f. Avec <code>commande 2&gt;&amp;1 &gt; f</code>, stderr est d'abord dirigé vers l'écran (là où va stdout à ce moment), puis seul stdout part dans f : les erreurs restent affichées. Et <code>&gt;</code> écrase sans prévenir : vérifiez le nom du fichier.</div>
+
+<h3>tee : afficher et enregistrer</h3>
+<p><code>tee</code> duplique ce qu'il reçoit : il l'affiche à l'écran <b>et</b> l'écrit dans un fichier, comme un raccord en T sur un tuyau. <code>-a</code> ajoute au lieu d'écraser.</p>
+<div class="cb" data-sh="bash" data-code="grep -v &quot;long&quot; fichier_long &gt; NewFichLong&#10;cat fichier_inexistant 2&gt;/dev/null&#10;mkdir $HOME/resultats&#10;#fichiers .conf du système de fichiers racine, affichés et enregistrés&#10;find / -mount -type f -name &quot;*.conf&quot; 2&gt;/dev/null | tee $HOME/resultats/fichiers.conf&#10;#le nombre seul, réutilisable dans un script&#10;find / -mount -type f -name &quot;*.conf&quot; 2&gt;/dev/null | wc -l &gt; $HOME/resultats/compteur.txt&#10;#diffuser le contenu d'un fichier à tous les terminaux connectés&#10;wall &lt; maintenance.txt"></div>
+</section>
+
+<section class="ch" id="enchainer" data-toc="Enchaîner les commandes">
+<h2>Enchaîner les commandes</h2>
+<p>Toute commande renvoie en se terminant un <b>code de retour</b> : <b>0</b> si elle a réussi, une autre valeur en cas d'échec. La variable spéciale <code>$?</code> contient le code de la dernière commande. Les opérateurs d'enchaînement s'en servent.</p>
+<table class="stack"><thead><tr><th>Opérateur</th><th>La seconde commande s'exécute…</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Opérateur"><code>;</code></td><td data-l="Exécution">dans tous les cas, après la première</td><td data-l="Exemple"><code>cd /tmp ; ls</code></td></tr>
+<tr><td data-l="Opérateur"><code>&amp;&amp;</code></td><td data-l="Exécution">seulement si la première a <b>réussi</b></td><td data-l="Exemple"><code>mkdir rep &amp;&amp; cd rep</code></td></tr>
+<tr><td data-l="Opérateur"><code>||</code></td><td data-l="Exécution">seulement si la première a <b>échoué</b></td><td data-l="Exemple"><code>cd rep || echo &quot;rep absent&quot;</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="ls /etc/hosts&#10;&gt;/etc/hosts&#10;echo $?&#10;&gt;0&#10;ls /absent&#10;&gt;ls: impossible d'accéder à '/absent': Aucun fichier ou dossier de ce type&#10;echo $?&#10;&gt;2&#10;#copier puis confirmer, ou signaler l'échec&#10;cp /etc/hosts /tmp/ &amp;&amp; echo &quot;Copie réussie&quot; || echo &quot;Échec de la copie&quot;"></div>
+<div class="box exemple"><b>Pourquoi &amp;&amp; est plus sûr que ;</b>Avec <code>cd /dossier/a/vider ; rm -rf *</code>, si le cd échoue (faute de frappe), rm s'exécute quand même dans le dossier courant. Avec <code>&amp;&amp;</code>, la suppression n'a lieu que si l'on est bien arrivé dans le bon dossier.</div>
+</section>
+
+<section class="ch" id="archives" data-toc="Archiver et compresser">
+<h2>Archiver et compresser avec tar</h2>
+
+<h3>Deux notions distinctes</h3>
+<div class="cmp">
+<div><h4>Archiver</h4><p>Réunir de nombreux fichiers et dossiers dans un <b>fichier unique</b>, en conservant l'arborescence et les droits. Une archive n'est pas forcément compressée : une image ISO, par exemple, est une archive brute.</p></div>
+<div><h4>Compresser</h4><p><b>Réduire la taille</b> des données pour gagner de l'espace et accélérer les transferts et les sauvegardes. Un fichier ZIP ou RAR est à la fois une archive et une compression.</p></div>
+</div>
+<p>Sous Linux, <code>tar</code> (<i>Tape ARchiver</i>, à l'origine pour les bandes de sauvegarde) archive, et sait appeler un compresseur en même temps. Sur certains Unix, ses options de compression n'existent pas : il faut alors archiver puis compresser séparément.</p>
+
+<h3>Les options</h3>
+<table class="stack"><thead><tr><th>Option</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-c</code></td><td data-l="Rôle">créer une archive (<i>create</i>)</td></tr>
+<tr><td data-l="Option"><code>-x</code></td><td data-l="Rôle">extraire (<i>extract</i>)</td></tr>
+<tr><td data-l="Option"><code>-t</code></td><td data-l="Rôle">lister le contenu ; avec <code>-v</code>, en détail</td></tr>
+<tr><td data-l="Option"><code>-u</code></td><td data-l="Rôle">mettre à jour : ajouter les fichiers nouveaux ou plus récents (archive non compressée)</td></tr>
+<tr><td data-l="Option"><code>-f nom</code></td><td data-l="Rôle">le fichier d'archive ; doit être <b>immédiatement suivi du nom</b>, d'où sa place en dernier dans les options groupées</td></tr>
+<tr><td data-l="Option"><code>-v</code></td><td data-l="Rôle">verbeux : affiche chaque fichier traité</td></tr>
+<tr><td data-l="Option"><code>-z</code> / <code>-j</code> / <code>-J</code></td><td data-l="Rôle">compression gzip (<code>.tar.gz</code>) / bzip2 (<code>.tar.bz2</code>) / xz (<code>.tar.xz</code>)</td></tr>
+<tr><td data-l="Option"><code>-C dossier</code></td><td data-l="Rôle">extraire dans ce dossier, qui doit exister</td></tr>
+<tr><td data-l="Option"><code>--exclude=motif</code></td><td data-l="Rôle">ne pas inclure ce qui correspond au motif</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Compresseur</th><th>Extension</th><th>Caractéristiques</th></tr></thead><tbody>
+<tr><td data-l="Compresseur">gzip</td><td data-l="Extension"><code>.gz</code></td><td data-l="Caractéristiques">rapide, le plus répandu</td></tr>
+<tr><td data-l="Compresseur">bzip2</td><td data-l="Extension"><code>.bz2</code></td><td data-l="Caractéristiques">archives plus petites, plus lent</td></tr>
+<tr><td data-l="Compresseur">xz</td><td data-l="Extension"><code>.xz</code></td><td data-l="Caractéristiques">meilleure compression, le plus lent ; utilisé par Debian pour ses paquets</td></tr>
+</tbody></table>
+
+<h3>En pratique</h3>
+<div class="cb" data-sh="bash" data-code="#sauvegarder son dossier personnel dans /tmp, nommée d'après son login&#10;tar -cvf /tmp/$LOGNAME.tar $HOME&#10;&gt;tar: Suppression de « / » au début des noms des membres&#10;tar -czvf /tmp/$LOGNAME.tar.gz $HOME&#10;tar -cjvf /tmp/$LOGNAME.tar.bz2 $HOME&#10;ls -lh /tmp/$LOGNAME.tar*&#10;&gt;-rw-r--r-- 1 user01 user01 151M 10 déc. 14:02 /tmp/user01.tar&#10;&gt;-rw-r--r-- 1 user01 user01 4,2M 10 déc. 14:03 /tmp/user01.tar.bz2&#10;&gt;-rw-r--r-- 1 user01 user01 4,8M 10 déc. 14:03 /tmp/user01.tar.gz&#10;#lister sans extraire&#10;tar -tvf /tmp/$LOGNAME.tar.gz&#10;#restaurer dans un dossier dédié&#10;mkdir $HOME/Restaurations&#10;tar -xzvf /tmp/$LOGNAME.tar.gz -C $HOME/Restaurations&#10;#une nouvelle sauvegarde sans ce dossier, puis une mise à jour&#10;tar -cvf /tmp/$LOGNAME-v2.tar --exclude=Restaurations $HOME&#10;touch new_fichier.txt&#10;tar -uvf /tmp/$LOGNAME-v2.tar ~/new_fichier.txt"></div>
+<div class="box retiens"><b>Le / initial retiré</b>tar enregistre les chemins <b>sans</b> le <code>/</code> du début : <code>home/user01/…</code>. À l'extraction, les fichiers sont recréés sous le dossier courant (ou celui de <code>-C</code>) au lieu d'écraser les originaux. C'est une protection, héritée de l'époque des bandes.</div>
+<div class="box note"><b>Ko ou Kio</b><code>ls -h</code> affiche des tailles en puissances de 1 024 : 1 Kio = 1 024 octets, alors que 1 ko = 1 000 octets. Les deux notations se mélangent souvent dans les outils et la documentation.</div>
+</section>
+
+<section class="ch" id="alias" data-toc="Les alias">
+<h2>Les alias</h2>
+<p>Un <b>alias</b> est un raccourci : un nom court qui remplace une commande plus longue, ou une commande avec des options imposées. Bash le remplace par sa définition avant d'exécuter la ligne.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>alias ll='ls -l'</code></td><td data-l="Effet">crée l'alias ll ; pas d'espace autour du <code>=</code>, la définition entre guillemets</td></tr>
+<tr><td data-l="Commande"><code>alias</code></td><td data-l="Effet">liste les alias actifs, y compris ceux de la distribution</td></tr>
+<tr><td data-l="Commande"><code>unalias ll</code></td><td data-l="Effet">supprime l'alias</td></tr>
+<tr><td data-l="Commande"><code>\rm fichier</code></td><td data-l="Effet">l'antislash ignore l'alias pour cette fois</td></tr>
+<tr><td data-l="Commande"><code>type ll</code></td><td data-l="Effet">indique si un nom est un alias, une commande interne ou un programme</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="alias&#10;&gt;alias ls='ls --color=auto'&#10;alias ll='ls -l'&#10;#sécuriser rm : confirmation à chaque suppression&#10;alias rm='rm -i'&#10;rm gros_fichier.iso&#10;&gt;rm : supprimer 'gros_fichier.iso' du type fichier ? n&#10;#un alias peut contenir des tubes et des redirections&#10;alias lister_daemons='ps -e | grep d$ &gt; $HOME/process/daemons.txt'&#10;alias compter_conf='find / -mount -type f -name &quot;*.conf&quot; 2&gt;/dev/null | wc -l'"></div>
+<p>Un alias défini dans le terminal disparaît à la fermeture de la session. Pour le rendre <b>permanent</b>, on l'écrit dans <code>~/.bashrc</code>, lu à chaque ouverture de shell ; la distribution y propose déjà des alias, à activer en retirant le <code>#</code>. <code>source ~/.bashrc</code> applique les changements sans se reconnecter.</p>
+<div class="cb" data-sh="bash" data-code="vim ~/.bashrc&#10;#lignes à ajouter dans la section des alias :&#10;alias grep='grep --color=auto'&#10;alias ll='ls -l'&#10;alias rm='rm -i'&#10;#recharger le fichier&#10;source ~/.bashrc"></div>
+<div class="box astuce"><b>Des guillemets simples dans l'alias</b>Dans <code>alias compter_conf='… -name "*.conf" …'</code>, les apostrophes extérieures protègent toute la définition, et les guillemets doubles intérieurs restent pour find. Inverser les deux types de guillemets évite la confusion.</div>
+</section>
+
+<section class="ch" id="variables" data-toc="Plus loin avec les variables">
+<h2>Plus loin avec les variables</h2>
+
+<h3>Rappel et substitution de commande</h3>
+<p>Une variable est une donnée nommée, gardée en <b>mémoire vive</b> : elle disparaît à la fermeture du shell. On l'écrit <code>nom=valeur</code>, sans espace, et on la lit avec <code>$nom</code>. La forme <code>$(commande)</code> place dans une variable le <b>résultat</b> d'une commande.</p>
+<div class="cb" data-sh="bash" data-code="variable01=&quot;Bonjour le monde&quot;&#10;prenom=&quot;Romain&quot;&#10;echo &quot;Bonjour $variable01, Bonjour $prenom.&quot;&#10;&gt;Bonjour Bonjour le monde, Bonjour Romain.&#10;heure=$(date +%H:%M)&#10;jour=$(date +%A)&#10;echo &quot;Nous sommes $jour, il est $heure.&quot;&#10;&gt;Nous sommes jeudi, il est 14:20.&#10;#un horodatage dans un nom de fichier journal&#10;REDAT=&quot;$(date +%Y-%m-%d_%H:%M:%S)&quot;&#10;echo &quot;Log du traitement démarré à $REDAT&quot; &gt;&gt; appli_metier-$REDAT.log"></div>
+<div class="box note"><b>Une valeur figée</b><code>heure=$(date +%H:%M)</code> enregistre l'heure au moment de l'affectation. La variable ne se met pas à jour toute seule : un <code>echo $heure</code> une heure plus tard affiche toujours l'ancienne valeur.</div>
+
+<h3>Locale ou d'environnement : export</h3>
+<p>Une variable créée simplement est <b>locale</b> : elle n'existe que dans le shell courant. Un <b>sous-shell</b> (un <code>bash</code> lancé depuis le premier, ou un script) ne la voit pas. <code>export</code> en fait une <b>variable d'environnement</b>, héritée par tous les processus enfants. <code>$HOME</code>, <code>$PATH</code> ou <code>$LOGNAME</code> sont ainsi exportées à l'ouverture de la session.</p>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Variable locale et variable exportée dans un sous-shell">
+<defs><marker id="ar50" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="30" width="300" height="110" rx="12"/><text class="s-t" x="170" y="56" text-anchor="middle">Shell parent</text>
+<text class="s-mono s-m" x="40" y="88">monnom=user01</text><text class="s-m" x="230" y="88">locale</text>
+<text class="s-mono s-m" x="40" y="118">export monnom</text><text class="s-m" x="230" y="118">exportée</text>
+<rect class="s-box" x="440" y="30" width="300" height="110" rx="12"/><text class="s-t" x="590" y="56" text-anchor="middle">Sous-shell (bash)</text>
+<text class="s-mono s-m" x="460" y="88">echo $monnom → (vide)</text>
+<text class="s-mono s-m" x="460" y="118">echo $monnom → user01</text>
+<path class="s-ln s-dash" d="M320 84H436" marker-end="url(#ar50)"/><text class="s-m" x="378" y="76" text-anchor="middle">non transmise</text>
+<path class="s-ln s-ac" d="M320 114H436" marker-end="url(#ar50)"/><text class="s-m" x="378" y="134" text-anchor="middle">héritée</text>
+</svg><figcaption><b>Figure 9.1</b> — Seules les variables exportées passent aux processus enfants.</figcaption></figure>
+<div class="cb" data-sh="bash" data-code="monnom=$(logname)&#10;bash&#10;echo $monnom&#10;&gt;&#10;exit&#10;export monnom&#10;bash&#10;echo $monnom&#10;&gt;user01&#10;exit&#10;#créer et exporter en une fois&#10;export VARBJ=&quot;Bonjour tout le monde&quot;&#10;#supprimer&#10;unset variable01"></div>
+
+<h3>Le PATH</h3>
+<p>Quand on tape une commande qui n'est pas interne au shell, Bash la cherche dans les dossiers listés par <code>$PATH</code>, séparés par <code>:</code>, dans l'ordre. S'il la trouve, il exécute le chemin complet (<code>ls</code> devient <code>/usr/bin/ls</code>) ; sinon, il répond « commande introuvable ». <code>which</code> indique où une commande a été trouvée.</p>
+<div class="cb" data-sh="bash" data-code="echo $PATH&#10;&gt;/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games&#10;which ls&#10;&gt;/usr/bin/ls&#10;type cd&#10;&gt;cd est une primitive du shell&#10;#ajouter son dossier de scripts au PATH pour la session&#10;mkdir $HOME/scripts&#10;PATH=$PATH:$HOME/scripts&#10;#le rendre permanent : les apostrophes écrivent la ligne telle quelle dans .bashrc&#10;echo 'export PATH=$PATH:$HOME/scripts' &gt;&gt; ~/.bashrc"></div>
+<div class="box danger"><b>Ajouter, ne pas remplacer</b>Écrire <code>PATH=$HOME/scripts</code> (sans <code>$PATH:</code>) remplace toute la liste : ls, cp ou vi deviennent introuvables pour la session. Fermer le terminal et en rouvrir un rétablit la situation, tant que .bashrc n'a pas été modifié.</div>
+<div class="box note"><b>Sous Windows</b>Le même mécanisme existe : la variable <code>%PATH%</code> (ou <code>$env:Path</code> en PowerShell) liste les dossiers où chercher les exécutables, séparés par des points-virgules. Le réglage permanent se fait dans les paramètres système avancés.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>ps aux · ps fax · top</code><p>voir les processus</p></div><div><code>R S D T Z</code><p>états</p></div><div><code>kill · kill -9 · killall</code><p>signaux</p></div><div><code>nice · renice · time</code><p>priorité, durée</p></div>
+<div><code>&amp; · Ctrl+Z · bg · fg · jobs</code><p>arrière-plan</p></div><div><code>nohup</code><p>survivre à la déconnexion</p></div><div><code>&gt; · &gt;&gt; · 2&gt; · &lt; · tee</code><p>redirections</p></div><div><code>&gt; f 2&gt;&amp;1 · 2&gt;/dev/null</code><p>tout, ou rien</p></div>
+<div><code>; · &amp;&amp; · || · $?</code><p>enchaîner</p></div><div><code>tar -czvf · -tvf · -xzvf -C</code><p>archiver, lister, extraire</p></div><div><code>alias · ~/.bashrc · source</code><p>raccourcis permanents</p></div><div><code>$( ) · export · $PATH</code><p>variables avancées</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de comptes, PID, tailles et sorties de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

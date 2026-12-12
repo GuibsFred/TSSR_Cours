@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maintenir un système en production</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m04-c12',module:'Administration GNU/Linux',chapter:'Cours 12',short:'Journaux, cron, anacron, surveillance du système',quiz:[
+['Quelle commande affiche en continu les journaux du service ssh ?',['journalctl -u ssh -f','tail ssh','systemctl log ssh','journalctl -p ssh'],0,'-u filtre sur l’unité systemd, -f suit les nouvelles lignes comme tail -f.'],
+['Quel niveau de priorité est le plus grave ?',['err','crit','emerg','alert'],2,'De la plus grave à la plus anodine : emerg, alert, crit, err, warning, notice, info, debug.'],
+['Dans /etc/rsyslog.conf, que signifie la ligne *.*;auth,authpriv.none -/var/log/syslog ?',['Tout sauf auth et authpriv, écrit de façon asynchrone dans syslog','Seulement auth et authpriv','Rien n’est écrit','Tous les messages, y compris auth'],0,'*.* = tout ; auth,authpriv.none exclut ces facilities ; le tiret indique une écriture asynchrone.'],
+['Comment rendre les journaux de journald persistants sur une Debian qui ne les garde pas ?',['Installer logrotate','Créer le dossier /var/log/journal (ou Storage=persistent)','Lancer journalctl -f','Désactiver rsyslog'],1,'Avec Storage=auto, journald écrit sur disque dès que /var/log/journal existe ; sinon il reste en mémoire dans /run/log/journal.'],
+['Que signifie la ligne crontab 0 5 * * 1 /opt/bin/backup.sh ?',['Toutes les 5 minutes le lundi','Chaque lundi à 5 h 00','Le 5 janvier à minuit','Chaque jour à 1 h 05'],1,'Minute 0, heure 5, tous les jours du mois, tous les mois, jour de semaine 1 = lundi.'],
+['Quelle différence entre une ligne de /etc/crontab et une ligne de crontab -e ?',['Aucune','/etc/crontab ajoute un champ utilisateur avant la commande','crontab -e n’accepte pas les étoiles','/etc/crontab ne gère pas les minutes'],1,'La crontab système précise sous quel compte la commande s’exécute, entre le jour de la semaine et la commande.'],
+['À quoi sert anacron ?',['À remplacer cron','À lancer les tâches quotidiennes, hebdomadaires et mensuelles manquées quand la machine était éteinte','À compresser les journaux','À afficher les processus'],1,'anacron note la date de dernière exécution et rattrape les tâches au démarrage suivant.'],
+['Dans free -h, quelle colonne indique la mémoire réellement utilisable par un nouveau programme ?',['free','used','buff/cache','available'],3,'Linux utilise la mémoire libre comme cache disque ; available compte ce cache libérable.'],
+['Quel signal envoie kill sans option ?',['SIGKILL (9)','SIGHUP (1)','SIGTERM (15)','SIGSTOP (19)'],2,'SIGTERM demande poliment l’arrêt ; SIGKILL (kill -9) force l’arrêt sans possibilité de l’intercepter.'],
+['Quelle commande donne la version exacte de Debian installée ?',['uname -r','cat /etc/debian_version','lscpu','hostname'],1,'/etc/debian_version donne la version de la distribution ; uname -r donne la version du noyau.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Administration GNU/Linux · Cours 12</div>
+<h1>Maintenir un système en production</h1>
+<p class="lead">Un serveur installé doit ensuite être surveillé et entretenu. Ce dernier cours du module présente les journaux (journald et rsyslog), la maîtrise de leur taille, l'automatisation des tâches avec cron et anacron, et les commandes qui renseignent sur le matériel, la mémoire et les processus.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>interroger les journaux avec <code>journalctl</code> et ses filtres ;</li>
+<li>lire et adapter les règles de <code>rsyslog</code>, tester avec <code>logger</code> ;</li>
+<li>limiter la place prise par les journaux (journald, logrotate) ;</li>
+<li>planifier des tâches utilisateur et système avec cron, et comprendre anacron ;</li>
+<li>relever les informations du système et du matériel ;</li>
+<li>surveiller les performances, lister et arrêter des processus.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="journaux" data-toc="Les journaux">
+<h2>Analyser le système : les journaux</h2>
+<p>On distingue deux familles d'outils de maintenance : les outils <b>proactifs</b>, qui détectent les signes avant-coureurs d'une panne (supervision, analyse régulière des journaux, surveillance de l'espace disque), et les outils <b>réactifs</b>, utilisés après un incident pour comprendre ce qui s'est passé. Dans les deux cas, la première source d'information est le <b>journal</b> (<i>log</i>).</p>
+<p>Debian dispose de deux mécanismes de journalisation qui peuvent cohabiter :</p>
+<table class="stack"><thead><tr><th>Service</th><th>Rôle</th><th>Stockage</th></tr></thead><tbody>
+<tr><td data-l="Service"><b>systemd-journald</b></td><td data-l="Rôle">collecte les messages du noyau, du démarrage et de tous les services gérés par systemd</td><td data-l="Stockage">base binaire, lue avec <code>journalctl</code> ; en mémoire (<code>/run/log/journal</code>) ou sur disque (<code>/var/log/journal</code>)</td></tr>
+<tr><td data-l="Service"><b>rsyslog</b></td><td data-l="Rôle">démon historique (syslog) : reçoit les messages de journald et les trie dans des fichiers texte selon des règles</td><td data-l="Stockage">fichiers texte dans <code>/var/log</code> : <code>syslog</code>, <code>auth.log</code>, <code>kern.log</code>…</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="Circuit des messages de journalisation">
+<defs><marker id="ar63" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="20" width="170" height="44" rx="8"/><text class="s-t" x="105" y="47">noyau, démarrage</text>
+<rect class="s-box" x="20" y="83" width="170" height="44" rx="8"/><text class="s-t" x="105" y="110">services systemd</text>
+<rect class="s-box" x="20" y="146" width="170" height="44" rx="8"/><text class="s-t" x="105" y="173">logger, programmes</text>
+<rect class="s-box" x="280" y="70" width="190" height="70" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="375" y="100">systemd-journald</text><text class="s-m" x="375" y="122">journal binaire</text>
+<rect class="s-box" x="560" y="20" width="180" height="60" rx="8"/><text class="s-t" x="650" y="45">journalctl</text><text class="s-m" x="650" y="66">lecture, filtres</text>
+<rect class="s-box s-dash" x="560" y="120" width="180" height="70" rx="8"/><text class="s-t" x="650" y="146">rsyslog (si installé)</text><text class="s-m s-mono" x="650" y="170">/var/log/*.log</text>
+</g>
+<path class="s-ln" d="M190 42L278 92" marker-end="url(#ar63)"/><path class="s-ln" d="M190 105L278 105" marker-end="url(#ar63)"/><path class="s-ln" d="M190 168L278 120" marker-end="url(#ar63)"/>
+<path class="s-ln" d="M470 92L558 52" marker-end="url(#ar63)"/><path class="s-ln s-dash" d="M470 120L558 150" marker-end="url(#ar63)"/>
+</svg><figcaption><b>Figure 1.1</b> — Tous les messages passent par journald, qui peut les transmettre à rsyslog.</figcaption></figure>
+<div class="box note"><b>Debian 12 et suivantes</b>rsyslog n'est plus installé par défaut : le journal de journald est alors conservé sur disque, dans <code>/var/log/journal</code>, et <code>journalctl</code> devient l'outil principal. Pour retrouver les fichiers texte classiques, on installe le paquet : <code>apt install rsyslog</code>. Sous Windows, l'équivalent est l'<b>Observateur d'événements</b>.</div>
+<p>Le moyen le plus rapide de voir les derniers messages d'un service reste <code>systemctl status</code>, qui affiche son état suivi des dernières lignes de son journal (en root, pour voir toutes les lignes) :</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}systemctl status ssh&#10;&gt;● ssh.service - OpenBSD Secure Shell server&#10;&gt;     Loaded: loaded (/lib/systemd/system/ssh.service; enabled; preset: enabled)&#10;&gt;     Active: active (running) since Thu 2026-12-10 08:12:07 CET; 3h ago&#10;&gt;   Main PID: 621 (sshd)&#10;&gt;déc. 10 11:29:20 srv-deb01 sshd[5154]: Accepted password for user01 from 192.168.0.31 port 56410 ssh2&#10;&gt;déc. 10 11:29:20 srv-deb01 sshd[5154]: pam_unix(sshd:session): session opened for user user01(uid=1000) by (uid=0)"></div>
+<div class="box astuce"><b>ssh ou sshd ?</b>Le service s'appelle <code>ssh.service</code> ; <code>sshd</code> n'est qu'un alias, hérité du nom du programme <code>/usr/sbin/sshd</code>. Pour filtrer le journal avec <code>-u</code>, utilisez le vrai nom, indiqué sur la ligne <code>Loaded</code>.</div>
+</section>
+
+<section class="ch" id="journalctl" data-toc="journalctl">
+<h2>Interroger le journal avec journalctl</h2>
+<p>Sans argument, <code>journalctl</code> affiche tout le journal, du plus ancien au plus récent, dans un afficheur identique à <code>less</code> : flèches pour défiler, <kbd>/</kbd> pour chercher, <kbd>G</kbd> pour aller à la fin, <kbd>q</kbd> pour quitter. Le service se configure dans <code>/etc/systemd/journald.conf</code>.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Affiche</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>journalctl -f</code></td><td data-l="Affiche">les nouveaux messages en continu (<kbd>Ctrl</kbd>+<kbd>C</kbd> pour arrêter)</td></tr>
+<tr><td data-l="Commande"><code>journalctl -u ssh</code></td><td data-l="Affiche">les messages d'une unité systemd</td></tr>
+<tr><td data-l="Commande"><code>journalctl _PID=1</code></td><td data-l="Affiche">les messages d'un processus</td></tr>
+<tr><td data-l="Commande"><code>journalctl /usr/sbin/sshd</code></td><td data-l="Affiche">les messages d'un programme</td></tr>
+<tr><td data-l="Commande"><code>journalctl -p err</code></td><td data-l="Affiche">les messages de priorité <code>err</code> et plus graves</td></tr>
+<tr><td data-l="Commande"><code>journalctl -b</code>, <code>-b -1</code></td><td data-l="Affiche">depuis le démarrage en cours, ou pendant le précédent</td></tr>
+<tr><td data-l="Commande"><code>journalctl -k</code> (<code>--dmesg</code>)</td><td data-l="Affiche">les seuls messages du noyau</td></tr>
+<tr><td data-l="Commande"><code>journalctl --since &quot;1 hour ago&quot;</code></td><td data-l="Affiche">depuis une date ou une durée (<code>--until</code> pour borner)</td></tr>
+<tr><td data-l="Commande"><code>journalctl -n 20</code>, <code>-r</code></td><td data-l="Affiche">les 20 dernières lignes ; ordre inversé, du plus récent au plus ancien</td></tr>
+</tbody></table>
+<h3>Les niveaux de priorité</h3>
+<p>Chaque message porte une priorité. Filtrer sur un niveau affiche ce niveau et tous les niveaux plus graves.</p>
+<table class="stack"><thead><tr><th>N°</th><th>Niveau</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="N°">0</td><td data-l="Niveau"><code>emerg</code></td><td data-l="Sens">urgence, système inutilisable</td></tr>
+<tr><td data-l="N°">1</td><td data-l="Niveau"><code>alert</code></td><td data-l="Sens">intervention immédiate nécessaire</td></tr>
+<tr><td data-l="N°">2</td><td data-l="Niveau"><code>crit</code></td><td data-l="Sens">erreur critique</td></tr>
+<tr><td data-l="N°">3</td><td data-l="Niveau"><code>err</code></td><td data-l="Sens">erreur de fonctionnement</td></tr>
+<tr><td data-l="N°">4</td><td data-l="Niveau"><code>warning</code></td><td data-l="Sens">avertissement</td></tr>
+<tr><td data-l="N°">5</td><td data-l="Niveau"><code>notice</code></td><td data-l="Sens">événement normal mais notable</td></tr>
+<tr><td data-l="N°">6</td><td data-l="Niveau"><code>info</code></td><td data-l="Sens">information</td></tr>
+<tr><td data-l="N°">7</td><td data-l="Niveau"><code>debug</code></td><td data-l="Sens">débogage</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#les options se combinent : suivre ssh, niveau warning et plus grave&#10;journalctl -u ssh -p warning -f&#10;#les erreurs du démarrage en cours&#10;journalctl -b -p err&#10;#infos sur le disque sda dans les messages du noyau&#10;journalctl -k | grep sda&#10;&gt;déc. 10 08:12:04 srv-deb01 kernel: sd 2:0:0:0: [sda] 41943040 512-byte logical blocks: (21.5 GB/20.0 GiB)&#10;#les ouvertures de session, sans celles des tâches cron&#10;journalctl | grep opened | grep -v CRON&#10;#avec rsyslog, même recherche dans le fichier texte, enregistrée pour archive&#10;mkdir /adm&#10;grep opened /var/log/auth.log | grep -v CRON &gt; /adm/sessions.txt"></div>
+<div class="box exemple"><b>Suivre une connexion en direct</b>Lancez <code>journalctl -u ssh -f</code> sur le serveur, puis connectez-vous depuis un client. Chaque étape apparaît aussitôt : <code>Failed password</code> après une erreur de mot de passe, <code>Accepted password</code> puis <code>session opened</code> à la connexion, <code>session closed</code> à la déconnexion.</div>
+</section>
+
+<section class="ch" id="rsyslog" data-toc="rsyslog et logger">
+<h2>rsyslog : trier les messages dans des fichiers</h2>
+<p>rsyslog classe chaque message selon deux critères : sa <b>facility</b> (le domaine d'origine) et sa <b>priorité</b> (les mêmes niveaux que journald). Une règle associe un <b>sélecteur</b> <code>facility.priorité</code> à une <b>action</b>, en général un fichier.</p>
+<table class="stack"><thead><tr><th>Facility</th><th>Messages concernés</th></tr></thead><tbody>
+<tr><td data-l="Facility"><code>auth</code></td><td data-l="Messages">sécurité et authentification (connexions, sudo)</td></tr>
+<tr><td data-l="Facility"><code>authpriv</code></td><td data-l="Messages">authentification à contenu sensible, réservé à root</td></tr>
+<tr><td data-l="Facility"><code>daemon</code></td><td data-l="Messages">services et démons système</td></tr>
+<tr><td data-l="Facility"><code>kern</code></td><td data-l="Messages">noyau</td></tr>
+<tr><td data-l="Facility"><code>cron</code>, <code>mail</code></td><td data-l="Messages">planificateur, messagerie</td></tr>
+<tr><td data-l="Facility"><code>user</code></td><td data-l="Messages">programmes utilisateur ; facility par défaut</td></tr>
+<tr><td data-l="Facility"><code>local0</code> à <code>local7</code></td><td data-l="Messages">libres pour les applications</td></tr>
+<tr><td data-l="Facility"><code>*</code>, <code>none</code></td><td data-l="Messages">toutes les facilities ; aucune (pour exclure)</td></tr>
+</tbody></table>
+<p>Extrait des règles de <code>/etc/rsyslog.conf</code> :</p>
+<div class="cb" data-sh="bash" data-code="auth,authpriv.*                 /var/log/auth.log&#10;*.*;auth,authpriv.none          -/var/log/syslog&#10;#cron.*                         /var/log/cron.log&#10;kern.*                          -/var/log/kern.log&#10;mail.*                          -/var/log/mail.log"></div>
+<table class="stack"><thead><tr><th>Syntaxe</th><th>Sens</th></tr></thead><tbody>
+<tr><td data-l="Syntaxe"><code>auth,authpriv.*</code></td><td data-l="Sens">facilities auth et authpriv, toutes priorités</td></tr>
+<tr><td data-l="Syntaxe"><code>*.*;auth,authpriv.none</code></td><td data-l="Sens">tout, sauf auth et authpriv (le <code>;</code> enchaîne les sélecteurs)</td></tr>
+<tr><td data-l="Syntaxe"><code>*.warning</code></td><td data-l="Sens">toutes facilities, priorité warning <b>et plus grave</b></td></tr>
+<tr><td data-l="Syntaxe"><code>*.=warning</code></td><td data-l="Sens">uniquement la priorité warning</td></tr>
+<tr><td data-l="Syntaxe"><code>-/var/log/syslog</code></td><td data-l="Sens">écriture asynchrone (mise en mémoire avant écriture), plus rapide</td></tr>
+<tr><td data-l="Syntaxe"><code>@@srv-log01:514</code></td><td data-l="Sens">envoi vers un serveur de journaux central (TCP ; <code>@</code> seul pour UDP)</td></tr>
+</tbody></table>
+<h3>Adapter les règles et tester avec logger</h3>
+<p><code>logger</code> envoie un message au système de journalisation, pour tester une règle ou depuis un script. L'option <code>-p</code> précise <code>facility.priorité</code> (par défaut <code>user.notice</code>).</p>
+<div class="cb" data-sh="bash" data-code="#activer le journal de cron dans un dossier dédié, et un fichier des avertissements&#10;mkdir -p /adm/logs&#10;vim /etc/rsyslog.conf&#10;&gt;cron.*                          /adm/logs/cron.log&#10;&gt;*.warning                       /adm/logs/warnings.log&#10;systemctl restart rsyslog&#10;#tester&#10;logger -p cron.warning &quot;Test cron niveau warning&quot;&#10;logger -p cron.info &quot;Test cron niveau info&quot;&#10;tail -n2 /adm/logs/cron.log&#10;&gt;2026-12-10T14:02:11 srv-deb01 root: Test cron niveau warning&#10;&gt;2026-12-10T14:02:15 srv-deb01 root: Test cron niveau info&#10;tail -n1 /adm/logs/warnings.log&#10;&gt;2026-12-10T14:02:11 srv-deb01 root: Test cron niveau warning"></div>
+<p>Le premier message satisfait les deux règles (facility cron et priorité warning) ; le second, de niveau info, n'apparaît que dans le journal de cron. Un message peut donc être écrit dans plusieurs fichiers.</p>
+<div class="box danger"><b>Après chaque modification</b>Redémarrez rsyslog, sinon la règle n'est pas prise en compte, et vérifiez le résultat avec <code>logger</code>. Une faute de frappe dans un chemin crée un fichier inattendu ou fait perdre les messages ; <code>rsyslogd -N1</code> vérifie la syntaxe du fichier.</div>
+</section>
+
+<section class="ch" id="taille" data-toc="Taille des journaux">
+<h2>Maîtriser la taille des journaux</h2>
+<p>Les journaux grossissent en permanence. Il faut décider combien de temps les garder (certains, comme les journaux d'accès Internet d'une entreprise, ont une durée de conservation légale) et éviter qu'ils ne saturent le disque : une partition <code>/var</code> pleine bloque de nombreux services. Idéalement, <code>/var/log</code> est sur une partition ou un volume logique séparé de la racine.</p>
+<h3>Le journal de journald</h3>
+<p>Avec le réglage par défaut <code>Storage=auto</code>, journald écrit sur disque si le dossier <code>/var/log/journal</code> existe, sinon en mémoire dans <code>/run/log/journal</code>, perdu à chaque redémarrage. Par défaut, il occupe au plus 10 % du système de fichiers.</p>
+<table class="stack"><thead><tr><th>Paramètre de journald.conf</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Paramètre"><code>Storage=</code></td><td data-l="Rôle"><code>auto</code>, <code>persistent</code> (disque), <code>volatile</code> (mémoire)</td></tr>
+<tr><td data-l="Paramètre"><code>SystemMaxUse=500M</code></td><td data-l="Rôle">taille totale maximale ; les plus anciens messages sont supprimés au-delà</td></tr>
+<tr><td data-l="Paramètre"><code>SystemMaxFileSize=50M</code></td><td data-l="Rôle">taille d'un fichier du journal avant passage au suivant</td></tr>
+<tr><td data-l="Paramètre"><code>MaxRetentionSec=1month</code></td><td data-l="Rôle">durée maximale de conservation</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#rendre le journal persistant&#10;mkdir /var/log/journal&#10;systemctl restart systemd-journald&#10;#place occupée&#10;journalctl --disk-usage&#10;&gt;Archived and active journals take 184.0M in the file system.&#10;#limiter la taille : décommenter et renseigner dans /etc/systemd/journald.conf&#10;&gt;SystemMaxUse=500M&#10;&gt;SystemMaxFileSize=50M&#10;systemctl restart systemd-journald&#10;#nettoyer immédiatement&#10;journalctl --vacuum-size=200M&#10;journalctl --vacuum-time=2weeks"></div>
+<div class="box astuce"><b>Éviter les doublons</b>Si le journal de journald est conservé sur disque, rsyslog écrit les mêmes informations une seconde fois. On peut alors le désactiver : <code>systemctl disable --now rsyslog</code>.</div>
+<h3>La rotation des fichiers avec logrotate</h3>
+<p>Les fichiers texte de rsyslog et des applications sont gérés par <b>logrotate</b>, lancé chaque jour (par le timer systemd <code>logrotate.timer</code>, ou par <code>/etc/cron.daily/logrotate</code>). À chaque rotation, le fichier courant est renommé (<code>syslog.1</code>, puis <code>syslog.2.gz</code>…), un fichier vide le remplace, et les plus anciens sont supprimés. Les réglages par défaut sont dans <code>/etc/logrotate.conf</code> ; chaque service peut avoir le sien dans <code>/etc/logrotate.d/</code>.</p>
+<div class="cb" data-sh="bash" data-code="cat /etc/logrotate.d/squid&#10;&gt;/var/log/squid/access.log {&#10;&gt;    daily&#10;&gt;    compress&#10;&gt;    delaycompress&#10;&gt;    rotate 366&#10;&gt;    create 640 proxy proxy&#10;&gt;}&#10;#tester sans rien modifier, puis forcer une rotation&#10;logrotate -d /etc/logrotate.d/squid&#10;logrotate -f /etc/logrotate.d/squid"></div>
+<table class="stack"><thead><tr><th>Directive</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Directive"><code>daily</code>, <code>weekly</code>, <code>monthly</code></td><td data-l="Effet">fréquence de rotation</td></tr>
+<tr><td data-l="Directive"><code>rotate 366</code></td><td data-l="Effet">nombre d'anciens fichiers conservés (ici un an d'historique quotidien)</td></tr>
+<tr><td data-l="Directive"><code>compress</code></td><td data-l="Effet">compression gzip des anciens fichiers</td></tr>
+<tr><td data-l="Directive"><code>delaycompress</code></td><td data-l="Effet">ne compresse qu'à la rotation suivante : le fichier <code>.1</code> reste lisible directement</td></tr>
+<tr><td data-l="Directive"><code>create 640 proxy proxy</code></td><td data-l="Effet">droits, propriétaire et groupe du nouveau fichier</td></tr>
+<tr><td data-l="Directive"><code>maxsize 100M</code>, <code>missingok</code>, <code>notifempty</code></td><td data-l="Effet">rotation anticipée au-delà d'une taille ; pas d'erreur si le fichier manque ; pas de rotation s'il est vide</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="cron" data-toc="Planifier : cron">
+<h2>Planifier des tâches utilisateur avec cron</h2>
+<p>Le service <b>cron</b> exécute des commandes à heures fixes : sauvegardes, purges, mises à jour, rapports. Chaque utilisateur possède sa propre table, la <b>crontab</b>, stockée dans <code>/var/spool/cron/crontabs/</code> sous son nom. On ne modifie jamais ce fichier directement : on passe par la commande <code>crontab</code>.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>crontab -e</code></td><td data-l="Effet">éditer sa crontab (au premier lancement, choix de l'éditeur ; <code>select-editor</code> pour en changer)</td></tr>
+<tr><td data-l="Commande"><code>crontab -l</code></td><td data-l="Effet">afficher sa crontab (<code>no crontab for user01</code> si elle n'existe pas)</td></tr>
+<tr><td data-l="Commande"><code>crontab -r</code></td><td data-l="Effet">supprimer sa crontab entière, sans confirmation</td></tr>
+<tr><td data-l="Commande"><code>crontab -u francois -e</code></td><td data-l="Effet">root : éditer la crontab d'un autre utilisateur</td></tr>
+</tbody></table>
+<h3>Les six champs d'une ligne</h3>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Champs d'une ligne crontab">
+<defs><marker id="ar64" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="20" width="80" height="50" rx="8"/><text class="s-t s-mono" x="60" y="51">0</text>
+<rect class="s-box" x="110" y="20" width="80" height="50" rx="8"/><text class="s-t s-mono" x="150" y="51">5</text>
+<rect class="s-box" x="200" y="20" width="80" height="50" rx="8"/><text class="s-t s-mono" x="240" y="51">*</text>
+<rect class="s-box" x="290" y="20" width="80" height="50" rx="8"/><text class="s-t s-mono" x="330" y="51">*</text>
+<rect class="s-box" x="380" y="20" width="80" height="50" rx="8"/><text class="s-t s-mono" x="420" y="51">1</text>
+<rect class="s-box" x="470" y="20" width="270" height="50" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t s-mono" x="605" y="51">/opt/bin/backup.sh</text>
+<text class="s-m" x="60" y="100">minute</text><text class="s-m" x="150" y="100">heure</text><text class="s-m" x="240" y="100">jour du mois</text><text class="s-m" x="330" y="100">mois</text><text class="s-m" x="420" y="100">jour sem.</text><text class="s-m" x="605" y="100">commande</text>
+<text class="s-m s-mono" x="60" y="122">0-59</text><text class="s-m s-mono" x="150" y="122">0-23</text><text class="s-m s-mono" x="240" y="122">1-31</text><text class="s-m s-mono" x="330" y="122">1-12</text><text class="s-m s-mono" x="420" y="122">0-7</text>
+<text class="s-t" x="380" y="158">chaque lundi à 5 h 00, toute l'année</text>
+</g>
+</svg><figcaption><b>Figure 5.1</b> — Cinq champs de date, puis la commande ; 0 et 7 désignent le dimanche.</figcaption></figure>
+<table class="stack"><thead><tr><th>Caractère</th><th>Sens</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Caractère"><code>*</code></td><td data-l="Sens">toutes les valeurs</td><td data-l="Exemple"><code>*</code> en heure : toutes les heures</td></tr>
+<tr><td data-l="Caractère"><code>,</code></td><td data-l="Sens">liste</td><td data-l="Exemple"><code>1,3,5</code> en jour de semaine : lundi, mercredi, vendredi</td></tr>
+<tr><td data-l="Caractère"><code>-</code></td><td data-l="Sens">intervalle</td><td data-l="Exemple"><code>10-20</code> en jour du mois : du 10 au 20</td></tr>
+<tr><td data-l="Caractère"><code>/</code></td><td data-l="Sens">pas de répétition</td><td data-l="Exemple"><code>*/2</code> en mois : janvier, mars, mai… ; <code>*/30</code> en minute : toutes les 30 min</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Ligne</th><th>Exécution</th></tr></thead><tbody>
+<tr><td data-l="Ligne"><code>55 16 * * 5 ~/scripts/archperso.sh</code></td><td data-l="Exécution">chaque vendredi à 16 h 55</td></tr>
+<tr><td data-l="Ligne"><code>15 9 * * 1-5 …</code></td><td data-l="Exécution">les jours ouvrables à 9 h 15</td></tr>
+<tr><td data-l="Ligne"><code>0 10 * * 6 …</code></td><td data-l="Exécution">chaque samedi à 10 h 00</td></tr>
+<tr><td data-l="Ligne"><code>* 6 * * 3,6 …</code></td><td data-l="Exécution">chaque minute de 6 h 00 à 6 h 59, le mercredi et le samedi : sans doute une erreur, il fallait <code>0 6</code></td></tr>
+<tr><td data-l="Ligne"><code>@reboot …</code>, <code>@daily …</code></td><td data-l="Exécution">raccourcis : au démarrage, une fois par jour (aussi <code>@hourly</code>, <code>@weekly</code>, <code>@monthly</code>)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{francois@srv-deb01:~$}crontab -l&#10;&gt;no crontab for francois&#10;{francois@srv-deb01:~$}crontab -e&#10;#jours ouvrables à 9 h 15 : mise à jour de l'archive du dossier personnel&#10;&gt;15 9 * * 1-5 cd / &amp;&amp; tar -uf /srv/partage/depot/francois.tar home/francois&#10;#samedi à 10 h : compression de l'archive de la semaine, puis nouvelle archive&#10;&gt;0 10 * * 6 cd / &amp;&amp; bzip2 -f /srv/partage/depot/francois.tar &amp;&amp; tar -cf /srv/partage/depot/francois.tar home/francois&#10;&gt;crontab: installing new crontab"></div>
+<div class="box danger"><b>Les pièges de cron</b><ul>
+<li>Une tâche cron ne charge pas l'environnement de votre session : le <code>PATH</code> est réduit. Utilisez des chemins complets, ou définissez les variables en tête de crontab ou dans le script.</li>
+<li>Le caractère <code>%</code> a un sens spécial dans une crontab : écrivez <code>date +\%F</code>.</li>
+<li>La sortie d'une tâche est envoyée par courrier local à l'utilisateur ; redirigez-la vers un fichier (<code>&gt;&gt; /var/log/tache.log 2&gt;&amp;1</code>) pour garder une trace.</li>
+<li>Pour tester, dupliquez la ligne avec un horaire proche, vérifiez le résultat, puis supprimez la copie.</li></ul></div>
+</section>
+
+<section class="ch" id="systeme" data-toc="Planification système">
+<h2>La planification système</h2>
+<p>Les tâches du système ne sont pas dans la crontab de root, mais dans <code>/etc/crontab</code>, les fichiers de <code>/etc/cron.d/</code>, et les dossiers <code>/etc/cron.hourly</code>, <code>cron.daily</code>, <code>cron.weekly</code> et <code>cron.monthly</code>. La syntaxe est celle des crontabs utilisateur, avec un champ de plus : le <b>compte</b> sous lequel la commande s'exécute.</p>
+<div class="cb" data-sh="bash" data-code="cat /etc/crontab&#10;&gt;SHELL=/bin/sh&#10;&gt;PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin&#10;&gt;# m h dom mon dow user  command&#10;&gt;17 *  * * *  root  cd / &amp;&amp; run-parts --report /etc/cron.hourly&#10;&gt;25 6  * * *  root  test -x /usr/sbin/anacron || { cd / &amp;&amp; run-parts --report /etc/cron.daily; }&#10;&gt;47 6  * * 7  root  test -x /usr/sbin/anacron || { cd / &amp;&amp; run-parts --report /etc/cron.weekly; }&#10;&gt;52 6  1 * *  root  test -x /usr/sbin/anacron || { cd / &amp;&amp; run-parts --report /etc/cron.monthly; }"></div>
+<table class="stack"><thead><tr><th>Ligne</th><th>Lecture</th></tr></thead><tbody>
+<tr><td data-l="Ligne"><code>17 * * * *</code></td><td data-l="Lecture">à la 17<sup>e</sup> minute de chaque heure, <code>run-parts</code> lance tous les scripts de <code>/etc/cron.hourly</code></td></tr>
+<tr><td data-l="Ligne"><code>25 6 * * *</code></td><td data-l="Lecture">chaque jour à 6 h 25, les scripts de <code>cron.daily</code>, sauf si anacron est installé (<code>test -x</code> réussit, et le <code>||</code> n'exécute pas la suite)</td></tr>
+<tr><td data-l="Ligne"><code>47 6 * * 7</code></td><td data-l="Lecture">chaque dimanche à 6 h 47, ceux de <code>cron.weekly</code></td></tr>
+<tr><td data-l="Ligne"><code>52 6 1 * *</code></td><td data-l="Lecture">le 1<sup>er</sup> du mois à 6 h 52, ceux de <code>cron.monthly</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#méthode 1 : placer le script (ou un lien) dans un dossier périodique&#10;#le nom ne doit contenir ni point ni extension, sinon run-parts l'ignore&#10;ln -s /opt/scripts/majsys.sh /etc/cron.weekly/majsys&#10;run-parts --test /etc/cron.weekly&#10;&gt;/etc/cron.weekly/majsys&#10;&gt;/etc/cron.weekly/man-db&#10;#méthode 2 : une ligne avec horaire précis, dans /etc/crontab ou /etc/cron.d/&#10;#relevé des processus toutes les 30 minutes le mardi&#10;&gt;*/30 * * * 2  root  (date; ps aux) &gt;&gt; /var/log/procstatus.log"></div>
+<div class="box astuce"><b>Préférez /etc/cron.d</b>Un fichier par besoin dans <code>/etc/cron.d/</code> (par exemple <code>/etc/cron.d/procstatus</code>) est plus facile à retrouver, à copier ou à supprimer qu'une ligne ajoutée au milieu de <code>/etc/crontab</code>. Utiliser la crontab de root fonctionne aussi, mais ces tâches restent cachées aux autres administrateurs.</div>
+<h3>anacron : rattraper les tâches manquées</h3>
+<p>cron ne lance une tâche que si la machine est allumée à l'heure dite. <b>anacron</b> complète cron pour les postes et serveurs qui ne tournent pas en permanence : il note dans <code>/var/spool/anacron/</code> la date de dernière exécution des tâches quotidiennes, hebdomadaires et mensuelles, et les rattrape au démarrage suivant.</p>
+<div class="cb" data-sh="bash" data-code="cat /etc/anacrontab&#10;&gt;# period  delay  job-identifier  command&#10;&gt;1         5      cron.daily      run-parts --report /etc/cron.daily&#10;&gt;7         10     cron.weekly     run-parts --report /etc/cron.weekly&#10;&gt;@monthly  15     cron.monthly    run-parts --report /etc/cron.monthly&#10;cat /var/spool/anacron/cron.daily&#10;&gt;20261210"></div>
+<p>Lecture : si les tâches quotidiennes n'ont pas tourné depuis plus d'un jour, anacron les lance 5 minutes après le démarrage ; les hebdomadaires, après 7 jours, avec 10 minutes de délai ; les mensuelles, après un mois, avec 15 minutes de délai.</p>
+<div class="box note"><b>Les timers systemd</b>systemd propose aussi ses propres planifications, les <b>timers</b> : <code>systemctl list-timers</code> affiche ceux du système (rotation des journaux, nettoyage de <code>/tmp</code>, mises à jour apt, anacron). C'est l'équivalent du Planificateur de tâches de Windows ; cron reste plus simple pour une tâche ponctuelle.</div>
+</section>
+
+<section class="ch" id="infos" data-toc="Informations système">
+<h2>Relever les informations du système</h2>
+<p>Avant toute intervention, et pour documenter un serveur, on relève sa version, son noyau et son matériel.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Renseigne sur</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>cat /etc/debian_version</code></td><td data-l="Sur">version exacte de Debian (<code>/etc/os-release</code> pour le nom complet ; <code>/etc/redhat-release</code> sur Red Hat)</td></tr>
+<tr><td data-l="Commande"><code>uname -a</code>, <code>uname -r</code></td><td data-l="Sur">noyau : nom, version, architecture</td></tr>
+<tr><td data-l="Commande"><code>hostnamectl</code></td><td data-l="Sur">nom, système, noyau, virtualisation</td></tr>
+<tr><td data-l="Commande"><code>uptime</code></td><td data-l="Sur">durée depuis le démarrage, nombre de sessions, charge moyenne</td></tr>
+<tr><td data-l="Commande"><code>lscpu</code></td><td data-l="Sur">processeur : modèle, cœurs, threads, fréquence, virtualisation</td></tr>
+<tr><td data-l="Commande"><code>lsmem</code>, <code>free -h</code></td><td data-l="Sur">mémoire installée et utilisée</td></tr>
+<tr><td data-l="Commande"><code>lspci</code>, <code>lsusb</code></td><td data-l="Sur">cartes et contrôleurs PCI (réseau, disque, vidéo) ; périphériques USB</td></tr>
+<tr><td data-l="Commande"><code>lsblk</code>, <code>fdisk -l</code>, <code>blkid</code>, <code>pvs</code></td><td data-l="Sur">disques, partitions, volumes (cours 7 à 9)</td></tr>
+<tr><td data-l="Commande"><code>df -h</code>, <code>du -sh /var/log</code></td><td data-l="Sur">espace libre par système de fichiers ; taille d'un dossier</td></tr>
+<tr><td data-l="Commande"><code>file /bin/bash</code></td><td data-l="Sur">nature d'un fichier (texte, programme, archive…)</td></tr>
+<tr><td data-l="Commande"><code>lsof /root</code></td><td data-l="Sur">fichiers ouverts dans un dossier, et par quels processus</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="cat /etc/debian_version&#10;&gt;12.8&#10;uname -a&#10;&gt;Linux srv-deb01 6.1.0-28-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.119-1 (2024-11-22) x86_64 GNU/Linux&#10;lscpu | grep -E &quot;Nom de modèle|Processeur\(s\)&quot;&#10;&gt;Processeur(s) :                        2&#10;&gt;Nom de modèle :                        Intel(R) Core(TM) i5-8500 CPU @ 3.00GHz&#10;lspci | grep -i ethernet&#10;&gt;02:01.0 Ethernet controller: Intel Corporation 82545EM Gigabit Ethernet Controller (Copper) (rev 01)"></div>
+<table class="stack"><thead><tr><th>Partie de uname -a</th><th>Sens</th></tr></thead><tbody>
+<tr><td data-l="Partie"><code>Linux</code></td><td data-l="Sens">nom du noyau</td></tr>
+<tr><td data-l="Partie"><code>srv-deb01</code></td><td data-l="Sens">nom d'hôte</td></tr>
+<tr><td data-l="Partie"><code>6.1.0-28-amd64</code></td><td data-l="Sens">version du noyau, révision Debian, architecture du paquet</td></tr>
+<tr><td data-l="Partie"><code>SMP PREEMPT_DYNAMIC</code></td><td data-l="Sens">prise en charge du multiprocesseur, mode de préemption</td></tr>
+<tr><td data-l="Partie"><code>Debian 6.1.119-1 (2024-11-22)</code></td><td data-l="Sens">version précise du paquet et date de compilation</td></tr>
+<tr><td data-l="Partie"><code>x86_64 GNU/Linux</code></td><td data-l="Sens">architecture matérielle 64 bits, système GNU/Linux</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="processus" data-toc="Performances et processus">
+<h2>Performances et processus</h2>
+<h3>top : la surveillance en temps réel</h3>
+<p><code>top</code> est l'équivalent en ligne de commande du Gestionnaire des tâches de Windows. L'en-tête résume l'état de la machine, puis les processus sont triés par consommation de processeur.</p>
+<div class="cb" data-sh="bash" data-code="top&#10;&gt;top - 10:52:12 up 11:27,  3 users,  load average: 0,00, 0,00, 0,00&#10;&gt;Tâches: 193 total,   2 en cours, 191 en veille,   0 arrêté,   0 zombie&#10;&gt;%Cpu(s):  1,0 ut,  0,3 sy,  0,0 ni, 98,7 id,  0,0 wa,  0,0 hi,  0,0 si,  0,0 st&#10;&gt;MiB Mem :   1970,9 total,    406,0 libr,    848,2 util,    716,7 tamp/cache&#10;&gt;MiB Éch :    976,0 total,    976,0 libr,      0,0 util.    938,3 dispo Mem&#10;&gt;    PID UTIL.     PR  NI    VIRT    RES    SHR S  %CPU  %MEM    TEMPS+ COM.&#10;&gt;    550 root      20   0  122940  12316  10708 S   0,3   0,6   0:45.42 vmtoolsd&#10;&gt;   6296 user01    20   0   11272   3728   3008 R   0,3   0,2   0:00.04 top"></div>
+<table class="stack"><thead><tr><th>Élément</th><th>Sens</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>load average</code></td><td data-l="Sens">charge moyenne sur 1, 5 et 15 minutes : nombre de processus en attente du processeur ; à comparer au nombre de cœurs</td></tr>
+<tr><td data-l="Élément"><code>id</code>, <code>wa</code></td><td data-l="Sens">part de processeur inactive ; part d'attente des disques (un <code>wa</code> élevé signale un disque saturé)</td></tr>
+<tr><td data-l="Élément"><code>RES</code>, <code>%MEM</code></td><td data-l="Sens">mémoire réellement occupée par le processus</td></tr>
+<tr><td data-l="Élément"><code>S</code></td><td data-l="Sens">état : <code>R</code> en cours, <code>S</code> en veille, <code>D</code> attente disque, <code>Z</code> zombie</td></tr>
+</tbody></table>
+<p>Touches utiles : <kbd>M</kbd> trier par mémoire, <kbd>P</kbd> par processeur, <kbd>1</kbd> détail par cœur, <kbd>k</kbd> envoyer un signal à un PID, <kbd>h</kbd> aide, <kbd>q</kbd> quitter. Deux alternatives plus lisibles s'installent avec apt : <code>htop</code> (couleurs, souris, arborescence) et <code>glances</code> (vue complète, mode client-serveur pour la supervision).</p>
+<h3>free : lire la mémoire sans se tromper</h3>
+<div class="cb" data-sh="bash" data-code="free -h&#10;&gt;               total       utilisé      libre     partagé tamp/cache   disponible&#10;&gt;Mem:           1,9Gi       802Mi       451Mi        23Mi       716Mi       983Mi&#10;&gt;Échange:       975Mi          0B       975Mi"></div>
+<div class="box retiens"><b>« libre » n'est pas « disponible »</b>Linux utilise la mémoire inoccupée comme cache des disques (<code>tamp/cache</code>), libérée dès qu'un programme en a besoin. La valeur à regarder est donc <b>disponible</b> (983 Mi ici), pas <b>libre</b> (451 Mi). Un swap (<code>Échange</code>) qui se remplit est, lui, un vrai signe de manque de mémoire.</div>
+<h3>ps : lister les processus</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Affiche</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>ps</code></td><td data-l="Affiche">les processus du terminal courant, dont le shell et son PID</td></tr>
+<tr><td data-l="Commande"><code>ps -ef</code></td><td data-l="Affiche">tous les processus, avec utilisateur, PID, PID du parent (PPID), terminal, commande</td></tr>
+<tr><td data-l="Commande"><code>ps aux</code></td><td data-l="Affiche">tous les processus avec <code>%CPU</code> et <code>%MEM</code> (<code>ps faux</code> : en arborescence)</td></tr>
+<tr><td data-l="Commande"><code>ps -fu user01</code></td><td data-l="Affiche">les processus d'un utilisateur</td></tr>
+<tr><td data-l="Commande"><code>ps -eo pid,user,comm --sort=-%mem | head</code></td><td data-l="Affiche">colonnes choisies, triées par mémoire décroissante</td></tr>
+<tr><td data-l="Commande"><code>pgrep -a sshd</code></td><td data-l="Affiche">les PID et commandes des processus dont le nom correspond</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#les démons (nom terminé par d), puis leur nombre&#10;ps -eo comm --no-headers | grep -E 'd$'&#10;ps -eo comm --no-headers | grep -E 'd$' | wc -l&#10;&gt;23&#10;#avec ps -ef | grep, écarter la ligne du grep lui-même&#10;ps -ef | grep sshd | grep -v grep &gt; /adm/sessions_ssh.txt"></div>
+<h3>kill : arrêter un processus</h3>
+<p><code>kill</code> envoie un <b>signal</b> à un processus désigné par son PID. Un utilisateur ne peut agir que sur ses propres processus ; root sur tous.</p>
+<table class="stack"><thead><tr><th>Signal</th><th>N°</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Signal"><code>SIGTERM</code></td><td data-l="N°">15</td><td data-l="Effet">demande d'arrêt propre ; signal par défaut de <code>kill</code> ; peut être ignoré (un shell interactif l'ignore)</td></tr>
+<tr><td data-l="Signal"><code>SIGHUP</code></td><td data-l="N°">1</td><td data-l="Effet">« fin de terminal » : ferme une session ; beaucoup de services y répondent en relisant leur configuration</td></tr>
+<tr><td data-l="Signal"><code>SIGKILL</code></td><td data-l="N°">9</td><td data-l="Effet">arrêt immédiat et forcé, impossible à intercepter ; le programme ne peut rien enregistrer</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#dans la seconde session : PID du shell courant&#10;{user01@srv-deb01:~$}echo $$&#10;&gt;954&#10;#depuis la première session&#10;{user01@srv-deb01:~$}ps -o pid,tty,cmd -u user01&#10;&gt;    PID TT       CMD&#10;&gt;    902 pts/0    -bash&#10;&gt;    954 pts/1    -bash&#10;{user01@srv-deb01:~$}kill 954&#10;#sans effet : le shell ignore SIGTERM&#10;{user01@srv-deb01:~$}kill -HUP 954&#10;#la seconde session est fermée ; en dernier recours : kill -9 954&#10;#par nom plutôt que par PID&#10;{root@srv-deb01:~#}pkill -u user01 -HUP bash"></div>
+<div class="box danger"><b>Toujours vérifier avant de tuer</b>Contrôlez le PID et le terminal (<code>ps -o pid,tty,cmd</code>) avant d'envoyer un signal, essayez d'abord <code>SIGTERM</code>, et ne gardez <code>kill -9</code> qu'en dernier recours. Ne tuez jamais un processus système dont vous ignorez le rôle.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>journalctl -u ssh -f</code><p>journal d'un service, en direct</p></div><div><code>journalctl -p err -b</code><p>erreurs depuis le démarrage</p></div><div><code>/etc/rsyslog.conf</code><p>facility.priorité → fichier</p></div><div><code>logger -p cron.warning</code><p>tester une règle</p></div>
+<div><code>SystemMaxUse=</code><p>limiter le journal de journald</p></div><div><code>/etc/logrotate.d/</code><p>rotation des fichiers texte</p></div><div><code>crontab -e · -l</code><p>tâches utilisateur</p></div><div><code>m h jdm mois jds</code><p>les cinq champs de date</p></div>
+<div><code>/etc/crontab · cron.d</code><p>tâches système, avec compte</p></div><div><code>anacron</code><p>rattrapage des tâches manquées</p></div><div><code>uname -a · lscpu · lspci</code><p>informations système</p></div><div><code>top · free -h · ps · kill</code><p>performances et processus</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de machines, d'utilisateurs et les valeurs affichées dans ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

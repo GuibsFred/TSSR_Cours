@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote Desktop Services (RDS) - Bureaux distants</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m17-c02',module:'Services transverses Microsoft (RDS/WDS)',chapter:'Cours 2',short:'Client lourd et client léger, avantages et limites, services de RDS et protocole RDP, solutions du marché, types et scénarios de déploiement, services de rôle, licences, collections, client Connexion Bureau à distance, gestion des sessions et sécurisation',quiz:[
+['Dans le modèle client léger, où s’exécutent les applications ?',['Sur le poste de l’utilisateur','Sur les serveurs ; le terminal n’envoie que clavier et souris et reçoit l’affichage','Dans le navigateur uniquement','Sur une clé USB'],1,'La puissance de calcul est déportée sur les serveurs.'],
+['Quel est le principal point faible d’une infrastructure centralisée ?',['Le coût des terminaux','La dépendance aux serveurs et au réseau : leur panne touche tous les utilisateurs','La sécurité des données','La consommation électrique'],1,'D’où la nécessité de redonder serveurs et réseau.'],
+['Quelle est la différence entre RDS et RDP ?',['Aucune','RDS est le rôle serveur de Microsoft ; RDP est le protocole d’accès distant (TCP et UDP 3389)','RDP est le rôle, RDS le protocole','RDS est un client'],1,'Les deux sont souvent confondus.'],
+['Quels sont les quatre services de rôle nécessaires à un déploiement de bureaux basés sur une session ?',['Passerelle, Hôte de virtualisation, DNS, DHCP','Hôte de session, Service Broker, Accès Web et Gestionnaire de licences','Hôte de session seul','WDS, MDT, IIS, SQL'],1,'La passerelle et l’hôte de virtualisation sont facultatifs.'],
+['Quel est le rôle du Service Broker (Gestionnaire de connexions) ?',['Distribuer des adresses IP','Orchestrer les connexions : répartir la charge entre hôtes de session et reconnecter un utilisateur à sa session existante','Chiffrer les disques','Gérer les licences'],1,'C’est le chef d’orchestre du déploiement.'],
+['Que se passe-t-il à la fin de la période de grâce de 120 jours sans licence configurée ?',['Rien','Les connexions aux hôtes de session sont refusées','Le serveur s’éteint','Les sessions sont limitées à 1 heure'],1,'Il faut activer le serveur de licences et y installer les licences d’accès client (RDS CAL), par utilisateur ou par périphérique.'],
+['Quel déploiement choisir en production ?',['Démarrage rapide','Déploiement standard, qui répartit les services de rôle sur les serveurs choisis','Aucun','VDI obligatoirement'],1,'Le démarrage rapide installe tout sur un seul serveur : tests et formation.'],
+['À quoi sert une collection ?',['À stocker des fichiers','À regrouper des hôtes de session qui fournissent un bureau ou des applications à un groupe d’utilisateurs donné','À sauvegarder','À créer des utilisateurs'],1,'Sans collection, aucun bureau ni application n’est disponible.'],
+['Comment empêcher les utilisateurs de copier des fichiers du serveur vers leurs lecteurs locaux ?',['En désactivant le réseau','En décochant la redirection des lecteurs dans les propriétés de la collection','En supprimant l’explorateur','Impossible'],1,'Le réglage serveur l’emporte sur l’option cochée dans le client.'],
+['Que fait une déconnexion de session, par rapport à une fermeture ?',['La même chose','La déconnexion laisse la session et ses programmes actifs sur le serveur ; la fermeture arrête tous les processus et libère les ressources','La déconnexion supprime le profil','La fermeture garde la session'],1,'L’utilisateur déconnecté retrouve son environnement intact.'],
+['Comment un technicien observe-t-il ou prend-il la main sur une session RDS ?',['Par le cliché instantané (shadowing), avec l’accord de l’utilisateur','En redémarrant le serveur','En lisant ses courriels','Impossible'],0,'En ligne de commande : mstsc /shadow:ID /control.'],
+['Comment rendre des bureaux RDS accessibles depuis Internet de façon sûre ?',['Ouvrir le port 3389 sur le pare-feu','Utiliser une Passerelle des services Bureau à distance (HTTPS 443) avec MFA, ou un VPN','Désactiver NLA','Changer le port RDP'],1,'Le port 3389 exposé est l’une des premières portes d’entrée des rançongiciels.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services transverses Microsoft (RDS/WDS) · Cours 2</div>
+<h1>Remote Desktop Services (RDS) - Bureaux distants</h1>
+<p class="lead">Avec les services Bureau à distance, les applications et le bureau Windows s'exécutent sur des serveurs, et les utilisateurs y accèdent depuis un client léger, un PC ou une tablette. Ce cours présente le modèle client léger, les services de rôle de RDS, leur déploiement, les licences, les collections, puis l'administration quotidienne des sessions.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 50 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>comparer clients lourds et clients légers ;</li>
+<li>distinguer RDS et RDP, et situer RDS face aux autres solutions ;</li>
+<li>choisir un type et un scénario de déploiement ;</li>
+<li>décrire les six services de rôle et les licences ;</li>
+<li>créer et paramétrer une collection de bureaux ;</li>
+<li>gérer les sessions des utilisateurs et sécuriser l'accès.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principe" data-toc="Client lourd et client léger">
+<h2>Client lourd et client léger</h2>
+<div class="cmp">
+<div><h4>Client lourd</h4><p>Les applications sont installées sur chaque poste. Leur réactivité dépend de la puissance du poste, et l'administrateur doit installer et mettre à jour chaque application sur chaque machine : l'infrastructure est <b>décentralisée</b>.</p></div>
+<div><h4>Client léger</h4><p>Les utilisateurs travaillent depuis de simples terminaux. Les applications sont installées, configurées et exécutées sur les <b>serveurs</b>, qui fournissent la puissance : l'infrastructure est <b>centralisée</b>.</p></div>
+</div>
+<p>Entre le terminal et le serveur, seul le réseau transporte les échanges : le terminal envoie les frappes clavier et les mouvements de souris, le serveur renvoie l'affichage. Le protocole dépend de la solution : <b>RDP</b> chez Microsoft, HDX chez Citrix, Blast chez Omnissa Horizon.</p>
+<table class="stack"><thead><tr><th>Avantages</th><th>Limites</th></tr></thead><tbody>
+<tr><td data-l="Avantage"><b>Coûts</b> : terminaux bon marché, maintenance réduite, faible consommation</td><td data-l="Limite"><b>Criticité des serveurs</b> : une panne touche tous les utilisateurs, il faut redonder</td></tr>
+<tr><td data-l="Avantage"><b>Support simplifié</b> : un terminal en panne s'échange sans réinstallation ; une application se met à jour une seule fois</td><td data-l="Limite"><b>Dépendance au réseau</b> : sans réseau fiable, plus personne ne travaille</td></tr>
+<tr><td data-l="Avantage"><b>Contraintes particulières</b> : sites à faible débit, milieux hostiles (poussière, terminaux sans ventilateur)</td><td data-l="Limite">Inadapté à une application utilisée par une seule personne, ou très gourmande en graphisme</td></tr>
+<tr><td data-l="Avantage"><b>Sécurité</b> : les données restent sur les serveurs, peu de données locales</td><td data-l="Limite">Changement d'habitudes : un accompagnement des utilisateurs est nécessaire</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="rds" data-toc="RDS et RDP">
+<h2>RDS et RDP</h2>
+<p>RDS met à disposition des utilisateurs :</p>
+<ul>
+<li>un <b>bureau complet</b> (bouton Démarrer, barre des tâches, icônes) qui s'exécute sur le serveur ;</li>
+<li>des <b>applications publiées</b> (RemoteApp) : seule la fenêtre de l'application s'affiche sur le poste (cours suivant) ;</li>
+<li>des <b>machines virtuelles</b> complètes (VDI), qui demandent une infrastructure Hyper-V.</li>
+</ul>
+<p>Le service est <b>multisession</b> et <b>multi-utilisateur</b> : de nombreux utilisateurs travaillent simultanément sur le même serveur, chacun dans sa session, et l'on crée des environnements dédiés par service (comptabilité, paie…).</p>
+<div class="cmp">
+<div><h4>RDS — Remote Desktop Services</h4><p>Le <b>rôle</b> installé sur Windows Server pour fournir des environnements de travail à de multiples utilisateurs.</p></div>
+<div><h4>RDP — Remote Desktop Protocol</h4><p>Le <b>protocole</b> qui transporte l'affichage, le clavier, la souris, le son et les périphériques redirigés entre le serveur et ses clients, sur <b>TCP et UDP 3389</b>, chiffré par TLS.</p></div>
+</div>
+<table class="stack"><thead><tr><th>Solution</th><th>Éditeur</th></tr></thead><tbody>
+<tr><td data-l="Solution"><b>Remote Desktop Services</b></td><td data-l="Éditeur">Microsoft (sur site)</td></tr>
+<tr><td data-l="Solution">Azure Virtual Desktop, Windows 365</td><td data-l="Éditeur">Microsoft (dans le cloud)</td></tr>
+<tr><td data-l="Solution">Citrix Virtual Apps and Desktops</td><td data-l="Éditeur">Citrix</td></tr>
+<tr><td data-l="Solution">Horizon</td><td data-l="Éditeur">Omnissa (anciennement VMware)</td></tr>
+<tr><td data-l="Solution">Parallels RAS</td><td data-l="Éditeur">Parallels</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="deploiement" data-toc="Préparer le déploiement">
+<h2>Préparer le déploiement</h2>
+<p>Avant d'installer, il faut décider quels serveurs fourniront quels services, puis choisir un type et un scénario de déploiement.</p>
+<table class="stack"><thead><tr><th>Choix</th><th>Option</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Choix">Type</td><td data-l="Option"><b>Déploiement standard</b></td><td data-l="Usage">production : chaque service de rôle est placé sur les serveurs choisis</td></tr>
+<tr><td data-l="Choix">Type</td><td data-l="Option">Démarrage rapide</td><td data-l="Usage">tests, formation : tout sur un seul serveur</td></tr>
+<tr><td data-l="Choix">Scénario</td><td data-l="Option"><b>Bureaux basés sur une session</b></td><td data-l="Usage">bureaux et applications publiés depuis des hôtes de session</td></tr>
+<tr><td data-l="Choix">Scénario</td><td data-l="Option">Bureaux basés sur des ordinateurs virtuels</td><td data-l="Usage">VDI : une machine virtuelle par utilisateur, sur Hyper-V</td></tr>
+</tbody></table>
+<h3>Les services de rôle</h3>
+<table class="stack"><thead><tr><th>Service de rôle</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Service"><b>Hôte de session Bureau à distance</b> (RD Session Host)</td><td data-l="Rôle">exécute les sessions, le bureau et les applications des utilisateurs : c'est là qu'on installe les logiciels</td></tr>
+<tr><td data-l="Service"><b>Service Broker pour les connexions</b> (RD Connection Broker)</td><td data-l="Rôle">chef d'orchestre : répartit les utilisateurs entre les hôtes, les reconnecte à leur session existante</td></tr>
+<tr><td data-l="Service"><b>Accès Bureau à distance par le Web</b> (RD Web Access)</td><td data-l="Rôle">portail web (/RDWeb) et flux qui présentent bureaux et applications aux utilisateurs</td></tr>
+<tr><td data-l="Service"><b>Gestionnaire de licences</b> (RD Licensing)</td><td data-l="Rôle">délivre les licences d'accès client (RDS CAL)</td></tr>
+<tr><td data-l="Service">Passerelle des services Bureau à distance (RD Gateway)</td><td data-l="Rôle">encapsule RDP dans HTTPS (443) pour un accès sûr depuis Internet</td></tr>
+<tr><td data-l="Service">Hôte de virtualisation (RD Virtualization Host)</td><td data-l="Rôle">fournit les machines virtuelles du scénario VDI</td></tr>
+</tbody></table>
+<p>Les quatre premiers sont nécessaires à un déploiement de bureaux basés sur une session. Ils peuvent cohabiter sur un même serveur ou être répartis.</p>
+<figure class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="Services de rôle RDS">
+<defs><marker id="ar145" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="75" width="120" height="60" rx="10"/><text class="s-t" x="70" y="101">Utilisateur</text><text class="s-m" x="70" y="120">client RDP</text>
+<rect class="s-box s-dash" x="165" y="75" width="130" height="60" rx="10"/><text class="s-t" x="230" y="101">Passerelle</text><text class="s-m" x="230" y="120">HTTPS 443</text>
+<rect class="s-box" x="330" y="10" width="140" height="56" rx="10"/><text class="s-t" x="400" y="34">Accès Web</text><text class="s-m" x="400" y="53">portail /RDWeb</text>
+<rect class="s-box" x="330" y="77" width="140" height="56" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="400" y="101">Service Broker</text><text class="s-m" x="400" y="120">répartit, reconnecte</text>
+<rect class="s-box" x="330" y="144" width="140" height="56" rx="10"/><text class="s-t" x="400" y="168">Licences</text><text class="s-m" x="400" y="187">RDS CAL</text>
+<rect class="s-box" x="520" y="45" width="230" height="56" rx="10"/><text class="s-t" x="635" y="69">Hôte de session 1</text><text class="s-m" x="635" y="88">sessions, applications</text>
+<rect class="s-box" x="520" y="115" width="230" height="56" rx="10"/><text class="s-t" x="635" y="139">Hôte de session 2</text><text class="s-m" x="635" y="158">même collection</text></g>
+<path class="s-ln" d="M130 105L163 105" marker-end="url(#ar145)"/><path class="s-ln" d="M295 105L328 105" marker-end="url(#ar145)"/><path class="s-ln" d="M470 100L518 78" marker-end="url(#ar145)"/><path class="s-ln" d="M470 110L518 140" marker-end="url(#ar145)"/><path class="s-ln s-dash" d="M635 171L470 172" marker-end="url(#ar145)"/>
+</svg><figcaption><b>Figure 2.1</b> — Le Service Broker dirige chaque utilisateur vers un hôte de session de la collection ; les hôtes obtiennent leurs licences auprès du gestionnaire de licences.</figcaption></figure>
+<h3>Installer</h3>
+<p>Dans le Gestionnaire de serveur : <b>Ajouter des rôles et fonctionnalités</b> &gt; <b>Installation des services Bureau à distance</b> &gt; Déploiement standard &gt; Bureaux basés sur une session, puis choisir le serveur de chaque service de rôle. Ou en PowerShell, depuis un serveur du domaine :</p>
+<div class="cb" data-sh="ps" data-code="#déploiement : Broker, Accès Web et Hôte de session (les hôtes redémarrent)&#10;{PS C:\&gt;}New-RDSessionDeployment -ConnectionBroker srv-rds01.entreprise.lan -WebAccessServer srv-rds01.entreprise.lan -SessionHost srv-rds01.entreprise.lan&#10;#ajouter le gestionnaire de licences et un second hôte de session&#10;{PS C:\&gt;}Add-RDServer -Server srv-rds01.entreprise.lan -Role RDS-LICENSING -ConnectionBroker srv-rds01.entreprise.lan&#10;{PS C:\&gt;}Add-RDServer -Server srv-rds02.entreprise.lan -Role RDS-RD-SERVER -ConnectionBroker srv-rds01.entreprise.lan&#10;#mode de licence (par utilisateur) et serveur de licences&#10;{PS C:\&gt;}Set-RDLicenseConfiguration -LicenseServer srv-rds01.entreprise.lan -Mode PerUser -ConnectionBroker srv-rds01.entreprise.lan&#10;#état du déploiement&#10;{PS C:\&gt;}Get-RDServer -ConnectionBroker srv-rds01.entreprise.lan"></div>
+<div class="box danger"><b>Licences : 120 jours de grâce</b>Sans licence, RDS fonctionne pendant une période de grâce de <b>120 jours</b>, puis refuse les connexions. Il faut <b>activer</b> le serveur de licences (Gestionnaire de licences des services Bureau à distance), y installer les <b>RDS CAL</b> achetées, par <b>utilisateur</b> ou par <b>périphérique</b>, et configurer le même mode sur le déploiement.</div>
+<div class="box note"><b>Gestion dans le Gestionnaire de serveur</b>RDS n'a pas de console MMC dédiée : depuis Windows Server 2012, toute la gestion se fait dans le nœud <b>Services Bureau à distance</b> du Gestionnaire de serveur (vue d'ensemble, serveurs, collections), ou avec le module PowerShell <code>RemoteDesktop</code>.</div>
+</section>
+
+<section class="ch" id="collection" data-toc="Les collections">
+<h2>Les collections</h2>
+<p>Une <b>collection</b> regroupe un ou plusieurs hôtes de session qui fournissent les mêmes ressources à un groupe d'utilisateurs. Elle est obligatoire : sans collection, ni bureau ni application. On crée en général une collection par population (une pour la comptabilité, une pour la paie…).</p>
+<ol class="steps">
+<li>Gestionnaire de serveur &gt; Services Bureau à distance &gt; <b>Collections</b> &gt; Tâches &gt; <b>Créer une collection de sessions</b>.</li>
+<li>Nommer la collection et choisir les hôtes de session.</li>
+<li><b>Groupes d'utilisateurs</b> : par défaut « Utilisateurs du domaine » ; le remplacer par les groupes réellement autorisés.</li>
+<li><b>Disques de profil utilisateur</b> : à activer seulement avec plusieurs hôtes (voir plus bas) ; sinon les désactiver.</li>
+<li>Valider. Les propriétés de la collection se modifient ensuite par Tâches &gt; Modifier les propriétés.</li>
+</ol>
+<table class="stack"><thead><tr><th>Propriété</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Propriété">Groupes d'utilisateurs</td><td data-l="Usage">qui peut se connecter (GG_Direction, GG_Pedagogie…)</td></tr>
+<tr><td data-l="Propriété">Session</td><td data-l="Usage">délais : fermer une session déconnectée après 2 h, une session inactive après 8 h…</td></tr>
+<tr><td data-l="Propriété">Sécurité</td><td data-l="Usage">niveau de chiffrement, <b>authentification au niveau du réseau</b> (NLA), à garder activée</td></tr>
+<tr><td data-l="Propriété">Équilibrage de charge</td><td data-l="Usage">poids relatif de chaque hôte et nombre maximal de sessions</td></tr>
+<tr><td data-l="Propriété">Paramètres du client</td><td data-l="Usage">redirections autorisées : <b>lecteurs</b>, presse-papiers, imprimantes, audio, périphériques USB…</td></tr>
+<tr><td data-l="Propriété">Disques de profil utilisateur</td><td data-l="Usage">profil stocké dans un VHDX sur un partage, qui suit l'utilisateur d'un hôte à l'autre (FSLogix est aujourd'hui l'alternative recommandée par Microsoft)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#créer la collection et la réserver à deux groupes&#10;{PS C:\&gt;}New-RDSessionCollection -CollectionName Bureaux -SessionHost srv-rds01.entreprise.lan -ConnectionBroker srv-rds01.entreprise.lan&#10;{PS C:\&gt;}Set-RDSessionCollectionConfiguration -CollectionName Bureaux -UserGroup &quot;ENTREPRISE\GG_Direction&quot;,&quot;ENTREPRISE\GG_Pedagogie&quot;&#10;#n'autoriser que le presse-papiers et les imprimantes (pas les lecteurs locaux)&#10;{PS C:\&gt;}Set-RDSessionCollectionConfiguration -CollectionName Bureaux -ClientDeviceRedirectionOptions Clipboard,Printer&#10;#fermer les sessions déconnectées depuis plus de 120 minutes&#10;{PS C:\&gt;}Set-RDSessionCollectionConfiguration -CollectionName Bureaux -DisconnectedSessionLimitMin 120&#10;{PS C:\&gt;}Get-RDSessionCollection"></div>
+<div class="box exemple"><b>Exemple : interdire les transferts de fichiers</b>Si la redirection des lecteurs est active, l'utilisateur voit dans l'explorateur de sa session les disques du serveur et ceux de son poste, et peut copier des données de l'un vers l'autre. En décochant « Lecteurs » dans les paramètres du client de la collection, ses lecteurs locaux n'apparaissent plus, même si l'option est cochée dans son client.</div>
+</section>
+
+<section class="ch" id="client" data-toc="Se connecter">
+<h2>Se connecter</h2>
+<p>Les <b>clients physiques</b> sont des terminaux (clients légers) dédiés. Les <b>clients logiciels</b> s'installent sur un PC, un Mac, une tablette : la <b>Connexion Bureau à distance</b> (<code>mstsc</code>), intégrée à Windows, l'application Windows App (ex-Bureau à distance Microsoft) sur les autres plateformes, ou le portail web RDWeb. Le bouton <b>Afficher les options</b> de mstsc règle l'affichage (résolution, écrans multiples), les ressources locales (imprimantes, presse-papiers, lecteurs), l'expérience et la passerelle.</p>
+<div class="cb" data-sh="cmd" data-code="#ouvrir une connexion vers un serveur&#10;{C:\&gt;}mstsc /v:srv-rds01.entreprise.lan&#10;#plein écran sur tous les moniteurs&#10;{C:\&gt;}mstsc /v:srv-rds01 /f /multimon&#10;#session d'administration (ne consomme pas de licence)&#10;{C:\&gt;}mstsc /v:srv-rds01 /admin&#10;#enregistrer un fichier .rdp puis le réutiliser&#10;{C:\&gt;}mstsc bureaux.rdp"></div>
+<p>À la première connexion, le profil de l'utilisateur est créé sur l'hôte de session ; les suivantes sont plus rapides. Un utilisateur non membre des groupes de la collection reçoit un message de refus.</p>
+</section>
+
+<section class="ch" id="sessions" data-toc="Gérer les sessions">
+<h2>Gérer les sessions</h2>
+<p>Dans la collection, la zone <b>Connexions</b> liste les utilisateurs connectés. Un clic droit propose quatre actions :</p>
+<table class="stack"><thead><tr><th>Action</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Action"><b>Déconnecter</b></td><td data-l="Effet">coupe l'affichage ; la session et ses programmes continuent sur le serveur, l'utilisateur la retrouve intacte</td></tr>
+<tr><td data-l="Action"><b>Envoyer un message</b></td><td data-l="Effet">prévenir avant une maintenance, quand on ne peut pas joindre l'utilisateur</td></tr>
+<tr><td data-l="Action"><b>Cliché instantané</b> (shadowing)</td><td data-l="Effet">observer la session, ou la contrôler (clavier, souris) pour dépanner ; l'utilisateur doit accepter</td></tr>
+<tr><td data-l="Action"><b>Fermer la session</b></td><td data-l="Effet">arrête tous les processus de l'utilisateur et libère les ressources (risque de perte du travail non enregistré)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#sessions de la collection&#10;{PS C:\&gt;}Get-RDUserSession -CollectionName Bureaux | Select-Object UserName, HostServer, UnifiedSessionId, SessionState&#10;#message avant maintenance&#10;{PS C:\&gt;}Send-RDUserMessage -HostServer srv-rds01.entreprise.lan -UnifiedSessionId 3 -MessageTitle &quot;Maintenance&quot; -MessageBody &quot;Le serveur redémarre à 12 h 30, enregistrez votre travail.&quot;&#10;#déconnecter, puis fermer une session&#10;{PS C:\&gt;}Disconnect-RDUser -HostServer srv-rds01.entreprise.lan -UnifiedSessionId 3 -Force&#10;{PS C:\&gt;}Invoke-RDUserLogoff -HostServer srv-rds01.entreprise.lan -UnifiedSessionId 3 -Force"></div>
+<div class="cb" data-sh="cmd" data-code="#sur l'hôte de session : sessions et utilisateurs connectés&#10;{C:\&gt;}query session&#10;{C:\&gt;}quser&#10;#prendre le contrôle de la session 3 (accord de l'utilisateur demandé)&#10;{C:\&gt;}mstsc /shadow:3 /v:srv-rds01 /control&#10;#message à tous les utilisateurs, puis fermeture d'une session&#10;{C:\&gt;}msg * Redémarrage du serveur à 12 h 30&#10;{C:\&gt;}logoff 3 /server:srv-rds01"></div>
+<div class="box astuce"><b>Installer un logiciel sur un hôte de session</b>Passez le serveur en mode installation (<code>change user /install</code>), installez, puis revenez en mode exécution (<code>change user /execute</code>) : les paramètres de l'application sont ainsi enregistrés pour tous les utilisateurs. Avant une maintenance, <code>change logon /drain</code> refuse les nouvelles connexions sans couper les sessions en cours.</div>
+</section>
+
+<section class="ch" id="secu" data-toc="Sécuriser RDS">
+<h2>Sécuriser RDS</h2>
+<ul>
+<li><b>Ne jamais exposer le port 3389</b> sur Internet : c'est l'une des premières portes d'entrée des rançongiciels (attaques par force brute). Utiliser une <b>passerelle RD</b> en HTTPS avec authentification multifacteur, ou le VPN.</li>
+<li>Garder l'<b>authentification au niveau du réseau</b> (NLA) : l'utilisateur s'authentifie avant qu'une session ne soit créée.</li>
+<li>Remplacer le certificat auto-signé par un <b>certificat</b> de l'AC d'entreprise ou public (propriétés du déploiement &gt; Certificats).</li>
+<li>Limiter les <b>redirections</b> (lecteurs, presse-papiers, USB) selon la sensibilité des données.</li>
+<li>Restreindre l'accès par des <b>groupes</b>, appliquer des stratégies de groupe sur l'UO des hôtes de session (verrouillage, restrictions du bureau), et maintenir les serveurs à jour.</li>
+</ul>
+<div class="box retiens"><b>À retenir</b>Un déploiement RDS de bureaux basés sur une session demande quatre services de rôle (hôte de session, Broker, accès web, licences), une collection associée à des groupes, et des licences activées avant la fin des 120 jours de grâce. Toute l'administration passe par le Gestionnaire de serveur ou le module PowerShell RemoteDesktop.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>client léger</code><p>exécution sur les serveurs</p></div><div><code>RDS · RDP 3389</code><p>le rôle · le protocole</p></div><div><code>standard · rapide</code><p>production · tests</p></div><div><code>session · VDI</code><p>scénarios de déploiement</p></div>
+<div><code>Hôte de session</code><p>exécute bureaux et applications</p></div><div><code>Service Broker</code><p>répartit et reconnecte</p></div><div><code>Accès Web · Passerelle</code><p>portail · HTTPS 443</p></div><div><code>RDS CAL · 120 jours</code><p>licences par utilisateur ou périphérique</p></div>
+<div><code>collection</code><p>hôtes + groupes + réglages</p></div><div><code>redirections</code><p>lecteurs, presse-papiers, USB</p></div><div><code>déconnecter ≠ fermer</code><p>session conservée ou arrêtée</p></div><div><code>mstsc /shadow</code><p>prise en main</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Prochain cours : la publication d'applications avec RDS.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

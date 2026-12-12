@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Présentation de la virtualisation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m13-c01',module:'Virtualisation de serveurs',chapter:'Cours 1',short:'Mutualisation, consolidation, historique, usages, secteurs, solutions, hyperviseurs de type 1 et 2, paravirtualisation',quiz:[
+['Que signifie consolider des serveurs ?',['Les mettre à jour','Regrouper plusieurs serveurs physiques sous-utilisés en machines virtuelles sur moins d’hôtes','Les sauvegarder','Les mettre en cluster'],1,'On augmente le taux d’utilisation du matériel et on réduit les coûts.'],
+['Quel événement de 2006 a rendu la virtualisation x86 performante ?',['L’arrivée de Linux','Les instructions de virtualisation intégrées aux processeurs (Intel VT-x, AMD-V)','Le cloud','L’USB 3'],1,'Avant, l’hyperviseur devait traduire les instructions par logiciel.'],
+['Quel inconvénient présente la virtualisation ?',['Plus de serveurs physiques','La concentration : une panne d’hôte touche toutes ses VM','Impossible de sauvegarder','Elle consomme plus d’énergie'],1,'D’où les clusters, la haute disponibilité et les sauvegardes adaptées.'],
+['Où s’exécute un hyperviseur de type 1 ?',['Dans un navigateur','Directement sur le matériel, à la place d’un système d’exploitation','Comme une application sur Windows','Dans une VM'],1,'Exemples : ESXi, Hyper-V, KVM, Proxmox VE, XCP-ng.'],
+['Lequel est un hyperviseur de type 2 ?',['VMware ESXi','VirtualBox','Microsoft Hyper-V Server','KVM'],1,'Il s’installe comme une application sur un système existant.'],
+['Pour quel usage un hyperviseur de type 2 est-il adapté ?',['Un datacenter de production','Tests, formation, maquettes sur un poste de travail','Héberger 200 VM','Un cluster haute disponibilité'],1,'Ses performances dépendent du système hôte qui s’intercale.'],
+['Qu’est-ce que la paravirtualisation ?',['Faire tourner deux hyperviseurs','Un système invité modifié qui appelle directement l’hyperviseur (hypercalls) au lieu d’être trompé','Une virtualisation sans processeur','Une sauvegarde de VM'],1,'Les pilotes paravirtualisés (VMware Tools, virtio, services d’intégration) appliquent ce principe aux disques et cartes réseau.'],
+['Quel format de disque virtuel utilise VMware ?',['VHDX','VMDK','VDI','QCOW2'],1,'VHDX : Hyper-V, VDI : VirtualBox, QCOW2 : KVM/QEMU.'],
+['Qu’apporte la VDI ?',['Des disques plus rapides','Des postes de travail virtuels hébergés dans le datacenter','Un réseau virtuel','Un antivirus'],1,'L’utilisateur se connecte à son bureau depuis n’importe quel terminal.'],
+['Quelle différence entre une VM et un conteneur ?',['Aucune','La VM embarque un système complet, le conteneur partage le noyau de l’hôte','Le conteneur est plus lourd','La VM ne s’exécute que sous Linux'],1,'Conteneurs : plus légers et rapides, mais isolation moins forte.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Virtualisation de serveurs · Cours 1</div>
+<h1>Présentation de la virtualisation</h1>
+<p class="lead">La virtualisation fait fonctionner plusieurs systèmes d'exploitation, isolés les uns des autres, sur une même machine physique. Elle est devenue le socle de presque toutes les infrastructures, des petites entreprises aux grands fournisseurs de cloud. Ce cours en présente l'histoire et les usages. Il décrit aussi les principaux acteurs et solutions, et le cœur du système, l'hyperviseur, avec ses deux grandes familles.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 45 min</span><span>Théorie</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>définir mutualisation, consolidation et rationalisation ;</li>
+<li>citer les avantages et les inconvénients de la virtualisation ;</li>
+<li>situer les principales solutions du marché ;</li>
+<li>différencier les hyperviseurs de type 1 et de type 2 ;</li>
+<li>expliquer le principe de la paravirtualisation.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="concepts" data-toc="Pourquoi virtualiser">
+<h2>Pourquoi virtualiser</h2>
+<div class="box def"><b>Virtualisation</b>Technique qui fait fonctionner sur une machine physique (l'<b>hôte</b>) plusieurs machines virtuelles (les <b>invités</b> ou VM), chacune avec son propre système d'exploitation, isolée des autres. Un logiciel, l'<b>hyperviseur</b>, partage entre elles les ressources réelles : processeur, mémoire, stockage, réseau.</div>
+<p>Dans un datacenter sans virtualisation, chaque service occupe souvent un serveur physique utilisé à 10 ou 15 % de ses capacités. La virtualisation répond à ce gaspillage par trois démarches :</p>
+<table class="stack"><thead><tr><th>Terme</th><th>Définition</th></tr></thead><tbody>
+<tr><td data-l="Terme"><b>Mutualisation</b></td><td data-l="Définition">partager une même ressource physique entre plusieurs usages : un hôte, une baie de stockage, un réseau servent à de nombreuses VM</td></tr>
+<tr><td data-l="Terme"><b>Consolidation</b></td><td data-l="Définition">regrouper plusieurs serveurs physiques sous-utilisés en VM sur un nombre réduit d'hôtes</td></tr>
+<tr><td data-l="Terme"><b>Rationalisation</b></td><td data-l="Définition">adapter les ressources au besoin réel et standardiser l'infrastructure (modèles, matériel homogène, gestion centralisée)</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="Consolidation de serveurs physiques en machines virtuelles">
+<defs><marker id="ar116" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="20" width="90" height="45" rx="6"/><text class="s-m" x="65" y="40">AD</text><text class="s-m" x="65" y="56">12 %</text>
+<rect class="s-box" x="120" y="20" width="90" height="45" rx="6"/><text class="s-m" x="165" y="40">Fichiers</text><text class="s-m" x="165" y="56">15 %</text>
+<rect class="s-box" x="20" y="80" width="90" height="45" rx="6"/><text class="s-m" x="65" y="100">Messagerie</text><text class="s-m" x="65" y="116">20 %</text>
+<rect class="s-box" x="120" y="80" width="90" height="45" rx="6"/><text class="s-m" x="165" y="100">Web</text><text class="s-m" x="165" y="116">8 %</text>
+<rect class="s-box" x="20" y="140" width="90" height="45" rx="6"/><text class="s-m" x="65" y="160">Impression</text><text class="s-m" x="65" y="176">5 %</text>
+<rect class="s-box" x="120" y="140" width="90" height="45" rx="6"/><text class="s-m" x="165" y="160">Base de données</text><text class="s-m" x="165" y="176">18 %</text>
+<text class="s-t" x="115" y="205">6 serveurs physiques</text>
+<rect class="s-box" x="420" y="30" width="320" height="150" rx="10" style="stroke:var(--ac);stroke-width:2"/>
+<text class="s-t" x="580" y="52">1 hôte : hyperviseur, ≈ 75 %</text>
+<rect class="s-box s-dash" x="435" y="65" width="90" height="45" rx="6"/><text class="s-m" x="480" y="92">VM AD</text>
+<rect class="s-box s-dash" x="535" y="65" width="90" height="45" rx="6"/><text class="s-m" x="580" y="92">VM Fichiers</text>
+<rect class="s-box s-dash" x="635" y="65" width="90" height="45" rx="6"/><text class="s-m" x="680" y="92">VM Messagerie</text>
+<rect class="s-box s-dash" x="435" y="120" width="90" height="45" rx="6"/><text class="s-m" x="480" y="147">VM Web</text>
+<rect class="s-box s-dash" x="535" y="120" width="90" height="45" rx="6"/><text class="s-m" x="580" y="147">VM Impression</text>
+<rect class="s-box s-dash" x="635" y="120" width="90" height="45" rx="6"/><text class="s-m" x="680" y="147">VM BDD</text>
+<text class="s-m" x="315" y="95">consolidation</text></g>
+<path class="s-ln" d="M225 105L415 105" marker-end="url(#ar116)"/>
+</svg><figcaption><b>Figure 1.1</b> — Six serveurs physiques sous-utilisés regroupés sur un seul hôte (en production, on en prévoit au moins deux pour la tolérance aux pannes).</figcaption></figure>
+</section>
+
+<section class="ch" id="historique" data-toc="La virtualisation en quelques dates">
+<h2>La virtualisation en quelques dates</h2>
+<table class="stack"><thead><tr><th>Période</th><th>Événement</th></tr></thead><tbody>
+<tr><td data-l="Période">Années 1960-1970</td><td data-l="Événement">IBM met au point la virtualisation sur ses ordinateurs centraux (mainframes), d'abord en test puis en production</td></tr>
+<tr><td data-l="Période">Milieu des années 1990</td><td data-l="Événement">les émulateurs se répandent en micro-informatique (Atari, Amiga, Amstrad, consoles de jeu)</td></tr>
+<tr><td data-l="Période">Début des années 2000</td><td data-l="Événement">VMware développe et popularise la virtualisation logicielle des architectures x86</td></tr>
+<tr><td data-l="Période">2006</td><td data-l="Événement">les processeurs intègrent des instructions de virtualisation (Intel VT-x, AMD-V)</td></tr>
+<tr><td data-l="Période">2007</td><td data-l="Événement">Citrix rachète XenSource ; KVM est intégré au noyau Linux ; essor de l'infrastructure de bureaux virtuels (VDI)</td></tr>
+<tr><td data-l="Période">2008</td><td data-l="Événement">Microsoft lance Hyper-V avec Windows Server 2008</td></tr>
+<tr><td data-l="Période">2009</td><td data-l="Événement">pour la première fois, les entreprises comptent plus de serveurs virtuels que physiques</td></tr>
+<tr><td data-l="Période">2013 et après</td><td data-l="Événement">essor du cloud public et des conteneurs (Docker, puis Kubernetes)</td></tr>
+<tr><td data-l="Période">2023-2024</td><td data-l="Événement">Broadcom rachète VMware et passe aux abonnements ; de nombreuses entreprises étudient des alternatives (Proxmox VE, Hyper-V, XCP-ng, Nutanix)</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="usages" data-toc="Usages, avantages, inconvénients">
+<h2>Usages, avantages, inconvénients</h2>
+<div class="cmp"><div><b>Usages</b><p>Serveurs d'infrastructure, locaux ou dans le cloud. Environnements de test, de formation et de maquette. Compatibilité avec d'anciennes applications. Plan de reprise d'activité (PRA) : les VM se redémarrent sur un autre site.</p></div><div><b>Avantages</b><p>Meilleur taux d'utilisation du matériel, économies de matériel, de place et d'énergie. Déploiement en minutes à partir de modèles, instantanés avant une mise à jour. Déplacement des VM sans interruption, gestion fine de chaque service.</p></div></div>
+<div class="box danger"><b>Inconvénients</b>La <b>concentration</b> crée une dépendance : la panne d'un hôte arrête toutes ses VM, d'où la nécessité de clusters et de stockage partagé. La mise en œuvre demande un <b>investissement initial</b> (serveurs, stockage, licences) et des compétences. L'exploitation a ses <b>contraintes propres</b> : surveillance des ressources, sauvegarde adaptée, licences des systèmes invités, et dépendance à un éditeur.</div>
+</section>
+
+<section class="ch" id="secteurs" data-toc="Les secteurs de la virtualisation">
+<h2>Les secteurs de la virtualisation</h2>
+<p>La virtualisation ne concerne pas que les serveurs : elle s'applique à de nombreux éléments d'une infrastructure.</p>
+<table class="stack"><thead><tr><th>Secteur</th><th>Principe</th><th>Exemples</th></tr></thead><tbody>
+<tr><td data-l="Secteur">Poste de travail</td><td data-l="Principe">VM sur un PC pour tester ou faire tourner un autre système</td><td data-l="Exemples">VMware Workstation, VirtualBox, Hyper-V client</td></tr>
+<tr><td data-l="Secteur">Serveurs</td><td data-l="Principe">VM de production regroupées en clusters</td><td data-l="Exemples">vSphere, Hyper-V, Proxmox VE</td></tr>
+<tr><td data-l="Secteur">Bureaux (VDI)</td><td data-l="Principe">postes de travail virtuels hébergés au datacenter, accessibles à distance</td><td data-l="Exemples">Omnissa Horizon (ex-VMware Horizon), Citrix, Azure Virtual Desktop</td></tr>
+<tr><td data-l="Secteur">Applications</td><td data-l="Principe">application livrée sans être installée sur le poste</td><td data-l="Exemples">RemoteApp, App-V, plateformes PaaS</td></tr>
+<tr><td data-l="Secteur">Stations graphiques</td><td data-l="Principe">VM avec carte graphique partagée pour la CAO, la PAO, la 3D</td><td data-l="Exemples">GPU virtuels (vGPU)</td></tr>
+<tr><td data-l="Secteur">Réseau</td><td data-l="Principe">commutateurs, routeurs et pare-feu logiciels</td><td data-l="Exemples">vSwitch, VLAN, NSX, SDN</td></tr>
+<tr><td data-l="Secteur">Stockage</td><td data-l="Principe">disques de plusieurs serveurs regroupés en un espace partagé</td><td data-l="Exemples">vSAN, Storage Spaces Direct, Ceph</td></tr>
+<tr><td data-l="Secteur">Services</td><td data-l="Principe">applications isolées dans des conteneurs</td><td data-l="Exemples">Docker, Podman, Kubernetes</td></tr>
+</tbody></table>
+<div class="cmp"><div><b>Machine virtuelle</b><p>Embarque un système d'exploitation complet avec son noyau. Isolation forte, peut faire tourner Windows sur un hôte Linux. Démarre en dizaines de secondes, pèse plusieurs gigaoctets.</p></div><div><b>Conteneur</b><p>Partage le noyau de l'hôte, n'embarque que l'application et ses bibliothèques. Démarre en une seconde, pèse quelques mégaoctets, mais l'isolation est moins forte.</p></div></div>
+</section>
+
+<section class="ch" id="solutions" data-toc="Les principales solutions">
+<h2>Les principales solutions</h2>
+<table class="stack"><thead><tr><th>Usage</th><th>Solutions</th></tr></thead><tbody>
+<tr><td data-l="Usage">Poste de travail</td><td data-l="Solutions">VMware Workstation Pro (gratuit, y compris en entreprise, depuis fin 2024), Oracle VirtualBox (libre), Hyper-V client (Windows 10/11 Pro et Entreprise), QEMU, Parallels (macOS)</td></tr>
+<tr><td data-l="Usage">Serveurs</td><td data-l="Solutions">VMware vSphere (ESXi + vCenter), Microsoft Hyper-V (Windows Server, Azure Local), Proxmox VE (libre, basé sur KVM), XCP-ng (libre, basé sur Xen), Nutanix AHV, Red Hat OpenShift Virtualization (KVM)</td></tr>
+</tbody></table>
+<div class="box note"><b>Le marché a bougé</b>Depuis son rachat par Broadcom, VMware ne vend plus de licences perpétuelles : vSphere est proposé par abonnement, dans des offres groupées. Hyper-V, Proxmox VE et XCP-ng ont gagné du terrain, notamment dans les PME et les collectivités. Les concepts étudiés dans ce module (hôte, vSwitch, datastore, migration à chaud, modèles) se retrouvent dans toutes ces solutions, sous des noms différents.</div>
+<h3>Les éléments communs</h3>
+<p>Toutes les solutions s'organisent autour des mêmes éléments : l'<b>hyperviseur</b>, une <b>console de gestion</b> des VM, une <b>console d'accès</b> à l'écran de chaque VM, et des <b>composants complémentaires</b> installés dans l'invité (VMware Tools, services d'intégration Hyper-V, Guest Additions VirtualBox) pour les pilotes et l'intégration avec l'hôte.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Ce qu'on paramètre</th></tr></thead><tbody>
+<tr><td data-l="Élément">Matériel virtuel</td><td data-l="Paramètres">firmware BIOS ou UEFI, nombre de processeurs, mémoire, contrôleurs de disque</td></tr>
+<tr><td data-l="Élément">Médias amovibles</td><td data-l="Paramètres">image ISO dans un lecteur virtuel, périphérique USB transmis à la VM</td></tr>
+<tr><td data-l="Élément">Réseau virtuel</td><td data-l="Paramètres">pont, NAT, réseau interne ou privé, LAN dédié</td></tr>
+<tr><td data-l="Élément">Disques</td><td data-l="Paramètres">format <code>VMDK</code> (VMware), <code>VHDX</code> (Hyper-V), <code>VDI</code> (VirtualBox), <code>QCOW2</code> (KVM)</td></tr>
+<tr><td data-l="Élément">Configuration</td><td data-l="Paramètres">fichier décrivant la VM : <code>.vmx</code> (VMware), <code>.vmcx</code> (Hyper-V), <code>.vbox</code> (VirtualBox)</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="hyperviseurs" data-toc="Les types d'hyperviseurs">
+<h2>Les types d'hyperviseurs</h2>
+<div class="cmp"><div><b>Type 1 : natif (bare metal)</b><p>Installé <b>directement sur le matériel</b>, il fait office de système d'exploitation : un seul niveau entre les VM et le matériel. Performant et robuste, il équipe les serveurs de production.<br>ESXi, Hyper-V, KVM, Proxmox VE, XCP-ng.</p></div><div><b>Type 2 : hébergé</b><p>Installé comme une <b>application</b> sur un système d'exploitation existant : deux niveaux entre les VM et le matériel. Simple à utiliser, il convient aux tests, à la formation et aux maquettes.<br>VMware Workstation, VirtualBox, Parallels.</p></div></div>
+<figure class="fig"><svg viewBox="0 0 760 240" role="img" aria-label="Couches des hyperviseurs de type 1 et de type 2">
+<g text-anchor="middle">
+<text class="s-t" x="190" y="20">Type 1</text><text class="s-t" x="570" y="20">Type 2</text>
+<rect class="s-box s-dash" x="40" y="35" width="90" height="45" rx="6"/><text class="s-m" x="85" y="62">VM</text>
+<rect class="s-box s-dash" x="145" y="35" width="90" height="45" rx="6"/><text class="s-m" x="190" y="62">VM</text>
+<rect class="s-box s-dash" x="250" y="35" width="90" height="45" rx="6"/><text class="s-m" x="295" y="62">VM</text>
+<rect class="s-box" x="40" y="95" width="300" height="45" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="190" y="122">Hyperviseur</text>
+<rect class="s-box" x="40" y="185" width="300" height="45" rx="6"/><text class="s-t" x="190" y="212">Matériel</text>
+<rect class="s-box s-dash" x="420" y="35" width="90" height="45" rx="6"/><text class="s-m" x="465" y="62">VM</text>
+<rect class="s-box s-dash" x="525" y="35" width="90" height="45" rx="6"/><text class="s-m" x="570" y="62">VM</text>
+<rect class="s-box" x="630" y="35" width="90" height="100" rx="6"/><text class="s-m" x="675" y="80">Autres</text><text class="s-m" x="675" y="96">applications</text>
+<rect class="s-box" x="420" y="95" width="195" height="40" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="517" y="120">Hyperviseur</text>
+<rect class="s-box" x="420" y="140" width="300" height="40" rx="6"/><text class="s-t" x="570" y="165">Système d'exploitation hôte</text>
+<rect class="s-box" x="420" y="185" width="300" height="45" rx="6"/><text class="s-t" x="570" y="212">Matériel</text>
+<text class="s-m" x="190" y="165">1 niveau intermédiaire</text></g>
+</svg><figcaption><b>Figure 6.1</b> — Le type 2 ajoute la couche du système hôte entre les VM et le matériel.</figcaption></figure>
+<div class="box retiens"><b>Prérequis matériels</b>Tout hyperviseur moderne exige les extensions de virtualisation du processeur (<b>Intel VT-x</b> ou <b>AMD-V</b>), activées dans le firmware du serveur, et de préférence la traduction d'adresses de second niveau (<b>SLAT</b> : Intel EPT, AMD RVI) qui accélère la gestion de la mémoire des VM.</div>
+</section>
+
+<section class="ch" id="paravirtualisation" data-toc="Virtualisation et paravirtualisation">
+<h2>Virtualisation et paravirtualisation</h2>
+<p>En <b>virtualisation complète</b>, la VM s'adresse au matériel que lui présente l'hyperviseur sans savoir qu'il existe : l'hyperviseur intercepte et traduit ses instructions privilégiées. Cette traduction était autrefois logicielle (translation binaire) ; elle est aujourd'hui assistée par le processeur.</p>
+<p>En <b>paravirtualisation</b>, le système invité est <b>préparé</b> pour la virtualisation : au lieu d'être trompé, il appelle directement l'hyperviseur par des <b>hypercalls</b>. Les appels sont redirigés et non traduits, ce qui réduit la charge.</p>
+<figure class="fig"><svg viewBox="0 0 760 220" role="img" aria-label="Virtualisation complète et paravirtualisation">
+<defs><marker id="ar117" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<text class="s-t" x="190" y="20">Virtualisation complète</text><text class="s-t" x="570" y="20">Paravirtualisation</text>
+<rect class="s-box s-dash" x="60" y="35" width="260" height="40" rx="6"/><text class="s-m" x="190" y="60">VM non modifiée</text>
+<rect class="s-box" x="60" y="100" width="260" height="40" rx="6"/><text class="s-m" x="190" y="125">Traduction des instructions</text>
+<rect class="s-box" x="60" y="165" width="260" height="40" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="190" y="190">Hyperviseur</text>
+<rect class="s-box s-dash" x="440" y="35" width="260" height="40" rx="6"/><text class="s-m" x="570" y="60">VM avec pilotes adaptés</text>
+<rect class="s-box" x="440" y="165" width="260" height="40" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="570" y="190">Hyperviseur</text>
+<text class="s-mono" x="640" y="125">hypercalls</text></g>
+<path class="s-ln" d="M190 75L190 98" marker-end="url(#ar117)"/><path class="s-ln" d="M190 140L190 163" marker-end="url(#ar117)"/>
+<path class="s-ln" d="M570 75L570 163" marker-end="url(#ar117)"/>
+</svg><figcaption><b>Figure 7.1</b> — La paravirtualisation supprime l'étape de traduction.</figcaption></figure>
+<p>Aujourd'hui, les deux approches se combinent : le processeur assiste la virtualisation du processeur et de la mémoire, tandis que les <b>pilotes paravirtualisés</b> (cartes réseau <code>vmxnet3</code> et contrôleur <code>PVSCSI</code> chez VMware, <code>virtio</code> chez KVM, cartes synthétiques Hyper-V) accélèrent les disques et le réseau. C'est pourquoi l'installation des outils d'intégration dans chaque VM est indispensable.</p>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>hôte · invité · hyperviseur</code><p>vocabulaire de base</p></div><div><code>mutualisation</code><p>partager une ressource</p></div><div><code>consolidation</code><p>moins d'hôtes, plus de VM</p></div><div><code>rationalisation</code><p>adapter et standardiser</p></div>
+<div><code>VT-x · AMD-V · SLAT</code><p>prérequis processeur</p></div><div><code>type 1</code><p>sur le matériel : ESXi, Hyper-V, Proxmox</p></div><div><code>type 2</code><p>sur un OS : Workstation, VirtualBox</p></div><div><code>paravirtualisation</code><p>hypercalls, pilotes adaptés</p></div>
+<div><code>VMDK · VHDX · VDI · QCOW2</code><p>formats de disques</p></div><div><code>VDI</code><p>bureaux virtuels</p></div><div><code>conteneur</code><p>partage le noyau de l'hôte</p></div><div><code>concentration</code><p>risque principal</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les offres commerciales des éditeurs évoluent souvent : vérifiez les conditions de licence en vigueur avant tout projet.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

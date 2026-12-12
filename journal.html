@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121315"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/img/icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/img/icone-180.png">
+<title>TSSR.lab — Le Journal TSSR</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('tssr-theme')||'dark'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/cours.css">
+<style>
+.jn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.jn{position:relative;display:flex;flex-direction:column;gap:10px;padding:20px 22px 18px;border-radius:20px;background:var(--s1);border:1px solid var(--bd);color:var(--tx);overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
+.jn::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--jc)}
+.jn:hover{transform:translateY(-3px);border-color:var(--jc);box-shadow:var(--sh)}
+.jn-h{display:flex;align-items:center;gap:10px}
+.jn-i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--jg)}
+.jn-i svg{width:19px;height:19px;fill:none;stroke:#FFFFFF;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.jn-c{font:700 12px 'Plus Jakarta Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--jc)}
+.jn-d{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--mu);white-space:nowrap}
+.jn h2{margin:0;font:600 19px/1.3 'Outfit',sans-serif}
+.jn p{margin:0;font-size:14.5px;line-height:1.55;color:var(--mu);flex:1}
+.jn-f{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid var(--bd);font-size:13px;font-weight:700}
+.jn-f .go{color:var(--jc)}
+.jn-sec{display:flex;flex-direction:column;gap:14px}
+.jn-sec h2.t{margin:0;font:600 26px 'Outfit',sans-serif}
+.jn-src{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.jn-s{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:14px;background:var(--s1);border:1px solid var(--bd);color:var(--tx);transition:border-color .2s}
+.jn-s:hover{border-color:var(--ac)}
+.jn-s small{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mu)}
+.jn-s b{font-size:15px}.jn-s span{font-size:13px;color:var(--mu)}
+.jn-note{font-size:13.5px;color:var(--mu);margin:0}
+.jn-0{padding:30px;text-align:center;color:var(--mu)}
+</style>
+</head>
+<body class="root" data-page="journal">
+<div class="layout">
+<main id="main">
+
+<section class="c-head up" data-bloc="En-tête" aria-labelledby="jn-titre">
+<div class="c-top">
+<div>
+<div class="c-sur">Veille technologique</div>
+<h1 id="jn-titre">Le Journal TSSR</h1>
+<p class="c-lead" id="lead"></p>
+</div>
+<div class="c-kpi" id="kpi"></div>
+</div>
+</section>
+
+<div class="c-tools up" style="animation-delay:.15s"><label class="c-find">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+<input id="find" type="search" placeholder="Filtrer : faille, noyau, Patch Tuesday…" aria-label="Filtrer les articles" autocomplete="off">
+</label>
+<div class="chips" id="chips" role="group" aria-label="Filtrer par catégorie"></div>
+</div>
+
+<div class="jn-grid up" id="grid" style="animation-delay:.25s" aria-live="polite"></div>
+
+<section class="jn-sec up" style="animation-delay:.3s" data-bloc="Sources de veille" aria-labelledby="src-h">
+<h2 class="t" id="src-h">Sources de veille</h2>
+<p class="jn-note">Les sites à suivre pour rester à jour : alertes officielles, éditeurs et presse spécialisée. Les liens s'ouvrent dans un nouvel onglet.</p>
+<div class="jn-src" id="src"></div>
+</section>
+
+</main>
+</div>
+<script src="assets/data/journal.js"></script>
+<script src="assets/data/donnees.js"></script>
+<script>
+(function(){
+var D=window.TSSR||{},A=D.journalArticles||[],S=D.veille||[],$=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var safe=function(u){return /^https:\/\//.test(u||'')?u:'#'};
+var STY={};(D.journal||[]).forEach(function(j){STY[j.cat]=[j.color,j.bg,j.icon]});
+var DEF=['#C38A12','linear-gradient(135deg,#FFD976,#C38A12)','M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zM17 9h3v10a2 2 0 0 1-2 2M8 9h5M8 13h5M8 17h3'];
+var cats=[];A.forEach(function(a){if(cats.indexOf(a.cat)<0)cats.push(a.cat)});
+var srcs=[];A.forEach(function(a){if(srcs.indexOf(a.source)<0)srcs.push(a.source)});
+$('lead').textContent='Les actualités qui comptent pour un technicien systèmes et réseaux, collectées chaque matin sur des sites reconnus, avec le résumé publié par chaque site et le lien vers l’article. Dernière mise à jour : '+(D.journalMaj||'—')+'.';
+$('kpi').innerHTML=[[A.length,'articles'],[cats.length,'catégories'],[srcs.length,'sources']].map(function(k){return '<div class="kpi"><b>'+k[0]+'</b><span>'+k[1]+'</span></div>'}).join('');
+var h=decodeURIComponent(location.hash.slice(1)),filtre=cats.indexOf(h)>-1?h:'tout';
+$('chips').innerHTML=['tout'].concat(cats).map(function(c){var n=c==='tout'?A.length:A.filter(function(a){return a.cat===c}).length;return '<button type="button" data-f="'+esc(c)+'" aria-pressed="'+(c===filtre)+'">'+(c==='tout'?'Toutes':esc(c))+' · '+n+'</button>'}).join('');
+var norm=function(s){return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')};
+function draw(){
+ var q=norm($('find').value.trim());
+ var L=A.filter(function(a){return (filtre==='tout'||a.cat===filtre)&&(!q||norm(a.titre+' '+a.resume+' '+a.source+' '+a.cat).indexOf(q)>-1)});
+ $('grid').innerHTML=L.length?L.map(function(a){var c=STY[a.cat]||DEF;return '<a class="jn" href="'+esc(safe(a.url))+'" target="_blank" rel="noopener noreferrer" style="--jc:'+esc(c[0])+';--jg:'+esc(c[1])+'">'
+  +'<div class="jn-h"><span class="jn-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+esc(c[2])+'"/></svg></span><span class="jn-c">'+esc(a.cat)+'</span><span class="jn-d">'+esc(a.date)+'</span></div>'
+  +'<h2>'+esc(a.titre)+'</h2><p>'+esc(a.resume)+'</p>'
+  +'<div class="jn-f"><span style="color:var(--mu);font-weight:600">'+esc(a.source)+'</span><span class="go">Lire l’article ↗</span></div></a>'}).join('')
+  :'<p class="jn-0">Aucun article ne correspond à ce filtre.</p>';
+}
+$('src').innerHTML=S.map(function(s){return '<a class="jn-s" href="'+esc(safe(s.url))+'" target="_blank" rel="noopener noreferrer"><small>'+esc(s.cat)+'</small><b>'+esc(s.nom)+' ↗</b><span>'+esc(s.desc)+'</span></a>'}).join('');
+$('chips').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;filtre=b.dataset.f;$('chips').querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});draw()});
+$('find').addEventListener('input',draw);
+draw();
+})();
+</script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>

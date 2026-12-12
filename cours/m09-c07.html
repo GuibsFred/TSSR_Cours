@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNS faisant autorité avec BIND</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m09-c07',module:'Services réseau Linux',chapter:'Cours 7',short:'Zones directes et inverses, fichiers de zone, SOA, primaire et secondaire, transferts',quiz:[
+['Qu’est-ce qu’un serveur DNS faisant autorité ?',['Un résolveur','La source d’information pour un ou plusieurs domaines, interrogée par les résolveurs','Un serveur racine uniquement','Un client DNS'],1,'Il héberge la zone en primaire (modifiable) ou en secondaire (copie).'],
+['Dans quel fichier déclare-t-on les zones hébergées par BIND sous Debian ?',['named.conf.options','named.conf.local','named.conf.default-zones','resolv.conf'],1,'Chaque zone indique son type et son fichier de données.'],
+['Que doit-on modifier à chaque changement d’un fichier de zone primaire ?',['Le nom de la zone','Le numéro de série du SOA','Le TTL','Rien'],1,'Format conseillé AAAAMMJJnn ; sans augmentation, les secondaires ne se mettent pas à jour.'],
+['Dans un fichier de zone, que représente « @ » ?',['Une adresse e-mail','Le nom de la zone elle-même ($ORIGIN)','Le serveur primaire','Un commentaire'],1,'@ IN NS srv-deb02.entreprise.lan. déclare un serveur de noms de la zone.'],
+['Dans la zone entreprise.lan, « srv-deb01 IN CNAME ns1.entreprise.lan » sans point final pointe vers :',['ns1.entreprise.lan','ns1.entreprise.lan.entreprise.lan','ns1','une erreur de syntaxe'],1,'Un nom sans point final est complété par l’origine : piège classique.'],
+['Comment s’appelle la zone inverse de 172.18.10.0/24 ?',['172.18.10.in-addr.arpa','10.18.172.in-addr.arpa','inverse.172.18.10','10.18.172.arpa'],1,'On y place des enregistrements PTR : 254 IN PTR rt-deb01.entreprise.lan.'],
+['Quelle commande vérifie un fichier de zone ?',['named-checkzone entreprise.lan /etc/bind/db.entreprise.lan','dig axfr','rndc flush','named -z'],0,'named-checkconf -z vérifie la configuration et toutes les zones.'],
+['Quelle directive limite les transferts de zone au serveur secondaire ?',['allow-query','allow-transfer { 192.168.10.11; };','allow-recursion','also-notify'],1,'Par défaut, BIND autorise les transferts : à restreindre.'],
+['Comment le secondaire est-il prévenu d’une modification sur le primaire ?',['Il ne l’est jamais','Par une notification NOTIFY envoyée aux serveurs NS de la zone, puis il compare le numéro de série','Par e-mail','Par DHCP'],1,'Il interroge aussi périodiquement le primaire selon le champ Refresh du SOA.'],
+['Quelle commande teste un transfert de zone complet ?',['dig axfr entreprise.lan @192.168.10.12','dig +trace','host -t a','rndc reload'],0,'Si le transfert est refusé, la réponse indique « Transfer failed ».']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services réseau Linux · Cours 7</div>
+<h1>DNS faisant autorité avec BIND</h1>
+<p class="lead">Le résolveur sait trouver les noms d'Internet ; il faut maintenant que les serveurs et équipements de l'entreprise aient eux aussi un nom. On crée pour cela des zones sur un serveur faisant autorité : une zone directe pour le domaine interne, des zones inverses pour chaque réseau. Ce cours les met en place avec BIND, puis ajoute un serveur secondaire pour la redondance.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>distinguer zones directes et inverses, primaires et secondaires ;</li>
+<li>déclarer une zone dans BIND ;</li>
+<li>écrire un fichier de zone avec SOA, NS et enregistrements ;</li>
+<li>créer les zones inverses de vos réseaux ;</li>
+<li>vérifier et recharger zones et configuration ;</li>
+<li>mettre en place un serveur secondaire et sécuriser les transferts.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="autorite" data-toc="Le serveur faisant autorité">
+<h2>Le serveur faisant autorité</h2>
+<p>Un serveur DNS faisant autorité est la <b>source d'information</b> d'un ou plusieurs domaines. Les résolveurs l'interrogent pour obtenir les enregistrements de ces domaines. Il peut gérer la zone d'origine (<b>primaire</b>) ou une copie (<b>secondaire</b>).</p>
+<p>Une <b>zone</b> regroupe les informations ayant une caractéristique commune :</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Zone directe et zone inverse">
+<defs><marker id="ar101" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="20" width="340" height="160" rx="12"/><text class="s-t" x="190" y="48">zone directe : entreprise.lan</text>
+<text class="s-m s-mono" x="190" y="84">srv-deb01   A   192.168.10.11</text><text class="s-m s-mono" x="190" y="108">srv-deb02   A   192.168.10.12</text><text class="s-m s-mono" x="190" y="132">rt-deb01    A   172.18.10.254</text><text class="s-m" x="190" y="164">même nom de domaine : nom → adresse</text>
+<rect class="s-box" x="400" y="20" width="340" height="160" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="570" y="48">zone inverse : 10.168.192.in-addr.arpa</text>
+<text class="s-m s-mono" x="570" y="84">11   PTR   srv-deb01.entreprise.lan.</text><text class="s-m s-mono" x="570" y="108">12   PTR   srv-deb02.entreprise.lan.</text><text class="s-m s-mono" x="570" y="132">254  PTR   rt-deb01.entreprise.lan.</text><text class="s-m" x="570" y="164">même réseau : adresse → nom</text>
+</g>
+</svg><figcaption><b>Figure 1.1</b> — Une zone directe par domaine, une zone inverse par réseau.</figcaption></figure>
+<div class="box retiens"><b>Primaire et secondaire, zone par zone</b>Les rôles primaire et secondaire se définissent <b>pour chaque zone</b>. Un même serveur peut être primaire d'une zone et secondaire d'une autre. Un serveur peut aussi être à la fois résolveur pour les clients et serveur faisant autorité pour le domaine interne : c'est le cas courant en entreprise.</div>
+</section>
+
+<section class="ch" id="enregistrements" data-toc="Les enregistrements">
+<h2>Les enregistrements</h2>
+<table class="stack"><thead><tr><th>Type</th><th>Rôle</th><th>Exemple dans un fichier de zone</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>SOA</b></td><td data-l="Rôle">caractéristiques de la zone ; nom du serveur primaire</td><td data-l="Exemple">voir plus bas</td></tr>
+<tr><td data-l="Type"><b>NS</b></td><td data-l="Rôle">serveurs qui font autorité (ils doivent être résolvables)</td><td data-l="Exemple"><code>@ IN NS srv-deb02.entreprise.lan.</code></td></tr>
+<tr><td data-l="Type"><b>A</b> / <b>AAAA</b></td><td data-l="Rôle">nom → adresse IPv4 / IPv6</td><td data-l="Exemple"><code>srv-deb01 IN A 192.168.10.11</code></td></tr>
+<tr><td data-l="Type"><b>CNAME</b></td><td data-l="Rôle">alias vers un autre nom</td><td data-l="Exemple"><code>intranet IN CNAME srv-web01</code></td></tr>
+<tr><td data-l="Type"><b>MX</b></td><td data-l="Rôle">serveur de messagerie, avec priorité</td><td data-l="Exemple"><code>@ IN MX 10 mail</code></td></tr>
+<tr><td data-l="Type"><b>SRV</b></td><td data-l="Rôle">serveur fournissant un service</td><td data-l="Exemple"><code>_ldap._tcp IN SRV 0 0 389 srv-ad01</code></td></tr>
+<tr><td data-l="Type"><b>PTR</b></td><td data-l="Rôle">adresse → nom, zones inverses uniquement</td><td data-l="Exemple"><code>11 IN PTR srv-deb01.entreprise.lan.</code></td></tr>
+</tbody></table>
+<p>Un nom peut porter plusieurs enregistrements A : un routeur qui a une adresse dans chaque réseau, ou un service réparti sur plusieurs serveurs. Un nom qui porte un CNAME ne peut en revanche porter aucun autre enregistrement.</p>
+</section>
+
+<section class="ch" id="declarer" data-toc="Déclarer une zone">
+<h2>Déclarer une zone dans BIND</h2>
+<p>Deux étapes : déclarer la zone dans <code>/etc/bind/named.conf.local</code>, puis écrire son fichier de données.</p>
+<div class="cb" data-sh="bash" data-code="#/etc/bind/named.conf.local sur srv-deb02 (primaire)&#10;&gt;zone &quot;entreprise.lan&quot; {&#10;&gt;    type primary;&#10;&gt;    file &quot;/etc/bind/db.entreprise.lan&quot;;&#10;&gt;    allow-transfer { 192.168.10.11; };&#10;&gt;};&#10;&gt;&#10;&gt;zone &quot;10.168.192.in-addr.arpa&quot; {&#10;&gt;    type primary;&#10;&gt;    file &quot;/etc/bind/db.192.168.10&quot;;&#10;&gt;    allow-transfer { 192.168.10.11; };&#10;&gt;};&#10;&gt;&#10;&gt;zone &quot;10.18.172.in-addr.arpa&quot; {&#10;&gt;    type primary;&#10;&gt;    file &quot;/etc/bind/db.172.18.10&quot;;&#10;&gt;    allow-transfer { 192.168.10.11; };&#10;&gt;};"></div>
+<div class="box note"><b>master et slave</b>Les versions récentes de BIND utilisent <code>primary</code> et <code>secondary</code> ; les anciens mots-clés <code>master</code> et <code>slave</code>, très présents dans la documentation, restent acceptés.</div>
+</section>
+
+<section class="ch" id="fichier" data-toc="Le fichier de zone">
+<h2>Le fichier de zone</h2>
+<p>Il comporte trois parties : les <b>directives</b> globales, le <b>SOA</b> et les <b>NS</b>, puis les <b>enregistrements</b>.</p>
+<div class="cb" data-sh="bash" data-code="#/etc/bind/db.entreprise.lan&#10;&gt;$TTL 86400&#10;&gt;$ORIGIN entreprise.lan.&#10;&gt;&#10;&gt;@   IN  SOA  srv-deb02.entreprise.lan. admin.entreprise.lan. (&#10;&gt;            2026121001  ; numéro de série AAAAMMJJnn&#10;&gt;            86400       ; Refresh : vérification par les secondaires&#10;&gt;            7200        ; Retry : nouvel essai après échec&#10;&gt;            3600000     ; Expire : fin d'autorité des secondaires&#10;&gt;            3600 )      ; durée du cache négatif&#10;&gt;&#10;&gt;@          IN  NS     srv-deb02.entreprise.lan.&#10;&gt;@          IN  NS     srv-deb01.entreprise.lan.&#10;&gt;&#10;&gt;srv-deb01  IN  A      192.168.10.11&#10;&gt;srv-deb02  IN  A      192.168.10.12&#10;&gt;rt-deb01   IN  A      192.168.10.254&#10;&gt;rt-deb01   IN  A      172.18.10.254&#10;&gt;pfsense    IN  A      172.30.10.1&#10;&gt;ns1        IN  A      192.168.10.12&#10;&gt;intranet   IN  CNAME  srv-deb01.entreprise.lan."></div>
+<table class="stack"><thead><tr><th>Élément</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>$TTL</code></td><td data-l="Signification">durée de cache par défaut des enregistrements (secondes)</td></tr>
+<tr><td data-l="Élément"><code>$ORIGIN</code></td><td data-l="Signification">domaine ajouté aux noms sans point final (par défaut, le nom de la zone)</td></tr>
+<tr><td data-l="Élément"><code>@</code></td><td data-l="Signification">l'origine, c'est-à-dire la zone elle-même</td></tr>
+<tr><td data-l="Élément">SOA : <code>srv-deb02.entreprise.lan.</code></td><td data-l="Signification">serveur primaire</td></tr>
+<tr><td data-l="Élément">SOA : <code>admin.entreprise.lan.</code></td><td data-l="Signification">adresse du responsable, le premier point remplaçant le <code>@</code> (<code>admin@entreprise.lan</code>)</td></tr>
+<tr><td data-l="Élément">Numéro de série</td><td data-l="Signification">à <b>augmenter à chaque modification</b> ; format conseillé AAAAMMJJnn</td></tr>
+</tbody></table>
+<div class="box danger"><b>Le point final</b>Un nom qui ne se termine pas par un point est complété par l'origine. Écrire <code>srv-deb01.entreprise.lan</code> sans point donne <code>srv-deb01.entreprise.lan.entreprise.lan.</code> : la résolution échoue sans message d'erreur. Écrivez soit le nom court (<code>srv-deb01</code>), soit le nom complet <b>avec</b> son point final.</div>
+</section>
+
+<section class="ch" id="inverse" data-toc="Les zones inverses">
+<h2>Les zones inverses</h2>
+<p>Le nom d'une zone inverse reprend les octets réseau de l'adresse <b>dans l'ordre inverse</b>, suivis de <code>in-addr.arpa</code>. Dans le fichier, chaque enregistrement PTR est désigné par la partie hôte de l'adresse.</p>
+<div class="cb" data-sh="bash" data-code="#/etc/bind/db.192.168.10&#10;&gt;$TTL 86400&#10;&gt;@   IN  SOA  srv-deb02.entreprise.lan. admin.entreprise.lan. (&#10;&gt;            2026121001 86400 7200 3600000 3600 )&#10;&gt;@    IN  NS   srv-deb02.entreprise.lan.&#10;&gt;@    IN  NS   srv-deb01.entreprise.lan.&#10;&gt;11   IN  PTR  srv-deb01.entreprise.lan.&#10;&gt;12   IN  PTR  srv-deb02.entreprise.lan.&#10;&gt;254  IN  PTR  rt-deb01.entreprise.lan.&#10;#/etc/bind/db.172.18.10&#10;&gt;$TTL 86400&#10;&gt;@   IN  SOA  srv-deb02.entreprise.lan. admin.entreprise.lan. (&#10;&gt;            2026121001 86400 7200 3600000 3600 )&#10;&gt;@    IN  NS   srv-deb02.entreprise.lan.&#10;&gt;254  IN  PTR  rt-deb01.entreprise.lan."></div>
+<p>Dans une zone inverse, les noms de destination sont toujours écrits complets, <b>avec</b> le point final : l'origine est ici <code>10.168.192.in-addr.arpa.</code>.</p>
+</section>
+
+<section class="ch" id="tester" data-toc="Vérifier et recharger">
+<h2>Vérifier et recharger</h2>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb02:~#}named-checkzone entreprise.lan /etc/bind/db.entreprise.lan&#10;&gt;zone entreprise.lan/IN: loaded serial 2026121001&#10;&gt;OK&#10;{root@srv-deb02:~#}named-checkzone 10.168.192.in-addr.arpa /etc/bind/db.192.168.10&#10;#configuration et toutes les zones d'un coup&#10;{root@srv-deb02:~#}named-checkconf -z&#10;{root@srv-deb02:~#}rndc reload&#10;#ou une seule zone&#10;{root@srv-deb02:~#}rndc reload entreprise.lan"></div>
+<div class="cb" data-sh="bash" data-code="{user01@cli-deb01:~$}dig +short srv-deb01.entreprise.lan @192.168.10.12&#10;&gt;192.168.10.11&#10;{user01@cli-deb01:~$}dig +short -x 192.168.10.254 @192.168.10.12&#10;&gt;rt-deb01.entreprise.lan.&#10;{user01@cli-deb01:~$}dig SOA entreprise.lan @192.168.10.12&#10;{user01@cli-deb01:~$}dig NS entreprise.lan +short"></div>
+<p>Dans la réponse de <code>dig</code>, le drapeau <code>aa</code> (<i>authoritative answer</i>) confirme que la réponse vient d'un serveur qui fait autorité. Pour que les postes utilisent le nom court, on distribue le domaine par DHCP (<code>option domain-name "entreprise.lan";</code> dans <code>dhcpd.conf</code>).</p>
+</section>
+
+<section class="ch" id="secondaire" data-toc="Le serveur secondaire">
+<h2>Le serveur secondaire</h2>
+<p>Un second serveur faisant autorité assure la continuité si le primaire tombe. Il reçoit une copie de la zone par <b>transfert</b>.</p>
+<figure class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Primaire et secondaire">
+<defs><marker id="ar102" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="30" y="30" width="200" height="120" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="130" y="62">srv-deb02</text><text class="s-m" x="130" y="82">primaire</text><text class="s-m s-mono" x="130" y="106">série 2026121002</text><text class="s-m" x="130" y="128">allow-transfer</text>
+<rect class="s-box" x="530" y="30" width="200" height="120" rx="12"/><text class="s-t" x="630" y="62">srv-deb01</text><text class="s-m" x="630" y="82">secondaire</text><text class="s-m s-mono" x="630" y="106">série 2026121001</text><text class="s-m" x="630" y="128">primaries</text>
+<text class="s-m" x="380" y="52">NOTIFY</text><text class="s-m" x="380" y="96">SOA ? série plus grande → IXFR / AXFR</text><text class="s-m" x="380" y="140">copie de la zone</text>
+</g>
+<path class="s-ln" d="M230 60L528 60" marker-end="url(#ar102)"/><path class="s-ln" d="M530 104L232 104" marker-end="url(#ar102)"/><path class="s-ln" d="M230 148L528 148" marker-end="url(#ar102)"/>
+</svg><figcaption><b>Figure 7.1</b> — Le secondaire se met à jour quand le numéro de série augmente.</figcaption></figure>
+<h3>Sur le primaire</h3>
+<ol class="steps">
+<li>Déclarer le secondaire comme serveur de noms : enregistrement <code>NS</code> dans la zone, avec son enregistrement <code>A</code>.</li>
+<li>Restreindre les transferts au secondaire : <code>allow-transfer { 192.168.10.11; };</code>. Sans cette directive, BIND autorise les transferts vers tout le monde.</li>
+<li>Augmenter le numéro de série, vérifier, recharger. Le primaire envoie une notification <b>NOTIFY</b> aux serveurs listés dans les NS.</li>
+</ol>
+<div class="cb" data-sh="bash" data-code="#avant restriction : n'importe quel poste obtient toute la zone&#10;{user01@cli-deb01:~$}dig axfr entreprise.lan @192.168.10.12&#10;#après restriction&#10;{user01@cli-deb01:~$}dig axfr entreprise.lan @192.168.10.12&#10;&gt;; Transfer failed."></div>
+<h3>Sur le secondaire</h3>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}apt install bind9&#10;#/etc/bind/named.conf.local&#10;&gt;zone &quot;entreprise.lan&quot; {&#10;&gt;    type secondary;&#10;&gt;    primaries { 192.168.10.12; };&#10;&gt;    file &quot;/var/cache/bind/db.entreprise.lan&quot;;&#10;&gt;};&#10;&gt;zone &quot;10.168.192.in-addr.arpa&quot; {&#10;&gt;    type secondary;&#10;&gt;    primaries { 192.168.10.12; };&#10;&gt;    file &quot;/var/cache/bind/db.192.168.10&quot;;&#10;&gt;};&#10;{root@srv-deb01:~#}named-checkconf -z &amp;&amp; rndc reload&#10;{root@srv-deb01:~#}ls /var/cache/bind/&#10;&gt;db.192.168.10  db.entreprise.lan  managed-keys.bind&#10;{user01@cli-deb01:~$}dig SOA entreprise.lan @192.168.10.11 +short"></div>
+<div class="box note"><b>Pourquoi /var/cache/bind ?</b>Le secondaire doit pouvoir écrire le fichier qu'il reçoit ; sous Debian, le service n'a le droit d'écrire que dans <code>/var/cache/bind</code>. Ce fichier est stocké en format binaire : on le consulte avec <code>named-compilezone -f raw -F text</code>, ou en ajoutant <code>masterfile-format text;</code> à la zone.</div>
+<h3>Observer et tester la bascule</h3>
+<div class="cb" data-sh="bash" data-code="#journaliser les requêtes reçues&#10;{root@srv-deb02:~#}rndc querylog on&#10;{root@srv-deb02:~#}journalctl -fu named&#10;&gt;zone entreprise.lan/IN: sending notifies (serial 2026121002)&#10;&gt;client @0x7f… 192.168.10.11#41537 (entreprise.lan): transfer of 'entreprise.lan/IN': IXFR started&#10;#forcer une mise à jour depuis le secondaire&#10;{root@srv-deb01:~#}rndc retransfer entreprise.lan&#10;#simuler la panne du primaire : la résolution continue via le secondaire&#10;{root@srv-deb02:~#}systemctl stop named&#10;{user01@cli-deb01:~$}ping -c 1 srv-deb02.entreprise.lan"></div>
+<div class="box retiens"><b>Penser aux clients et au reste</b>La bascule ne fonctionne que si les clients connaissent les <b>deux</b> serveurs (option <code>domain-name-servers</code> du DHCP, <code>resolv.conf</code>). Le secondaire doit aussi être configuré en résolveur (ACL, redirecteurs) comme le primaire, et recevoir les zones inverses, sinon une partie du service disparaît avec le primaire.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>Directe · inverse</code><p>par domaine, par réseau</p></div><div><code>Primaire · secondaire</code><p>défini zone par zone</p></div><div><code>named.conf.local</code><p>déclarer les zones</p></div><div><code>type primary · file</code><p>zone primaire</p></div>
+<div><code>$TTL · $ORIGIN · @</code><p>directives</p></div><div><code>SOA · série AAAAMMJJnn</code><p>à augmenter</p></div><div><code>Point final</code><p>nom complet</p></div><div><code>x.y.z.in-addr.arpa · PTR</code><p>zone inverse</p></div>
+<div><code>named-checkzone · -z</code><p>vérifier</p></div><div><code>rndc reload</code><p>recharger</p></div><div><code>allow-transfer</code><p>restreindre les transferts</p></div><div><code>type secondary · primaries</code><p>serveur secondaire</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de domaine et adresses de ce cours sont des exemples génériques.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

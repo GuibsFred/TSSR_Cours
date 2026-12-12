@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les applications de virtualisation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m13-c02',module:'Virtualisation de serveurs',chapter:'Cours 2',short:'VMware Workstation : prérequis, interface, création de VM, modes réseau, instantanés, clones, OVF, dépannage',quiz:[
+['Quel prérequis matériel est indispensable pour VMware Workstation ?',['Une carte graphique dédiée','Les extensions de virtualisation du processeur (VT-x ou AMD-V) activées dans le firmware','Deux cartes réseau','Un disque de 2 To'],1,'Sans elles, les VM 64 bits ne démarrent pas.'],
+['Une VM créée avec une version matérielle récente fonctionne-t-elle dans une version plus ancienne de Workstation ?',['Oui, toujours','Non : la compatibilité ne va que vers les versions plus récentes','Seulement sous Linux','Seulement avec un snapshot'],1,'Choisissez la compatibilité matérielle à la création si la VM doit circuler.'],
+['Quelle combinaison rend le clavier et la souris à l’hôte ?',['Ctrl + Alt','Alt + F4','Ctrl + Maj','Échap'],0,'Ctrl + Alt + Inser envoie Ctrl + Alt + Suppr à la VM.'],
+['Quel mode réseau connecte la VM directement au réseau physique, comme une machine de plus ?',['NAT','Host-only','Bridged (pont)','LAN segment'],2,'La VM obtient une adresse du réseau réel, et y est exposée.'],
+['Quel réseau virtuel correspond au mode NAT par défaut ?',['VMnet0','VMnet1','VMnet8','VMnet2'],2,'VMnet0 : pont, VMnet1 : host-only.'],
+['Quel mode isole des VM entre elles, sans aucun lien avec l’hôte ?',['Bridged','NAT','Host-only','LAN segment'],3,'Idéal pour simuler les réseaux d’une maquette.'],
+['Pourquoi choisir « I will install the operating system later » ?',['C’est plus rapide','Pour éviter l’installation automatique avec des paramètres non maîtrisés','C’est obligatoire','Pour économiser de l’espace'],1,'On garde la main sur le partitionnement, la langue et les comptes.'],
+['Qu’est-ce qu’un instantané (snapshot) ?',['Une capture d’écran','L’état de la VM à un instant, auquel on peut revenir','Une sauvegarde complète et autonome','Un clone'],1,'Ce n’est pas une sauvegarde : il dépend du disque d’origine.'],
+['Quelle différence entre clone lié et clone complet ?',['Aucune','Le clone lié dépend du disque du parent et prend peu de place ; le clone complet est une copie indépendante','Le clone complet est plus petit','Le clone lié ne démarre pas'],1,'Clone lié : parfait pour une maquette, dangereux si le parent disparaît.'],
+['Quel format permet d’échanger une VM entre solutions de virtualisation ?',['ISO','OVF / OVA','VMX','LCK'],1,'OVA est la version en un seul fichier.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Virtualisation de serveurs · Cours 2</div>
+<h1>Les applications de virtualisation</h1>
+<p class="lead">Sur un poste de travail, un hyperviseur de type 2 permet de monter une maquette complète : un contrôleur de domaine, un serveur de fichiers et un poste client, sur un seul PC. Ce cours prend l'exemple de VMware Workstation, très utilisé en formation et en entreprise, avec les équivalents dans VirtualBox. Il couvre l'installation, la création d'une VM, les modes réseau, les instantanés et les problèmes courants.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>vérifier les prérequis et installer VMware Workstation ;</li>
+<li>créer et paramétrer une machine virtuelle ;</li>
+<li>choisir le bon mode réseau ;</li>
+<li>utiliser instantanés, clones et export OVF ;</li>
+<li>résoudre les problèmes les plus fréquents.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="prerequis" data-toc="Prérequis et installation">
+<h2>Prérequis et installation</h2>
+<p>VMware Workstation Pro est un hyperviseur de <b>type 2</b> pour Windows et Linux. Depuis fin 2024, il est <b>gratuit</b> pour tous les usages, y compris professionnels ; on le télécharge depuis le portail de support de Broadcom, avec un compte gratuit. VirtualBox, libre et multiplateforme, offre des fonctions comparables.</p>
+<table class="stack"><thead><tr><th>Ressource</th><th>Exigence</th></tr></thead><tbody>
+<tr><td data-l="Ressource">Processeur</td><td data-l="Exigence">64 bits avec <b>Intel VT-x</b> ou <b>AMD-V</b>, activé dans le BIOS/UEFI de la machine physique</td></tr>
+<tr><td data-l="Ressource">Mémoire</td><td data-l="Exigence">celle de l'hôte <b>plus</b> celle de toutes les VM allumées en même temps : 16 Go minimum pour une maquette de 3 ou 4 VM, 32 Go conseillés</td></tr>
+<tr><td data-l="Ressource">Stockage</td><td data-l="Exigence">un <b>SSD</b> de préférence, avec de l'espace pour tous les disques virtuels et leurs instantanés</td></tr>
+<tr><td data-l="Ressource">Système hôte</td><td data-l="Exigence">Windows 10/11 ou Windows Server 64 bits, ou une distribution Linux récente</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#vérifier sous Windows que la virtualisation est activée dans le firmware&#10;{PS C:\&gt;}(Get-CimInstance Win32_Processor).VirtualizationFirmwareEnabled&#10;&gt;True&#10;{PS C:\&gt;}systeminfo | Select-String &quot;Hyper-V|virtualisation&quot;"></div>
+<div class="box note"><b>Cohabitation avec Hyper-V</b>Quand Hyper-V, le sous-système Linux (WSL 2) ou la sécurité basée sur la virtualisation est actif, Windows occupe lui-même les extensions de virtualisation. Les versions récentes de Workstation et de VirtualBox fonctionnent alors par-dessus l'hyperviseur de Windows, avec des performances un peu moindres. Certaines fonctions (virtualisation imbriquée d'ESXi) exigent de désactiver Hyper-V.</div>
+<p>On installe la <b>dernière version</b> disponible, avec les paramètres par défaut : elle prend en charge les systèmes invités les plus récents.</p>
+<div class="box danger"><b>Compatibilité matérielle à sens unique</b>Chaque VM porte une <b>version de matériel virtuel</b>. Une VM ancienne fonctionne dans une version plus récente de Workstation, mais une VM créée avec une version récente ne s'ouvre pas dans une version plus ancienne (ni sur un ESXi plus ancien). Si la VM doit circuler, choisissez la compatibilité adéquate à la création (mode <b>Custom</b>), ou abaissez-la ensuite avec <b>Manage › Change Hardware Compatibility</b>.</div>
+</section>
+
+<section class="ch" id="interface" data-toc="Interface et interaction avec l'hôte">
+<h2>Interface et interaction avec l'hôte</h2>
+<p>La console de Workstation affiche la <b>bibliothèque</b> (<i>Library</i>) des VM, à gauche, et l'écran de la VM sélectionnée. Elle permet de créer une VM, d'en ouvrir une existante (fichier <code>.vmx</code>) ou d'en importer une au format OVF/OVA, puis de la démarrer, la suspendre, l'arrêter ou la cloner.</p>
+<table class="stack"><thead><tr><th>Action</th><th>Comment</th></tr></thead><tbody>
+<tr><td data-l="Action">Donner le clavier et la souris à la VM</td><td data-l="Comment">cliquer dans la fenêtre de la VM (ou <kbd>Ctrl</kbd>+<kbd>G</kbd>)</td></tr>
+<tr><td data-l="Action">Rendre la main à l'hôte</td><td data-l="Comment"><kbd>Ctrl</kbd>+<kbd>Alt</kbd></td></tr>
+<tr><td data-l="Action">Envoyer <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Suppr</kbd> à la VM</td><td data-l="Comment"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Inser</kbd>, ou le bouton dédié de la barre d'outils</td></tr>
+<tr><td data-l="Action">Plein écran</td><td data-l="Comment"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Entrée</kbd></td></tr>
+<tr><td data-l="Action">Médias amovibles</td><td data-l="Comment">image ISO dans le lecteur virtuel, clé USB connectée à la VM, disquette virtuelle (<code>.flp</code>)</td></tr>
+<tr><td data-l="Action">Dossiers partagés</td><td data-l="Comment"><b>Shared Folders</b> : un dossier de l'hôte apparaît dans la VM comme un partage réseau (VMware Tools requis)</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Installer les outils d'intégration</b>Après l'installation du système invité, installez les <b>VMware Tools</b> (menu <b>VM › Install VMware Tools</b>) ou, sous Linux, le paquet <code>open-vm-tools</code>. Ils apportent les pilotes optimisés (affichage, réseau, disque), l'ajustement automatique de la résolution, le copier-coller, les dossiers partagés et l'arrêt propre de la VM depuis la console. Dans VirtualBox, l'équivalent s'appelle les <b>Guest Additions</b>.</div>
+</section>
+
+<section class="ch" id="creation" data-toc="Créer une machine virtuelle">
+<h2>Créer une machine virtuelle</h2>
+<ol class="steps">
+<li><b>Mode d'installation</b> : <b>File › New Virtual Machine</b>, mode <b>Custom</b> pour tout maîtriser, puis <b>« I will install the operating system later »</b>. Sinon, l'installation rapide (<i>Easy Install</i>) installe le système avec des paramètres qu'on ne choisit pas.</li>
+<li><b>Système invité</b> : indiquez la famille et la version (Windows Server 2025, Debian 13 64 bits…). Workstation en déduit le matériel virtuel adapté.</li>
+<li><b>Nom et emplacement</b> : par défaut, Workstation propose le dossier <b>Documents</b> de l'utilisateur. Créez plutôt un dossier dédié sur un disque de données (<code>D:\Machines virtuelles\srv-ad01</code>), <b>un dossier par VM</b>.</li>
+<li><b>Firmware</b> : UEFI pour les systèmes récents ; cochez <b>Secure Boot</b> pour Windows Server 2025 et Windows 11, qui exigent aussi une puce TPM virtuelle (chiffrement de la VM).</li>
+<li><b>Processeur et mémoire</b> : par exemple 2 vCPU et 4 Go pour un contrôleur de domaine de maquette.</li>
+<li><b>Disque</b> : taille et mode de stockage. Par défaut, l'espace est alloué <b>au fur et à mesure</b> (disque dynamique). Préférez <b>« Store virtual disk as a single file »</b>, plus performant que le découpage en fichiers de 2 Go.</li>
+<li><b>Customize Hardware</b> : associez l'image ISO au lecteur CD/DVD, choisissez le mode réseau, ajoutez ou retirez des périphériques (carte son, imprimante inutiles sur un serveur).</li>
+</ol>
+<p>Une VM se compose de plusieurs fichiers dans son dossier :</p>
+<table class="stack"><thead><tr><th>Fichier</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Fichier"><code>.vmx</code></td><td data-l="Rôle">configuration de la VM (texte)</td></tr>
+<tr><td data-l="Fichier"><code>.vmdk</code></td><td data-l="Rôle">disque virtuel (un descripteur et un ou plusieurs fichiers de données)</td></tr>
+<tr><td data-l="Fichier"><code>.nvram</code></td><td data-l="Rôle">réglages du BIOS/UEFI virtuel</td></tr>
+<tr><td data-l="Fichier"><code>.vmsn</code> / <code>.vmsd</code></td><td data-l="Rôle">instantanés et leur description</td></tr>
+<tr><td data-l="Fichier"><code>.vmss</code></td><td data-l="Rôle">état d'une VM suspendue</td></tr>
+<tr><td data-l="Fichier"><code>.lck</code></td><td data-l="Rôle">dossier de verrou créé quand la VM est ouverte</td></tr>
+<tr><td data-l="Fichier"><code>vmware.log</code></td><td data-l="Rôle">journal de fonctionnement, à consulter en cas de problème</td></tr>
+</tbody></table>
+<p>Workstation se pilote aussi en ligne de commande avec <code>vmrun</code>, pratique pour démarrer une maquette par script. VirtualBox fournit <code>VBoxManage</code>.</p>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}vmrun -T ws start &quot;D:\Machines virtuelles\srv-ad01\srv-ad01.vmx&quot; nogui&#10;{C:\&gt;}vmrun list&#10;&gt;Total running VMs: 1&#10;&gt;D:\Machines virtuelles\srv-ad01\srv-ad01.vmx&#10;{C:\&gt;}vmrun -T ws snapshot &quot;D:\Machines virtuelles\srv-ad01\srv-ad01.vmx&quot; &quot;Avant mise à jour&quot;&#10;{C:\&gt;}vmrun -T ws stop &quot;D:\Machines virtuelles\srv-ad01\srv-ad01.vmx&quot; soft&#10;#équivalents VirtualBox&#10;{C:\&gt;}VBoxManage list vms&#10;{C:\&gt;}VBoxManage startvm &quot;srv-ad01&quot; --type headless&#10;{C:\&gt;}VBoxManage snapshot &quot;srv-ad01&quot; take &quot;Avant mise à jour&quot;"></div>
+</section>
+
+<section class="ch" id="reseau" data-toc="Les modes réseau">
+<h2>Les modes réseau</h2>
+<p>Workstation crée des réseaux virtuels <code>VMnet</code>, qui agissent comme des commutateurs indépendants. Chaque carte réseau de VM se branche sur l'un d'eux. L'éditeur <b>Edit › Virtual Network Editor</b> (lancé en administrateur) permet de les modifier.</p>
+<figure class="fig"><svg viewBox="0 0 760 250" role="img" aria-label="Modes réseau de VMware Workstation">
+<defs><marker id="ar118" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="10" width="740" height="35" rx="6"/><text class="s-t" x="380" y="33">Réseau physique de l'entreprise · Internet</text>
+<rect class="s-box" x="250" y="75" width="260" height="40" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="100">Hôte (carte physique)</text>
+<rect class="s-box" x="10" y="150" width="170" height="45" rx="6"/><text class="s-t" x="95" y="170">Bridged</text><text class="s-mono" x="95" y="187">VMnet0</text>
+<rect class="s-box" x="200" y="150" width="170" height="45" rx="6"/><text class="s-t" x="285" y="170">NAT</text><text class="s-mono" x="285" y="187">VMnet8 + DHCP</text>
+<rect class="s-box" x="390" y="150" width="170" height="45" rx="6"/><text class="s-t" x="475" y="170">Host-only</text><text class="s-mono" x="475" y="187">VMnet1 + DHCP</text>
+<rect class="s-box s-dash" x="580" y="150" width="170" height="45" rx="6"/><text class="s-t" x="665" y="170">LAN segment</text><text class="s-m" x="665" y="187">aucun lien avec l'hôte</text>
+<text class="s-m" x="95" y="225">adresse du réseau réel</text><text class="s-m" x="285" y="225">sort via l'adresse de l'hôte</text><text class="s-m" x="475" y="225">VM ↔ hôte seulement</text><text class="s-m" x="665" y="225">VM ↔ VM seulement</text></g>
+<path class="s-ln" d="M95 148L95 45" marker-end="url(#ar118)"/>
+<path class="s-ln" d="M285 148L330 117" marker-end="url(#ar118)"/><path class="s-ln" d="M380 75L380 47" marker-end="url(#ar118)"/>
+<path class="s-ln" d="M475 148L430 117" marker-end="url(#ar118)"/>
+</svg><figcaption><b>Figure 4.1</b> — Les quatre modes de connexion d'une carte réseau virtuelle.</figcaption></figure>
+<table class="stack"><thead><tr><th>Mode</th><th>Comportement</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Mode"><b>Bridged</b> (pont)</td><td data-l="Comportement">la VM est connectée au réseau physique comme une machine de plus : elle reçoit une adresse du réseau réel (DHCP, DNS de l'entreprise)</td><td data-l="Usage">VM qui doit être jointe depuis le réseau ; attention, elle y est exposée</td></tr>
+<tr><td data-l="Mode"><b>NAT</b></td><td data-l="Comportement">réseau privé derrière l'hôte, qui traduit les adresses ; un service DHCP de Workstation distribue les adresses</td><td data-l="Usage">accès à Internet sans exposer la VM</td></tr>
+<tr><td data-l="Mode"><b>Host-only</b></td><td data-l="Comportement">les VM communiquent entre elles et avec l'hôte, sans sortir</td><td data-l="Usage">administrer les VM depuis l'hôte en restant isolé</td></tr>
+<tr><td data-l="Mode"><b>LAN segment</b></td><td data-l="Comportement">commutateur purement virtuel, sans lien avec l'hôte ; à déclarer avec le bouton <b>LAN Segments</b></td><td data-l="Usage">cloisonner les réseaux d'une maquette (LAN, DMZ, WAN d'un pare-feu virtuel)</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Votre propre serveur DHCP</b>Pour tester un serveur DHCP Windows ou Linux dans un réseau host-only ou NAT, désactivez le DHCP de Workstation pour ce VMnet dans le Virtual Network Editor (case <b>Use local DHCP service</b>), sinon les deux serveurs se concurrencent. Un LAN segment n'a pas ce problème. Dans VirtualBox, les modes équivalents s'appellent <b>Accès par pont</b>, <b>NAT</b>, <b>Réseau privé hôte</b> et <b>Réseau interne</b>.</div>
+</section>
+
+<section class="ch" id="gestion" data-toc="Gérer la VM">
+<h2>Gérer la VM</h2>
+<p>Les réglages de la VM s'ouvrent par <b>VM › Settings</b> (ou clic droit sur la VM). L'onglet <b>Hardware</b> modifie le matériel. Certains éléments s'ajoutent à chaud (disque, carte réseau), d'autres exigent d'éteindre la VM (processeurs, firmware). L'onglet <b>Options</b> permet de renommer la VM, de changer le type de système invité ou d'activer les dossiers partagés.</p>
+<div class="box note"><b>Fermer la fenêtre n'éteint pas la VM</b>Selon les préférences, fermer l'onglet ou la fenêtre peut laisser la VM tourner en arrière-plan ou la <b>suspendre</b>. Pour arrêter un serveur, utilisez l'arrêt du système invité (<b>Power › Shut Down Guest</b>) plutôt que la coupure brutale (<b>Power Off</b>), équivalente à débrancher la prise.</div>
+<h3>Instantanés</h3>
+<p>Un <b>instantané</b> (snapshot) enregistre l'état complet de la VM (disque, et éventuellement mémoire) à un moment donné. On peut y revenir en un clic, par exemple après une mise à jour ratée ou pour recommencer un exercice. Le <b>Snapshot Manager</b> affiche l'arborescence des instantanés.</p>
+<div class="box danger"><b>Un instantané n'est pas une sauvegarde</b>Après un instantané, les écritures vont dans un fichier delta : il dépend du disque d'origine, ralentit la VM et grossit avec le temps. Gardez-en peu, supprimez-les une fois la modification validée (la suppression fusionne les deltas), et sauvegardez réellement vos VM importantes.</div>
+<h3>Clones et export</h3>
+<table class="stack"><thead><tr><th>Opération</th><th>Résultat</th></tr></thead><tbody>
+<tr><td data-l="Opération"><b>Clone complet</b></td><td data-l="Résultat">copie indépendante de la VM, aussi volumineuse que l'original</td></tr>
+<tr><td data-l="Opération"><b>Clone lié</b></td><td data-l="Résultat">ne stocke que les différences avec un instantané du parent : très rapide et léger, mais inutilisable si le parent est supprimé ou déplacé</td></tr>
+<tr><td data-l="Opération"><b>Modèle</b> (template)</td><td data-l="Résultat">VM de référence protégée contre les modifications, dont on tire des clones</td></tr>
+<tr><td data-l="Opération"><b>Export OVF/OVA</b></td><td data-l="Résultat">format standard pour transférer une VM vers une autre solution (ESXi, VirtualBox…) : <code>.ovf</code> + fichiers, ou <code>.ova</code> en un seul fichier</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Cloner un Windows</b>Deux clones d'un même Windows ont le même identifiant de sécurité (SID), ce qui empêche certaines opérations dans un domaine. Préparez la VM de référence avec <code>sysprep /generalize /oobe /shutdown</code> avant d'en faire un modèle (cours Windows Server du module 8).</div>
+</section>
+
+<section class="ch" id="problemes" data-toc="Problèmes courants">
+<h2>Problèmes courants</h2>
+<table class="stack"><thead><tr><th>Problème</th><th>Cause et solution</th></tr></thead><tbody>
+<tr><td data-l="Problème">« This host supports Intel VT-x, but Intel VT-x is disabled »</td><td data-l="Solution">activer la virtualisation dans le BIOS/UEFI de la machine physique</td></tr>
+<tr><td data-l="Problème">La VM ne redémarre pas sur l'ISO</td><td data-l="Solution">après l'installation, le lecteur est souvent déconnecté : le reconnecter dans <b>Settings</b>. Pour choisir le périphérique de démarrage, appuyer sur <kbd>Échap</kbd> au logo VMware, ou <b>Power › Power On to Firmware</b></td></tr>
+<tr><td data-l="Problème">Réseau aléatoire</td><td data-l="Solution">vérifier le mode réseau de la carte et le DHCP du VMnet ; désactiver puis réactiver la carte virtuelle ou celle de l'hôte ; <b>Restore Defaults</b> dans le Virtual Network Editor</td></tr>
+<tr><td data-l="Problème">« The file is locked » à l'ouverture</td><td data-l="Solution">la VM est déjà ouverte ailleurs, ou un arrêt brutal a laissé les dossiers <code>.lck</code> : fermer Workstation, vérifier qu'aucun processus <code>vmware-vmx</code> ne tourne, puis supprimer les dossiers <code>.lck</code></td></tr>
+<tr><td data-l="Problème">Disque de l'hôte plein</td><td data-l="Solution">une VM dont le stockage sature se fige. Placer les VM hors du disque système, surveiller l'espace, supprimer les instantanés inutiles</td></tr>
+<tr><td data-l="Problème">Disque de la VM trop petit</td><td data-l="Solution">ajouter un second disque virtuel (simple), ou agrandir le disque puis la partition dans le système invité (plus délicat, et impossible tant qu'il reste des instantanés) : bien dimensionner dès le départ</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>VT-x · AMD-V</code><p>à activer dans le firmware</p></div><div><code>Custom · install later</code><p>création maîtrisée</p></div><div><code>un dossier par VM</code><p>hors du disque système</p></div><div><code>.vmx · .vmdk</code><p>configuration, disque</p></div>
+<div><code>Ctrl+Alt · Ctrl+Alt+Inser</code><p>libérer, Ctrl+Alt+Suppr</p></div><div><code>VMware Tools</code><p>pilotes et intégration</p></div><div><code>Bridged · VMnet0</code><p>réseau physique</p></div><div><code>NAT · VMnet8</code><p>Internet via l'hôte</p></div>
+<div><code>Host-only · VMnet1</code><p>VM et hôte</p></div><div><code>LAN segment</code><p>réseau isolé de maquette</p></div><div><code>snapshot · clone · OVF</code><p>revenir, dupliquer, exporter</p></div><div><code>vmrun · VBoxManage</code><p>pilotage en ligne de commande</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les intitulés des menus sont ceux de l'interface anglaise de VMware Workstation.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

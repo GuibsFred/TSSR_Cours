@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121315"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/img/icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/img/icone-180.png">
+<title>TSSR.lab — QCM d'entraînement</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('tssr-theme')||'dark'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/cours.css">
+<link rel="stylesheet" href="assets/css/qcm.css">
+</head>
+<body class="root" data-page="qcm">
+<div class="layout">
+<main id="main">
+
+<div id="liste" style="display:contents">
+<section class="c-head up" data-bloc="En-tête" aria-labelledby="q-titre">
+<div class="c-top">
+<div>
+<div class="c-sur">Entraînement</div>
+<h1 id="q-titre">QCM</h1>
+<p class="c-lead">Les questionnaires de chaque cours, rangés par module. Entraîne-toi cours par cours, révise un module entier ou passe un examen blanc chronométré. Tes résultats restent sur cet appareil.</p>
+</div>
+<div class="c-kpi" id="kpi"></div>
+</div>
+</section>
+
+<div class="q-modes up" id="modes" style="animation-delay:.1s"></div>
+
+<div class="c-tools up" style="animation-delay:.15s"><label class="c-find">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+<input id="find" type="search" placeholder="Filtrer : VLAN, DNS, GPO…" aria-label="Filtrer les QCM" autocomplete="off">
+</label>
+<div class="chips" id="etats" role="group" aria-label="Filtrer par résultat"></div>
+<div class="chips" id="blocs" role="group" aria-label="Filtrer par bloc"></div>
+</div>
+
+<div class="q-list up" id="grid" style="animation-delay:.25s" aria-live="polite"></div>
+</div>
+
+<section class="q-play" id="jeu" hidden aria-live="polite"></section>
+
+</main>
+</div>
+<script src="assets/data/donnees.js"></script>
+<script src="assets/data/qcm.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/qcm.js"></script>
+</body>
+</html>

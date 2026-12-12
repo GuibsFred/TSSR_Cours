@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les caractères spéciaux du script</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m11-c05',module:'Scripting Bash',chapter:'Cours 5',short:'Enchaînements ; && ||, regroupements ( ) et { }, protection des caractères, couleurs',quiz:[
+['Que fait cmd1 ; cmd2 ?',['cmd2 s’exécute seulement si cmd1 réussit','cmd2 s’exécute quel que soit le résultat de cmd1','cmd2 s’exécute seulement si cmd1 échoue','Les deux s’exécutent en parallèle'],1,'C’est l’enchaînement inconditionnel, équivalent à un retour à la ligne dans un script.'],
+['Que fait mkdir /data && touch /data/f1 ?',['touch s’exécute toujours','touch s’exécute seulement si mkdir a réussi ($? = 0)','touch s’exécute seulement si mkdir a échoué','Erreur de syntaxe'],1,'&& est le « et » logique.'],
+['Quand la commande après || s’exécute-t-elle ?',['Toujours','Si la précédente a réussi','Si la précédente a échoué ($? ≠ 0)','Jamais'],2,'|| est le « ou » logique : idéal pour un message d’erreur.'],
+['Que produit (ls /bin ; ls /usr/bin) | wc -l ?',['Une erreur','Le nombre total de lignes produites par les deux ls','Seulement le nombre de fichiers de /usr/bin','Deux nombres'],1,'Le regroupement envoie la sortie des deux commandes dans le même tube.'],
+['Quelle différence entre ( ) et { } ?',['Aucune','( ) crée un sous-shell, { } exécute dans le shell courant','{ } crée un sous-shell','( ) n’accepte qu’une commande'],1,'Un cd dans ( ) n’affecte pas le shell courant ; dans { }, si.'],
+['Quelle écriture de { } est correcte ?',['{cmd1;cmd2}','{ cmd1 ; cmd2 ; }','{ cmd1 ; cmd2 }','{cmd1 ; cmd2 ;}'],1,'Espaces après { et avant }, et ; après la dernière commande.'],
+['Quel code ANSI affiche le texte en vert ?',['30','32','42','7'],1,'42 est le fond vert ; 31 rouge, 33 jaune, 34 bleu.'],
+['Quelle séquence remet les couleurs par défaut ?',['\\033[1m','\\033[0m','\\033[32m','\\033[reset'],1,'Sans elle, la couleur reste active pour la suite du terminal.'],
+['Que fait echo "Prix : \\$5" ?',['Affiche le contenu de la variable 5','Affiche Prix : $5','Erreur','Affiche Prix :'],1,'La barre oblique inverse protège le caractère qui la suit.'],
+['cmd && echo OK || echo ERREUR : quel piège ?',['Aucun','ERREUR s’affiche aussi si echo OK échoue','OK s’affiche toujours','La syntaxe est refusée'],1,'Ce n’est pas un vrai si/sinon : pour une logique sûre, on utilise if (cours 6).']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Scripting Bash · Cours 5</div>
+<h1>Les caractères spéciaux du script</h1>
+<p class="lead">Certains caractères ont un sens particulier pour le shell. Le point-virgule, <code>&amp;&amp;</code> et <code>||</code> enchaînent des commandes, avec ou sans condition. Les parenthèses et les accolades les regroupent. D'autres caractères doivent être protégés pour être affichés tels quels. Ce cours présente ces outils, ainsi que les séquences qui mettent la console en couleurs.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 45 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>enchaîner des commandes sans condition ;</li>
+<li>conditionner une commande au résultat d'une autre ;</li>
+<li>regrouper des commandes, dans un sous-shell ou non ;</li>
+<li>protéger les caractères spéciaux ;</li>
+<li>mettre en valeur des messages avec des couleurs.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="inconditionnel" data-toc="Enchaînement inconditionnel">
+<h2>Enchaînement inconditionnel</h2>
+<p>Le point-virgule <code>;</code> exécute les commandes l'une après l'autre, <b>quel que soit</b> leur résultat.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}mkdir /data ; touch /data/file1 ; cat ~/bonjour.txt&#10;&gt;mkdir: impossible de créer le répertoire « /data »: Permission non accordée&#10;&gt;touch: impossible de faire un touch '/data/file1': Aucun fichier ou dossier de ce nom&#10;&gt;Bonjour le monde !"></div>
+<p>L'utilisateur n'a pas le droit de créer un dossier à la racine : <code>mkdir</code> échoue, donc <code>touch</code> aussi. La troisième commande, indépendante, s'exécute normalement.</p>
+<p>Dans un script, le traitement est séquentiel : le <code>;</code> est simplement remplacé par un retour à la ligne.</p>
+<div class="cb" data-sh="bash" data-code="&gt;mkdir /data&#10;&gt;touch /data/file1&#10;&gt;cat ~/bonjour.txt"></div>
+</section>
+
+<section class="ch" id="conditionnel" data-toc="Enchaînement conditionnel">
+<h2>Enchaînement conditionnel</h2>
+<p>Les opérateurs <code>&amp;&amp;</code> et <code>||</code> décident d'exécuter la commande suivante d'après le <b>code de retour</b> de la précédente (<code>$?</code>, cours 3).</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Fonctionnement des opérateurs et logique et ou logique">
+<defs><marker id="ar106" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="70" width="150" height="60" rx="8"/><text class="s-t" x="95" y="97">cmd1</text><text class="s-m" x="95" y="116">s'exécute</text>
+<rect class="s-box" x="250" y="70" width="110" height="60" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="305" y="97">$? = 0 ?</text><text class="s-m" x="305" y="116">code de retour</text>
+<rect class="s-box" x="450" y="15" width="290" height="70" rx="8"/><text class="s-mono" x="595" y="45">cmd1 &amp;&amp; cmd2</text><text class="s-m" x="595" y="68">oui : cmd2 s'exécute</text>
+<rect class="s-box" x="450" y="115" width="290" height="70" rx="8"/><text class="s-mono" x="595" y="145">cmd1 || cmd2</text><text class="s-m" x="595" y="168">non : cmd2 s'exécute</text>
+<text class="s-m" x="405" y="50">succès</text><text class="s-m" x="405" y="170">échec</text></g>
+<path class="s-ln" d="M170 100L248 100" marker-end="url(#ar106)"/>
+<path class="s-ln" d="M360 90L380 50L448 50" marker-end="url(#ar106)"/><path class="s-ln" d="M360 110L380 150L448 150" marker-end="url(#ar106)"/>
+</svg><figcaption><b>Figure 5.1</b> — <code>&amp;&amp;</code> poursuit en cas de succès, <code>||</code> en cas d'échec.</figcaption></figure>
+<h3>&amp;&amp; : le « et » logique</h3>
+<p><code>cmd1 &amp;&amp; cmd2</code> se lit : <b>si</b> cmd1 aboutit, <b>alors</b> exécuter cmd2.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}mkdir /data &amp;&amp; touch /data/file1&#10;&gt;mkdir: impossible de créer le répertoire « /data »: Permission non accordée&#10;{user01@srv-deb01:~$}mkdir ./data &amp;&amp; touch ./data/file1&#10;{user01@srv-deb01:~$}ls -l ./data/&#10;&gt;-rw-r--r-- 1 user01 user01 0 10 déc.  09:12 file1&#10;#cas courant : mettre à jour seulement si la liste des paquets a été récupérée&#10;{root@srv-deb01:~#}apt update &amp;&amp; apt full-upgrade -y"></div>
+<h3>|| : le « ou » logique</h3>
+<p><code>cmd1 || cmd2</code> se lit : <b>si</b> cmd1 n'aboutit pas, <b>alors</b> exécuter cmd2. On l'utilise pour afficher un message d'erreur ou arrêter le script.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}mkdir /data 2&gt;/dev/null || echo &quot;Erreur de création du répertoire 'data'&quot;&#10;&gt;Erreur de création du répertoire 'data'&#10;#dans un script : arrêter si le dossier n'est pas accessible&#10;&gt;cd /srv/sauvegardes || exit 1"></div>
+<div class="box danger"><b>Le faux si/sinon</b><code>cmd &amp;&amp; echo OK || echo ERREUR</code> ressemble à un « si… sinon… », mais <samp>ERREUR</samp> s'affiche aussi si c'est <code>echo OK</code> qui échoue. Pour une vraie alternative, on utilise <code>if</code> (cours 6).</div>
+</section>
+
+<section class="ch" id="regroupements" data-toc="Regroupements de commandes">
+<h2>Regroupements de commandes</h2>
+<p>Regrouper des commandes permet de les exécuter dans un même environnement, ou d'envoyer leur sortie commune vers un fichier ou un tube. Deux syntaxes existent.</p>
+<div class="cmp"><div><b>( ) : avec sous-shell</b><p>Les commandes s'exécutent dans un <b>shell enfant</b>. Un <code>cd</code> ou une variable modifiée à l'intérieur n'a aucun effet après la parenthèse fermante.</p></div><div><b>{ } : sans sous-shell</b><p>Les commandes s'exécutent dans le <b>shell courant</b>. Il faut un espace après <code>{</code> et un <code>;</code> après la dernière commande.</p></div></div>
+<div class="cb" data-sh="bash" data-code="#nombre total de fichiers de /bin et /usr/bin&#10;{user01@srv-deb01:~$}(ls /bin ; ls /usr/bin) | wc -l&#10;&gt;1834&#10;#le cd reste dans le sous-shell&#10;{user01@srv-deb01:~$}(cd /tmp ; pwd) ; pwd&#10;&gt;/tmp&#10;&gt;/home/user01&#10;#rediriger plusieurs commandes vers un même rapport&#10;{user01@srv-deb01:~$}{ date ; df -h / ; free -h ; } &gt; rapport.txt"></div>
+<p>Dans un script, on écrit plutôt chaque commande sur sa ligne :</p>
+<div class="cb" data-sh="bash" data-code="&gt;{&#10;&gt;    echo &quot;=== Rapport du $(date +%F) ===&quot;&#10;&gt;    df -h /&#10;&gt;    free -h&#10;&gt;} &gt;&gt; /var/log/rapport-systeme.log&#10;&gt;# arrêt propre en cas d'échec&#10;&gt;cp /etc/fstab /srv/sauvegardes/ || { echo &quot;Copie impossible&quot; &gt;&amp;2 ; exit 1 ; }"></div>
+<div class="box retiens"><b>Le schéma « || { …; exit 1; } »</b>Combiné à un regroupement, <code>||</code> exécute plusieurs actions en cas d'échec : afficher l'erreur, puis quitter. Avec des parenthèses, <code>exit</code> ne quitterait que le sous-shell et le script continuerait.</div>
+</section>
+
+<section class="ch" id="protection" data-toc="Protéger les caractères spéciaux">
+<h2>Protéger les caractères spéciaux</h2>
+<p>Les caractères <code>$ * ? ; &amp; | &lt; &gt; ( ) { } ' " \ #</code>, l'accent grave et l'espace sont interprétés par le shell. Pour les afficher tels quels, on les <b>protège</b>.</p>
+<table class="stack"><thead><tr><th>Protection</th><th>Effet</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Protection"><code>\</code></td><td data-l="Effet">protège le seul caractère suivant</td><td data-l="Exemple"><code>echo "Prix : \$5"</code> → <samp>Prix : $5</samp></td></tr>
+<tr><td data-l="Protection"><code>' '</code></td><td data-l="Effet">protège tout, aucune substitution</td><td data-l="Exemple"><code>echo '$HOME'</code> → <samp>$HOME</samp></td></tr>
+<tr><td data-l="Protection"><code>" "</code></td><td data-l="Effet">protège tout sauf <code>$</code>, <code>`</code> et <code>\</code></td><td data-l="Exemple"><code>echo "$HOME *"</code> → <samp>/home/user01 *</samp></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}echo 5 * 3&#10;&gt;5 bonjour.txt data rapport.txt 3&#10;{user01@srv-deb01:~$}echo &quot;5 * 3&quot;&#10;&gt;5 * 3&#10;{user01@srv-deb01:~$}echo &quot;Le fichier \&quot;$HOME/.bashrc\&quot; est chargé&quot;&#10;&gt;Le fichier &quot;/home/user01/.bashrc&quot; est chargé"></div>
+<p>Placé en fin de ligne, <code>\</code> protège le retour à la ligne : une commande longue peut ainsi s'écrire sur plusieurs lignes.</p>
+<div class="cb" data-sh="bash" data-code="&gt;rsync -av --delete \&#10;&gt;    /srv/partages/ \&#10;&gt;    /srv/sauvegardes/partages/"></div>
+</section>
+
+<section class="ch" id="couleurs" data-toc="Couleurs dans la console">
+<h2>Couleurs dans la console</h2>
+<p>Les couleurs mettent en valeur les informations importantes : succès en vert, avertissements en jaune, erreurs en rouge. Elles reposent sur des séquences ANSI interprétées par <code>echo -e</code> ou <code>printf</code>.</p>
+<table class="stack"><thead><tr><th>Couleur</th><th>Texte</th><th>Fond</th></tr></thead><tbody>
+<tr><td data-l="Couleur">Noir</td><td data-l="Texte"><code>30</code></td><td data-l="Fond"><code>40</code></td></tr>
+<tr><td data-l="Couleur">Rouge</td><td data-l="Texte"><code>31</code></td><td data-l="Fond"><code>41</code></td></tr>
+<tr><td data-l="Couleur">Vert</td><td data-l="Texte"><code>32</code></td><td data-l="Fond"><code>42</code></td></tr>
+<tr><td data-l="Couleur">Jaune</td><td data-l="Texte"><code>33</code></td><td data-l="Fond"><code>43</code></td></tr>
+<tr><td data-l="Couleur">Bleu</td><td data-l="Texte"><code>34</code></td><td data-l="Fond"><code>44</code></td></tr>
+<tr><td data-l="Couleur">Magenta</td><td data-l="Texte"><code>35</code></td><td data-l="Fond"><code>45</code></td></tr>
+<tr><td data-l="Couleur">Cyan</td><td data-l="Texte"><code>36</code></td><td data-l="Fond"><code>46</code></td></tr>
+<tr><td data-l="Couleur">Gris clair</td><td data-l="Texte"><code>37</code></td><td data-l="Fond"><code>47</code></td></tr>
+</tbody></table>
+<p>Attributs : <code>0</code> aucun, <code>1</code> gras, <code>4</code> souligné, <code>7</code> inversé, <code>8</code> invisible, <code>9</code> barré. Une séquence se compose de :</p>
+<ul>
+<li><code>\033[</code> (ou <code>\e[</code>) pour l'annoncer ;</li>
+<li>les codes séparés par <code>;</code>, par exemple <code>1;32</code> pour vert gras ;</li>
+<li><code>m</code> pour la terminer ;</li>
+<li><code>\033[0m</code> pour revenir à l'affichage normal.</li>
+</ul>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}echo -e &quot;voici du \033[1;32mvert\033[0m&quot;&#10;&gt;voici du vert&#10;{user01@srv-deb01:~$}echo -e &quot;\e[1;37;41m ALERTE \e[0m disque plein&quot;"></div>
+<p>Dans un script, on range les séquences dans des variables pour garder un code lisible :</p>
+<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;# creer-dossier.sh&#10;&gt;vert='\033[0;32m'&#10;&gt;rouge='\033[0;31m'&#10;&gt;normal='\033[0m'&#10;&gt;fic=&quot;lisezmoi.txt&quot;&#10;&gt;read -p &quot;Nom du dossier à créer : &quot; dossier&#10;&gt;mkdir -p &quot;$dossier&quot; &amp;&amp; echo -e &quot;${vert}Dossier '$dossier' créé.${normal}&quot; \&#10;&gt;    || { echo -e &quot;${rouge}Création impossible.${normal}&quot; ; exit 1 ; }&#10;&gt;echo &quot;Introduction du fichier $fic&quot; &gt; &quot;$dossier/$fic&quot; \&#10;&gt;    &amp;&amp; echo -e &quot;${vert}Fichier '$fic' créé dans '$dossier'.${normal}&quot;&#10;&gt;cat &quot;$dossier/$fic&quot;"></div>
+<div class="box astuce"><b>tput, plus portable</b><code>tput setaf 2</code> (vert), <code>tput bold</code> et <code>tput sgr0</code> (retour à la normale) produisent les mêmes effets en s'adaptant au terminal : <code>vert=$(tput setaf 2)</code>, puis <code>echo "${vert}OK$(tput sgr0)"</code>, sans <code>-e</code>.</div>
+<div class="box note"><b>Pas de couleurs dans les journaux</b>Les séquences de couleur s'écrivent en clair dans un fichier : <samp>^[[0;32m</samp>. Réservez-les à l'affichage à l'écran.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>cmd1 ; cmd2</code><p>enchaînement sans condition</p></div><div><code>cmd1 &amp;&amp; cmd2</code><p>cmd2 si cmd1 réussit</p></div><div><code>cmd1 || cmd2</code><p>cmd2 si cmd1 échoue</p></div><div><code>cd /dossier || exit 1</code><p>arrêter en cas d'échec</p></div>
+<div><code>( cmd1 ; cmd2 )</code><p>regroupement en sous-shell</p></div><div><code>{ cmd1 ; cmd2 ; }</code><p>regroupement dans le shell courant</p></div><div><code>{ … ; } &gt; fichier</code><p>rediriger un groupe</p></div><div><code>\ · ' ' · " "</code><p>protéger les caractères</p></div>
+<div><code>cmd \</code><p>continuer à la ligne suivante</p></div><div><code>\033[1;32m</code><p>vert gras</p></div><div><code>\033[0m</code><p>retour à la normale</p></div><div><code>tput setaf · sgr0</code><p>couleurs portables</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les couleurs réelles dépendent du thème de votre terminal.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

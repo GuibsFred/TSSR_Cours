@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La gestion du réseau et du pare-feu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m02-c08',module:'Système client Microsoft',chapter:'Cours 8',short:'Réseau et pare-feu',quiz:[
+['Le poste A (192.168.5.1/24) veut joindre B (192.168.10.1/24). À qui envoie-t-il la trame ?',['Directement à B','À sa passerelle par défaut','Au serveur DNS','À tous les postes'],1,'B est sur un autre réseau : A cherche par ARP la MAC de sa passerelle et lui envoie la trame.'],
+['Au passage d’un routeur, qu’est-ce qui change dans le paquet ?',['Les adresses IP source et destination','Les adresses MAC de la trame','Le contenu des données','Rien'],1,'Les adresses IP restent celles de A et B ; chaque routeur réencapsule le paquet dans une nouvelle trame.'],
+['Quel profil réseau Windows applique-t-il automatiquement à un poste qui joint un contrôleur de son domaine ?',['Public','Privé','Domaine','Invité'],2,'Le profil Domaine est détecté automatiquement et n’est pas modifiable par l’utilisateur.'],
+['Un poste obtient l’adresse 169.254.12.7. Que signifie-t-elle ?',['Une adresse publique','Aucun serveur DHCP n’a répondu (APIPA)','Une adresse IPv6','Une adresse de passerelle'],1,'APIPA permet seulement une communication temporaire sur le réseau local.'],
+['Quelle commande diagnostique la résolution de noms ?',['tracert','nslookup','arp -a','route print'],1,'nslookup interroge le serveur DNS configuré et affiche l’adresse obtenue.'],
+['Quel est le comportement par défaut du pare-feu Windows ?',['Tout bloquer dans les deux sens','Bloquer certains flux entrants, autoriser tout le sortant','Tout autoriser','Bloquer le sortant, autoriser l’entrant'],1,'Les connexions entrantes doivent correspondre à une règle d’autorisation ; le sortant est autorisé.'],
+['Pourquoi un ping vers un poste Windows neuf échoue-t-il souvent ?',['Le poste n’a pas d’adresse IP','Le pare-feu bloque par défaut les demandes d’écho ICMP entrantes','Le ping est interdit sur les réseaux privés','Windows ne répond jamais au ping'],1,'La règle prédéfinie « Partage de fichiers et d’imprimantes (Demande d’écho - Trafic entrant ICMPv4) » est désactivée par défaut.'],
+['Quelle cmdlet affiche en une fois adresse, passerelle et DNS de chaque carte ?',['Get-NetAdapter','Get-NetIPConfiguration','Get-DnsClientCache','Get-NetRoute'],1,'Get-NetIPConfiguration est l’équivalent synthétique d’ipconfig.'],
+['Quelle console donne accès aux règles détaillées du pare-feu ?',['firewall.cpl seulement','wf.msc : Pare-feu Windows Defender avec fonctions avancées de sécurité','ncpa.cpl','services.msc'],1,'firewall.cpl offre la vue simplifiée ; wf.msc permet de créer des règles précises.'],
+['Le partage de fichiers d’un poste de labo ne répond pas et son réseau est en profil Public. Que faire ?',['Désactiver le pare-feu','Passer le profil en Privé','Réinstaller Windows','Changer de câble'],1,'En profil Public, partage et écho ICMP sont bloqués ; le profil Privé active les règles adaptées.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Système client Microsoft · Cours 8</div>
+<h1>La gestion du réseau et du pare-feu</h1>
+<p class="lead">Tout poste client doit communiquer avec les différents réseaux de l'entreprise, et être protégé pour ne pas être joignable par n'importe qui. Ce cours rappelle le trajet d'un paquet entre deux réseaux, puis montre comment configurer une carte réseau sous Windows, choisir son emplacement réseau, diagnostiquer une panne et régler le pare-feu Windows Defender.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>décrire le trajet d'un paquet d'un réseau à un autre ;</li>
+<li>configurer une carte en adressage statique ou dynamique ;</li>
+<li>choisir et vérifier l'emplacement réseau ;</li>
+<li>diagnostiquer méthodiquement un problème de connexion ;</li>
+<li>expliquer le fonctionnement du pare-feu Windows ;</li>
+<li>activer et créer des règles de pare-feu, en graphique et en PowerShell.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="rappel" data-toc="Rappel : le trajet d'un paquet">
+<h2>Rappel : le trajet d'un paquet</h2>
+
+<h3>Le schéma</h3>
+<p>Le module sur les réseaux a présenté adresses, masques, passerelles et ARP. Voici comment ces notions s'enchaînent quand le poste A envoie un paquet au poste B, situé dans un autre réseau, derrière deux routeurs.</p>
+<figure class="fig"><svg viewBox="0 0 680 190" role="img" aria-label="Trajet d'un paquet du poste A au poste B à travers deux routeurs">
+<defs><marker id="ar29" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="10" y="40" width="120" height="56" rx="8"/><text class="s-t" x="70" y="62" text-anchor="middle">Poste A</text><text class="s-m" x="70" y="80" text-anchor="middle">192.168.5.1/24</text>
+<rect class="s-box" x="200" y="40" width="120" height="56" rx="28"/><text class="s-t" x="260" y="62" text-anchor="middle">Routeur 1</text><text class="s-m" x="260" y="80" text-anchor="middle">.5.254 · 203.0.113.1</text>
+<rect class="s-box" x="370" y="40" width="120" height="56" rx="28"/><text class="s-t" x="430" y="62" text-anchor="middle">Routeur 2</text><text class="s-m" x="430" y="80" text-anchor="middle">203.0.113.2 · .10.254</text>
+<rect class="s-box" x="550" y="40" width="120" height="56" rx="8"/><text class="s-t" x="610" y="62" text-anchor="middle">Poste B</text><text class="s-m" x="610" y="80" text-anchor="middle">192.168.10.1/24</text>
+<g class="s-ac" marker-end="url(#ar29)"><path class="s-ln" d="M130 68H196M320 68H366M490 68H546"/></g>
+<text class="s-m" x="165" y="120" text-anchor="middle">trame 1</text><text class="s-m" x="345" y="120" text-anchor="middle">trame 2</text><text class="s-m" x="520" y="120" text-anchor="middle">trame 3</text>
+<text class="s-m" x="340" y="152" text-anchor="middle">IP source 192.168.5.1 → IP destination 192.168.10.1 : inchangées de bout en bout</text>
+<text class="s-m" x="340" y="172" text-anchor="middle">MAC source et destination : changent à chaque saut</text>
+</svg><figcaption><b>Figure 1.1</b> — Les adresses IP restent celles de A et B ; chaque routeur réencapsule le paquet dans une nouvelle trame.</figcaption></figure>
+
+<h3>Les étapes</h3>
+<ol class="steps">
+<li><b>B est-il dans mon réseau ?</b> A compare l'adresse de B à son propre réseau (opération ET avec le masque) : 192.168.10.0 n'est pas 192.168.5.0, B est ailleurs.</li>
+<li><b>Vers la passerelle.</b> A doit envoyer le paquet à sa passerelle par défaut, 192.168.5.254. Il cherche son adresse MAC dans son cache ARP (ou la demande par ARP), puis encapsule le paquet dans une trame à destination de cette MAC.</li>
+<li><b>Premier routeur.</b> Le routeur 1 reçoit la trame, retire la couche 2 et lit l'adresse IP de destination. Sa table de routage indique : réseau 192.168.10.0 via 203.0.113.2, à un saut. Il cherche la MAC du saut suivant dans son cache ARP, réencapsule et envoie.</li>
+<li><b>Second routeur.</b> Le routeur 2 trouve que 192.168.10.0 est directement connecté à son interface 192.168.10.254. Il cherche la MAC de B, réencapsule et envoie.</li>
+<li><b>Arrivée.</b> B constate qu'il est le destinataire du paquet et le traite. Sa réponse fera le chemin inverse, par sa propre passerelle.</li>
+</ol>
+</section>
+
+<section class="ch" id="carte" data-toc="Configurer la carte réseau">
+<h2>Configurer la carte réseau</h2>
+
+<h3>Les paramètres d'un poste</h3>
+<table class="stack"><thead><tr><th>Paramètre</th><th>Rôle</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Paramètre"><b>Adresse IP et masque</b></td><td data-l="Rôle">identifient le poste et délimitent le réseau local</td><td data-l="Exemple">172.28.18.7 / 255.255.0.0</td></tr>
+<tr><td data-l="Paramètre"><b>Passerelle par défaut</b></td><td data-l="Rôle">le routeur pour sortir du réseau local</td><td data-l="Exemple">172.28.0.254</td></tr>
+<tr><td data-l="Paramètre"><b>Serveurs DNS préféré et auxiliaire</b></td><td data-l="Rôle">traduisent les noms en adresses</td><td data-l="Exemple">172.28.0.4</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Calculer l'adresse du réseau</b>Avec l'adresse 172.28.2.5 et le masque 255.255.0.0, l'opération ET donne le réseau <b>172.28.0.0</b>. Tout poste en 172.28.x.x est joignable directement ; au-delà, il faut passer par la passerelle.</div>
+
+<h3>Statique, dynamique et APIPA</h3>
+<table class="stack"><thead><tr><th>Type</th><th>Origine</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Statique</b></td><td data-l="Origine">saisie à la main</td><td data-l="Usage">serveurs, imprimantes, équipements réseau, poste de laboratoire ; attention aux doublons et aux fautes de frappe</td></tr>
+<tr><td data-l="Type"><b>Dynamique</b></td><td data-l="Origine">fournie par un serveur <b>DHCP</b></td><td data-l="Usage">le choix normal des postes de travail</td></tr>
+<tr><td data-l="Type"><b>APIPA</b></td><td data-l="Origine">attribuée par Windows lui-même quand aucun serveur DHCP n'est joignable, dans le réseau <code>169.254.0.0/16</code></td><td data-l="Usage">communication temporaire sur le réseau local seulement : le signe d'un problème DHCP</td></tr>
+</tbody></table>
+
+<h3>Les outils graphiques</h3>
+<ul>
+<li><b>Zone de notification</b> : l'icône réseau indique l'état de la connexion.</li>
+<li><b>Paramètres › Réseau et Internet</b> : état, propriétés, attribution IP (bouton Modifier), profil réseau.</li>
+<li><b>Centre Réseau et partage</b> (Panneau de configuration › Réseau et Internet) : connectivité du poste, connexions détectées, profils et emplacements associés ; accès aux paramètres de partage (découverte, partage de fichiers, dossiers publics), aux cartes et aux nouvelles connexions.</li>
+<li><b>Connexions réseau</b> (<code>ncpa.cpl</code>, accès direct) : clic droit sur la carte › Propriétés › Protocole Internet version 4 (TCP/IPv4) › Propriétés › « Utiliser l'adresse IP suivante ».</li>
+<li><b>Résoudre les problèmes</b> : assistant orienté utilisateur, utile mais peu précis.</li>
+</ul>
+
+<h3>En PowerShell</h3>
+<div class="cb" data-sh="ps" data-code="Get-NetAdapter&#10;&gt;Name       InterfaceDescription          ifIndex Status  LinkSpeed&#10;&gt;Ethernet0  Intel(R) 82574L Gigabit       6       Up      1 Gbps&#10;Get-NetIPConfiguration&#10;#adressage statique&#10;New-NetIPAddress -InterfaceAlias Ethernet0 -IPAddress 172.28.18.7 -PrefixLength 16 -DefaultGateway 172.28.0.254&#10;Set-DnsClientServerAddress -InterfaceAlias Ethernet0 -ServerAddresses 172.28.0.4&#10;#retour en DHCP&#10;Set-NetIPInterface -InterfaceAlias Ethernet0 -Dhcp Enabled&#10;Set-DnsClientServerAddress -InterfaceAlias Ethernet0 -ResetServerAddresses"></div>
+<div class="cb" data-sh="cmd" data-code="#équivalent historique avec netsh&#10;{C:\&gt;}netsh interface ipv4 set address &quot;Ethernet0&quot; static 172.28.18.7 255.255.0.0 172.28.0.254&#10;{C:\&gt;}netsh interface ipv4 set dnsservers &quot;Ethernet0&quot; static 172.28.0.4&#10;{C:\&gt;}netsh interface ipv4 set address &quot;Ethernet0&quot; dhcp"></div>
+</section>
+
+<section class="ch" id="profils" data-toc="L'emplacement réseau">
+<h2>L'emplacement réseau</h2>
+
+<h3>Trois profils</h3>
+<p>Chaque carte réseau est associée à un <b>emplacement réseau</b> (ou profil). Il détermine le comportement du pare-feu et la <b>découverte du réseau</b> : voir et être vu des autres appareils.</p>
+<table class="stack"><thead><tr><th>Profil</th><th>Quand</th><th>Comportement</th></tr></thead><tbody>
+<tr><td data-l="Profil"><b>Public</b></td><td data-l="Quand">par défaut pour un nouveau réseau ; aussi si aucune passerelle n'est définie, si un poste de domaine ne détecte pas son domaine, ou si l'on refuse de rendre l'ordinateur visible</td><td data-l="Comportement">le plus restrictif : poste invisible, partages fermés</td></tr>
+<tr><td data-l="Profil"><b>Privé</b></td><td data-l="Quand">réseau de confiance d'un poste autonome : domicile, petit bureau, laboratoire</td><td data-l="Comportement">découverte et partage possibles</td></tr>
+<tr><td data-l="Profil"><b>Domaine</b></td><td data-l="Quand">automatique, et non modifiable, quand le poste joint à un domaine joint un contrôleur</td><td data-l="Comportement">règles définies par l'entreprise (stratégies de groupe)</td></tr>
+</tbody></table>
+
+<h3>Vérifier et changer le profil</h3>
+<p>Graphiquement : Paramètres › Réseau et Internet › Ethernet (ou Wi-Fi) › Type de profil réseau.</p>
+<div class="cb" data-sh="ps" data-code="Get-NetConnectionProfile&#10;&gt;Name             : Reseau-Labo&#10;&gt;InterfaceAlias   : Ethernet0&#10;&gt;NetworkCategory  : Public&#10;Set-NetConnectionProfile -InterfaceAlias Ethernet0 -NetworkCategory Private"></div>
+<div class="box retiens"><b>Le profil ouvre ou ferme des portes</b>Un partage de fichiers qui ne répond pas, un poste invisible dans « Réseau » : vérifiez d'abord le profil. Un réseau de laboratoire resté en Public bloque le partage de fichiers et le ping.</div>
+</section>
+
+<section class="ch" id="diagnostic" data-toc="Diagnostiquer une connexion">
+<h2>Diagnostiquer une connexion</h2>
+
+<h3>La méthode</h3>
+<p>Les outils en invite de commandes sont les plus précis et les plus efficaces. On teste du plus proche au plus lointain, comme on remonte les couches du modèle OSI :</p>
+<table class="stack"><thead><tr><th>Étape</th><th>Question</th><th>Outil</th></tr></thead><tbody>
+<tr><td data-l="Étape">1. Le lien</td><td data-l="Question">câble branché, Wi-Fi connecté, carte activée ?</td><td data-l="Outil"><code>Get-NetAdapter</code> (statut Up, vitesse)</td></tr>
+<tr><td data-l="Étape">2. La configuration</td><td data-l="Question">adresse cohérente avec le réseau ? Passerelle et DNS présents ? 169.254.x.x ?</td><td data-l="Outil"><code>ipconfig /all</code></td></tr>
+<tr><td data-l="Étape">3. Le réseau local</td><td data-l="Question">la passerelle répond-elle ?</td><td data-l="Outil"><code>ping</code> de la passerelle</td></tr>
+<tr><td data-l="Étape">4. Au-delà du routeur</td><td data-l="Question">une adresse extérieure répond-elle ? Par où passe le paquet ?</td><td data-l="Outil"><code>ping 9.9.9.9</code>, <code>tracert</code></td></tr>
+<tr><td data-l="Étape">5. Les noms</td><td data-l="Question">l'IP répond mais pas le nom ? Le DNS est en cause</td><td data-l="Outil"><code>nslookup</code>, <code>ipconfig /flushdns</code></td></tr>
+<tr><td data-l="Étape">6. Le service</td><td data-l="Question">la machine répond, mais le service ?</td><td data-l="Outil"><code>Test-NetConnection -Port</code></td></tr>
+</tbody></table>
+<div class="box danger"><b>Le ping n'est pas une preuve</b>Le pare-feu Windows bloque par défaut le ping entrant : un poste peut fonctionner parfaitement sans répondre. Pour un service, on teste son port TCP.</div>
+
+<h3>Les commandes</h3>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}ipconfig /all&#10;{C:\&gt;}ipconfig /release&#10;{C:\&gt;}ipconfig /renew&#10;{C:\&gt;}ping 172.28.0.254&#10;{C:\&gt;}tracert www.exemple.fr&#10;{C:\&gt;}nslookup www.exemple.fr&#10;&gt;Serveur :   dns01.exemple.lan&#10;&gt;Address:  172.28.0.4&#10;&gt;Réponse ne faisant pas autorité :&#10;&gt;Nom :    www.exemple.fr&#10;&gt;Address:  203.0.113.80&#10;#réinitialiser la pile réseau en dernier recours, puis redémarrer&#10;{C:\&gt;}netsh winsock reset&#10;{C:\&gt;}netsh int ip reset"></div>
+<div class="cb" data-sh="ps" data-code="Test-NetConnection srv-fic01 -Port 445&#10;&gt;TcpTestSucceeded : True&#10;Test-NetConnection 172.28.0.254 -TraceRoute"></div>
+<p>Dans le résultat de <code>nslookup</code>, « Réponse ne faisant pas autorité » signifie que le serveur DNS interrogé a obtenu la réponse d'un autre serveur. Un nom peut aussi être un <b>alias</b> d'un autre nom : nslookup affiche alors le vrai nom et la liste des alias.</p>
+<p>En dernier recours, Paramètres › Réseau et Internet › Paramètres réseau avancés › <b>Réinitialisation du réseau</b> réinstalle toutes les cartes ; la configuration statique est perdue.</p>
+</section>
+
+<section class="ch" id="parefeu" data-toc="Le pare-feu Windows Defender">
+<h2>Le pare-feu Windows Defender</h2>
+
+<h3>Pourquoi un pare-feu</h3>
+<p>Le pare-feu délimite quels flux réseau sont autorisés en <b>entrée</b> et en <b>sortie</b> du poste. Il le protège contre les accès non autorisés, qu'ils viennent d'utilisateurs ou de programmes, et fait partie de la stratégie globale de sécurité de l'entreprise.</p>
+<ul>
+<li>Il est <b>activé par défaut</b>, bloque certains flux entrants et autorise tout le sortant.</li>
+<li>Il se compose de <b>règles prédéfinies</b>, activées ou faciles à activer.</li>
+<li>Il s'adapte à la situation du poste grâce aux <b>emplacements réseau</b> : un jeu de réglages par profil.</li>
+<li>Il s'administre de manière <b>centralisée</b> : stratégies de groupe, export et import des règles.</li>
+</ul>
+<div class="cmp">
+<div><h4>Trafic entrant</h4><p><b>Bloqué</b> sauf s'il correspond à une règle d'autorisation (partage de fichiers, bureau à distance, une application installée…). Le pare-feu est <b>à états</b> : la réponse à une connexion sortante est acceptée automatiquement.</p></div>
+<div><h4>Trafic sortant</h4><p><b>Autorisé</b> sauf règle de blocage. On peut inverser ce choix pour des postes très sensibles, au prix d'un gros travail de règles.</p></div>
+</div>
+
+<h3>Trois niveaux de configuration</h3>
+<table class="stack"><thead><tr><th>Niveau</th><th>Où</th><th>Ce qu'on y fait</th></tr></thead><tbody>
+<tr><td data-l="Niveau"><b>Utilisateur</b></td><td data-l="Où">Pare-feu Windows Defender (<code>firewall.cpl</code>) › Vérifier l'état</td><td data-l="Action">activer ou désactiver le pare-feu par profil</td></tr>
+<tr><td data-l="Niveau"><b>Programme</b></td><td data-l="Où">« Autoriser une application via le Pare-feu Windows »</td><td data-l="Action">cocher une application ou une fonctionnalité (Bureau à distance…) pour un ou plusieurs profils : un ensemble de règles génériques est activé</td></tr>
+<tr><td data-l="Niveau"><b>Avancé</b></td><td data-l="Où">Pare-feu Windows Defender avec fonctions avancées de sécurité (<code>wf.msc</code>)</td><td data-l="Action">paramétrage détaillé de toutes les règles entrantes et sortantes, vue globale des règles actives, règles de sécurité de connexion (IPsec)</td></tr>
+</tbody></table>
+<div class="box danger"><b>Ne pas désactiver le pare-feu</b>Désactiver le pare-feu pour « faire marcher » un service n'est jamais la solution : on active ou on crée la règle qui manque, sur le bon profil.</div>
+
+<h3>Activer une règle prédéfinie</h3>
+<p>Exemple : autoriser le ping entre postes clients. Dans <code>wf.msc</code> › <b>Règles de trafic entrant</b> › clic droit sur « Partage de fichiers et d'imprimantes (Demande d'écho - Trafic entrant ICMPv4) » › <b>Activer la règle</b>. Deux règles portent ce nom : on active celle dont le profil correspond au besoin.</p>
+<div class="cb" data-sh="ps" data-code="#autoriser le ping entrant (règle prédéfinie)&#10;Enable-NetFirewallRule -DisplayName &quot;Partage de fichiers et d’imprimantes (Demande d’écho - Trafic entrant ICMPv4)&quot;&#10;#activer un groupe de règles prédéfini&#10;Enable-NetFirewallRule -DisplayGroup &quot;Bureau à distance&quot;&#10;#état du pare-feu par profil&#10;Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction&#10;#journaliser les paquets rejetés&#10;Set-NetFirewallProfile -Profile Domain,Private -LogBlocked True"></div>
+
+<h3>Créer une règle</h3>
+<table class="stack"><thead><tr><th>Paramètre de New-NetFirewallRule</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Paramètre"><code>-DisplayName "Appli métier 8443"</code></td><td data-l="Rôle">un nom explicite : on doit comprendre la règle dans six mois</td></tr>
+<tr><td data-l="Paramètre"><code>-Direction Inbound</code></td><td data-l="Rôle">entrante (<code>Outbound</code> pour sortante)</td></tr>
+<tr><td data-l="Paramètre"><code>-Protocol TCP -LocalPort 8443</code></td><td data-l="Rôle">le protocole et le port local concerné</td></tr>
+<tr><td data-l="Paramètre"><code>-Action Allow</code></td><td data-l="Rôle">autoriser (<code>Block</code> pour bloquer ; un blocage l'emporte sur une autorisation)</td></tr>
+<tr><td data-l="Paramètre"><code>-Profile Domain,Private</code></td><td data-l="Rôle">les profils où la règle s'applique : pas sur les réseaux publics</td></tr>
+<tr><td data-l="Paramètre"><code>-RemoteAddress 192.168.1.0/24</code></td><td data-l="Rôle">facultatif mais recommandé : seulement depuis le réseau local</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="New-NetFirewallRule -DisplayName &quot;Appli métier 8443&quot; -Direction Inbound -Protocol TCP -LocalPort 8443 -Action Allow -Profile Domain,Private -RemoteAddress 192.168.1.0/24&#10;Get-NetFirewallRule -DisplayName &quot;Appli métier 8443&quot;&#10;Remove-NetFirewallRule -DisplayName &quot;Appli métier 8443&quot;"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>passerelle · ARP · routage</code><p>le trajet d'un paquet</p></div><div><code>ncpa.cpl</code><p>connexions réseau</p></div><div><code>Public · Privé · Domaine</code><p>emplacements réseau</p></div><div><code>169.254.x.x</code><p>pas de DHCP</p></div>
+<div><code>ipconfig · ping · tracert · nslookup</code><p>diagnostic</p></div><div><code>Test-NetConnection -Port</code><p>tester un service</p></div><div><code>entrant bloqué · sortant autorisé</code><p>pare-feu par défaut</p></div><div><code>wf.msc · New-NetFirewallRule</code><p>règles détaillées</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les adresses IP, noms de cartes et sorties de commandes de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les variables dans les scripts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m11-c04',module:'Scripting Bash',chapter:'Cours 4',short:'Variables locales, d’environnement, réservées et constantes, substitution de commande, read',quiz:[
+['Quelle affectation est correcte en Bash ?',['nom = user01','nom=user01','$nom=user01','set nom user01'],1,'Aucun espace autour du signe = : sinon le shell cherche une commande nommée nom.'],
+['Comment lire le contenu de la variable logdir ?',['logdir','$logdir, idéalement entre guillemets : "$logdir"','%logdir%','@logdir'],1,'Les guillemets doubles évitent le découpage si la valeur contient des espaces.'],
+['Pourquoi écrire ${fic}_old plutôt que $fic_old ?',['C’est plus rapide','Sans accolades, le shell cherche une variable nommée fic_old','Pour exporter la variable','C’est obligatoire pour toutes les variables'],1,'Les accolades délimitent le nom de la variable.'],
+['Que contient rep après rep=$(pwd) ?',['Le texte « pwd »','Le chemin du dossier courant','Le code de retour de pwd','Rien'],1,'$( ) est la substitution de commande.'],
+['Une variable locale définie dans votre terminal est-elle visible dans un script lancé avec ./script.sh ?',['Oui, toujours','Non, sauf si elle a été exportée','Oui, si le script est en bash','Seulement pour root'],1,'Le script s’exécute dans un shell enfant, qui n’hérite que des variables d’environnement.'],
+['Que contient $# ?',['Le PID du script','Le nombre de paramètres reçus','Le nom du script','Le dernier paramètre'],1,'Pour ./monscript.sh a b c, $# vaut 3.'],
+['Que contient $0 ?',['Le premier paramètre','Le nom de la commande ou du script','Le code de retour','Rien'],1,'$1 à $9 contiennent les paramètres ; au-delà, ${10}.'],
+['Quelle commande crée une constante ?',['const VAR=1','readonly VAR=1 ou declare -r VAR=1','export -r VAR=1','set -r VAR=1'],1,'Toute tentative de modification renvoie alors une erreur.'],
+['Que fait read -p "Nom : " nom prenom si l’utilisateur saisit « Martin Jean Paul » ?',['nom=Martin, prenom=Jean','nom=Martin, prenom="Jean Paul"','Erreur','nom="Martin Jean Paul"'],1,'Les mots en surnombre vont dans la dernière variable.'],
+['Quelle option de read masque la saisie (mot de passe) ?',['-p','-s','-t','-n'],1,'-t fixe un délai, -n un nombre de caractères.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Scripting Bash · Cours 4</div>
+<h1>Les variables dans les scripts</h1>
+<p class="lead">Un script garde en mémoire des informations pendant qu'il s'exécute : un nom de fichier saisi, le résultat d'une commande, un chemin réutilisé plusieurs fois. C'est le rôle des variables. Ce cours décrit les quatre catégories de variables du shell, la façon de les créer et de les lire, les variables réservées qui reçoivent les paramètres du script, et la commande <code>read</code> qui récupère une saisie de l'utilisateur.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>créer, lire, modifier et supprimer une variable ;</li>
+<li>stocker le résultat d'une commande dans une variable ;</li>
+<li>distinguer variables locales, d'environnement, réservées et constantes ;</li>
+<li>exploiter les paramètres passés à un script ;</li>
+<li>demander une saisie à l'utilisateur avec <code>read</code>.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principe" data-toc="Principe d'une variable">
+<h2>Principe d'une variable</h2>
+<div class="box def"><b>Variable</b>Zone de mémoire désignée par un <b>nom</b>, dans laquelle le shell stocke une <b>valeur</b> (toujours une chaîne de caractères en Bash). Le contenu peut être lu, remplacé ou supprimé à tout moment du script.</div>
+<p>La vie d'une variable suit toujours les mêmes étapes :</p>
+<ol class="steps">
+<li><b>création</b> avec une première valeur : <code>prenom=Sofia</code> ;</li>
+<li><b>lecture</b> : <code>echo "$prenom"</code> affiche <samp>Sofia</samp> ;</li>
+<li><b>modification</b> : <code>prenom=Romain</code> remplace l'ancienne valeur ;</li>
+<li><b>nouvelle lecture</b> : <code>echo "$prenom"</code> affiche <samp>Romain</samp> ;</li>
+<li><b>suppression</b> quand elle ne sert plus : <code>unset prenom</code>.</li>
+</ol>
+<p>Les variables du shell se répartissent en quatre catégories :</p>
+<table class="stack"><thead><tr><th>Catégorie</th><th>Portée</th><th>Convention de nom</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Catégorie"><b>Locale</b></td><td data-l="Portée">le shell courant seulement</td><td data-l="Nom">minuscules, mots séparés par <code>_</code></td><td data-l="Exemple"><code>log_dir</code></td></tr>
+<tr><td data-l="Catégorie"><b>D'environnement</b></td><td data-l="Portée">le shell courant et tous ses enfants</td><td data-l="Nom">majuscules</td><td data-l="Exemple"><code>HOME</code>, <code>PATH</code></td></tr>
+<tr><td data-l="Catégorie"><b>Réservée</b></td><td data-l="Portée">gérée par le shell, non modifiable directement</td><td data-l="Nom">caractère spécial</td><td data-l="Exemple"><code>$?</code>, <code>$1</code>, <code>$#</code></td></tr>
+<tr><td data-l="Catégorie"><b>Constante</b></td><td data-l="Portée">lecture seule</td><td data-l="Nom">majuscules, mots séparés par <code>_</code></td><td data-l="Exemple"><code>MAX_ESSAIS</code></td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="locales" data-toc="Variables locales">
+<h2>Variables locales</h2>
+<p>On affecte une valeur avec <code>nom=valeur</code> et on lit le contenu en préfixant le nom par <code>$</code>.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}errormsg=&quot;Une erreur est survenue, contactez l'administrateur&quot;&#10;{user01@srv-deb01:~$}logdir=/var/log/outils&#10;{user01@srv-deb01:~$}echo &quot;$errormsg&quot;&#10;&gt;Une erreur est survenue, contactez l'administrateur&#10;{user01@srv-deb01:~$}mkdir -p &quot;$logdir&quot; 2&gt;/dev/null&#10;#lister les variables du shell, puis en supprimer une&#10;{user01@srv-deb01:~$}set | grep logdir&#10;&gt;logdir=/var/log/outils&#10;{user01@srv-deb01:~$}unset logdir"></div>
+<p>Quelques règles évitent la plupart des erreurs :</p>
+<ul>
+<li><b>aucun espace</b> autour de <code>=</code> : <code>nom = user01</code> est compris comme la commande <code>nom</code> avec deux arguments ;</li>
+<li>une valeur contenant des espaces se met entre <b>guillemets</b> : <code>service="Ressources humaines"</code> ;</li>
+<li>un nom commence par une lettre ou <code>_</code>, puis lettres, chiffres et <code>_</code> ; la casse compte (<code>fic</code> et <code>FIC</code> sont deux variables) ;</li>
+<li>à la lecture, entourez la variable de <b>guillemets doubles</b> : <code>"$fic"</code> résiste à un nom de fichier contenant des espaces.</li>
+</ul>
+<h3>Accolades et guillemets</h3>
+<p>Quand le nom de la variable est collé à d'autres caractères, les <b>accolades</b> le délimitent :</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}fic=rapport&#10;{user01@srv-deb01:~$}echo &quot;$fic_2026.txt&quot;&#10;&gt;.txt&#10;{user01@srv-deb01:~$}echo &quot;${fic}_2026.txt&quot;&#10;&gt;rapport_2026.txt"></div>
+<p>Dans le premier cas, le shell lit la variable <code>fic_2026</code>, qui n'existe pas : elle est remplacée par une chaîne vide, sans message d'erreur.</p>
+<div class="cmp"><div><b>Guillemets doubles <code>" "</code></b><p>Les variables et substitutions de commande sont <b>remplacées</b> : <code>echo "Bonjour $USER"</code> affiche <samp>Bonjour user01</samp>.</p></div><div><b>Apostrophes <code>' '</code></b><p>Tout est pris <b>littéralement</b> : <code>echo 'Bonjour $USER'</code> affiche <samp>Bonjour $USER</samp>.</p></div></div>
+</section>
+
+<section class="ch" id="substitution" data-toc="Substitution de commande">
+<h2>Substitution de commande</h2>
+<p>La syntaxe <code>$(commande)</code> exécute la commande et la remplace par ce qu'elle affiche. On peut ainsi stocker un résultat dans une variable. L'ancienne forme avec accents graves <code>`commande`</code> fonctionne encore mais s'imbrique mal.</p>
+<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;# infos-fichiers.sh : caractéristiques d'un fichier texte&#10;&gt;rep=$(pwd)&#10;&gt;extension=&quot;txt&quot;&#10;&gt;echo &quot;Dossier de travail : $rep&quot;&#10;&gt;ls -l *.&quot;$extension&quot;&#10;&gt;read -p &quot;Fichier à analyser : &quot; fic&#10;&gt;nb_lignes=$(wc -l &lt; &quot;$fic&quot;)&#10;&gt;debut=$(head -n 2 &quot;$fic&quot;)&#10;&gt;fin=$(tail -n 2 &quot;$fic&quot;)&#10;&gt;echo -e &quot;\nNombre de lignes : $nb_lignes&quot;&#10;&gt;echo -e &quot;Début du fichier :\n$debut&quot;&#10;&gt;echo -e &quot;Fin du fichier :\n$fin&quot;"></div>
+<div class="box exemple"><b>Horodater un fichier</b><code>sauvegarde=&quot;etc_$(date +%F).tar.gz&quot;</code> produit par exemple <samp>etc_2026-12-10.tar.gz</samp>. C'est la façon habituelle de nommer les archives d'un script de sauvegarde.</div>
+</section>
+
+<section class="ch" id="environnement" data-toc="Variables d'environnement">
+<h2>Variables d'environnement</h2>
+<p>Un script lancé par <code>./script.sh</code> s'exécute dans un <b>shell enfant</b>. Il n'hérite que des variables <b>d'environnement</b> du shell parent : les variables locales restent dans le parent.</p>
+<figure class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="Héritage des variables entre shell parent et shell enfant">
+<defs><marker id="ar105" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="15" y="15" width="300" height="180" rx="12"/>
+<rect class="s-box" x="445" y="15" width="300" height="180" rx="12" style="stroke:var(--ac);stroke-width:2"/>
+<g text-anchor="middle"><text class="s-t" x="165" y="42">Shell parent (terminal)</text><text class="s-t" x="595" y="42">Shell enfant (script)</text>
+<text class="s-m" x="380" y="88">./script.sh</text><text class="s-m" x="380" y="160">code de retour $?</text></g>
+<text class="s-mono" x="35" y="85">ville=Nantes</text><text class="s-m" x="35" y="105">locale</text>
+<text class="s-mono" x="35" y="140">export SERVICE=compta</text><text class="s-m" x="35" y="160">d'environnement</text>
+<text class="s-mono" x="465" y="85">$ville → (vide)</text><text class="s-m" x="465" y="105">non héritée</text>
+<text class="s-mono" x="465" y="140">$SERVICE → compta</text><text class="s-m" x="465" y="160">héritée (copie)</text>
+<path class="s-ln" d="M315 100L443 100" marker-end="url(#ar105)"/><path class="s-ln s-dash" d="M445 140L317 140" marker-end="url(#ar105)"/>
+</svg><figcaption><b>Figure 4.1</b> — Seules les variables exportées passent au shell enfant ; il en reçoit une copie.</figcaption></figure>
+<div class="cb" data-sh="bash" data-code="#exporter une variable existante, ou créer et exporter d'un coup&#10;{user01@srv-deb01:~$}ville=Nantes&#10;{user01@srv-deb01:~$}export ville&#10;{user01@srv-deb01:~$}export SERVICE=compta&#10;#afficher les variables d'environnement&#10;{user01@srv-deb01:~$}env | grep -E 'SERVICE|HOME'&#10;&gt;SERVICE=compta&#10;&gt;HOME=/home/user01&#10;{user01@srv-deb01:~$}printenv PATH&#10;&gt;/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games"></div>
+<table class="stack"><thead><tr><th>Variable</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Variable"><code>HOME</code></td><td data-l="Contenu">dossier personnel de l'utilisateur</td></tr>
+<tr><td data-l="Variable"><code>USER</code> / <code>LOGNAME</code></td><td data-l="Contenu">nom de l'utilisateur connecté</td></tr>
+<tr><td data-l="Variable"><code>PATH</code></td><td data-l="Contenu">dossiers où chercher les exécutables</td></tr>
+<tr><td data-l="Variable"><code>PWD</code></td><td data-l="Contenu">dossier courant</td></tr>
+<tr><td data-l="Variable"><code>SHELL</code></td><td data-l="Contenu">shell de connexion</td></tr>
+<tr><td data-l="Variable"><code>HOSTNAME</code></td><td data-l="Contenu">nom de la machine</td></tr>
+<tr><td data-l="Variable"><code>HISTFILE</code></td><td data-l="Contenu">fichier d'historique (<code>~/.bash_history</code>)</td></tr>
+<tr><td data-l="Variable"><code>LANG</code></td><td data-l="Contenu">langue et encodage</td></tr>
+</tbody></table>
+<div class="box note"><b>Héritage à sens unique</b>L'enfant reçoit une <b>copie</b> : s'il modifie la variable, le parent ne voit pas le changement. Pour qu'un script modifie les variables de votre terminal, il faut le lancer avec <code>source</code> (cours 2). Pour rendre une variable permanente, on l'ajoute dans <code>~/.bashrc</code>.</div>
+<div class="box astuce"><b>Retrouver une variable</b><code>set | grep HIST</code> retrouve la variable de l'historique, <code>set | grep /bin</code> celle des chemins d'exécutables. <code>set</code> liste toutes les variables, <code>env</code> seulement celles d'environnement.</div>
+</section>
+
+<section class="ch" id="reservees" data-toc="Variables réservées et paramètres">
+<h2>Variables réservées et paramètres</h2>
+<p>Le shell gère lui-même plusieurs variables dont le nom est un caractère spécial. Elles servent surtout à récupérer les <b>paramètres</b> passés au script.</p>
+<table class="stack"><thead><tr><th>Variable</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Variable"><code>$0</code></td><td data-l="Contenu">nom de la commande ou du script</td></tr>
+<tr><td data-l="Variable"><code>$1</code> à <code>$9</code></td><td data-l="Contenu">paramètres 1 à 9 (au-delà : <code>${10}</code>)</td></tr>
+<tr><td data-l="Variable"><code>$#</code></td><td data-l="Contenu">nombre de paramètres reçus</td></tr>
+<tr><td data-l="Variable"><code>"$@"</code></td><td data-l="Contenu">tous les paramètres, chacun restant un mot distinct</td></tr>
+<tr><td data-l="Variable"><code>"$*"</code></td><td data-l="Contenu">tous les paramètres réunis en une seule chaîne</td></tr>
+<tr><td data-l="Variable"><code>$?</code></td><td data-l="Contenu">code de retour de la dernière commande</td></tr>
+<tr><td data-l="Variable"><code>$$</code></td><td data-l="Contenu">PID du shell en cours</td></tr>
+<tr><td data-l="Variable"><code>$!</code></td><td data-l="Contenu">PID du dernier processus lancé en arrière-plan</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;# parametres.sh&#10;&gt;echo &quot;Script    : $0&quot;&#10;&gt;echo &quot;Nombre    : $#&quot;&#10;&gt;echo &quot;Premier   : $1&quot;&#10;&gt;echo &quot;Deuxième  : $2&quot;&#10;&gt;echo &quot;Tous      : $@&quot;&#10;&gt;echo &quot;PID       : $$&quot;&#10;{user01@srv-deb01:~$}./parametres.sh valun valdeux valtrois&#10;&gt;Script    : ./parametres.sh&#10;&gt;Nombre    : 3&#10;&gt;Premier   : valun&#10;&gt;Deuxième  : valdeux&#10;&gt;Tous      : valun valdeux valtrois&#10;&gt;PID       : 4182"></div>
+<h3>Affecter les paramètres avec set et shift</h3>
+<p>Avec des arguments, <code>set</code> remplace les paramètres positionnels du shell courant. <code>shift</code> décale les paramètres d'un cran : <code>$2</code> devient <code>$1</code> et <code>$#</code> diminue de 1.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}set &quot;$LOGNAME&quot; $(uname -n)&#10;{user01@srv-deb01:~$}echo &quot;$1 $2&quot;&#10;&gt;user01 srv-deb01&#10;{user01@srv-deb01:~$}shift&#10;{user01@srv-deb01:~$}echo &quot;$1 ($# paramètre)&quot;&#10;&gt;srv-deb01 (1 paramètre)"></div>
+</section>
+
+<section class="ch" id="constantes" data-toc="Constantes et declare">
+<h2>Constantes et declare</h2>
+<p>Une valeur qui ne doit pas changer pendant le script (nombre d'essais maximum, dossier de sauvegarde) se déclare en <b>lecture seule</b>.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}readonly MAX_ESSAIS=3&#10;{user01@srv-deb01:~$}declare -r DOSSIER_SAUV=/srv/sauvegardes&#10;{user01@srv-deb01:~$}MAX_ESSAIS=5&#10;&gt;bash: MAX_ESSAIS : variable en lecture seule&#10;{user01@srv-deb01:~$}unset DOSSIER_SAUV&#10;&gt;bash: unset: DOSSIER_SAUV : impossible de réinitialiser : variable en lecture seule"></div>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>declare -r VAR=val</code></td><td data-l="Effet">constante (équivaut à <code>readonly</code>)</td></tr>
+<tr><td data-l="Commande"><code>declare -x VAR=val</code></td><td data-l="Effet">variable d'environnement (équivaut à <code>export</code>)</td></tr>
+<tr><td data-l="Commande"><code>declare -i n=5</code></td><td data-l="Effet">variable entière : <code>n=n+1</code> est calculé</td></tr>
+<tr><td data-l="Commande"><code>declare -p VAR</code></td><td data-l="Effet">afficher la définition et les attributs</td></tr>
+</tbody></table>
+<div class="box danger"><b>Jamais de nom réservé</b>Ne nommez pas une variable locale <code>PATH</code>, <code>HOME</code> ou <code>USER</code> : écraser <code>PATH</code> dans un script empêche le shell de trouver les commandes suivantes (<samp>commande introuvable</samp>). C'est une raison de réserver les majuscules aux variables d'environnement et aux constantes.</div>
+</section>
+
+<section class="ch" id="read" data-toc="Saisie avec read">
+<h2>Saisie avec read</h2>
+<p><code>read [options] variable(s)</code> attend une saisie validée par <kbd>Entrée</kbd> et la range dans la ou les variables indiquées.</p>
+<div class="cb" data-sh="bash" data-code="&gt;echo &quot;Veuillez entrer votre nom : &quot;&#10;&gt;read nom&#10;&gt;echo &quot;Bonjour $nom&quot;&#10;#équivalent plus court : -p affiche l'invite sur la même ligne&#10;&gt;read -p &quot;Veuillez entrer votre nom : &quot; nom"></div>
+<table class="stack"><thead><tr><th>Option</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-p "texte"</code></td><td data-l="Effet">affiche une invite</td></tr>
+<tr><td data-l="Option"><code>-s</code></td><td data-l="Effet">saisie masquée (mot de passe)</td></tr>
+<tr><td data-l="Option"><code>-t 10</code></td><td data-l="Effet">abandonne après 10 secondes (code de retour non nul)</td></tr>
+<tr><td data-l="Option"><code>-n 1</code></td><td data-l="Effet">valide automatiquement après 1 caractère (réponse o/n)</td></tr>
+<tr><td data-l="Option"><code>-r</code></td><td data-l="Effet">ne traite pas <code>\</code> comme caractère d'échappement</td></tr>
+</tbody></table>
+<h3>Plusieurs variables</h3>
+<p>Si plusieurs variables sont indiquées, chaque mot saisi va dans la variable correspondante ; les mots <b>en surnombre</b> vont tous dans la dernière.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}read -p &quot;Nom et prénom : &quot; nom prenom&#10;&gt;Nom et prénom : Martin Jean Paul&#10;{user01@srv-deb01:~$}echo &quot;Nom : $nom / Prénom : $prenom&quot;&#10;&gt;Nom : Martin / Prénom : Jean Paul&#10;#une variable « tampon » recueille le surplus&#10;{user01@srv-deb01:~$}read -p &quot;Nom et prénom : &quot; nom prenom tampon&#10;&gt;Nom et prénom : Martin Jean Paul&#10;{user01@srv-deb01:~$}echo &quot;Prénom : $prenom&quot;; unset tampon&#10;&gt;Prénom : Jean"></div>
+<div class="cb" data-sh="bash" data-code="&gt;read -p &quot;Compte : &quot; compte&#10;&gt;read -s -p &quot;Mot de passe : &quot; mdp&#10;&gt;echo&#10;&gt;read -n 1 -p &quot;Confirmer la création de $compte (o/n) ? &quot; rep&#10;&gt;echo"></div>
+<div class="box retiens"><b>Sans variable</b><code>read</code> sans nom range la saisie dans la variable <code>REPLY</code>. Un simple <code>read -p "Appuyez sur Entrée pour continuer"</code> sert à faire une pause dans un script.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>nom=valeur</code><p>affecter, sans espaces</p></div><div><code>"$nom" · "${nom}_x"</code><p>lire la valeur</p></div><div><code>unset nom</code><p>supprimer</p></div><div><code>var=$(cmd)</code><p>substitution de commande</p></div>
+<div><code>export VAR=val</code><p>variable d'environnement</p></div><div><code>env · set</code><p>lister les variables</p></div><div><code>readonly · declare -r</code><p>constante</p></div><div><code>$0 $1…$9 ${10}</code><p>script et paramètres</p></div>
+<div><code>$# · "$@"</code><p>nombre et liste des paramètres</p></div><div><code>$? $$ $!</code><p>retour, PID, PID arrière-plan</p></div><div><code>read -p "…" var</code><p>saisie utilisateur</p></div><div><code>read -s · -t · -n</code><p>masquée, délai, caractères</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les calculs sur les variables (<code>expr</code>, <code>$(( ))</code>) sont traités au cours 7, avec les boucles.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

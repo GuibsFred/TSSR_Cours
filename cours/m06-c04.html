@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestion de parc - Inventaire informatique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m06-c04',module:'ITIL et gestion de parc',chapter:'Cours 4',short:'Plan de nommage, ordinateurs, logiciels, ports, gabarits, datacenter',quiz:[
+['À quoi sert un plan de nommage ?',['À choisir les mots de passe','À donner aux éléments des noms qui portent une information utile et cohérente','À trier les tickets','À configurer le DNS'],1,'Par exemple type, service, date d’achat et numéro : PC-DIR-2203-012.'],
+['Où crée-t-on les composants (processeurs, mémoires, disques) ?',['Dans les intitulés','Dans Configuration > Composants','Dans l’onglet Tickets','Dans l’annuaire LDAP'],1,'Les composants ne sont pas des intitulés : ce sont des objets avec leurs propres caractéristiques.'],
+['Dans quel ordre gère-t-on un logiciel et ses licences ?',['Licence, puis logiciel','Catégorie, logiciel, version, licences, puis affectation aux ordinateurs','Ordinateur, puis licence','L’ordre n’a pas d’importance'],1,'La licence se rattache à un logiciel et à ses versions, qu’il faut donc créer avant.'],
+['Quelle différence entre l’onglet Connexions et l’onglet Ports réseau d’un ordinateur ?',['Aucune','Connexions : liaison directe (USB, HDMI) avec un périphérique ; Ports réseau : liaison réseau avec un autre équipement','Connexions concerne le Wi-Fi uniquement','Ports réseau concerne les imprimantes uniquement'],1,'Un écran se connecte directement ; un switch se relie par un port réseau.'],
+['À quoi sert l’intitulé « prise réseau » ?',['À décrire la prise murale entre le poste et le switch, rattachée à un lieu','À compter les câbles','À configurer le DHCP','À créer un VLAN'],0,'On documente ainsi le chemin physique complet : port du PC, prise murale, port du switch.'],
+['Que permet un gabarit ?',['De pré-remplir les champs communs à un même modèle de matériel','De supprimer des éléments','De créer des tickets','De sauvegarder la base'],0,'On crée un élément standard, puis autant d’éléments qu’on veut à partir de lui.'],
+['Dans un gabarit, que produit le format <PC-####> ?',['PC-####','PC-0001, PC-0002…','PC-2026','Une erreur'],1,'Entre < et >, chaque # est un chiffre d’un numéro incrémenté automatiquement.'],
+['Pour que des cartouches s’installent sur une imprimante, il faut :',['que le modèle de cartouche soit associé au modèle de l’imprimante','que l’imprimante soit en réseau','que la cartouche soit dans le même lieu','rien de particulier'],0,'GLPI ne propose que les cartouches compatibles avec le modèle de l’imprimante.'],
+['Dans quel ordre décrit-on un centre de données ?',['Baie, salle, centre de données','Centre de données, salle serveur, baie, puis équipements dans la baie','Équipements, puis baie','Salle, puis centre de données'],1,'On descend du contenant vers le contenu ; le modèle des équipements porte le nombre d’unités et les images.'],
+['Comment rendre un portable réservable ?',['En le passant en statut « en stock »','Par l’option « Autoriser les réservations » de l’élément','En le mettant dans un gabarit','En le connectant à une prise'],1,'Il apparaît alors dans Outils > Réservations.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">ITIL et gestion de parc · Cours 4</div>
+<h1>Gestion de parc : l'inventaire informatique</h1>
+<p class="lead">Savoir ce que l'on possède, où il se trouve, qui l'utilise et à quoi il est relié : c'est la base de toute gestion de parc, et la CMDB d'ITIL. Ce cours présente les éléments d'inventaire de GLPI, du poste de travail au centre de données, ainsi que les outils qui évitent les saisies répétitives : plan de nommage et gabarits.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et méthode</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>bâtir un plan de nommage ;</li>
+<li>décrire un ordinateur avec ses composants, son système et ses logiciels ;</li>
+<li>gérer des logiciels, leurs versions et leurs licences ;</li>
+<li>documenter les connexions directes et réseau ;</li>
+<li>inventorier moniteurs, matériel réseau, imprimantes, consommables et centres de données ;</li>
+<li>créer des gabarits avec numérotation automatique.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="inventaire" data-toc="L'inventaire dans GLPI">
+<h2>L'inventaire dans GLPI</h2>
+<p>Le menu <b>Parc</b> regroupe tous les types d'éléments. Pour chacun, GLPI conserve bien plus qu'une simple liste :</p>
+<table class="stack"><thead><tr><th>Information</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Information">Caractéristiques</td><td data-l="Exemple">fabricant, modèle, type, numéro de série, numéro d'inventaire</td></tr>
+<tr><td data-l="Information">Composants et système</td><td data-l="Exemple">processeur, mémoire, disques, carte réseau ; Windows 11 Pro 64 bits</td></tr>
+<tr><td data-l="Information">Gestion</td><td data-l="Exemple">lieu, statut (en stock, en service, en réparation, rebut), utilisateur, technicien responsable</td></tr>
+<tr><td data-l="Information">Informations financières</td><td data-l="Exemple">date d'achat, fournisseur, garantie, valeur, amortissement</td></tr>
+<tr><td data-l="Information">Liens</td><td data-l="Exemple">logiciels et licences, connexions, ports réseau, contrats, documents, tickets</td></tr>
+<tr><td data-l="Information">Historique</td><td data-l="Exemple">chaque modification, avec sa date et son auteur</td></tr>
+</tbody></table>
+<p>Le <b>statut</b> suit le <b>cycle de vie</b> du matériel : commande, stock, mise en service, réparation, réaffectation, mise au rebut. La <b>réservation</b> permet de prêter du matériel (portables, vidéoprojecteurs).</p>
+<p>L'inventaire peut se remplir à la main, à partir de <b>gabarits</b>, par import de fichiers, ou automatiquement par un <b>agent d'inventaire</b> installé sur les postes (cours 7). Même avec un agent, il faut comprendre la structure des fiches pour les exploiter.</p>
+</section>
+
+<section class="ch" id="nommage" data-toc="Plan de nommage">
+<h2>Le plan de nommage</h2>
+<p>Un <b>plan de nommage</b> est une règle qui construit le nom d'un élément à partir d'informations utiles pour le retrouver. Il se décide avant la première saisie et s'applique partout : inventaire, nom d'hôte Windows, étiquette collée sur la machine.</p>
+<table class="stack"><thead><tr><th>Partie</th><th>Code</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Partie">Type</td><td data-l="Code"><code>PC</code></td><td data-l="Sens">ordinateur fixe (<code>PO</code> portable, <code>SRV</code> serveur, <code>IMP</code> imprimante…)</td></tr>
+<tr><td data-l="Partie">Service</td><td data-l="Code"><code>DIR</code></td><td data-l="Sens">direction</td></tr>
+<tr><td data-l="Partie">Date d'achat</td><td data-l="Code"><code>2203</code></td><td data-l="Sens">mars 2022</td></tr>
+<tr><td data-l="Partie">Index</td><td data-l="Code"><code>012</code></td><td data-l="Sens">numéro d'ordre</td></tr>
+<tr><td data-l="Partie">Résultat</td><td data-l="Code"><code>PC-DIR-2203-012</code></td><td data-l="Sens">12<sup>e</sup> PC fixe de la direction, acheté en mars 2022</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Ce qu'il ne faut pas mettre dans un nom</b>Le nom de l'utilisateur : il change de poste, la machine change d'utilisateur. De même, un nom d'hôte Windows est limité à 15 caractères (nom NetBIOS) : gardez des codes courts.</div>
+<h3>Les champs communs</h3>
+<p>Quel que soit l'élément, on retrouve les mêmes champs. Tous ceux qui sont des listes sont des <b>intitulés</b> (cours 3), à créer à l'avance ou à la volée avec le bouton <b>+</b>.</p>
+<table class="stack"><thead><tr><th>Champ</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Champ">Nom, numéro d'inventaire, numéro de série</td><td data-l="Rôle">identification</td></tr>
+<tr><td data-l="Champ">Type</td><td data-l="Rôle">distingue fixe, portable, serveur… au sein des ordinateurs : essentiel pour filtrer</td></tr>
+<tr><td data-l="Champ">Fabricant, modèle</td><td data-l="Rôle">le modèle porte aussi le poids, la consommation, le nombre d'unités de baie et les images</td></tr>
+<tr><td data-l="Champ">Lieu, statut</td><td data-l="Rôle">où il est, dans quel état de son cycle de vie</td></tr>
+<tr><td data-l="Champ">Utilisateur et groupe</td><td data-l="Rôle">qui l'utilise</td></tr>
+<tr><td data-l="Champ">Responsable technique et groupe technique</td><td data-l="Rôle">qui s'en occupe ; utilisé pour attribuer les tickets</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="ordinateur" data-toc="L'élément Ordinateur">
+<h2>L'élément Ordinateur</h2>
+<p><b>Parc &gt; Ordinateurs</b> regroupe les postes fixes, les portables et les serveurs, différenciés par le champ <b>Type</b>. Une fiche ordinateur comporte de nombreux onglets :</p>
+<table class="stack"><thead><tr><th>Onglet</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Onglet">Systèmes d'exploitation</td><td data-l="Contenu">nom, version, édition, architecture, numéro de produit</td></tr>
+<tr><td data-l="Onglet">Composants</td><td data-l="Contenu">processeur, mémoire, disques, cartes réseau, carte graphique…</td></tr>
+<tr><td data-l="Onglet">Volumes</td><td data-l="Contenu">partitions et systèmes de fichiers : <code>C:</code>, <code>/home</code>, taille et espace libre</td></tr>
+<tr><td data-l="Onglet">Logiciels</td><td data-l="Contenu">versions installées et licences affectées</td></tr>
+<tr><td data-l="Onglet">Connexions</td><td data-l="Contenu">moniteurs, imprimantes, périphériques reliés directement</td></tr>
+<tr><td data-l="Onglet">Ports réseau</td><td data-l="Contenu">interfaces réseau, adresses, et liaison vers les autres équipements</td></tr>
+<tr><td data-l="Onglet">Gestion, Contrats, Documents</td><td data-l="Contenu">informations financières, garanties, factures, notices</td></tr>
+<tr><td data-l="Onglet">Virtualisation, Antivirus, Certificats</td><td data-l="Contenu">machines virtuelles hébergées, protection, certificats installés</td></tr>
+<tr><td data-l="Onglet">Tickets, Problèmes, Changements</td><td data-l="Contenu">historique d'assistance de la machine</td></tr>
+<tr><td data-l="Onglet">Historique</td><td data-l="Contenu">journal de toutes les modifications</td></tr>
+</tbody></table>
+<h3>Les composants</h3>
+<p>Un ordinateur est un assemblage de <b>composants</b>. Ce ne sont pas des intitulés : ils se créent dans <b>Configuration &gt; Composants</b>, chacun avec ses caractéristiques (fabricant, fréquence, nombre de cœurs, capacité, type de mémoire…). La liste des types de composants est fixe : processeur, mémoire, disque dur, carte réseau, carte graphique, carte son, contrôleur, alimentation, boîtier, lecteur, carte mère, batterie, capteur…</p>
+<div class="box exemple"><b>Décrire un portable</b>Processeur <code>Intel Core i7-1255U</code>, 10 cœurs ; 2 × mémoire <code>DDR4 8 Gio 3200</code> ; disque <code>SSD NVMe 512 Go</code>, interface PCIe ; carte réseau <code>Intel Ethernet I219-V</code> ; carte Wi-Fi <code>Intel AX211</code>. Une fois créés, ces composants se réutilisent pour tous les portables du même modèle, surtout via un gabarit.</div>
+<div class="box note"><b>Unités</b>GLPI exprime les capacités en mébioctets (Mio) : 8 Gio de mémoire = 8192 Mio ; un disque vendu 512 Go (512 × 10<sup>9</sup> octets) fait environ 488 281 Mio.</div>
+</section>
+
+<section class="ch" id="logiciels" data-toc="Logiciels et licences">
+<h2>Logiciels et licences</h2>
+<p><b>Parc &gt; Logiciels</b> recense les logiciels, rangés par <b>catégorie</b> et décrits par leur <b>éditeur</b>. Chaque logiciel a une ou plusieurs <b>versions</b>, et c'est une version que l'on installe sur un ordinateur. Les <b>licences</b> décrivent les droits achetés.</p>
+<ol class="steps">
+<li><b>Créer la catégorie</b> de logiciel, par exemple <code>Bureautique</code> (intitulé).</li>
+<li><b>Créer le logiciel</b> : nom <code>Microsoft 365 Apps</code>, éditeur <code>Microsoft</code>, catégorie <code>Bureautique</code>.</li>
+<li><b>Créer la version</b> depuis la fiche du logiciel (onglet Versions) : <code>Entreprise</code>, avec le système d'exploitation concerné.</li>
+<li><b>Créer les licences</b> (onglet Licences) : nombre, type (volume, OEM, abonnement), version achetée, date d'expiration, et refuser ou non le dépassement de quota.</li>
+<li><b>Installer la version</b> sur les ordinateurs (onglet Logiciels de l'ordinateur) et <b>affecter une licence</b>.</li>
+</ol>
+<p>GLPI compare alors le nombre d'installations au nombre de licences : un dépassement signale un risque de non-conformité lors d'un audit de l'éditeur.</p>
+</section>
+
+<section class="ch" id="connexions" data-toc="Connexions et réseau">
+<h2>Connexions directes et ports réseau</h2>
+<div class="cmp"><div><h4>Onglet Connexions</h4><p>Liaison <b>physique directe</b> (USB, HDMI, série) entre l'ordinateur et un moniteur, une imprimante locale, un téléphone ou un périphérique.</p></div><div><h4>Onglet Ports réseau</h4><p>Sortie d'une <b>interface réseau</b> : Ethernet, Wi-Fi, fibre, agrégat. Elle peut être reliée au port d'un autre équipement disposant de ports : switch, routeur, serveur.</p></div></div>
+<p>Un port réseau a un <b>numéro</b> et un <b>nom</b> (selon une convention), peut être associé à la carte réseau correspondante, et porte les informations réseau : adresse MAC, adresse IP, nom DNS, VLAN. On peut créer plusieurs ports d'un coup : pratique pour un switch de 48 ports.</p>
+<figure class="fig"><svg viewBox="0 0 760 160" role="img" aria-label="Chemin réseau physique">
+<defs><marker id="ar68" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="40" width="190" height="70" rx="10"/><text class="s-t" x="115" y="68">PC-COM-2405-003</text><text class="s-m" x="115" y="92">port réseau 0 (RJ45)</text>
+<rect class="s-box" x="285" y="40" width="190" height="70" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="68">Prise P-A104-02</text><text class="s-m" x="380" y="92">lieu : salle A-104</text>
+<rect class="s-box" x="550" y="40" width="190" height="70" rx="10"/><text class="s-t" x="645" y="68">SW-A-01</text><text class="s-m" x="645" y="92">port 12</text>
+<text class="s-m" x="380" y="145">le port du PC est connecté au port 12 du switch, via la prise murale</text>
+</g>
+<path class="s-ln" d="M210 75L283 75" marker-end="url(#ar68)"/><path class="s-ln" d="M475 75L548 75" marker-end="url(#ar68)"/>
+</svg><figcaption><b>Figure 5.1</b> — Le chemin physique d'un poste jusqu'au switch.</figcaption></figure>
+<p>Les <b>prises réseau</b> sont des intitulés rattachés à un <b>lieu</b> (<b>Configuration &gt; Intitulés &gt; Prises réseau</b>). Renseignées sur les ports, elles permettent de retrouver, depuis le switch, quel bureau est branché sur quel port : précieux pour un dépannage ou un déménagement.</p>
+</section>
+
+<section class="ch" id="elements" data-toc="Les autres éléments">
+<h2>Les autres éléments d'inventaire</h2>
+<table class="stack"><thead><tr><th>Élément</th><th>Particularités</th></tr></thead><tbody>
+<tr><td data-l="Élément"><b>Moniteurs</b></td><td data-l="Particularités">taille, connectique (HDMI, DisplayPort…), gestion <b>unitaire</b> (chaque écran suivi) ou <b>globale</b> (un seul élément pour un lot)</td></tr>
+<tr><td data-l="Élément"><b>Matériel réseau</b></td><td data-l="Particularités">switchs, routeurs, pare-feu, bornes Wi-Fi, différenciés par le type ; nombreux ports réseau</td></tr>
+<tr><td data-l="Élément"><b>Imprimantes</b></td><td data-l="Particularités">connexion directe ou réseau, compteur de pages, cartouches installées</td></tr>
+<tr><td data-l="Élément"><b>Cartouches et consommables</b></td><td data-l="Particularités">stocks, seuil d'alerte, installation, fin de vie ; papier, câbles, souris</td></tr>
+<tr><td data-l="Élément"><b>Téléphones</b></td><td data-l="Particularités">fixe, mobile, combiné ; composants, usagers, lignes</td></tr>
+<tr><td data-l="Élément"><b>Périphériques</b></td><td data-l="Particularités">tout ce qui n'a pas de type dédié : webcam, scanner, casque</td></tr>
+<tr><td data-l="Élément"><b>Centres de données</b></td><td data-l="Particularités">salles serveur, baies, équipements en baie, PDU (bandeaux d'alimentation)</td></tr>
+</tbody></table>
+<h3>Gérer les cartouches</h3>
+<ol class="steps">
+<li>Créer le <b>modèle d'imprimante</b> (intitulé), puis l'imprimante avec ce modèle.</li>
+<li>Créer le <b>modèle de cartouche</b> (<b>Parc &gt; Cartouches</b>) et l'associer au modèle d'imprimante compatible.</li>
+<li>Ajouter des <b>cartouches</b> au stock de ce modèle, par exemple 20 cartouches neuves, avec un seuil d'alerte.</li>
+<li><b>Installer</b> une cartouche sur l'imprimante : GLPI ne propose que les modèles compatibles et décompte le stock. À l'usure, la cartouche passe en fin de vie.</li>
+</ol>
+<h3>Décrire un centre de données</h3>
+<ol class="steps">
+<li>Créer le <b>centre de données</b> (<b>Parc &gt; Centres de données</b>) et son lieu.</li>
+<li>Créer une <b>salle serveur</b>, avec la grille d'emplacements de baies (colonnes et lignes).</li>
+<li>Créer la <b>baie</b> : nombre d'unités (42 U), dimensions, orientation de la porte, position dans la salle.</li>
+<li>Décrire les <b>modèles</b> des équipements : nombre d'unités occupées, profondeur, images de face avant et arrière.</li>
+<li>Placer les équipements (serveurs, switchs, PDU) dans la baie, à leur position en unités : GLPI dessine la baie.</li>
+</ol>
+<h3>Les réservations</h3>
+<p>De nombreux éléments peuvent être prêtés. Dans la fiche, <b>Autoriser les réservations</b> les rend réservables ; ils apparaissent alors dans <b>Outils &gt; Réservations</b>, avec un calendrier. On peut ensuite les <b>rendre indisponibles</b> temporairement, puis <b>disponibles</b>, ou <b>ne plus autoriser</b> les réservations.</p>
+</section>
+
+<section class="ch" id="gabarits" data-toc="Les gabarits">
+<h2>Les gabarits</h2>
+<p>Un <b>gabarit</b> est un élément modèle, en général un par modèle de matériel, dont les champs communs sont pré-remplis : fabricant, modèle, type, lieu de stock, statut, composants, système, logiciels, ports réseau. On crée ensuite chaque nouvel élément <b>à partir du gabarit</b>, et il ne reste qu'à saisir le numéro de série et l'utilisateur.</p>
+<p>Les gabarits se gèrent depuis la liste de chaque type d'élément (bouton <b>Gabarits</b>). Ils peuvent être créés dans une entité, avec récursivité.</p>
+<h3>La numérotation automatique</h3>
+<p>Les champs marqués d'une petite baguette (nom, numéro d'inventaire) acceptent un <b>format</b> que GLPI remplit automatiquement à la création :</p>
+<table class="stack"><thead><tr><th>Élément de format</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>&lt;</code> … <code>&gt;</code></td><td data-l="Sens">début et fin du format à interpréter</td></tr>
+<tr><td data-l="Élément">texte fixe</td><td data-l="Sens">recopié tel quel</td></tr>
+<tr><td data-l="Élément"><code>#</code></td><td data-l="Sens">un chiffre du compteur ; autant de <code>#</code> que de chiffres</td></tr>
+<tr><td data-l="Élément"><code>\Y</code>, <code>\y</code></td><td data-l="Sens">année sur 4 ou 2 chiffres</td></tr>
+<tr><td data-l="Élément"><code>\m</code>, <code>\d</code></td><td data-l="Sens">mois, jour</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Format</th><th>Résultats successifs</th></tr></thead><tbody>
+<tr><td data-l="Format"><code>&lt;PO-COM-####&gt;</code></td><td data-l="Résultats"><code>PO-COM-0001</code>, <code>PO-COM-0002</code>…</td></tr>
+<tr><td data-l="Format"><code>&lt;PC-\y\m-###&gt;</code></td><td data-l="Résultats"><code>PC-2612-001</code>, <code>PC-2612-002</code>… en décembre 2026</td></tr>
+<tr><td data-l="Format"><code>&lt;SW-48P-##&gt;</code></td><td data-l="Résultats"><code>SW-48P-01</code>, <code>SW-48P-02</code>…</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Ordre de travail</b>Intitulés (lieux, statuts, types, fabricants, modèles), puis composants, logiciels et licences, puis gabarit, et enfin les éléments eux-mêmes. Respecter cet ordre évite de revenir sur chaque fiche.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>PC-DIR-2203-012</code><p>plan de nommage</p></div><div><code>Type · Modèle · Statut</code><p>champs communs</p></div><div><code>Configuration &gt; Composants</code><p>processeur, mémoire, disques</p></div><div><code>Volumes · Système</code><p>onglets de l'ordinateur</p></div>
+<div><code>Logiciel &gt; Version &gt; Licence</code><p>conformité des licences</p></div><div><code>Connexions</code><p>liaisons directes</p></div><div><code>Ports réseau</code><p>liaisons réseau</p></div><div><code>Prise réseau</code><p>intitulé lié à un lieu</p></div>
+<div><code>Modèle de cartouche</code><p>associé au modèle d'imprimante</p></div><div><code>Centre &gt; salle &gt; baie</code><p>centre de données</p></div><div><code>Gabarit</code><p>élément modèle pré-rempli</p></div><div><code>&lt;PC-####&gt;</code><p>numérotation automatique</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms d'éléments, de lieux et les modèles cités dans ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

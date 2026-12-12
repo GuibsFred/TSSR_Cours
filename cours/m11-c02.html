@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Écrire et exécuter un script</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m11-c02',module:'Scripting Bash',chapter:'Cours 2',short:'Shebang, commentaires, en-tête, droits d’exécution, lancement, débogage',quiz:[
+['Où doit se trouver le shebang ?',['N’importe où','Sur la première ligne du script','À la fin','Dans un fichier séparé'],1,'#!/bin/bash indique l’interpréteur à utiliser.'],
+['Quelle commande vérifie le chemin de bash à indiquer dans le shebang ?',['which bash','find bash','echo bash','type -bash'],0,'command -v bash donne aussi le chemin.'],
+['Quel caractère commence un commentaire ?',['//','#','--',';'],1,'Après une commande, il doit être précédé d’au moins un espace.'],
+['Quelle commande rend le script exécutable par son propriétaire et son groupe ?',['chmod 777 script.sh','chmod ug+x script.sh','chown +x script.sh','exec script.sh'],1,'chmod +x l’accorde à tous ; 777 donnerait aussi l’écriture à tous.'],
+['Pourquoi lance-t-on un script du dossier courant avec ./script.sh ?',['Par habitude','Parce que le dossier courant n’est pas dans le PATH','Pour l’exécuter en root','Pour le déboguer'],1,'Sans ./, le shell cherche la commande seulement dans les dossiers du PATH.'],
+['Que fait « bash script.sh » ?',['Rien sans le droit x','Il exécute le script avec bash, même sans droit d’exécution ni shebang','Il le compile','Il l’efface'],1,'Le droit de lecture suffit.'],
+['Quelle différence entre ./script.sh et source script.sh ?',['Aucune','source exécute le script dans le shell courant : ses variables restent définies après','source est plus lent','./ ne lit pas les commentaires'],1,'./script.sh s’exécute dans un shell enfant.'],
+['Que fait bash -x script.sh ?',['Il supprime le script','Il exécute le script en affichant chaque commande précédée de +','Il vérifie la syntaxe sans exécuter','Il l’exécute en arrière-plan'],1,'bash -n vérifie la syntaxe sans exécuter.'],
+['Comment tracer seulement une partie d’un script ?',['Impossible','En l’entourant de set -x et set +x','Avec exit','Avec clear'],1,'Utile pour cibler une portion suspecte.'],
+['Que deviennent les commandes de débogage avant la mise en production ?',['On les garde actives','On les commente ou on les supprime','On les déplace en fin de script','On les rend exécutables'],1,'Une pause read oubliée bloquerait un script lancé par cron.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Scripting Bash · Cours 2</div>
+<h1>Écrire et exécuter un script</h1>
+<p class="lead">L'algorithme est prêt : place à l'écriture. Ce cours montre comment créer un fichier de script propre, avec son shebang, ses commentaires et son en-tête, comment le rendre exécutable et le lancer, puis comment suivre son exécution pour trouver les erreurs.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 45 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>créer un script avec le bon shebang ;</li>
+<li>le commenter et lui donner un en-tête ;</li>
+<li>le rendre exécutable et choisir comment le lancer ;</li>
+<li>le rendre disponible comme une commande ;</li>
+<li>suivre son exécution et le déboguer.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="fichier" data-toc="Le fichier de script">
+<h2>Le fichier de script</h2>
+<p>Un script est un fichier texte, créé avec un éditeur comme <code>vim</code> ou <code>nano</code>. Le shell en lit et interprète les lignes <b>une à une</b>, dans l'ordre. Par convention, on lui donne l'extension <code>.sh</code> : elle n'est pas obligatoire, mais elle indique clairement la nature du fichier.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}mkdir -p ~/scripts &amp;&amp; cd ~/scripts&#10;{user01@srv-deb01:~/scripts$}vim bonjour.sh&#10;&gt;#!/bin/bash&#10;&gt;echo &quot;Bonjour, nous sommes sur $(hostname)&quot;"></div>
+<h3>Le shebang</h3>
+<p>La première ligne, le <b>shebang</b>, commence par <code>#!</code> suivi du chemin de l'interpréteur. Elle garantit que le script est exécuté par le bon shell, quel que soit celui de l'utilisateur. Elle fonctionne pour tout langage interprété : <code>#!/bin/sh</code>, <code>#!/usr/bin/python3</code>, <code>#!/usr/bin/perl</code>…</p>
+<div class="cb" data-sh="bash" data-code="#vérifier le chemin de l'interpréteur&#10;{user01@srv-deb01:~$}which bash&#10;&gt;/usr/bin/bash&#10;{user01@srv-deb01:~$}ls -l /bin&#10;&gt;lrwxrwxrwx 1 root root 7 /bin -&gt; usr/bin&#10;#forme portable : chercher bash dans le PATH&#10;&gt;#!/usr/bin/env bash"></div>
+<div class="box note"><b>/bin/bash et /usr/bin/bash</b>Sur Debian récent, <code>/bin</code> est un lien vers <code>/usr/bin</code> : les deux chemins fonctionnent. <code>#!/bin/bash</code> reste la forme la plus courante.</div>
+<div class="box danger"><b>sh n'est pas bash</b>Sous Debian, <code>/bin/sh</code> est <b>dash</b>, un shell minimal. Un script écrit avec des fonctions propres à Bash (<code>[[ ]]</code>, tableaux, <code>(( ))</code>) mais lancé avec <code>#!/bin/sh</code> ou <code>sh script.sh</code> échoue avec des erreurs déroutantes.</div>
+</section>
+
+<section class="ch" id="commentaires" data-toc="Commenter">
+<h2>Commenter son script</h2>
+<p>Tout ce qui suit un <code>#</code> n'est pas interprété. Après une commande, le <code>#</code> doit être précédé d'au moins un espace. Les commentaires rendent le script compréhensible pour les autres, et pour soi-même six mois plus tard.</p>
+<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;# Ce script affiche un message de bienvenue&#10;&gt;echo &quot;Bonjour !&quot;    # un commentaire peut suivre une commande&#10;&gt;echo &quot;Le # dans des guillemets n'est pas un commentaire&quot;"></div>
+<h3>L'en-tête</h3>
+<p>Une bonne pratique consiste à commencer chaque script par un en-tête qui le décrit :</p>
+<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;#=====================================================================&#10;&gt;# FICHIER     : infos-systeme.sh&#10;&gt;# USAGE       : ./infos-systeme.sh&#10;&gt;# DESCRIPTION : affiche les scripts du dossier et la version de Bash&#10;&gt;# PRÉREQUIS   : aucun&#10;&gt;# AUTEUR      : équipe système &lt;support@entreprise.lan&gt;&#10;&gt;# CRÉÉ LE     : 10/12/2026&#10;&gt;# MODIFIÉ LE  : 10/12/2026 - ajout de la vérification des mises à jour&#10;&gt;#====================================================================="></div>
+<div class="box astuce"><b>Commenter le pourquoi</b>Inutile de paraphraser la commande (« # affiche bonjour » devant <code>echo bonjour</code>). Expliquez plutôt l'intention et les choix : « # on exclut tmpfs, qui est en mémoire ».</div>
+</section>
+
+<section class="ch" id="executer" data-toc="Rendre exécutable et lancer">
+<h2>Rendre exécutable et lancer</h2>
+<p>Pour exécuter le script directement, il faut lui donner le droit d'exécution :</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~/scripts$}ls -l bonjour.sh&#10;&gt;-rw-r--r-- 1 user01 user01 62 déc. 10 09:41 bonjour.sh&#10;#pour tous&#10;{user01@srv-deb01:~/scripts$}chmod +x bonjour.sh&#10;#ou seulement pour le propriétaire et le groupe&#10;{user01@srv-deb01:~/scripts$}chmod ug+x bonjour.sh&#10;{user01@srv-deb01:~/scripts$}ls -l bonjour.sh&#10;&gt;-rwxr-xr-x 1 user01 user01 62 déc. 10 09:41 bonjour.sh"></div>
+<table class="stack"><thead><tr><th>Lancement</th><th>Conditions</th><th>Où s'exécute-t-il ?</th></tr></thead><tbody>
+<tr><td data-l="Lancement"><code>./bonjour.sh</code></td><td data-l="Conditions">droit x, shebang</td><td data-l="Où ?">shell enfant</td></tr>
+<tr><td data-l="Lancement"><code>/home/user01/scripts/bonjour.sh</code></td><td data-l="Conditions">droit x, shebang ; chemin absolu (cron)</td><td data-l="Où ?">shell enfant</td></tr>
+<tr><td data-l="Lancement"><code>bash bonjour.sh</code></td><td data-l="Conditions">droit de lecture suffit ; shebang ignoré</td><td data-l="Où ?">shell enfant</td></tr>
+<tr><td data-l="Lancement"><code>source bonjour.sh</code> ou <code>. bonjour.sh</code></td><td data-l="Conditions">droit de lecture</td><td data-l="Où ?"><b>shell courant</b> : variables et <code>cd</code> persistent</td></tr>
+<tr><td data-l="Lancement"><code>bonjour.sh</code></td><td data-l="Conditions">droit x et dossier présent dans le <code>PATH</code></td><td data-l="Où ?">shell enfant</td></tr>
+</tbody></table>
+<p>Le dossier courant n'est <b>pas</b> dans le <code>PATH</code>, par sécurité : il faut donc écrire <code>./</code>. Pour utiliser un script comme une commande, on le place dans un dossier du <code>PATH</code> :</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}echo $PATH&#10;&gt;/usr/local/bin:/usr/bin:/bin:/usr/games&#10;#pour soi : ~/bin, ajouté automatiquement au PATH s'il existe (à la prochaine connexion)&#10;{user01@srv-deb01:~$}mkdir -p ~/bin &amp;&amp; cp scripts/bonjour.sh ~/bin/bonjour&#10;#pour tous les utilisateurs&#10;{root@srv-deb01:~#}install -m 755 /home/user01/scripts/bonjour.sh /usr/local/bin/bonjour"></div>
+<div class="box note"><b>Fins de ligne Windows</b>Un script écrit sous Windows puis copié sur Linux contient des fins de ligne CRLF. Il échoue avec <code>/bin/bash^M: bad interpreter</code>. On le corrige avec <code>sed -i 's/\r$//' script.sh</code> ou l'outil <code>dos2unix</code>.</div>
+</section>
+
+<section class="ch" id="debug" data-toc="Déboguer">
+<h2>Déboguer un script</h2>
+<p>Les erreurs ne sont pas toujours faciles à repérer : une commande échoue silencieusement, une variable est vide, une condition ne se vérifie pas. Plusieurs méthodes aident à les trouver.</p>
+<h3>Le mode trace</h3>
+<p>Lancé avec <code>bash -x</code>, le script affiche chaque commande, <b>après</b> remplacement des variables, précédée d'un <code>+</code>.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~/scripts$}bash -x bonjour.sh&#10;&gt;++ hostname&#10;&gt;+ echo 'Bonjour, nous sommes sur srv-deb01'&#10;&gt;Bonjour, nous sommes sur srv-deb01&#10;#vérifier seulement la syntaxe, sans rien exécuter&#10;{user01@srv-deb01:~/scripts$}bash -n bonjour.sh"></div>
+<p>Pour tracer une seule partie, on l'entoure de <code>set -x</code> et <code>set +x</code> dans le script :</p>
+<div class="cb" data-sh="bash" data-code="&gt;echo &quot;Partie sans trace&quot;&#10;&gt;set -x&#10;&gt;cible=&quot;/srv/partage&quot;&#10;&gt;du -sh &quot;$cible&quot;&#10;&gt;set +x&#10;&gt;echo &quot;Fin de la partie tracée&quot;"></div>
+<h3>Les commandes de débogage</h3>
+<p>On ajoute temporairement des affichages et des pauses pour contrôler une valeur à un moment précis :</p>
+<div class="cb" data-sh="bash" data-code="&gt;echo &quot;Tapez votre nom&quot;&#10;&gt;read nom&#10;&gt;## débogage : afficher la valeur et faire une pause&#10;&gt;echo &quot;DEBUG : nom = [$nom]&quot;&#10;&gt;read -p &quot;DEBUG : Entrée pour continuer&quot;&#10;&gt;## fin du débogage&#10;&gt;echo &quot;Bienvenue $nom sur la machine $HOSTNAME&quot;"></div>
+<p>Avant la mise en production, ces lignes sont <b>commentées ou supprimées</b> : une pause oubliée bloquerait indéfiniment un script lancé par cron.</p>
+<div class="box astuce"><b>Des outils pour aller plus loin</b><code>shellcheck</code> (paquet du même nom) analyse un script et signale les erreurs courantes : variables non protégées par des guillemets, syntaxe propre à Bash dans un script <code>sh</code>… Et <code>set -euo pipefail</code>, en début de script, arrête l'exécution à la première commande en échec ou variable non définie, au lieu de continuer à l'aveugle.</div>
+</section>
+
+<section class="ch" id="exemple" data-toc="Un premier script complet">
+<h2>Un premier script complet</h2>
+<p>Ce script affiche des informations sur l'environnement de scripts de la machine. Il est commenté et doté d'un en-tête.</p>
+<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;#=====================================================================&#10;&gt;# FICHIER     : infos-systeme.sh&#10;&gt;# DESCRIPTION : liste les scripts du dossier courant et informe sur Bash&#10;&gt;#=====================================================================&#10;&gt;&#10;&gt;echo &quot;Bonjour, cette machine est prête pour les scripts.&quot;&#10;&gt;echo &quot;Scripts présents ici :&quot;&#10;&gt;ls -l *.sh 2&gt;/dev/null      # 2&gt;/dev/null masque l'erreur s'il n'y en a aucun&#10;&gt;echo&#10;&gt;echo &quot;Informations sur l'interpréteur Bash :&quot;&#10;&gt;bash --version | head -n 1&#10;&gt;whereis bash                # binaire, fichiers de configuration, page de manuel&#10;&gt;echo&#10;&gt;echo &quot;Mise à jour de Bash disponible ?&quot;&#10;&gt;apt list --upgradable 2&gt;/dev/null | grep '^bash/' || echo &quot;Aucune&quot;"></div>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~/scripts$}chmod u+x infos-systeme.sh &amp;&amp; ./infos-systeme.sh&#10;&gt;Bonjour, cette machine est prête pour les scripts.&#10;&gt;Scripts présents ici :&#10;&gt;-rwxr--r-- 1 user01 user01  62 déc. 10 09:41 bonjour.sh&#10;&gt;-rwxr--r-- 1 user01 user01 612 déc. 10 10:05 infos-systeme.sh&#10;&gt;&#10;&gt;Informations sur l'interpréteur Bash :&#10;&gt;GNU bash, version 5.2.15(1)-release (x86_64-pc-linux-gnu)&#10;&gt;bash: /usr/bin/bash /etc/bash.bashrc /usr/share/man/man1/bash.1.gz&#10;&gt;&#10;&gt;Mise à jour de Bash disponible ?&#10;&gt;Aucune"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>#!/bin/bash</code><p>shebang, première ligne</p></div><div><code>which bash</code><p>chemin de l'interpréteur</p></div><div><code># commentaire</code><p>non interprété</p></div><div><code>En-tête</code><p>fichier, usage, auteur, dates</p></div>
+<div><code>chmod u+x · ug+x</code><p>droit d'exécution</p></div><div><code>./script.sh</code><p>dossier courant</p></div><div><code>bash script.sh</code><p>sans droit x</p></div><div><code>source · .</code><p>dans le shell courant</p></div>
+<div><code>~/bin · /usr/local/bin</code><p>script comme commande</p></div><div><code>bash -x · bash -n</code><p>tracer, vérifier</p></div><div><code>set -x … set +x</code><p>tracer une partie</p></div><div><code>shellcheck</code><p>analyse du script</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les versions affichées dépendent de votre système.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

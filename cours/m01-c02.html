@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les unités informatiques</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m01-c02',module:'Bases des réseaux',chapter:'Cours 2',short:'Les unités informatiques',quiz:[
+['Combien vaut 11001 (binaire) en décimal ?',['19','25','27','49'],1,'16 + 8 + 1 = 25.'],
+['Combien vaut 156 en binaire ?',['10011100','10101100','11001001','10011010'],0,'128 + 16 + 8 + 4 = 156 → 1001 1100.'],
+['Combien vaut 254 en hexadécimal ?',['EF','FE','FF','E4'],1,'254 = 15 × 16 + 14 → F et E : FE.'],
+['Combien de bits représente un chiffre hexadécimal ?',['2','3','4','8'],2,'16 = 2⁴ : un chiffre hexadécimal correspond exactement à 4 bits (un quartet).'],
+['Combien de valeurs différentes peut prendre un octet ?',['128','255','256','512'],2,'2⁸ = 256 valeurs, de 0 à 255.'],
+['Que vaut 1 Kio ?',['1 000 octets','1 024 octets','1 024 bits','8 000 bits'],1,'Kio (kibioctet) = 2¹⁰ = 1 024 octets ; ko (kilooctet) = 1 000 octets.'],
+['Une connexion affiche 100 Mbit/s. Quel débit utile maximal en octets ?',['100 Mo/s','12,5 Mo/s','800 Mo/s','1,25 Mo/s'],1,'1 octet = 8 bits : 100 ÷ 8 = 12,5 Mo/s (un peu moins en pratique).'],
+['Pourquoi un disque vendu « 1 To » apparaît-il vers 931 Go dans Windows ?',['Le disque est défectueux','Le fabricant compte en puissances de 10, Windows en puissances de 2','Le formatage occupe 69 Go','Windows réserve de la place pour les mises à jour'],1,'1 To = 10¹² octets ≈ 931 × 2³⁰ octets : Windows affiche des Gio en les nommant « Go ».']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Bases des réseaux · Cours 2</div>
+<h1>Les unités informatiques</h1>
+<p class="lead">Un ordinateur ne connaît que des 0 et des 1. Pour lire une adresse IP, un masque, une adresse MAC ou les droits d'un fichier Linux, le technicien doit passer sans effort du décimal au binaire, à l'octal et à l'hexadécimal. Il doit aussi maîtriser les unités de taille et de débit, pour ne plus confondre bit et octet, Go et Gio.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Calcul</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer le principe d'une base de numération positionnelle ;</li>
+<li>utiliser les bases 2, 8, 10 et 16, et savoir où chacune intervient ;</li>
+<li>convertir un octet du décimal au binaire avec le tableau des puissances de 2 ;</li>
+<li>convertir entre toutes les bases par divisions successives et par regroupement de bits ;</li>
+<li>distinguer bit et octet, préfixes décimaux (ko, Mo) et binaires (Kio, Mio) ;</li>
+<li>convertir un débit en bits par seconde en octets par seconde ;</li>
+<li>vérifier une conversion avec la calculatrice, PowerShell ou Bash.</li></ul></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="bases" data-toc="Les bases de numération">
+<h2>Les bases de numération</h2>
+
+<h3>Le principe positionnel</h3>
+<div class="box def"><b>Définition</b>Une <b>base de numération</b> fixe le nombre de chiffres disponibles pour écrire un nombre. En base 10, il y en a dix (0 à 9) ; en base 2, deux (0 et 1). Dans une numération <b>positionnelle</b>, la valeur d'un chiffre dépend de sa place : chaque position vaut une puissance de la base, en partant de la position 0 à droite.</div>
+<p>Exemple en décimal, la base que nous utilisons tous les jours :</p>
+<p style="text-align:center;font:600 17px 'JetBrains Mono',monospace">325 = 3 × 10² + 2 × 10¹ + 5 × 10⁰ = 300 + 20 + 5</p>
+<p>Le 3 vaut trois centaines parce qu'il est en position 2 (10² = 100). Le même raisonnement s'applique dans toutes les bases ; seule la valeur des positions change.</p>
+
+<h3>Les quatre bases de l'informaticien</h3>
+<table class="stack"><thead><tr><th>Base</th><th>Chiffres</th><th>Notations</th><th>Où la rencontre-t-on ?</th></tr></thead><tbody>
+<tr><td data-l="Base"><b>2</b> · binaire</td><td data-l="Chiffres">0, 1</td><td data-l="Notations"><code>0b1011</code> ou 1011<sub>2</sub></td><td data-l="Usage">tout ce que la machine traite ; adresses IPv4 et masques décomposés</td></tr>
+<tr><td data-l="Base"><b>8</b> · octal</td><td data-l="Chiffres">0 à 7</td><td data-l="Notations"><code>0o755</code> ou 755<sub>8</sub></td><td data-l="Usage">droits des fichiers Linux (<code>chmod 755</code>)</td></tr>
+<tr><td data-l="Base"><b>10</b> · décimal</td><td data-l="Chiffres">0 à 9</td><td data-l="Notations">325</td><td data-l="Usage">la vie courante ; la notation des adresses IPv4 (192.168.1.10)</td></tr>
+<tr><td data-l="Base"><b>16</b> · hexadécimal</td><td data-l="Chiffres">0 à 9, puis A à F</td><td data-l="Notations"><code>0x2AF</code>, 2AF<sub>16</sub> ou 2AFh</td><td data-l="Usage">adresses MAC et IPv6, couleurs web (<code>#FF5733</code>), adresses mémoire, codes d'erreur Windows (<code>0x80070005</code>)</td></tr>
+</tbody></table>
+
+<h3>Pourquoi le binaire ?</h3>
+<p>Un circuit électronique repose sur des transistors, qui ont deux états stables : le courant passe (1) ou ne passe pas (0). Le binaire est donc la seule base que la machine manipule réellement. Chaque chiffre binaire est un <b>bit</b> (<i>binary digit</i>). Les autres bases servent aux humains : un nombre binaire est long et illisible, l'octal et l'hexadécimal l'écrivent de façon compacte, et le décimal est notre base naturelle.</p>
+<div class="cmp">
+<div><h4>Binaire 1011</h4><p>1 × 2³ + 0 × 2² + 1 × 2¹ + 1 × 2⁰<br>= 8 + 0 + 2 + 1 = <b>11</b></p></div>
+<div><h4>Octal 237</h4><p>2 × 8² + 3 × 8¹ + 7 × 8⁰<br>= 128 + 24 + 7 = <b>159</b></p></div>
+</div>
+<div class="cmp">
+<div><h4>Hexadécimal 2AF</h4><p>2 × 16² + 10 × 16¹ + 15 × 16⁰<br>= 512 + 160 + 15 = <b>687</b></p></div>
+<div><h4>Les lettres de l'hexadécimal</h4><p>A = 10 · B = 11 · C = 12 · D = 13 · E = 14 · F = 15</p></div>
+</div>
+</section>
+
+<section class="ch" id="equiv" data-toc="Tables de référence">
+<h2>Tables de référence</h2>
+
+<h3>Les puissances de 2</h3>
+<p>Elles reviennent sans cesse : valeurs des bits d'un octet, nombre d'adresses dans un réseau, tailles mémoire.</p>
+<table class="stack"><thead><tr><th>Puissance</th><th>Valeur</th><th>Puissance</th><th>Valeur</th></tr></thead><tbody>
+<tr><td data-l="Puissance">2⁰</td><td data-l="Valeur">1</td><td data-l="Puissance">2⁸</td><td data-l="Valeur">256</td></tr>
+<tr><td data-l="Puissance">2¹</td><td data-l="Valeur">2</td><td data-l="Puissance">2⁹</td><td data-l="Valeur">512</td></tr>
+<tr><td data-l="Puissance">2²</td><td data-l="Valeur">4</td><td data-l="Puissance">2¹⁰</td><td data-l="Valeur">1 024 (1 Kio)</td></tr>
+<tr><td data-l="Puissance">2³</td><td data-l="Valeur">8</td><td data-l="Puissance">2¹⁶</td><td data-l="Valeur">65 536 (nombre de ports)</td></tr>
+<tr><td data-l="Puissance">2⁴</td><td data-l="Valeur">16</td><td data-l="Puissance">2²⁰</td><td data-l="Valeur">1 048 576 (1 Mio)</td></tr>
+<tr><td data-l="Puissance">2⁵</td><td data-l="Valeur">32</td><td data-l="Puissance">2²⁴</td><td data-l="Valeur">16 777 216</td></tr>
+<tr><td data-l="Puissance">2⁶</td><td data-l="Valeur">64</td><td data-l="Puissance">2³⁰</td><td data-l="Valeur">1 073 741 824 (1 Gio)</td></tr>
+<tr><td data-l="Puissance">2⁷</td><td data-l="Valeur">128</td><td data-l="Puissance">2³²</td><td data-l="Valeur">≈ 4,3 milliards (adresses IPv4)</td></tr>
+</tbody></table>
+
+<h3>L'équivalence de 0 à 15</h3>
+<p>À connaître presque par cœur : c'est elle qui permet les conversions rapides entre binaire, octal et hexadécimal.</p>
+<table class="stack"><thead><tr><th>Décimal</th><th>Binaire</th><th>Octal</th><th>Hexa</th><th>Décimal</th><th>Binaire</th><th>Octal</th><th>Hexa</th></tr></thead><tbody>
+<tr><td data-l="Déc">0</td><td data-l="Bin"><code>0000</code></td><td data-l="Oct">0</td><td data-l="Hex">0</td><td data-l="Déc">8</td><td data-l="Bin"><code>1000</code></td><td data-l="Oct">10</td><td data-l="Hex">8</td></tr>
+<tr><td data-l="Déc">1</td><td data-l="Bin"><code>0001</code></td><td data-l="Oct">1</td><td data-l="Hex">1</td><td data-l="Déc">9</td><td data-l="Bin"><code>1001</code></td><td data-l="Oct">11</td><td data-l="Hex">9</td></tr>
+<tr><td data-l="Déc">2</td><td data-l="Bin"><code>0010</code></td><td data-l="Oct">2</td><td data-l="Hex">2</td><td data-l="Déc">10</td><td data-l="Bin"><code>1010</code></td><td data-l="Oct">12</td><td data-l="Hex">A</td></tr>
+<tr><td data-l="Déc">3</td><td data-l="Bin"><code>0011</code></td><td data-l="Oct">3</td><td data-l="Hex">3</td><td data-l="Déc">11</td><td data-l="Bin"><code>1011</code></td><td data-l="Oct">13</td><td data-l="Hex">B</td></tr>
+<tr><td data-l="Déc">4</td><td data-l="Bin"><code>0100</code></td><td data-l="Oct">4</td><td data-l="Hex">4</td><td data-l="Déc">12</td><td data-l="Bin"><code>1100</code></td><td data-l="Oct">14</td><td data-l="Hex">C</td></tr>
+<tr><td data-l="Déc">5</td><td data-l="Bin"><code>0101</code></td><td data-l="Oct">5</td><td data-l="Hex">5</td><td data-l="Déc">13</td><td data-l="Bin"><code>1101</code></td><td data-l="Oct">15</td><td data-l="Hex">D</td></tr>
+<tr><td data-l="Déc">6</td><td data-l="Bin"><code>0110</code></td><td data-l="Oct">6</td><td data-l="Hex">6</td><td data-l="Déc">14</td><td data-l="Bin"><code>1110</code></td><td data-l="Oct">16</td><td data-l="Hex">E</td></tr>
+<tr><td data-l="Déc">7</td><td data-l="Bin"><code>0111</code></td><td data-l="Oct">7</td><td data-l="Hex">7</td><td data-l="Déc">15</td><td data-l="Bin"><code>1111</code></td><td data-l="Oct">17</td><td data-l="Hex">F</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="octet" data-toc="Le tableau de l'octet">
+<h2>Le tableau de l'octet</h2>
+
+<h3>Huit bits, 256 valeurs</h3>
+<p>Un <b>octet</b> regroupe 8 bits. Chaque position vaut une puissance de 2 : de gauche à droite, <b>128, 64, 32, 16, 8, 4, 2, 1</b>. Un octet va donc de 0 (<code>00000000</code>) à 255 (<code>11111111</code>), soit 2⁸ = 256 valeurs. Le bit de gauche, qui pèse le plus, est le <b>bit de poids fort</b> ; celui de droite, le <b>bit de poids faible</b>.</p>
+<p>Ce tableau est l'outil principal du technicien réseau : une adresse IPv4 est faite de 4 octets, et chaque calcul de masque passe par lui. Cliquez sur les bits pour les allumer ou les éteindre, ou tapez une valeur :</p>
+<div data-kit="bits"><script type="application/json">{"octets":1,"start":"156","presets":["156","235","255","192","0xFE","0b1010"]}</script></div>
+
+<h3>Méthode 1 : par soustractions</h3>
+<p>On parcourt le tableau de gauche à droite. Si la valeur de la colonne « tient » dans ce qui reste, on écrit 1 et on la soustrait ; sinon on écrit 0. Exemple avec <b>156</b> :</p>
+<table class="stack"><thead><tr><th>Colonne</th><th>Calcul</th><th>Bit</th><th>Reste</th></tr></thead><tbody>
+<tr><td data-l="Colonne">128</td><td data-l="Calcul">156 − 128 = 28</td><td data-l="Bit"><b>1</b></td><td data-l="Reste">28</td></tr>
+<tr><td data-l="Colonne">64</td><td data-l="Calcul">64 &gt; 28</td><td data-l="Bit"><b>0</b></td><td data-l="Reste">28</td></tr>
+<tr><td data-l="Colonne">32</td><td data-l="Calcul">32 &gt; 28</td><td data-l="Bit"><b>0</b></td><td data-l="Reste">28</td></tr>
+<tr><td data-l="Colonne">16</td><td data-l="Calcul">28 − 16 = 12</td><td data-l="Bit"><b>1</b></td><td data-l="Reste">12</td></tr>
+<tr><td data-l="Colonne">8</td><td data-l="Calcul">12 − 8 = 4</td><td data-l="Bit"><b>1</b></td><td data-l="Reste">4</td></tr>
+<tr><td data-l="Colonne">4</td><td data-l="Calcul">4 − 4 = 0</td><td data-l="Bit"><b>1</b></td><td data-l="Reste">0</td></tr>
+<tr><td data-l="Colonne">2 et 1</td><td data-l="Calcul">il ne reste rien</td><td data-l="Bit"><b>0 0</b></td><td data-l="Reste">—</td></tr>
+</tbody></table>
+<p>Résultat : <b>156 = 1001 1100</b>.</p>
+
+<h3>Méthode 2 : par additions</h3>
+<p>Même tableau, mais on additionne les colonnes tant que le total ne dépasse pas le nombre visé. Exemple avec <b>235</b> :</p>
+<ol class="steps">
+<li>128 → total 128 ≤ 235 : <b>1</b></li>
+<li>+ 64 → 192 ≤ 235 : <b>1</b></li>
+<li>+ 32 → 224 ≤ 235 : <b>1</b></li>
+<li>+ 16 → 240 dépasserait : <b>0</b> (on reste à 224)</li>
+<li>+ 8 → 232 ≤ 235 : <b>1</b></li>
+<li>+ 4 → 236 dépasserait : <b>0</b></li>
+<li>+ 2 → 234 : <b>1</b> ; + 1 → 235 : <b>1</b></li>
+</ol>
+<p>Résultat : <b>235 = 1110 1011</b>.</p>
+<div class="box astuce"><b>Valeurs à reconnaître d'un coup d'œil</b><code>10000000</code> = 128 · <code>11000000</code> = 192 · <code>11100000</code> = 224 · <code>11110000</code> = 240 · <code>11111000</code> = 248 · <code>11111100</code> = 252 · <code>11111110</code> = 254 · <code>11111111</code> = 255. Ce sont les seules valeurs possibles d'un octet de masque de sous-réseau.</div>
+<div data-kit="verif"><script type="application/json">{"q":"Combien vaut 11000000 en décimal ?","o":["96","128","192","224"],"a":2,"e":"128 + 64 = 192, une valeur que l'on retrouve dans 192.168.x.x et dans les masques."}</script></div>
+</section>
+
+<section class="ch" id="conversions" data-toc="Toutes les conversions">
+<h2>Toutes les conversions</h2>
+
+<h3>Du décimal vers une autre base : les divisions successives</h3>
+<p>On divise le nombre par la base, on note le <b>reste</b>, on recommence avec le quotient jusqu'à obtenir 0, puis on lit les restes <b>de bas en haut</b> (le dernier reste obtenu est le chiffre de gauche).</p>
+<div class="cmp">
+<div><h4>25 en binaire</h4><p>25 ÷ 2 = 12 reste <b>1</b><br>12 ÷ 2 = 6 reste <b>0</b><br>6 ÷ 2 = 3 reste <b>0</b><br>3 ÷ 2 = 1 reste <b>1</b><br>1 ÷ 2 = 0 reste <b>1</b><br>→ <b>11001</b></p></div>
+<div><h4>156 en octal</h4><p>156 ÷ 8 = 19 reste <b>4</b><br>19 ÷ 8 = 2 reste <b>3</b><br>2 ÷ 8 = 0 reste <b>2</b><br>→ <b>234</b></p></div>
+</div>
+<div class="box exemple"><b>Exemple : 254 en hexadécimal</b>254 ÷ 16 = 15 reste <b>14</b>, qui s'écrit <b>E</b> · 15 ÷ 16 = 0 reste <b>15</b>, qui s'écrit <b>F</b>. Lecture de bas en haut : <b>FE</b>. Les restes de 10 à 15 s'écrivent avec les lettres A à F.</div>
+
+<h3>D'une base vers le décimal : la somme pondérée</h3>
+<p>On multiplie chaque chiffre par la puissance de la base qui correspond à sa position (0 à droite), puis on additionne :</p>
+<table class="stack"><thead><tr><th>Nombre</th><th>Calcul</th><th>Décimal</th></tr></thead><tbody>
+<tr><td data-l="Nombre">10110₂</td><td data-l="Calcul">1 × 16 + 0 × 8 + 1 × 4 + 1 × 2 + 0 × 1</td><td data-l="Décimal"><b>22</b></td></tr>
+<tr><td data-l="Nombre">234₈</td><td data-l="Calcul">2 × 64 + 3 × 8 + 4 × 1</td><td data-l="Décimal"><b>156</b></td></tr>
+<tr><td data-l="Nombre">3F₁₆</td><td data-l="Calcul">3 × 16 + 15 × 1</td><td data-l="Décimal"><b>63</b></td></tr>
+<tr><td data-l="Nombre">FF₁₆</td><td data-l="Calcul">15 × 16 + 15 × 1</td><td data-l="Décimal"><b>255</b></td></tr>
+</tbody></table>
+
+<h3>Le raccourci binaire ↔ octal ↔ hexadécimal</h3>
+<p>8 = 2³ et 16 = 2⁴ : un chiffre octal correspond exactement à <b>3 bits</b>, un chiffre hexadécimal à <b>4 bits</b> (un <b>quartet</b>). Il suffit de grouper les bits en partant de la droite, en complétant à gauche par des 0 si le dernier groupe est incomplet.</p>
+<figure class="fig"><svg viewBox="0 0 680 180" role="img" aria-label="Regroupement des bits par 4 et par 3">
+<text class="s-m" x="20" y="22">Par 4 bits → hexadécimal</text>
+<rect class="s-box" x="20" y="32" width="130" height="36" rx="6"/><text class="s-mono" x="85" y="55" text-anchor="middle">1001</text>
+<rect class="s-box" x="156" y="32" width="130" height="36" rx="6"/><text class="s-mono" x="221" y="55" text-anchor="middle">1100</text>
+<text class="s-t" x="85" y="88" text-anchor="middle">9</text><text class="s-t" x="221" y="88" text-anchor="middle">C</text>
+<text class="s-t" x="330" y="55">156 = 1001 1100₂ = 9C₁₆</text>
+<text class="s-m" x="20" y="116">Par 3 bits → octal (un 0 ajouté à gauche)</text>
+<rect class="s-box" x="20" y="124" width="70" height="30" rx="6"/><text class="s-mono" x="55" y="144" text-anchor="middle">010</text>
+<rect class="s-box" x="96" y="124" width="70" height="30" rx="6"/><text class="s-mono" x="131" y="144" text-anchor="middle">011</text>
+<rect class="s-box" x="172" y="124" width="70" height="30" rx="6"/><text class="s-mono" x="207" y="144" text-anchor="middle">100</text>
+<text class="s-t" x="55" y="172" text-anchor="middle">2</text><text class="s-t" x="131" y="172" text-anchor="middle">3</text><text class="s-t" x="207" y="172" text-anchor="middle">4</text>
+<text class="s-t" x="330" y="144">156 = 010 011 100₂ = 234₈</text>
+</svg><figcaption><b>Figure 4.1</b> — Le même nombre, regroupé par quartets puis par groupes de trois bits.</figcaption></figure>
+<p>Dans l'autre sens, on remplace chaque chiffre par ses bits : <code>AF</code> → <code>1010 1111</code> ; <code>66</code> en octal → <code>110 110</code>.</p>
+<div class="box retiens"><b>Où servent ces raccourcis</b>Une adresse MAC comme <code>00:0C:29:4B:7A:12</code> s'écrit en hexadécimal : 6 octets, 2 chiffres par octet. Une adresse IPv6 compte 8 groupes de 4 chiffres hexadécimaux, soit 128 bits. En octal, <code>chmod 754</code> donne <code>111 101 100</code>, c'est-à-dire rwx r-x r-- . Une couleur web <code>#FF5733</code> code le rouge (FF = 255), le vert (57 = 87) et le bleu (33 = 51).</div>
+<div data-kit="verif"><script type="application/json">{"q":"Quelle est l'écriture hexadécimale de 10101111₂ ?","o":["AF","FA","A7","175"],"a":0,"e":"1010 = A et 1111 = F, donc AF (175 en décimal)."}</script></div>
+
+<h3>Vérifier avec les outils</h3>
+<p>Le calcul à la main reste indispensable à l'examen et pour comprendre les adresses, mais au quotidien on vérifie avec un outil. La <b>calculatrice Windows</b>, en mode <b>Programmeur</b>, affiche simultanément un nombre en HEX, DEC, OCT et BIN. Les shells convertissent aussi :</p>
+<div class="cb" data-sh="ps" data-code="#décimal vers binaire, octal et hexadécimal&#10;[Convert]::ToString(156,2)&#10;&gt;10011100&#10;[Convert]::ToString(156,8)&#10;&gt;234&#10;'{0:X}' -f 156&#10;&gt;9C&#10;#binaire et hexadécimal vers décimal&#10;[Convert]::ToInt32('10011100',2)&#10;&gt;156&#10;0xFE&#10;&gt;254"></div>
+<div class="cb" data-sh="bash" data-code="#binaire, octal et hexadécimal vers décimal&#10;echo $((2#10011100))&#10;&gt;156&#10;echo $((8#234)) $((16#FE))&#10;&gt;156 254&#10;#décimal vers hexadécimal et octal&#10;printf '%X %o\n' 156 156&#10;&gt;9C 234"></div>
+</section>
+
+<section class="ch" id="unites" data-toc="Bits, octets et préfixes">
+<h2>Bits, octets et préfixes</h2>
+
+<h3>Le bit et l'octet</h3>
+<div class="cmp">
+<div><h4>Le bit · b</h4><p>La plus petite unité : un 0 ou un 1. On l'utilise pour les <b>débits</b> : kbit/s, Mbit/s, Gbit/s.</p></div>
+<div><h4>L'octet · o (en anglais <i>byte</i>, B)</h4><p>8 bits. On l'utilise pour les <b>tailles</b> : mémoire, fichiers, disques. En anglais, <i>octet</i> désigne toujours 8 bits, alors que <i>byte</i> en a historiquement désigné d'autres tailles.</p></div>
+</div>
+<h4>Coder des caractères</h4>
+<p>Un texte est stocké sous forme de nombres. Le code <b>ASCII</b> associe un caractère à chaque valeur de 0 à 127 : « A » = 65 = <code>0x41</code> = <code>01000001</code>. Un texte simple occupe donc environ un octet par caractère. L'encodage <b>UTF-8</b>, standard actuel, garde un octet pour ces caractères de base et en utilise 2 à 4 pour les autres (« é » occupe 2 octets, un émoji 4).</p>
+
+<h3>Deux familles de préfixes</h3>
+<p>Le Système international (SI) utilise des puissances de 10. L'informatique raisonne en puissances de 2. Pour lever la confusion, la Commission électrotechnique internationale (CEI) a créé en 1998 des <b>préfixes binaires</b> : kibi, mébi, gibi, tébi, pébi.</p>
+<table class="stack"><thead><tr><th>Décimal (SI)</th><th>Valeur</th><th>Binaire (CEI)</th><th>Valeur</th><th>Écart</th></tr></thead><tbody>
+<tr><td data-l="SI">1 ko · kilooctet</td><td data-l="Valeur">10³ = 1 000 o</td><td data-l="CEI">1 Kio · kibioctet</td><td data-l="Valeur">2¹⁰ = 1 024 o</td><td data-l="Écart">2,4 %</td></tr>
+<tr><td data-l="SI">1 Mo · mégaoctet</td><td data-l="Valeur">10⁶ o</td><td data-l="CEI">1 Mio · mébioctet</td><td data-l="Valeur">2²⁰ = 1 048 576 o</td><td data-l="Écart">4,9 %</td></tr>
+<tr><td data-l="SI">1 Go · gigaoctet</td><td data-l="Valeur">10⁹ o</td><td data-l="CEI">1 Gio · gibioctet</td><td data-l="Valeur">2³⁰ ≈ 1,074 × 10⁹ o</td><td data-l="Écart">7,4 %</td></tr>
+<tr><td data-l="SI">1 To · téraoctet</td><td data-l="Valeur">10¹² o</td><td data-l="CEI">1 Tio · tébioctet</td><td data-l="Valeur">2⁴⁰ ≈ 1,100 × 10¹² o</td><td data-l="Écart">10 %</td></tr>
+<tr><td data-l="SI">1 Po · pétaoctet</td><td data-l="Valeur">10¹⁵ o</td><td data-l="CEI">1 Pio · pébioctet</td><td data-l="Valeur">2⁵⁰ o</td><td data-l="Écart">12,6 %</td></tr>
+</tbody></table>
+<p>Chaque palier multiplie par 1 000 en décimal et par 1 024 en binaire. L'écart grandit donc avec la taille.</p>
+<div class="box danger"><b>Le piège du disque « 1 To »</b>Le fabricant compte en puissances de 10 : 10¹² octets. Windows divise par 2³⁰ mais affiche « Go » : 10¹² ÷ 1 073 741 824 ≈ <b>931 « Go »</b>, qui sont en réalité des Gio. Rien n'a disparu. Sous Linux, <code>df -h</code> et <code>lsblk</code> affichent des puissances de 2 (avec les lettres K, M, G), <code>df -H</code> des puissances de 10.</div>
+
+<h3>Les débits : des bits par seconde</h3>
+<p>Les débits réseau s'expriment en <b>bits par seconde</b>, toujours avec des préfixes décimaux : 1 kbit/s = 1 000 bit/s, 1 Mbit/s = 10⁶ bit/s, 1 Gbit/s = 10⁹ bit/s. Pour obtenir un débit en octets par seconde, on <b>divise par 8</b>.</p>
+<table class="stack"><thead><tr><th>Lien</th><th>Débit annoncé</th><th>Maximum en octets</th><th>Copier 5 Go demande au moins</th></tr></thead><tbody>
+<tr><td data-l="Lien">ADSL</td><td data-l="Débit">8 Mbit/s</td><td data-l="Octets">1 Mo/s</td><td data-l="Durée">≈ 1 h 23</td></tr>
+<tr><td data-l="Lien">Fast Ethernet</td><td data-l="Débit">100 Mbit/s</td><td data-l="Octets">12,5 Mo/s</td><td data-l="Durée">400 s ≈ 6 min 40</td></tr>
+<tr><td data-l="Lien">Gigabit Ethernet, fibre</td><td data-l="Débit">1 Gbit/s</td><td data-l="Octets">125 Mo/s</td><td data-l="Durée">40 s</td></tr>
+<tr><td data-l="Lien">10 Gigabit Ethernet</td><td data-l="Débit">10 Gbit/s</td><td data-l="Octets">1,25 Go/s</td><td data-l="Durée">4 s (si les disques suivent)</td></tr>
+</tbody></table>
+<p>En pratique, le débit utile est inférieur : les en-têtes de chaque couche consomment de la place, et le Wi-Fi partage son canal entre tous les appareils.</p>
+<div class="box astuce"><b>Lire la casse</b><b>b</b> minuscule = bit, <b>B</b> majuscule = <i>byte</i> (octet) : 100 Mb/s et 100 MB/s diffèrent d'un facteur 8. En français, on écrit « Mbit/s » et « Mo/s » pour lever toute ambiguïté.</div>
+<div class="box exemple"><b>Exemple de calcul</b>Combien de temps pour copier 1,5 Go sur un lien à 100 Mbit/s ? 100 Mbit/s ÷ 8 = 12,5 Mo/s ; 1 500 Mo ÷ 12,5 Mo/s = <b>120 secondes</b>, soit 2 minutes au minimum.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>128 64 32 16 8 4 2 1</code><p>le tableau de l'octet</p></div>
+<div><code>0 – 255</code><p>256 valeurs par octet</p></div>
+<div><code>÷ base</code><p>restes lus de bas en haut</p></div>
+<div><code>4 bits = 1 hexa</code><p>3 bits = 1 chiffre octal</p></div>
+<div><code>1 o = 8 bits</code><p>tailles en octets</p></div>
+<div><code>bit/s</code><p>débits en bits, préfixes décimaux</p></div>
+<div><code>Go ≠ Gio</code><p>10⁹ contre 2³⁰</p></div>
+<div><code>÷ 8</code><p>de Mbit/s vers Mo/s</p></div>
+</div>
+<h3>Quiz : 8 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

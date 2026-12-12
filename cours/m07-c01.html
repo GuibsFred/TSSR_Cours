@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La configuration initiale des périphériques</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m07-c01',module:'Infrastructures réseau',chapter:'Cours 1',short:'Console, modes IOS, mots de passe, SSH, running et startup-config',quiz:[
+['Comment configure-t-on un commutateur neuf, sans aucune adresse IP ?',['Par SSH','Par le port console, avec un émulateur de terminal','Par une page web','Par Telnet'],1,'Sans configuration, l’équipement n’est joignable que localement, par le câble console.'],
+['Quelle invite indique le mode d’exécution privilégié ?',['Switch>','Switch#','Switch(config)#','Switch(config-if)#'],1,'> utilisateur, # privilégié (après enable), (config)# configuration globale.'],
+['Que fait la commande end depuis un sous-mode de configuration ?',['Remonte d’un niveau','Ramène directement en mode privilégié','Ferme la session','Enregistre la configuration'],1,'exit remonte d’un seul niveau ; end (ou Ctrl+Z) revient directement au mode privilégié.'],
+['Que signale le symbole ^ affiché sous une commande ?',['Le début d’un commentaire','L’endroit où IOS a détecté une erreur de syntaxe','Une commande réussie','Un raccourci clavier'],1,'Le message % Invalid input detected at \'^\' marker accompagne ce repère.'],
+['Pourquoi préférer enable secret à enable password ?',['Il est plus court','Il est stocké sous forme de hachage et prime sur enable password','Il protège la console','Il active SSH'],1,'enable password est stocké en clair, ou en type 7 réversible.'],
+['Que fait service password-encryption ?',['Chiffre fortement tous les mots de passe','Masque les mots de passe en clair avec un chiffrement faible (type 7)','Active SSH','Supprime les mots de passe'],1,'Le type 7 empêche la lecture par-dessus l’épaule, mais se déchiffre en quelques secondes.'],
+['Quelles lignes gèrent les connexions à distance (Telnet, SSH) ?',['line console 0','line vty 0 15','line aux 0','interface vlan 1'],1,'Les lignes VTY sont des terminaux virtuels.'],
+['Que faut-il au minimum pour activer SSH sur un équipement Cisco ?',['Un nom, un nom de domaine, une paire de clés RSA et un compte local','Une licence payante','Un serveur RADIUS','Rien, il est actif par défaut'],0,'Les clés RSA dépendent du nom d’hôte et du domaine ; login local utilise les comptes username.'],
+['Où est stockée la startup-config ?',['En RAM','En NVRAM','En ROM','En flash avec IOS'],1,'running-config en RAM (volatile), startup-config en NVRAM, IOS en flash, POST et amorçage en ROM.'],
+['Quelle commande enregistre la configuration active pour qu’elle survive à un redémarrage ?',['copy startup-config running-config','copy running-config startup-config','erase startup-config','reload'],1,'Le sens compte : source, puis destination.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Infrastructures réseau · Cours 1</div>
+<h1>La configuration initiale des périphériques</h1>
+<p class="lead">Un commutateur ou un routeur neuf sort du carton sans nom, sans mot de passe et sans adresse. Ce cours présente Cisco IOS, le système des équipements Cisco qui sert de référence en formation et dans de nombreuses entreprises : connexion console, modes, syntaxe, puis les réglages à faire sur tout équipement avant sa mise en service.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>vous connecter à un équipement par la console ;</li>
+<li>naviguer entre les modes d'IOS et utiliser l'aide intégrée ;</li>
+<li>nommer un équipement, poser une bannière, protéger les accès ;</li>
+<li>donner une adresse de gestion à un commutateur et activer SSH ;</li>
+<li>distinguer les mémoires et les deux configurations ;</li>
+<li>sauvegarder, comparer et effacer une configuration.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="console" data-toc="Se connecter">
+<h2>Se connecter à un équipement</h2>
+<p><b>Cisco IOS</b> (<i>Internetwork Operating System</i>) est le système d'exploitation de la plupart des routeurs et commutateurs Cisco. Il s'administre en ligne de commande. D'autres systèmes existent dans la gamme (IOS XE, NX-OS) et chez d'autres constructeurs (HPE Aruba, Juniper), mais les principes restent proches.</p>
+<h3>La connexion console</h3>
+<p>Un équipement neuf n'a pas d'adresse IP : on ne peut s'y connecter que <b>localement</b>, par son <b>port console</b> (RJ45 souvent bleu, ou mini-USB). Côté ordinateur, on utilise un câble console USB et un <b>émulateur de terminal</b> : PuTTY, Tera Term, ou <code>screen</code> sous Linux.</p>
+<table class="stack"><thead><tr><th>Paramètre</th><th>Valeur</th></tr></thead><tbody>
+<tr><td data-l="Paramètre">Type de connexion</td><td data-l="Valeur">série (<i>Serial</i>)</td></tr>
+<tr><td data-l="Paramètre">Port</td><td data-l="Valeur">le port COM attribué au câble (Gestionnaire de périphériques de Windows) ; <code>/dev/ttyUSB0</code> sous Linux</td></tr>
+<tr><td data-l="Paramètre">Vitesse</td><td data-l="Valeur">9600 bauds</td></tr>
+<tr><td data-l="Paramètre">Données, parité, arrêt, contrôle de flux</td><td data-l="Valeur">8 bits, aucune, 1 bit, aucun (souvent noté 9600 8N1)</td></tr>
+</tbody></table>
+<div class="box retiens"><b>La console reste indispensable</b>Même quand l'équipement est accessible en SSH, la console sert à la configuration initiale, au dépannage quand le réseau ne répond plus, et à la récupération d'un mot de passe perdu. En formation, le simulateur <b>Cisco Packet Tracer</b> reproduit ces équipements.</div>
+<h3>Le démarrage et les mémoires</h3>
+<figure class="fig"><svg viewBox="0 0 760 180" role="img" aria-label="Séquence de démarrage d'un équipement Cisco">
+<defs><marker id="ar72" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="40" width="200" height="70" rx="10"/><text class="s-t" x="120" y="68">1. POST</text><text class="s-m" x="120" y="90">test matériel (ROM)</text>
+<rect class="s-box" x="280" y="40" width="200" height="70" rx="10"/><text class="s-t" x="380" y="68">2. Chargement d'IOS</text><text class="s-m" x="380" y="90">depuis la flash vers la RAM</text>
+<rect class="s-box" x="540" y="40" width="200" height="70" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="640" y="68">3. startup-config</text><text class="s-m" x="640" y="90">NVRAM → running-config</text>
+<text class="s-m" x="640" y="145">absente : assistant Setup</text>
+</g>
+<path class="s-ln" d="M220 75L278 75" marker-end="url(#ar72)"/><path class="s-ln" d="M480 75L538 75" marker-end="url(#ar72)"/>
+</svg><figcaption><b>Figure 1.1</b> — Les trois étapes du démarrage.</figcaption></figure>
+<table class="stack"><thead><tr><th>Mémoire</th><th>Volatile ?</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Mémoire"><b>ROM</b></td><td data-l="Volatile">non</td><td data-l="Contenu">POST, programme d'amorçage, mode de récupération (ROMMON)</td></tr>
+<tr><td data-l="Mémoire"><b>Flash</b></td><td data-l="Volatile">non</td><td data-l="Contenu">image d'IOS, fichiers (<code>vlan.dat</code> sur un commutateur)</td></tr>
+<tr><td data-l="Mémoire"><b>NVRAM</b></td><td data-l="Volatile">non</td><td data-l="Contenu"><b>startup-config</b> : configuration chargée au démarrage</td></tr>
+<tr><td data-l="Mémoire"><b>RAM</b></td><td data-l="Volatile">oui</td><td data-l="Contenu"><b>running-config</b> : configuration active ; tables de routage et d'adresses MAC</td></tr>
+</tbody></table>
+<p>Si aucune startup-config n'existe, IOS propose un assistant (« <i>Would you like to enter the initial configuration dialog?</i> ») : on répond <code>no</code> pour configurer à la main.</p>
+</section>
+
+<section class="ch" id="modes" data-toc="Les modes d'IOS">
+<h2>Les modes d'IOS</h2>
+<p>IOS est organisé en <b>modes</b> emboîtés. L'<b>invite</b> indique toujours où l'on se trouve : regardez-la avant chaque commande.</p>
+<table class="stack"><thead><tr><th>Mode</th><th>Invite</th><th>Accès</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Mode">Utilisateur</td><td data-l="Invite"><code>Switch&gt;</code></td><td data-l="Accès">à la connexion</td><td data-l="Usage">consultation limitée, <code>ping</code>, <code>traceroute</code></td></tr>
+<tr><td data-l="Mode">Privilégié</td><td data-l="Invite"><code>Switch#</code></td><td data-l="Accès"><code>enable</code></td><td data-l="Usage">toutes les commandes <code>show</code>, <code>copy</code>, <code>reload</code>, <code>debug</code></td></tr>
+<tr><td data-l="Mode">Configuration globale</td><td data-l="Invite"><code>Switch(config)#</code></td><td data-l="Accès"><code>configure terminal</code></td><td data-l="Usage">réglages de l'équipement entier</td></tr>
+<tr><td data-l="Mode">Sous-modes</td><td data-l="Invite"><code>(config-if)#</code>, <code>(config-line)#</code>, <code>(config-vlan)#</code>…</td><td data-l="Accès"><code>interface …</code>, <code>line …</code>, <code>vlan …</code></td><td data-l="Usage">réglages d'une interface, d'une ligne, d'un VLAN</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ios" data-code="{Switch&gt;}enable&#10;{Switch#}configure terminal&#10;{Switch(config)#}interface fastEthernet 0/1&#10;{Switch(config-if)#}exit&#10;{Switch(config)#}line console 0&#10;{Switch(config-line)#}end&#10;{Switch#}disable&#10;{Switch&gt;}"></div>
+<table class="stack"><thead><tr><th>Commande ou touche</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>exit</code></td><td data-l="Effet">remonte d'<b>un</b> niveau ; depuis le mode utilisateur, ferme la session</td></tr>
+<tr><td data-l="Commande"><code>end</code>, <kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td data-l="Effet">revient directement au mode privilégié</td></tr>
+<tr><td data-l="Commande"><code>disable</code></td><td data-l="Effet">repasse du mode privilégié au mode utilisateur</td></tr>
+<tr><td data-l="Commande"><code>do show …</code></td><td data-l="Effet">exécute une commande du mode privilégié sans quitter la configuration</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="syntaxe" data-toc="Syntaxe et aide">
+<h2>Syntaxe et aide intégrée</h2>
+<p>Une commande se compose de <b>mots-clés</b>, fixes, et d'<b>arguments</b>, qui varient selon le contexte. Elle n'est acceptée que dans le bon mode.</p>
+<table class="stack"><thead><tr><th>Élément de <code>show ip interface gigabitEthernet 0/1</code></th><th>Nature</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>show</code></td><td data-l="Nature">commande</td></tr>
+<tr><td data-l="Élément"><code>ip</code>, <code>interface</code></td><td data-l="Nature">mots-clés</td></tr>
+<tr><td data-l="Élément"><code>gigabitEthernet</code>, <code>0/1</code></td><td data-l="Nature">arguments : type et numéro de l'interface</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Aide</th><th>Effet</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Aide"><code>?</code> seul</td><td data-l="Effet">commandes disponibles dans le mode courant</td><td data-l="Exemple"><code>Switch#?</code></td></tr>
+<tr><td data-l="Aide"><code>mot ?</code></td><td data-l="Effet">suite possible de la commande</td><td data-l="Exemple"><code>show ?</code></td></tr>
+<tr><td data-l="Aide"><code>début?</code> (sans espace)</td><td data-l="Effet">commandes qui commencent par ces lettres</td><td data-l="Exemple"><code>co?</code></td></tr>
+<tr><td data-l="Aide"><kbd>Tab</kbd></td><td data-l="Effet">complète le mot</td><td data-l="Exemple"><code>conf</code> <kbd>Tab</kbd> → <code>configure</code></td></tr>
+<tr><td data-l="Aide">abréviations</td><td data-l="Effet">un mot peut être abrégé s'il n'est pas ambigu</td><td data-l="Exemple"><code>conf t</code>, <code>sh run</code>, <code>int g0/1</code></td></tr>
+<tr><td data-l="Aide"><kbd>↑</kbd>, <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>6</kbd></td><td data-l="Effet">rappelle la commande précédente ; interrompt un ping ou un traceroute</td><td data-l="Exemple"></td></tr>
+</tbody></table>
+<div class="cb" data-sh="ios" data-code="{Switch(config)#}hostnme SW1&#10;&gt;              ^&#10;&gt;% Invalid input detected at '^' marker.&#10;{Switch#}show ip&#10;&gt;% Incomplete command.&#10;{Switch#}s&#10;&gt;% Ambiguous command:  &quot;s&quot;"></div>
+<p>Le symbole <code>^</code> se place sous le caractère où IOS a détecté l'erreur. « <i>Incomplete command</i> » signale qu'il manque un argument ; « <i>Ambiguous command</i> », qu'une abréviation correspond à plusieurs commandes.</p>
+</section>
+
+<section class="ch" id="base" data-toc="Configuration de base">
+<h2>La configuration de base</h2>
+<h3>Nom et bannière</h3>
+<p>Tous les équipements portent le même nom par défaut (<code>Switch</code>, <code>Router</code>). On leur donne d'abord un nom conforme au plan de nommage, puis une <b>bannière</b> qui rappelle que l'accès est réservé : elle a aussi une valeur juridique en cas d'intrusion.</p>
+<div class="cb" data-sh="ios" data-code="{Switch(config)#}hostname SW-A-01&#10;{SW-A-01(config)#}banner motd #Acces reserve au personnel autorise#&#10;#éviter qu'une faute de frappe lance une résolution DNS de plusieurs secondes&#10;{SW-A-01(config)#}no ip domain-lookup"></div>
+<p>Le texte de la bannière est encadré par un même <b>caractère délimiteur</b> au choix (ici <code>#</code>). Écrivez-le sans accents : IOS les affiche mal. <code>no</code> devant une commande l'annule : <code>no hostname</code> rend le nom par défaut.</p>
+<h3>Protéger les accès</h3>
+<table class="stack"><thead><tr><th>Accès</th><th>Commandes</th></tr></thead><tbody>
+<tr><td data-l="Accès">Mode privilégié</td><td data-l="Commandes"><code>enable secret MotDePasse</code></td></tr>
+<tr><td data-l="Accès">Console</td><td data-l="Commandes"><code>line console 0</code>, <code>password …</code>, <code>login</code></td></tr>
+<tr><td data-l="Accès">Accès distant</td><td data-l="Commandes"><code>line vty 0 15</code> (16 sessions simultanées sur un commutateur ; <code>0 4</code> sur certains routeurs), <code>password …</code>, <code>login</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="ios" data-code="{SW-A-01(config)#}enable secret Ch4ng3z-M0i&#10;{SW-A-01(config)#}line console 0&#10;{SW-A-01(config-line)#}password Cons0le-2026&#10;{SW-A-01(config-line)#}login&#10;#déconnexion après 5 minutes d'inactivité ; messages qui ne coupent plus la saisie&#10;{SW-A-01(config-line)#}exec-timeout 5 0&#10;{SW-A-01(config-line)#}logging synchronous&#10;{SW-A-01(config-line)#}exit&#10;{SW-A-01(config)#}service password-encryption"></div>
+<div class="box danger"><b>enable secret, pas enable password</b><code>enable password</code> stocke le mot de passe en clair. <code>enable secret</code> le stocke sous forme de <b>hachage</b>, et l'emporte si les deux sont définis. <code>service password-encryption</code> masque les autres mots de passe (type 7), mais ce chiffrement se casse en quelques secondes : il évite seulement la lecture par-dessus l'épaule. La vraie protection, c'est de ne pas laisser circuler les fichiers de configuration.</div>
+<p>Ces niveaux permettent de séparer les rôles : un technicien de proximité peut se connecter pour un <code>ping</code> sans connaître le mot de passe du mode privilégié, réservé aux administrateurs réseau.</p>
+</section>
+
+<section class="ch" id="ssh" data-toc="Gestion à distance et SSH">
+<h2>Gestion à distance et SSH</h2>
+<h3>L'adresse de gestion d'un commutateur</h3>
+<p>Un commutateur de niveau 2 n'a pas besoin d'adresse IP pour commuter des trames. Pour l'administrer à distance, on configure une <b>interface virtuelle</b> (SVI) dans le VLAN de gestion, et une passerelle par défaut pour qu'il réponde aux autres réseaux.</p>
+<div class="cb" data-sh="ios" data-code="{SW-A-01(config)#}interface vlan 1&#10;{SW-A-01(config-if)#}ip address 192.168.10.2 255.255.255.0&#10;{SW-A-01(config-if)#}no shutdown&#10;{SW-A-01(config-if)#}exit&#10;{SW-A-01(config)#}ip default-gateway 192.168.10.254"></div>
+<div class="box note"><b>VLAN de gestion</b>En production, on évite le VLAN 1 pour la gestion : on crée un VLAN dédié (par exemple 99), réservé aux équipements réseau (cours 2).</div>
+<h3>Activer SSH</h3>
+<p><b>Telnet</b> transmet tout en clair, mots de passe compris : on le remplace par <b>SSH</b>, chiffré. SSH demande un nom d'hôte, un nom de domaine, une paire de clés RSA et, de préférence, des comptes locaux nominatifs.</p>
+<div class="cb" data-sh="ios" data-code="{SW-A-01(config)#}ip domain-name entreprise.lan&#10;{SW-A-01(config)#}crypto key generate rsa modulus 2048&#10;&gt;% Generating 2048 bit RSA keys, keys will be non-exportable...[OK]&#10;{SW-A-01(config)#}ip ssh version 2&#10;{SW-A-01(config)#}username admin01 privilege 15 secret Adm1n-R3seau&#10;{SW-A-01(config)#}line vty 0 15&#10;{SW-A-01(config-line)#}login local&#10;{SW-A-01(config-line)#}transport input ssh&#10;{SW-A-01(config-line)#}end&#10;{SW-A-01#}show ip ssh&#10;&gt;SSH Enabled - version 2.0"></div>
+<table class="stack"><thead><tr><th>Commande</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>crypto key generate rsa modulus 2048</code></td><td data-l="Rôle">crée les clés du serveur SSH (2048 bits au minimum)</td></tr>
+<tr><td data-l="Commande"><code>username … privilege 15 secret …</code></td><td data-l="Rôle">compte local ; le niveau 15 ouvre directement le mode privilégié</td></tr>
+<tr><td data-l="Commande"><code>login local</code></td><td data-l="Rôle">demande un identifiant et un mot de passe de la base locale, au lieu du seul mot de passe de ligne</td></tr>
+<tr><td data-l="Commande"><code>transport input ssh</code></td><td data-l="Rôle">refuse Telnet sur ces lignes</td></tr>
+</tbody></table>
+<p>Depuis un poste : <code>ssh admin01@192.168.10.2</code> (PowerShell, Linux) ou PuTTY en mode SSH.</p>
+</section>
+
+<section class="ch" id="configs" data-toc="Gérer les configurations">
+<h2>Gérer les configurations</h2>
+<p>Toute commande de configuration s'applique <b>immédiatement</b> à la running-config, en RAM. Elle sera perdue au prochain redémarrage si elle n'est pas copiée dans la startup-config.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>show running-config</code></td><td data-l="Effet">configuration active</td></tr>
+<tr><td data-l="Commande"><code>show startup-config</code></td><td data-l="Effet">configuration qui sera chargée au démarrage</td></tr>
+<tr><td data-l="Commande"><code>copy running-config startup-config</code></td><td data-l="Effet">enregistre la configuration active (abrégé <code>copy run start</code> ; ancienne forme <code>write memory</code>)</td></tr>
+<tr><td data-l="Commande"><code>erase startup-config</code> puis <code>reload</code></td><td data-l="Effet">retour à une configuration d'usine</td></tr>
+<tr><td data-l="Commande"><code>show version</code></td><td data-l="Effet">version d'IOS, modèle, mémoire, durée de fonctionnement, registre de configuration</td></tr>
+<tr><td data-l="Commande"><code>show ip interface brief</code></td><td data-l="Effet">résumé des interfaces : adresse, état, protocole</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ios" data-code="{SW-A-01#}copy running-config startup-config&#10;&gt;Destination filename [startup-config]?&#10;&gt;Building configuration...&#10;&gt;[OK]&#10;#filtrer un affichage long&#10;{SW-A-01#}show running-config | include hostname&#10;&gt;hostname SW-A-01&#10;{SW-A-01#}show running-config | section line vty"></div>
+<div class="box danger"><b>Le sens de la copie</b><code>copy startup-config running-config</code> fait l'inverse : il <b>fusionne</b> l'ancienne configuration dans la configuration active. Source d'abord, destination ensuite. Sur un commutateur, une remise à zéro complète demande aussi de supprimer les VLAN : <code>delete flash:vlan.dat</code>.</div>
+<div class="box astuce"><b>Annuler une erreur sans risque</b>Si une modification coupe votre accès, un simple <code>reload</code> fait repartir l'équipement sur la startup-config, tant qu'elle n'a pas été écrasée. Sur un équipement distant, <code>reload in 10</code> programme ce retour automatique : annulez-le avec <code>reload cancel</code> une fois la modification validée.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>console · 9600 8N1</code><p>première connexion</p></div><div><code>&gt; · # · (config)#</code><p>les modes d'IOS</p></div><div><code>enable · conf t</code><p>monter d'un mode</p></div><div><code>exit · end</code><p>un niveau, retour direct</p></div>
+<div><code>? · Tab · ^</code><p>aide, complétion, erreur</p></div><div><code>hostname · banner motd</code><p>identifier l'équipement</p></div><div><code>enable secret</code><p>mot de passe haché</p></div><div><code>line console 0 · vty 0 15</code><p>password + login</p></div>
+<div><code>interface vlan 1</code><p>adresse de gestion</p></div><div><code>crypto key generate rsa</code><p>activer SSH</p></div><div><code>RAM · NVRAM · Flash</code><p>running, startup, IOS</p></div><div><code>copy run start</code><p>enregistrer</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms d'équipements, adresses et mots de passe de ce cours sont des exemples. Cisco et IOS sont des marques de Cisco Systems.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

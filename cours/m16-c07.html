@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connecter les collaborateurs pour le télétravail</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m16-c07',module:'Réseau et sécurité',chapter:'Cours 7',short:'VPN : tunnel, chiffrement, authentification, accès distant et site à site, protocoles (PPTP, L2TP/IPsec, IKEv2, SSTP, OpenVPN, WireGuard), tunnel complet ou partagé, OpenVPN sur pfSense avec authentification AD et export des clients, WireGuard, client VPN Windows, bonnes pratiques',quiz:[
+['Que fait un VPN ?',['Il accélère Internet','Il crée un tunnel chiffré à travers un réseau non sûr pour relier un poste ou un site au réseau de l’entreprise','Il remplace le pare-feu','Il attribue des noms DNS'],1,'Le poste distant se comporte comme s’il était sur le réseau interne.'],
+['Quelle est la différence entre un VPN d’accès distant et un VPN site à site ?',['Aucune','L’accès distant relie un utilisateur au réseau ; le site à site relie deux réseaux entiers de façon permanente','Le site à site est réservé aux particuliers','L’accès distant n’est pas chiffré'],1,'Le site à site est traité au cours suivant.'],
+['Quel protocole VPN ne doit plus être utilisé ?',['WireGuard','OpenVPN','PPTP','IKEv2'],2,'Son chiffrement (MS-CHAPv2) est cassé depuis longtemps.'],
+['Quel port utilise OpenVPN par défaut ?',['TCP 443','UDP 1194','UDP 500','TCP 1723'],1,'Il peut aussi fonctionner en TCP 443 pour traverser les réseaux restrictifs.'],
+['Quel port utilise WireGuard par défaut ?',['UDP 51820','TCP 22','UDP 4500','TCP 8443'],0,'WireGuard ne fonctionne qu’en UDP.'],
+['Sur quoi repose l’authentification dans WireGuard ?',['Un identifiant et un mot de passe','Des paires de clés publiques et privées échangées entre pairs','Un certificat X.509 obligatoire','Kerberos'],1,'Chaque pair connaît la clé publique de l’autre et les adresses autorisées (AllowedIPs).'],
+['Qu’est-ce que le tunnel partagé (split tunneling) ?',['Deux VPN en même temps','Seul le trafic vers les réseaux de l’entreprise passe dans le tunnel ; le reste sort directement par la connexion du domicile','Un tunnel sans chiffrement','Un tunnel réservé au DNS'],1,'Le tunnel complet fait passer tout le trafic par l’entreprise, filtrage compris.'],
+['À quoi sert le paquet « OpenVPN Client Export » de pfSense ?',['À sauvegarder pfSense','À générer pour chaque utilisateur un installateur ou un fichier de configuration prêt à l’emploi','À créer des VLAN','À exporter les journaux'],1,'L’utilisateur n’a plus qu’à installer et saisir ses identifiants.'],
+['Pourquoi ajouter l’option auth-nocache dans la configuration cliente OpenVPN ?',['Pour accélérer','Pour que le mot de passe ne reste pas en mémoire après la connexion','Pour désactiver le chiffrement','Pour changer de port'],1,'Bonne pratique de sécurité côté client.'],
+['Après la création du serveur OpenVPN, quelle règle faut-il resserrer ?',['La règle WAN 1194','La règle de l’onglet OpenVPN qui autorise par défaut tout le trafic des clients VPN vers le réseau interne','La règle LAN anti-blocage','Aucune'],1,'Les utilisateurs VPN ne doivent accéder qu’aux ressources nécessaires.'],
+['Quelle mesure renforce le plus la sécurité de l’accès VPN ?',['Un mot de passe court','L’authentification multifacteur (MFA) et la mise à jour rapide de la passerelle VPN','Changer le port','Désactiver les journaux'],1,'Les passerelles VPN exposées sont parmi les équipements les plus attaqués.'],
+['Quelle cmdlet crée une connexion VPN dans le client intégré de Windows ?',['New-VpnTunnel','Add-VpnConnection','Set-NetVpn','Connect-Vpn'],1,'rasdial ou l’interface Paramètres permettent ensuite de se connecter.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Réseau et sécurité · Cours 7</div>
+<h1>Connecter les collaborateurs pour le télétravail</h1>
+<p class="lead">Un collaborateur en télétravail doit accéder aux serveurs de fichiers, aux applications et à l'intranet comme s'il était au bureau, à travers une connexion Internet qui n'offre aucune garantie. Le VPN crée pour cela un tunnel chiffré et authentifié. Ce cours présente les principes et les protocoles VPN, puis la mise en place d'OpenVPN et de WireGuard sur pfSense, et les règles de sécurité de l'accès distant.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 55 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer le fonctionnement d'un tunnel VPN ;</li>
+<li>choisir un protocole VPN et un mode de tunnel ;</li>
+<li>déployer OpenVPN sur pfSense avec une authentification Active Directory ;</li>
+<li>configurer un tunnel WireGuard ;</li>
+<li>sécuriser l'accès distant.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="vpn" data-toc="Le principe du VPN">
+<h2>Le principe du VPN</h2>
+<p>Un <b>VPN</b> (Virtual Private Network, réseau privé virtuel) construit un <b>tunnel</b> à travers un réseau non sûr, en général Internet. Les paquets du réseau interne sont <b>encapsulés</b> dans d'autres paquets et <b>chiffrés</b> : un observateur sur le chemin (Wi-Fi public, fournisseur d'accès) ne voit qu'un flux chiffré entre le poste et la passerelle VPN. À l'arrivée, la passerelle déchiffre et remet les paquets sur le réseau interne.</p>
+<figure class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Tunnel VPN d'accès distant">
+<defs><marker id="ar142" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="15" y="60" width="160" height="70" rx="10"/><text class="s-t" x="95" y="88">Portable</text><text class="s-m" x="95" y="106">domicile, hôtel</text><text class="s-mono" x="95" y="122">tunnel 10.8.0.2</text>
+<rect class="s-box s-dash" x="200" y="40" width="330" height="110" rx="55"/><text class="s-t" x="365" y="34">Internet</text>
+<rect class="s-box" x="230" y="78" width="270" height="34" rx="17" style="stroke:var(--ac);stroke-width:2"/><text class="s-m" x="365" y="100">tunnel chiffré · UDP 1194 ou 51820</text>
+<rect class="s-box" x="555" y="60" width="90" height="70" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="600" y="90">pfSense</text><text class="s-m" x="600" y="108">passerelle</text>
+<rect class="s-box" x="665" y="45" width="85" height="100" rx="10"/><text class="s-t" x="707" y="80">LAN</text><text class="s-m" x="707" y="100">serveurs</text><text class="s-mono" x="707" y="118">172.20.9.0</text></g>
+<path class="s-ln" d="M175 95L228 95" marker-end="url(#ar142)"/><path class="s-ln" d="M500 95L553 95" marker-end="url(#ar142)"/><path class="s-ln" d="M645 95L663 95" marker-end="url(#ar142)"/>
+</svg><figcaption><b>Figure 7.1</b> — Le portable reçoit une adresse du réseau de tunnel ; ses paquets vers le LAN voyagent chiffrés jusqu'à la passerelle.</figcaption></figure>
+<p>Un VPN apporte :</p>
+<ul>
+<li>la <b>confidentialité</b> et l'<b>intégrité</b> des échanges, grâce au chiffrement ;</li>
+<li>l'<b>authentification</b> de la passerelle (certificat) et de l'utilisateur (identifiants, certificat, MFA) ;</li>
+<li>l'<b>accès aux ressources internes</b> (partages, applications, intranet) sans les exposer sur Internet.</li>
+</ul>
+<div class="box note"><b>VPN d'entreprise et VPN grand public</b>Les offres de VPN grand public (avec leurs protocoles maison, comme Lightway) servent à masquer son adresse ou à se protéger sur un Wi-Fi public : elles font sortir le trafic par les serveurs du fournisseur. Le VPN d'entreprise, lui, donne accès au réseau interne de l'entreprise.</div>
+<h3>Les types de VPN</h3>
+<table class="stack"><thead><tr><th>Type</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Type">Accès distant (client à site)</td><td data-l="Usage">un utilisateur nomade ou en télétravail se connecte au réseau de l'entreprise avec un client VPN</td></tr>
+<tr><td data-l="Type">Site à site</td><td data-l="Usage">deux réseaux (siège et agence) reliés en permanence par leurs passerelles, sans action des utilisateurs (cours suivant)</td></tr>
+<tr><td data-l="Type">Portail SSL (sans client)</td><td data-l="Usage">accès à quelques applications web ou RDP depuis un navigateur</td></tr>
+<tr><td data-l="Type">ZTNA</td><td data-l="Usage">accès application par application après vérification de l'utilisateur et de l'appareil, sans donner accès au réseau entier</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="protocoles" data-toc="Les protocoles VPN">
+<h2>Les protocoles VPN</h2>
+<table class="stack"><thead><tr><th>Protocole</th><th>Transport</th><th>Points forts</th><th>Limites</th></tr></thead><tbody>
+<tr><td data-l="Protocole"><b>PPTP</b></td><td data-l="Transport">TCP 1723 + GRE</td><td data-l="Points forts">ancien, intégré partout</td><td data-l="Limites"><b>cassé</b> : à ne plus utiliser</td></tr>
+<tr><td data-l="Protocole"><b>L2TP/IPsec</b></td><td data-l="Transport">UDP 500, 4500, 1701</td><td data-l="Points forts">client intégré à Windows, macOS, mobiles ; L2TP fournit le tunnel, IPsec le chiffre</td><td data-l="Limites">double encapsulation, passe mal certains NAT et pare-feu ; en voie d'abandon</td></tr>
+<tr><td data-l="Protocole"><b>IKEv2/IPsec</b></td><td data-l="Transport">UDP 500, 4500</td><td data-l="Points forts">rapide, standard, reconnexion automatique lors d'un changement de réseau (Wi-Fi vers 4G)</td><td data-l="Limites">UDP 500/4500 parfois bloqués</td></tr>
+<tr><td data-l="Protocole"><b>SSTP</b></td><td data-l="Transport">TCP 443</td><td data-l="Points forts">protocole Microsoft, passe presque partout car il ressemble à du HTTPS</td><td data-l="Limites">surtout Windows ; TCP dans TCP, moins performant</td></tr>
+<tr><td data-l="Protocole"><b>OpenVPN</b></td><td data-l="Transport">UDP 1194 (ou TCP 443)</td><td data-l="Points forts">libre, éprouvé, très configurable, certificats et authentification AD, intégré à pfSense</td><td data-l="Limites">client à installer ; plus lent que WireGuard</td></tr>
+<tr><td data-l="Protocole"><b>WireGuard</b></td><td data-l="Transport">UDP 51820</td><td data-l="Points forts">moderne, code très court donc facile à auditer, très rapide, intégré au noyau Linux</td><td data-l="Limites">authentification par clés uniquement, pas d'annuaire en natif</td></tr>
+</tbody></table>
+<h3>Tunnel complet ou tunnel partagé</h3>
+<div class="cmp">
+<div><h4>Tunnel complet (full tunnel)</h4><p><b>Tout</b> le trafic du poste passe par le VPN, y compris la navigation Internet, qui sort par l'entreprise et profite de son proxy et de son filtrage. Plus sûr, mais charge la connexion de l'entreprise.</p></div>
+<div><h4>Tunnel partagé (split tunnel)</h4><p>Seul le trafic vers les <b>réseaux de l'entreprise</b> passe dans le tunnel ; Internet et les services cloud (Microsoft 365, visioconférence) sortent directement par la connexion du domicile. Plus léger, mais la navigation échappe au filtrage de l'entreprise.</p></div>
+</div>
+<h3>L'authentification</h3>
+<ul>
+<li><b>Certificat</b> : identifie la passerelle, et éventuellement le poste ou l'utilisateur (un certificat par utilisateur, révocable).</li>
+<li><b>Annuaire</b> : identifiants Active Directory vérifiés par LDAPS ou RADIUS (serveur NPS). Un compte désactivé dans l'AD ne peut plus se connecter.</li>
+<li><b>MFA</b> : un second facteur (application, code à usage unique) est aujourd'hui indispensable sur un accès distant.</li>
+</ul>
+</section>
+
+<section class="ch" id="openvpn" data-toc="OpenVPN sur pfSense">
+<h2>OpenVPN sur pfSense</h2>
+<p>OpenVPN est intégré à pfSense. On installe en plus le paquet <b>openvpn-client-export</b> (Système &gt; Gestionnaire de paquets), qui générera les fichiers des clients.</p>
+<h3>1. L'autorité et le certificat du serveur</h3>
+<ol class="steps">
+<li>Système &gt; Gestionnaire de certificats &gt; <b>CAs</b> &gt; Ajouter : « Créer une autorité de certification interne », nom <code>AC-OpenVPN</code>, RSA 2048 (ou plus), SHA-256, validité 3 650 jours, pays et organisation.</li>
+<li>Onglet <b>Certificats</b> &gt; Ajouter : « Créer un certificat interne » signé par <code>AC-OpenVPN</code>, nom commun <code>vpn.entreprise.fr</code>, type <b>Certificat serveur</b>.</li>
+</ol>
+<h3>2. L'authentification Active Directory</h3>
+<p>Système &gt; Gestionnaire d'utilisateurs &gt; <b>Serveurs d'authentification</b> : un serveur LDAP pointant vers le contrôleur de domaine, de préférence en LDAPS (port 636, cours précédent), avec un compte de liaison dédié, le DN de base et éventuellement un filtre limitant l'accès aux membres d'un groupe <code>GG_VPN</code>. Tester dans Diagnostics &gt; Authentification.</p>
+<h3>3. L'assistant OpenVPN</h3>
+<p>VPN &gt; OpenVPN &gt; <b>Assistants</b> (Remote Access Server Setup). Les éléments préparés raccourcissent les étapes :</p>
+<table class="stack"><thead><tr><th>Paramètre</th><th>Valeur</th></tr></thead><tbody>
+<tr><td data-l="Paramètre">Type de serveur d'authentification</td><td data-l="Valeur">LDAP, puis le serveur AD créé à l'étape 2</td></tr>
+<tr><td data-l="Paramètre">Autorité et certificat</td><td data-l="Valeur"><code>AC-OpenVPN</code> et le certificat serveur</td></tr>
+<tr><td data-l="Paramètre">Interface, protocole, port</td><td data-l="Valeur">WAN, UDP sur IPv4, 1194</td></tr>
+<tr><td data-l="Paramètre">Réseau du tunnel (Tunnel Network)</td><td data-l="Valeur">un sous-réseau inutilisé, par exemple <code>10.8.0.0/24</code> : chaque client y reçoit une adresse</td></tr>
+<tr><td data-l="Paramètre">Réseau local (Local Network)</td><td data-l="Valeur">les réseaux internes accessibles par le tunnel : <code>172.20.9.128/26</code> (serveurs). C'est ce qui crée le tunnel partagé ; cocher « Redirect gateway » pour un tunnel complet</td></tr>
+<tr><td data-l="Paramètre">Connexions simultanées</td><td data-l="Valeur">le nombre maximum de clients, par exemple 100</td></tr>
+<tr><td data-l="Paramètre">Topologie</td><td data-l="Valeur">Subnet : une adresse IP par client</td></tr>
+<tr><td data-l="Paramètre">Domaine et serveurs DNS</td><td data-l="Valeur"><code>entreprise.lan</code> et le DNS interne, que les clients reçoivent comme d'un DHCP</td></tr>
+<tr><td data-l="Paramètre">Règles</td><td data-l="Valeur">cocher « Firewall Rule » (règle WAN UDP 1194) et « OpenVPN rule » (trafic dans le tunnel)</td></tr>
+</tbody></table>
+<div class="box danger"><b>Resserrer les règles</b>La règle créée dans l'onglet Pare-feu &gt; Règles &gt; <b>OpenVPN</b> autorise tout le trafic des clients VPN vers tous les réseaux internes. Remplacez-la par des règles précises : par exemple les clients VPN vers les serveurs de fichiers en SMB, vers l'intranet en HTTPS, vers le DNS. Un poste personnel compromis ne doit pas atteindre tout le réseau.</div>
+<h3>4. L'export des clients</h3>
+<p>VPN &gt; OpenVPN &gt; <b>Client Export</b> : vérifier le nom d'hôte ou l'adresse publique que les clients doivent joindre, ajouter dans les options supplémentaires la directive <code>auth-nocache</code> (le mot de passe n'est pas conservé en mémoire), puis télécharger pour chaque cas :</p>
+<ul>
+<li>l'<b>installateur Windows</b>, qui contient le client OpenVPN, le certificat de l'AC et la configuration ;</li>
+<li>ou le fichier <b>.ovpn</b> seul, pour un client déjà installé (Linux, macOS, mobiles, OpenVPN Connect).</li>
+</ul>
+<p>L'utilisateur installe, clique sur l'icône du cadenas dans la barre des tâches, saisit ses identifiants de domaine : l'icône passe au vert une fois connecté.</p>
+<div class="cb" data-sh="cmd" data-code="#côté client, vérifier l'adresse reçue dans le réseau du tunnel, le suffixe DNS et le serveur DNS&#10;{C:\&gt;}ipconfig /all&#10;#routes ajoutées vers les réseaux internes&#10;{C:\&gt;}route print 172.20.9.*&#10;{C:\&gt;}nslookup srv-fic01.entreprise.lan"></div>
+<div class="cb" data-sh="bash" data-code="#client Linux avec le fichier .ovpn exporté&#10;{$}sudo apt install openvpn&#10;{$}sudo openvpn --config fw01-UDP4-1194-jmartin.ovpn&#10;#ou importé dans NetworkManager&#10;{$}sudo nmcli connection import type openvpn file fw01-UDP4-1194-jmartin.ovpn"></div>
+<p>Côté pfSense, Statut &gt; OpenVPN liste les clients connectés, leur adresse réelle et leur adresse de tunnel ; on peut y déconnecter un client.</p>
+</section>
+
+<section class="ch" id="wireguard" data-toc="WireGuard">
+<h2>WireGuard</h2>
+<p><b>WireGuard</b> s'installe comme paquet sur pfSense. Il n'utilise ni certificats ni annuaire : chaque extrémité (« pair », peer) possède une <b>paire de clés</b>, et chaque pair connaît la clé publique de l'autre. Le paramètre <b>AllowedIPs</b> indique, pour chaque pair, les adresses qu'il peut utiliser dans le tunnel et celles qui sont routées vers lui.</p>
+<ol class="steps">
+<li>VPN &gt; WireGuard &gt; Tunnels &gt; Ajouter : activer, port d'écoute <b>51820</b>, bouton <b>Generate</b> pour créer la paire de clés (la clé privée reste masquée, la clé publique se copie), adresse du tunnel <code>10.9.0.1/24</code>.</li>
+<li>Onglet <b>Peers</b> &gt; Ajouter : le tunnel, la <b>clé publique du client</b>, et dans Allowed IPs l'adresse du client dans le tunnel <code>10.9.0.2/32</code>.</li>
+<li>Assigner l'interface WireGuard (Interfaces &gt; Assignations), puis créer les règles : sur le WAN, UDP 51820 vers l'adresse WAN ; sur l'interface WireGuard, les flux autorisés vers le LAN.</li>
+<li>Configurer le client avec sa clé privée, la clé publique du serveur et l'adresse publique de pfSense.</li>
+</ol>
+<div class="cb" data-sh="bash" data-code="#client Debian : installer, générer la paire de clés (la clé publique est à déclarer comme peer sur pfSense)&#10;{$}sudo apt install wireguard&#10;{$}wg genkey | sudo tee /etc/wireguard/client.key | wg pubkey | sudo tee /etc/wireguard/client.pub&#10;{$}sudo chmod 600 /etc/wireguard/client.key&#10;#fichier /etc/wireguard/wg0.conf&#10;&gt;[Interface]&#10;&gt;PrivateKey = (contenu de client.key)&#10;&gt;Address = 10.9.0.2/24&#10;&gt;DNS = 172.20.9.150, entreprise.lan&#10;&gt;&#10;&gt;[Peer]&#10;&gt;PublicKey = (clé publique du tunnel pfSense)&#10;&gt;Endpoint = vpn.entreprise.fr:51820&#10;&gt;AllowedIPs = 10.9.0.0/24, 172.20.9.128/26&#10;&gt;PersistentKeepalive = 25&#10;#monter le tunnel, l'activer au démarrage, voir l'état (dernière poignée de main, octets échangés)&#10;{$}sudo wg-quick up wg0&#10;{$}sudo systemctl enable wg-quick@wg0&#10;{$}sudo wg show&#10;{$}ssh admin01@172.20.9.200&#10;{$}sudo wg-quick down wg0"></div>
+<div class="box retiens"><b>AllowedIPs</b>Côté client, <code>AllowedIPs = 0.0.0.0/0</code> envoie tout le trafic dans le tunnel (tunnel complet) ; une liste de réseaux internes donne un tunnel partagé. Côté serveur, chaque pair n'a droit qu'à sa propre adresse <code>/32</code>.</div>
+</section>
+
+<section class="ch" id="windows" data-toc="Client Windows et bonnes pratiques">
+<h2>Client Windows et bonnes pratiques</h2>
+<h3>Le client VPN intégré de Windows</h3>
+<p>Windows intègre un client pour IKEv2, SSTP et L2TP/IPsec, utilisable avec un serveur RRAS ou une passerelle compatible. Il se déploie par script, GPO ou Intune, et peut se connecter automatiquement (Always On VPN).</p>
+<div class="cb" data-sh="ps" data-code="#créer une connexion IKEv2 pour tous les utilisateurs du poste, en tunnel partagé&#10;{PS C:\&gt;}Add-VpnConnection -Name &quot;VPN Entreprise&quot; -ServerAddress vpn.entreprise.fr -TunnelType Ikev2 -AuthenticationMethod Eap -EncryptionLevel Required -SplitTunneling -AllUserConnection -RememberCredential&#10;#router les réseaux internes dans le tunnel&#10;{PS C:\&gt;}Add-VpnConnectionRoute -ConnectionName &quot;VPN Entreprise&quot; -DestinationPrefix 172.20.9.0/24 -AllUserConnection&#10;{PS C:\&gt;}Get-VpnConnection -AllUserConnection&#10;#se connecter et se déconnecter en ligne de commande&#10;{C:\&gt;}rasdial &quot;VPN Entreprise&quot; jmartin *&#10;{C:\&gt;}rasdial &quot;VPN Entreprise&quot; /disconnect"></div>
+<h3>Sécuriser l'accès distant</h3>
+<ul>
+<li><b>MFA obligatoire</b> sur toutes les connexions VPN.</li>
+<li><b>Mettre à jour la passerelle VPN sans délai</b> : les passerelles exposées sur Internet font l'objet d'attaques massives dès la publication d'une faille, et sont une porte d'entrée fréquente des rançongiciels.</li>
+<li><b>Moindre privilège</b> : des règles de pare-feu sur l'interface VPN qui limitent chaque groupe d'utilisateurs aux ressources nécessaires.</li>
+<li><b>Réserver l'accès</b> à un groupe AD dédié et le retirer au départ des collaborateurs.</li>
+<li><b>Postes maîtrisés</b> : de préférence des postes de l'entreprise, à jour, avec antivirus ou EDR, plutôt que des ordinateurs personnels.</li>
+<li><b>Journaliser</b> les connexions (qui, quand, depuis quelle adresse) et surveiller les anomalies : connexions depuis l'étranger, à des heures inhabituelles, échecs répétés.</li>
+<li>Pour un accès limité à quelques applications, envisager une <b>passerelle Bureau à distance</b> (RD Gateway, en HTTPS) ou une solution <b>ZTNA</b> plutôt qu'un accès réseau complet.</li>
+</ul>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>VPN</code><p>tunnel chiffré et authentifié</p></div><div><code>accès distant · site à site</code><p>un utilisateur · deux réseaux</p></div><div><code>PPTP</code><p>cassé, à proscrire</p></div><div><code>IKEv2 · SSTP</code><p>client Windows intégré</p></div>
+<div><code>OpenVPN UDP 1194</code><p>certificats + AD, pfSense</p></div><div><code>WireGuard UDP 51820</code><p>clés, AllowedIPs</p></div><div><code>full · split tunnel</code><p>tout le trafic · réseaux internes seulement</p></div><div><code>Client Export</code><p>installateur prêt à l'emploi</p></div>
+<div><code>auth-nocache</code><p>ne pas garder le mot de passe</p></div><div><code>règles onglet OpenVPN</code><p>à resserrer</p></div><div><code>wg-quick up · wg show</code><p>monter et contrôler un tunnel</p></div><div><code>MFA + mises à jour</code><p>priorités de l'accès distant</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Cours suivant : relier les sites entre eux (VPN site à site).</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

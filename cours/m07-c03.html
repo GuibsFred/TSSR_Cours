@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le routage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m07-c03',module:'Infrastructures réseau',chapter:'Cours 3',short:'Table de routage, routes statiques, RIP v2, routage inter-VLAN',quiz:[
+['Sur quelle information un routeur choisit-il la sortie d’un paquet ?',['L’adresse MAC de destination','L’adresse IP de destination, comparée à sa table de routage','Le port TCP','Le VLAN'],1,'Le routeur travaille au niveau 3 du modèle OSI.'],
+['Si plusieurs routes correspondent à une destination, laquelle est choisie ?',['La plus ancienne','Celle dont le préfixe est le plus long (le masque le plus précis)','La route par défaut','Celle de plus grande métrique'],1,'192.168.1.0/24 l’emporte sur 192.168.0.0/16 pour l’adresse 192.168.1.5.'],
+['Que signifie le code C dans show ip route ?',['Route Cisco','Réseau directement connecté','Route calculée par RIP','Route par défaut'],1,'C : connecté ; L : adresse locale de l’interface ; S : statique ; R : RIP ; O : OSPF.'],
+['Quel champ du paquet IP le routeur décrémente-t-il à chaque passage ?',['La somme de contrôle uniquement','Le TTL','L’adresse source','Le port'],1,'À zéro, le paquet est détruit et un message ICMP est renvoyé : c’est ce qu’exploite traceroute.'],
+['Quelle commande crée une route par défaut vers 203.0.113.1 ?',['ip route default 203.0.113.1','ip route 0.0.0.0 0.0.0.0 203.0.113.1','ip default-route 203.0.113.1','route add default'],1,'0.0.0.0/0 correspond à toutes les destinations, avec la priorité la plus faible.'],
+['À quoi sert la distance administrative ?',['À mesurer les kilomètres','À départager des routes vers le même réseau apprises par des sources différentes','À calculer le TTL','À compter les sauts'],1,'Plus elle est faible, plus la source est jugée fiable : connecté 0, statique 1, OSPF 110, RIP 120.'],
+['Quelle métrique utilise RIP ?',['La bande passante','Le nombre de sauts, au plus 15','Le délai','La charge'],1,'16 sauts signifie réseau inaccessible : RIP est réservé aux petits réseaux.'],
+['Pourquoi ajouter no auto-summary dans la configuration RIP v2 ?',['Pour accélérer RIP','Pour annoncer les sous-réseaux avec leur vrai masque au lieu de les résumer à leur classe','Pour désactiver RIP','Pour chiffrer les annonces'],1,'Le résumé automatique casse les réseaux dont les sous-réseaux sont dispersés.'],
+['Dans la méthode « router-on-a-stick », comment le routeur relie-t-il plusieurs VLAN ?',['Avec une interface physique par VLAN','Avec des sous-interfaces sur un seul lien trunk, une par VLAN','Avec le DNS','Avec du NAT'],1,'Chaque sous-interface porte encapsulation dot1Q et l’adresse de passerelle du VLAN.'],
+['Que faut-il activer sur un commutateur de niveau 3 pour qu’il route entre ses VLAN ?',['ip routing','spanning-tree','vlan routing on','service routing'],0,'Puis une interface vlan (SVI) par VLAN, avec l’adresse de passerelle.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Infrastructures réseau · Cours 3</div>
+<h1>Le routage</h1>
+<p class="lead">Le commutateur relie les machines d'un même réseau ; le routeur relie les réseaux entre eux, jusqu'à Internet. Ce cours explique comment un routeur choisit un chemin, comment lui indiquer des routes à la main ou le laisser les apprendre, et comment faire communiquer les VLAN d'un site.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>décrire le traitement d'un paquet par un routeur ;</li>
+<li>lire une table de routage, ses codes, distances et métriques ;</li>
+<li>configurer les interfaces d'un routeur ;</li>
+<li>écrire des routes statiques et une route par défaut ;</li>
+<li>mettre en place RIP v2 et situer les autres protocoles ;</li>
+<li>router entre VLAN avec un routeur ou un commutateur de niveau 3.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principes" data-toc="Principes du routage">
+<h2>Principes du routage</h2>
+<p>Le <b>routeur</b> travaille au <b>niveau 3</b> du modèle OSI. Chacune de ses interfaces appartient à un réseau différent ; il fait passer les paquets de l'un à l'autre en choisissant, pour chacun, la meilleure sortie. Pour les postes, le routeur de leur réseau est la <b>passerelle par défaut</b>.</p>
+<h3>Le traitement d'un paquet</h3>
+<ol class="steps">
+<li>Le routeur reçoit une trame adressée à <b>sa</b> MAC ; il vérifie le FCS et retire l'en-tête Ethernet.</li>
+<li>Il lit l'<b>adresse IP de destination</b> du paquet et décrémente le <b>TTL</b> : à zéro, le paquet est détruit et un message ICMP « <i>Time exceeded</i> » renvoyé à la source.</li>
+<li>Il cherche dans sa <b>table de routage</b> la route qui correspond le mieux : celle dont le <b>préfixe est le plus long</b>. Sans correspondance ni route par défaut, le paquet est détruit (ICMP « <i>Destination unreachable</i> »).</li>
+<li>Il encapsule le paquet dans une nouvelle trame, adressée à la MAC du saut suivant (trouvée par ARP), et l'envoie par l'interface de sortie.</li>
+</ol>
+<div class="box retiens"><b>Ce qui change, ce qui reste</b>D'un réseau à l'autre, les adresses <b>MAC</b> changent à chaque saut ; les adresses <b>IP</b> source et destination restent les mêmes de bout en bout (sauf traduction d'adresses, cours 6).</div>
+<h3>La table de routage</h3>
+<div class="cb" data-sh="ios" data-code="{R1#}show ip route&#10;&gt;Codes: L - local, C - connected, S - static, R - RIP, O - OSPF, * - candidate default&#10;&gt;Gateway of last resort is 10.0.12.2 to network 0.0.0.0&#10;&gt;S*    0.0.0.0/0 [1/0] via 10.0.12.2&#10;&gt;      10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks&#10;&gt;C        10.0.12.0/30 is directly connected, GigabitEthernet0/1&#10;&gt;L        10.0.12.1/32 is directly connected, GigabitEthernet0/1&#10;&gt;C     192.168.10.0/24 is directly connected, GigabitEthernet0/0&#10;&gt;L     192.168.10.254/32 is directly connected, GigabitEthernet0/0&#10;&gt;R     192.168.30.0/24 [120/2] via 10.0.12.2, 00:00:12, GigabitEthernet0/1"></div>
+<table class="stack"><thead><tr><th>Code</th><th>Origine</th><th>Lecture</th></tr></thead><tbody>
+<tr><td data-l="Code"><code>C</code></td><td data-l="Origine">réseau directement connecté</td><td data-l="Lecture">ajouté dès qu'une interface a une adresse et est active</td></tr>
+<tr><td data-l="Code"><code>L</code></td><td data-l="Origine">adresse locale</td><td data-l="Lecture">l'adresse de l'interface elle-même, en /32</td></tr>
+<tr><td data-l="Code"><code>S</code></td><td data-l="Origine">route statique</td><td data-l="Lecture">saisie par l'administrateur</td></tr>
+<tr><td data-l="Code"><code>R</code>, <code>O</code>, <code>D</code></td><td data-l="Origine">RIP, OSPF, EIGRP</td><td data-l="Lecture">apprise par un protocole dynamique</td></tr>
+<tr><td data-l="Code"><code>*</code></td><td data-l="Origine">route par défaut candidate</td><td data-l="Lecture">utilisée quand rien d'autre ne correspond (« <i>gateway of last resort</i> »)</td></tr>
+</tbody></table>
+<p>Entre crochets, <code>[120/2]</code> donne la <b>distance administrative</b> puis la <b>métrique</b>. <code>via</code> indique le saut suivant.</p>
+<h3>Distance administrative et métrique</h3>
+<div class="cmp"><div><h4>Distance administrative</h4><p>Confiance accordée à une <b>source</b> de routes. Si deux sources proposent le même réseau, la plus petite distance l'emporte.</p></div><div><h4>Métrique</h4><p>Coût d'une route <b>au sein d'un même protocole</b> : nombre de sauts pour RIP, coût lié à la bande passante pour OSPF. La plus petite gagne.</p></div></div>
+<table class="stack"><thead><tr><th>Source</th><th>Distance administrative</th></tr></thead><tbody>
+<tr><td data-l="Source">Réseau connecté</td><td data-l="Distance">0</td></tr>
+<tr><td data-l="Source">Route statique</td><td data-l="Distance">1</td></tr>
+<tr><td data-l="Source">EIGRP (interne)</td><td data-l="Distance">90</td></tr>
+<tr><td data-l="Source">OSPF</td><td data-l="Distance">110</td></tr>
+<tr><td data-l="Source">RIP</td><td data-l="Distance">120</td></tr>
+<tr><td data-l="Source">Inconnue, non fiable</td><td data-l="Distance">255 : jamais utilisée</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="interfaces" data-toc="Configurer un routeur">
+<h2>Configurer les interfaces d'un routeur</h2>
+<p>La configuration de base (nom, bannière, mots de passe, SSH) est celle du cours 1. Contrairement à celles d'un commutateur, les interfaces d'un routeur sont <b>désactivées par défaut</b> : il faut les activer.</p>
+<div class="cb" data-sh="ios" data-code="{R1(config)#}interface gigabitEthernet 0/0&#10;{R1(config-if)#}description LAN Administratif&#10;{R1(config-if)#}ip address 192.168.10.254 255.255.255.0&#10;{R1(config-if)#}no shutdown&#10;{R1(config-if)#}interface gigabitEthernet 0/1&#10;{R1(config-if)#}description Liaison vers R2&#10;{R1(config-if)#}ip address 10.0.12.1 255.255.255.252&#10;{R1(config-if)#}no shutdown&#10;{R1(config-if)#}end&#10;{R1#}show ip interface brief&#10;&gt;Interface              IP-Address      OK? Method Status                Protocol&#10;&gt;GigabitEthernet0/0     192.168.10.254  YES manual up                    up&#10;&gt;GigabitEthernet0/1     10.0.12.1       YES manual up                    up&#10;&gt;GigabitEthernet0/2     unassigned      YES unset  administratively down down"></div>
+<table class="stack"><thead><tr><th>Status / Protocol</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="État"><code>up / up</code></td><td data-l="Sens">l'interface fonctionne</td></tr>
+<tr><td data-l="État"><code>administratively down / down</code></td><td data-l="Sens">désactivée par configuration : manque <code>no shutdown</code></td></tr>
+<tr><td data-l="État"><code>down / down</code></td><td data-l="Sens">problème physique : câble, port distant éteint</td></tr>
+<tr><td data-l="État"><code>up / down</code></td><td data-l="Sens">problème de niveau 2 : encapsulation, horloge d'une liaison série</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Les liaisons entre routeurs</b>Un lien point à point n'a besoin que de deux adresses : on utilise un <code>/30</code> (deux adresses utilisables) ou un <code>/31</code>. Cela économise l'espace d'adressage.</div>
+</section>
+
+<section class="ch" id="statique" data-toc="Le routage statique">
+<h2>Le routage statique</h2>
+<p>Un routeur connaît seul ses réseaux connectés. Pour atteindre les autres, on lui indique des <b>routes statiques</b> : réseau de destination, masque, et saut suivant (ou interface de sortie).</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Trois routeurs en chaîne">
+<defs><marker id="ar75" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="70" width="140" height="50" rx="8"/><text class="s-t" x="90" y="92">LAN A</text><text class="s-m s-mono" x="90" y="110">192.168.10.0/24</text>
+<rect class="s-box" x="210" y="70" width="90" height="50" rx="25" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="255" y="100">R1</text>
+<rect class="s-box" x="390" y="70" width="90" height="50" rx="25" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="435" y="100">R2</text>
+<rect class="s-box" x="570" y="70" width="90" height="50" rx="25" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="615" y="100">R3</text>
+<text class="s-m s-mono" x="345" y="62">10.0.12.0/30</text><text class="s-m s-mono" x="525" y="62">10.0.23.0/30</text>
+<text class="s-m s-mono" x="285" y="140">.1</text><text class="s-m s-mono" x="405" y="140">.2</text><text class="s-m s-mono" x="465" y="140">.1</text><text class="s-m s-mono" x="585" y="140">.2</text>
+<text class="s-m" x="615" y="175">LAN C 192.168.30.0/24</text>
+</g>
+<path class="s-ln" d="M160 95L208 95"/><path class="s-ln" d="M300 95L388 95"/><path class="s-ln" d="M480 95L568 95"/><path class="s-ln" d="M615 120L615 158" marker-end="url(#ar75)"/>
+</svg><figcaption><b>Figure 3.1</b> — Pour que LAN A et LAN C communiquent, chaque routeur doit connaître le chemin, à l'aller comme au retour.</figcaption></figure>
+<h3>La démarche</h3>
+<ol class="steps">
+<li>Pour chaque routeur, lister les réseaux <b>non connectés</b> qu'il doit atteindre.</li>
+<li>Pour chacun, déterminer le <b>saut suivant</b> : l'adresse du routeur voisin, sur le réseau commun.</li>
+<li>Ne pas oublier le <b>retour</b> : un ping n'aboutit que si la réponse sait revenir.</li>
+<li>Remplacer les longues listes par une <b>route par défaut</b> quand il n'y a qu'une sortie possible.</li>
+</ol>
+<div class="cb" data-sh="ios" data-code="#R1 : tout ce qui n'est pas local passe par R2&#10;{R1(config)#}ip route 0.0.0.0 0.0.0.0 10.0.12.2&#10;#R2 : un réseau de chaque côté&#10;{R2(config)#}ip route 192.168.10.0 255.255.255.0 10.0.12.1&#10;{R2(config)#}ip route 192.168.30.0 255.255.255.0 10.0.23.2&#10;#R3 : retour vers LAN A&#10;{R3(config)#}ip route 192.168.10.0 255.255.255.0 10.0.23.1&#10;#route flottante de secours, utilisée seulement si la principale disparaît&#10;{R1(config)#}ip route 0.0.0.0 0.0.0.0 10.0.99.2 200"></div>
+<table class="stack"><thead><tr><th>Forme</th><th>Exemple</th><th>Remarque</th></tr></thead><tbody>
+<tr><td data-l="Forme">Saut suivant</td><td data-l="Exemple"><code>ip route 192.168.30.0 255.255.255.0 10.0.23.2</code></td><td data-l="Remarque">la plus courante sur Ethernet</td></tr>
+<tr><td data-l="Forme">Interface de sortie</td><td data-l="Exemple"><code>ip route 192.168.30.0 255.255.255.0 serial0/0/0</code></td><td data-l="Remarque">adaptée aux liaisons point à point</td></tr>
+<tr><td data-l="Forme">Route par défaut</td><td data-l="Exemple"><code>ip route 0.0.0.0 0.0.0.0 203.0.113.1</code></td><td data-l="Remarque">vers le fournisseur d'accès</td></tr>
+<tr><td data-l="Forme">Route flottante</td><td data-l="Exemple"><code>… 10.0.99.2 200</code></td><td data-l="Remarque">distance administrative augmentée : secours</td></tr>
+</tbody></table>
+<div class="box note"><b>Sous Windows et Linux</b>Un serveur a lui aussi une table de routage : <code>route print</code> et <code>route add 192.168.30.0 mask 255.255.255.0 10.0.12.2 -p</code> sous Windows ; <code>ip route</code> et <code>ip route add 192.168.30.0/24 via 10.0.12.2</code> sous Linux.</div>
+</section>
+
+<section class="ch" id="dynamique" data-toc="Le routage dynamique">
+<h2>Le routage dynamique</h2>
+<p>Au-delà de quelques routeurs, les routes statiques deviennent ingérables et ne réagissent pas aux pannes. Les <b>protocoles de routage dynamique</b> font échanger aux routeurs les réseaux qu'ils connaissent, recalculent les chemins après une panne et choisissent le meilleur.</p>
+<table class="stack"><thead><tr><th>Protocole</th><th>Famille</th><th>Métrique</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Protocole"><b>RIP v2</b></td><td data-l="Famille">IGP, vecteur de distance</td><td data-l="Métrique">nombre de sauts (15 max)</td><td data-l="Usage">petits réseaux, apprentissage</td></tr>
+<tr><td data-l="Protocole"><b>OSPF</b></td><td data-l="Famille">IGP, état de liens</td><td data-l="Métrique">coût lié à la bande passante</td><td data-l="Usage">réseaux d'entreprise, standard ouvert, découpage en zones</td></tr>
+<tr><td data-l="Protocole"><b>EIGRP</b></td><td data-l="Famille">IGP, vecteur de distance avancé</td><td data-l="Métrique">bande passante et délai</td><td data-l="Usage">environnements Cisco</td></tr>
+<tr><td data-l="Protocole"><b>BGP</b></td><td data-l="Famille">EGP, vecteur de chemins</td><td data-l="Métrique">attributs, politiques</td><td data-l="Usage">entre opérateurs : le routage d'Internet</td></tr>
+</tbody></table>
+<p>Un <b>IGP</b> fonctionne à l'intérieur d'une organisation ; un <b>EGP</b> entre organisations. Un protocole à <b>vecteur de distance</b> transmet à ses voisins sa table et ses distances (« routage par rumeur ») ; un protocole à <b>état de liens</b> donne à chaque routeur une carte complète du réseau, sur laquelle il calcule les plus courts chemins.</p>
+<h3>RIP version 2</h3>
+<p>RIP v2 envoie ses annonces toutes les 30 secondes en multidiffusion (<code>224.0.0.9</code>), avec les masques de sous-réseau. Au-delà de 15 sauts, un réseau est considéré comme inaccessible.</p>
+<div class="cb" data-sh="ios" data-code="{R2(config)#}router rip&#10;{R2(config-router)#}version 2&#10;#annoncer les réseaux connectés concernés&#10;{R2(config-router)#}network 10.0.0.0&#10;{R2(config-router)#}network 192.168.20.0&#10;#garder les vrais masques des sous-réseaux&#10;{R2(config-router)#}no auto-summary&#10;#ne pas envoyer d'annonces vers les postes du LAN&#10;{R2(config-router)#}passive-interface gigabitEthernet 0/0&#10;#transmettre aussi la route par défaut aux autres routeurs&#10;{R2(config-router)#}default-information originate&#10;{R2(config-router)#}end&#10;{R2#}show ip protocols&#10;{R2#}show ip route rip"></div>
+<div class="box danger"><b>La commande network</b>Avec RIP, <code>network</code> désigne les <b>interfaces</b> sur lesquelles RIP fonctionne, par leur réseau de classe ; il ne crée pas de route. Oublier un réseau, c'est ne pas l'annoncer. Et <code>passive-interface</code> évite d'exposer les annonces de routage aux postes du réseau local.</div>
+</section>
+
+<section class="ch" id="intervlan" data-toc="Le routage inter-VLAN">
+<h2>Le routage inter-VLAN</h2>
+<p>Chaque VLAN est un réseau IP distinct (cours 2) : pour que deux VLAN communiquent, il faut un équipement de niveau 3. Trois méthodes existent.</p>
+<table class="stack"><thead><tr><th>Méthode</th><th>Principe</th><th>Limite</th></tr></thead><tbody>
+<tr><td data-l="Méthode">Traditionnelle</td><td data-l="Principe">une interface physique du routeur par VLAN, reliée à un port access du commutateur</td><td data-l="Limite">consomme autant de ports et de câbles que de VLAN</td></tr>
+<tr><td data-l="Méthode">Router-on-a-stick</td><td data-l="Principe">un seul lien <b>trunk</b> entre commutateur et routeur, découpé en <b>sous-interfaces</b>, une par VLAN</td><td data-l="Limite">tout le trafic entre VLAN passe par ce lien unique</td></tr>
+<tr><td data-l="Méthode">Commutateur de niveau 3</td><td data-l="Principe">le commutateur route lui-même, grâce à une interface virtuelle (SVI) par VLAN</td><td data-l="Limite">matériel plus coûteux ; la solution des réseaux d'entreprise</td></tr>
+</tbody></table>
+<h3>Router-on-a-stick</h3>
+<figure class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Routeur sur un lien trunk">
+<defs><marker id="ar76" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="300" y="15" width="160" height="50" rx="25" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="38">R1</text><text class="s-m s-mono" x="380" y="56">G0/0.10, G0/0.20</text>
+<rect class="s-box" x="300" y="110" width="160" height="44" rx="8"/><text class="s-t" x="380" y="137">SW-A-01</text>
+<rect class="s-box" x="60" y="115" width="170" height="40" rx="8"/><text class="s-m" x="145" y="140">PC VLAN 10</text>
+<rect class="s-box" x="530" y="115" width="170" height="40" rx="8"/><text class="s-m" x="615" y="140">PC VLAN 20</text>
+<text class="s-m" x="440" y="92">trunk 802.1Q</text>
+</g>
+<path class="s-ln" d="M380 65L380 108" marker-end="url(#ar76)"/><path class="s-ln" d="M230 135L298 135"/><path class="s-ln" d="M460 135L528 135"/>
+</svg><figcaption><b>Figure 5.1</b> — Le paquet du VLAN 10 monte au routeur et redescend dans le VLAN 20, sur le même câble.</figcaption></figure>
+<div class="cb" data-sh="ios" data-code="#commutateur : le port vers le routeur en trunk&#10;{SW-A-01(config)#}interface gigabitEthernet 0/1&#10;{SW-A-01(config-if)#}switchport mode trunk&#10;#routeur : l'interface physique activée, sans adresse&#10;{R1(config)#}interface gigabitEthernet 0/0&#10;{R1(config-if)#}no shutdown&#10;{R1(config-if)#}interface gigabitEthernet 0/0.10&#10;{R1(config-subif)#}encapsulation dot1Q 10&#10;{R1(config-subif)#}ip address 192.168.10.254 255.255.255.0&#10;{R1(config-subif)#}interface gigabitEthernet 0/0.20&#10;{R1(config-subif)#}encapsulation dot1Q 20&#10;{R1(config-subif)#}ip address 192.168.20.254 255.255.255.0"></div>
+<h3>Commutateur de niveau 3</h3>
+<div class="cb" data-sh="ios" data-code="{SW-CORE(config)#}ip routing&#10;{SW-CORE(config)#}interface vlan 10&#10;{SW-CORE(config-if)#}ip address 192.168.10.254 255.255.255.0&#10;{SW-CORE(config-if)#}no shutdown&#10;{SW-CORE(config-if)#}interface vlan 20&#10;{SW-CORE(config-if)#}ip address 192.168.20.254 255.255.255.0&#10;{SW-CORE(config-if)#}no shutdown&#10;#port routé vers le routeur d'accès Internet&#10;{SW-CORE(config-if)#}interface gigabitEthernet 0/24&#10;{SW-CORE(config-if)#}no switchport&#10;{SW-CORE(config-if)#}ip address 10.0.0.1 255.255.255.252&#10;{SW-CORE(config-if)#}exit&#10;{SW-CORE(config)#}ip route 0.0.0.0 0.0.0.0 10.0.0.2"></div>
+<p>Une SVI n'est active que si son VLAN existe et qu'au moins un port de ce VLAN est actif. Dans les deux méthodes, l'adresse configurée est la <b>passerelle par défaut</b> des postes du VLAN, souvent distribuée par DHCP (module 8).</p>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>show ip route</code><p>codes C, L, S, R, O, *</p></div><div><code>Préfixe le plus long</code><p>choix de la route</p></div><div><code>TTL</code><p>décrémenté à chaque saut</p></div><div><code>[AD/métrique]</code><p>source, puis coût</p></div>
+<div><code>no shutdown</code><p>interfaces de routeur</p></div><div><code>show ip interface brief</code><p>état des interfaces</p></div><div><code>ip route réseau masque saut</code><p>route statique</p></div><div><code>ip route 0.0.0.0 0.0.0.0</code><p>route par défaut</p></div>
+<div><code>router rip · version 2</code><p>routage dynamique simple</p></div><div><code>no auto-summary · passive-interface</code><p>régler RIP</p></div><div><code>encapsulation dot1Q 10</code><p>router-on-a-stick</p></div><div><code>ip routing · interface vlan</code><p>commutateur de niveau 3</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms d'équipements et les plans d'adressage de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

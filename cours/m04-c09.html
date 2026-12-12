@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systèmes de fichiers et montage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m04-c09',module:'Administration GNU/Linux',chapter:'Cours 9',short:'Inodes, ext4, mkfs, mount, fstab, df, du',quiz:[
+['Où est stocké le nom d’un fichier ?',['Dans son inode','Dans le superbloc','Dans le répertoire qui le contient','Dans la table des blocs libres'],2,'L’inode garde les métadonnées (droits, taille, dates, propriétaire) mais pas le nom : c’est le répertoire qui associe un nom à un numéro d’inode.'],
+['Pourquoi le superbloc est-il copié à plusieurs endroits ?',['Pour accélérer la lecture','Parce qu’il contient les informations vitales du système de fichiers : une copie permet de le réparer','Pour chaque utilisateur','Pour la journalisation'],1,'mkfs affiche les emplacements des copies (Superblock backups) ; fsck peut s’en servir.'],
+['Qu’apporte ext3 par rapport à ext2 ?',['Les noms longs','La journalisation','Le chiffrement','Les instantanés'],1,'Le journal permet de remettre rapidement le système de fichiers en ordre après une coupure brutale.'],
+['Quelle commande ajoute l’étiquette WWW à un système ext4 existant sans l’effacer ?',['mkfs.ext4 -L WWW','tune2fs -L WWW','mount -L WWW','blkid -L WWW'],1,'tune2fs modifie les options d’un ext2/3/4 existant. Relancer mkfs reformaterait et effacerait les données.'],
+['Après un lvextend sans -r, quelle commande agrandit le système ext4 ?',['fsck','resize2fs','tune2fs -c','mkfs.ext4'],1,'resize2fs adapte le système de fichiers à la nouvelle taille du volume, à chaud pour un agrandissement.'],
+['Que devient le contenu d’un dossier non vide utilisé comme point de montage ?',['Il est effacé','Il est masqué tant que le montage est actif','Il est fusionné','Il est déplacé dans /mnt'],1,'Les fichiers réapparaissent au démontage : utilisez des dossiers vides comme points de montage.'],
+['Pourquoi préférer l’UUID à /dev/sdb1 dans /etc/fstab ?',['C’est plus court','Le nom /dev/sdX peut changer si l’on ajoute ou déplace un disque','fstab n’accepte pas /dev','L’UUID accélère le démarrage'],1,'L’ordre de détection des disques peut changer : l’UUID désigne toujours le même système de fichiers.'],
+['Dans une ligne fstab, que vaut le dernier champ (pass) pour la racine / ?',['0','1','2','defaults'],1,'1 pour la racine (vérifiée en premier), 2 pour les autres systèmes ext4, 0 pour ne jamais vérifier.'],
+['Comment tester une nouvelle ligne de fstab avant de redémarrer ?',['reboot','mount suivi du seul point de montage, par exemple mount /srv/bdd','umount -a','fsck /etc/fstab'],1,'mount lit alors la ligne correspondante de fstab ; aucun message signifie que le montage a réussi.'],
+['Quelle commande donne la taille occupée par le dossier /var/log ?',['df -h /var/log','du -sh /var/log','lsblk /var/log','ls -l /var/log'],1,'du mesure l’espace occupé par des fichiers et dossiers ; df mesure un système de fichiers entier ; ls -l ne donne que la taille de l’entrée du dossier.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Administration GNU/Linux · Cours 9</div>
+<h1>Systèmes de fichiers et montage</h1>
+<p class="lead">Une partition ou un volume logique ne sert à rien tant qu'il n'a pas de système de fichiers et qu'il n'est pas monté dans l'arborescence. Ce cours termine la chaîne du stockage : comprendre l'organisation d'un système de fichiers, formater, monter, rendre le montage permanent, déplacer un dossier système vers un nouveau volume, puis surveiller l'espace.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer superbloc, inode et blocs de données ;</li>
+<li>situer ext4 parmi les systèmes de fichiers de Linux ;</li>
+<li>formater, étiqueter, redimensionner et vérifier un système de fichiers ;</li>
+<li>monter et démonter à la main, puis de façon permanente avec <code>/etc/fstab</code> ;</li>
+<li>migrer un dossier vers un nouveau volume sans perte ;</li>
+<li>lire l'espace disque avec <code>blkid</code>, <code>lsblk</code>, <code>findmnt</code>, <code>df</code> et <code>du</code>.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principes" data-toc="Comment c'est rangé">
+<h2>Comment un système de fichiers range les données</h2>
+<p>Un <b>système de fichiers</b> (<i>file system</i>, FS) est l'organisation posée sur un espace de stockage pour y lire et écrire des fichiers. On les côtoie sans les voir : NTFS sous Windows, FAT32 ou exFAT sur les clés USB, ext4 sous Debian. Tous les systèmes de type Unix reposent sur les mêmes principes : l'espace est découpé en <b>blocs</b>, de 4 Ko par défaut, et chaque bloc a un rôle.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Élément"><b>Superbloc</b></td><td data-l="Rôle">la carte d'identité du système de fichiers : taille, taille des blocs, état, nombre de montages, dates ; copié à plusieurs endroits par sécurité</td></tr>
+<tr><td data-l="Élément"><b>Inode</b></td><td data-l="Rôle">une fiche par fichier : type, droits, propriétaire, taille, dates et emplacement des blocs</td></tr>
+<tr><td data-l="Élément"><b>Bloc de données</b></td><td data-l="Rôle">le contenu réel des fichiers</td></tr>
+<tr><td data-l="Élément"><b>Bloc d'indirection</b></td><td data-l="Rôle">contient des adresses d'autres blocs, pour les fichiers trop gros pour que l'inode liste tous leurs blocs</td></tr>
+<tr><td data-l="Élément"><b>Table des inodes</b></td><td data-l="Rôle">la liste de tous les inodes</td></tr>
+<tr><td data-l="Élément"><b>Tables des inodes et blocs libres</b></td><td data-l="Rôle">indiquent où créer le prochain fichier et où écrire ses données</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 220" role="img" aria-label="Du nom de fichier aux blocs de données en passant par l'inode">
+<defs><marker id="ar61" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="10" y="40" width="220" height="100" rx="10"/><text class="s-t" x="120" y="64" text-anchor="middle">Répertoire /etc/apt</text>
+<text class="s-m s-mono" x="24" y="94">sources.list  → 7473352</text><text class="s-m s-mono" x="24" y="118">preferences.d → 7473360</text>
+<rect class="s-box" x="290" y="26" width="210" height="128" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="395" y="50" text-anchor="middle">Inode 7473352</text>
+<text class="s-m" x="306" y="76">type -, droits 0644</text><text class="s-m" x="306" y="96">UID 0, GID 0, liens 1</text><text class="s-m" x="306" y="116">taille 764, dates</text><text class="s-m" x="306" y="136">adresses des blocs</text>
+<g text-anchor="middle">
+<rect class="s-box" x="560" y="40" width="85" height="40" rx="6"/><text class="s-m" x="602" y="65">bloc</text>
+<rect class="s-box" x="660" y="40" width="85" height="40" rx="6"/><text class="s-m" x="702" y="65">bloc</text>
+<rect class="s-box" x="560" y="100" width="85" height="40" rx="6"/><text class="s-m" x="602" y="125">bloc</text>
+<text class="s-m" x="380" y="195">le nom est dans le répertoire · les métadonnées dans l'inode · le contenu dans les blocs</text>
+</g>
+<g marker-end="url(#ar61)"><path class="s-ln s-ac" d="M230 90H286"/><path class="s-ln s-ac" d="M500 90H556"/></g>
+</svg><figcaption><b>Figure 1.1</b> — Du nom de fichier au contenu : répertoire, inode, blocs.</figcaption></figure>
+
+<h3>Le superbloc</h3>
+<div class="cb" data-sh="bash" data-code="dumpe2fs -h /dev/mapper/srv--deb01--vg-root&#10;&gt;Last mounted on:          /&#10;&gt;Filesystem UUID:          2c917b52-8a72-4b28-b34e-cc621533ee27&#10;&gt;Filesystem state:         clean&#10;&gt;Inode count:              1179648&#10;&gt;Block count:              4718592&#10;&gt;Free blocks:              3926154&#10;&gt;Free inodes:              1105890&#10;&gt;Block size:               4096&#10;&gt;Filesystem created:       Tue Mar 24 08:39:10 2026&#10;&gt;Last mount time:          Thu Dec 10 08:12:20 2026&#10;&gt;Mount count:              71&#10;#même information avec tune2fs&#10;tune2fs -l /dev/mapper/srv--deb01--vg-root | grep -i count"></div>
+
+<h3>Les inodes</h3>
+<p>Un inode contient le type de fichier (<code>-</code>, <code>d</code>, <code>l</code>, <code>b</code>, <code>c</code>, <code>p</code>, <code>s</code>), les droits en octal, le nombre de liens physiques (à zéro, le fichier est supprimé), le propriétaire et le groupe, la taille, trois dates, et les adresses des blocs. Il <b>ne contient pas le nom</b> du fichier : c'est le répertoire qui associe chaque nom à un numéro d'inode.</p>
+<table class="stack"><thead><tr><th>Date</th><th>Change quand…</th></tr></thead><tbody>
+<tr><td data-l="Date"><code>atime</code> (Accès)</td><td data-l="Change quand">le contenu est lu</td></tr>
+<tr><td data-l="Date"><code>mtime</code> (Modif.)</td><td data-l="Change quand">le contenu est modifié</td></tr>
+<tr><td data-l="Date"><code>ctime</code> (Changt)</td><td data-l="Change quand">l'inode est modifié : droits, propriétaire, nombre de liens… ou contenu</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="ls -li /etc/apt/sources.list&#10;&gt;7473352 -rw-r--r-- 1 root root 764  7 déc.  15:36 /etc/apt/sources.list&#10;#le premier nombre est le numéro d'inode&#10;stat /etc/apt/sources.list&#10;&gt;  Fichier : /etc/apt/sources.list&#10;&gt;   Taille : 764        Blocs : 8          Blocs d'E/S : 4096   fichier&#10;&gt;Périphérique : 254/0   Inœud : 7473352     Liens : 1&#10;&gt;Accès : (0644/-rw-r--r--)  UID : (    0/    root)   GID : (    0/    root)&#10;&gt;Accès : 2026-12-09 23:29:13.672634406 +0100&#10;&gt;Modif. : 2026-12-07 15:36:09.003949047 +0100&#10;&gt;Changt : 2026-12-07 15:36:09.007949169 +0100&#10;&gt;  Créé : 2026-12-07 15:36:09.003949047 +0100"></div>
+<div class="box retiens"><b>Plein d'inodes, pas de place</b>Le nombre d'inodes est fixé au formatage. Un système qui stocke des millions de petits fichiers peut manquer d'inodes alors qu'il reste de l'espace : « Aucun espace disponible sur le périphérique » malgré un <code>df -h</code> rassurant. <code>df -i</code> affiche l'occupation des inodes.</div>
+</section>
+
+<section class="ch" id="ext4" data-toc="ext4 et les autres">
+<h2>ext4 et les autres systèmes de fichiers</h2>
+<p>La famille <b>ext</b> est celle de Linux. Debian prend en charge ses trois versions :</p>
+<table class="stack"><thead><tr><th>Version</th><th>Apport</th></tr></thead><tbody>
+<tr><td data-l="Version"><b>ext2</b></td><td data-l="Apport">le système historique, sans journal ; encore utilisé parfois pour <code>/boot</code></td></tr>
+<tr><td data-l="Version"><b>ext3</b></td><td data-l="Apport">ajoute la <b>journalisation</b> : le système note ses opérations avant de les faire, ce qui lui permet de se remettre en ordre rapidement après une coupure brutale</td></tr>
+<tr><td data-l="Version"><b>ext4</b></td><td data-l="Apport">refonte profonde d'ext3, plus performante ; peu sujette à la fragmentation grâce à la préallocation de blocs contigus (<i>extents</i>) ; le système par défaut de Debian</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Limite d'ext4 (blocs de 4 Ko)</th><th>Valeur</th></tr></thead><tbody>
+<tr><td data-l="Limite">Taille maximale d'un fichier</td><td data-l="Valeur">16 Tio</td></tr>
+<tr><td data-l="Limite">Taille maximale d'un volume</td><td data-l="Valeur">1 Eio en théorie</td></tr>
+<tr><td data-l="Limite">Nombre maximal de fichiers</td><td data-l="Valeur">environ 4 milliards</td></tr>
+<tr><td data-l="Limite">Longueur d'un nom de fichier</td><td data-l="Valeur">255 octets</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Autre système</th><th>Usage typique</th><th>Paquet des outils</th></tr></thead><tbody>
+<tr><td data-l="Système"><b>XFS</b></td><td data-l="Usage">gros volumes et gros fichiers ; défaut de Red Hat ; ne se réduit pas</td><td data-l="Paquet"><code>xfsprogs</code></td></tr>
+<tr><td data-l="Système"><b>Btrfs</b></td><td data-l="Usage">instantanés, sous-volumes, compression</td><td data-l="Paquet"><code>btrfs-progs</code></td></tr>
+<tr><td data-l="Système"><b>NTFS</b></td><td data-l="Usage">échange avec Windows</td><td data-l="Paquet"><code>ntfs-3g</code></td></tr>
+<tr><td data-l="Système"><b>exFAT</b></td><td data-l="Usage">clés USB et disques externes lisibles partout, sans limite de taille de fichier</td><td data-l="Paquet"><code>exfatprogs</code></td></tr>
+<tr><td data-l="Système"><b>FAT32</b> (vfat)</td><td data-l="Usage">compatibilité maximale, partition EFI ; fichiers de 4 Go au plus</td><td data-l="Paquet"><code>dosfstools</code></td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="formater" data-toc="Formater, gérer">
+<h2>Formater et gérer un système de fichiers</h2>
+<p>Formater, c'est écrire un système de fichiers vide sur un périphérique de stockage : une partition (<code>/dev/sdc1</code>) ou un volume logique (<code>/dev/vgdata/lvweb</code>). Sans système de fichiers, le périphérique est inutilisable.</p>
+<p>La commande <code>mkfs.&lt;type&gt;</code> facilite la mémorisation : c'est un raccourci qui appelle le vrai outil, par exemple <code>mke2fs</code> avec les options de l'ext4 pour <code>mkfs.ext4</code>. Sa page de manuel indique l'outil réel.</p>
+<div class="cb" data-sh="bash" data-code="mkfs.ext4 /dev/vgdata/lvweb&#10;&gt;Creating filesystem with 524288 4k blocks and 131072 inodes&#10;&gt;Filesystem UUID: 3f6c1e2a-7b9d-4c1e-9a0f-5d2b8e4c7a11&#10;&gt;Superblock backups stored on blocks:&#10;&gt;        32768, 98304, 163840, 229376, 294912&#10;#-L pose directement une étiquette (label)&#10;mkfs.ext4 -L BDD /dev/vgdata/lvbdd&#10;#une partition, un disque Windows, des clés USB&#10;mkfs.ext4 /dev/sda2&#10;mkfs.ntfs -f /dev/sde1&#10;mkfs.exfat /dev/sde1&#10;mkfs.vfat -F 32 /dev/sde1"></div>
+<div class="box danger"><b>Formater efface tout</b>Vérifiez le nom du périphérique avec <code>lsblk</code> avant de lancer <code>mkfs</code>, et sauvegardez ce qui doit l'être. Sur un périphérique qui contient déjà un système de fichiers, <code>mkfs.ext4</code> prévient et demande confirmation : lisez le message.</div>
+
+<h3>Modifier, agrandir, vérifier</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>tune2fs -L WWW /dev/vgdata/lvweb</code></td><td data-l="Effet">change l'étiquette d'un ext2/3/4 existant, sans l'effacer</td></tr>
+<tr><td data-l="Commande"><code>tune2fs -l /dev/sdc1</code></td><td data-l="Effet">affiche le superbloc</td></tr>
+<tr><td data-l="Commande"><code>tune2fs -c 30 /dev/sdc1</code></td><td data-l="Effet">vérification forcée tous les 30 montages</td></tr>
+<tr><td data-l="Commande"><code>tune2fs -i 1m /dev/sdc1</code></td><td data-l="Effet">vérification forcée au plus tard tous les mois</td></tr>
+<tr><td data-l="Commande"><code>resize2fs /dev/vgdata/lvweb</code></td><td data-l="Effet">étend le système de fichiers à toute la taille du volume, à chaud ; après un <code>lvextend</code> sans <code>-r</code></td></tr>
+<tr><td data-l="Commande"><code>xfs_growfs /srv/data</code></td><td data-l="Effet">équivalent pour XFS, qui prend le point de montage</td></tr>
+<tr><td data-l="Commande"><code>fsck /dev/sdc1</code></td><td data-l="Effet">vérifie et répare, comme le <code>chkdsk</code> de Windows ; appelle <code>fsck.ext4</code> (<code>e2fsck</code>) selon le type ; <b>toujours sur un système démonté</b></td></tr>
+</tbody></table>
+<div class="box danger"><b>Ne pas reformater pour renommer</b>Relancer <code>mkfs.ext4 -L WWW</code> sur un volume qui contient déjà des données les efface. Pour changer l'étiquette, c'est <code>tune2fs -L</code>.</div>
+
+<h3>La zone d'échange</h3>
+<p>Une partition ou un volume de swap ne reçoit pas de système de fichiers mais une signature d'échange :</p>
+<div class="cb" data-sh="bash" data-code="mkswap /dev/vgdata/lvswap&#10;swapon /dev/vgdata/lvswap&#10;swapon --show&#10;&gt;NAME      TYPE      SIZE USED PRIO&#10;&gt;/dev/dm-1 partition 976M   0B   -2"></div>
+</section>
+
+<section class="ch" id="monter" data-toc="Monter à la main">
+<h2>Monter et démonter à la main</h2>
+<p>Sous Windows, un volume reçoit une lettre (<code>E:</code>, <code>F:</code>…). Sous Linux, tout est rattaché à une arborescence unique : on accroche le système de fichiers à un <b>dossier</b>, son <b>point de montage</b>, par lequel on accède à ses données. Un volume logique ne s'ouvre pas directement : <code>cd /dev/vgdata/lvbdd</code> échoue, car c'est un périphérique bloc et non un dossier.</p>
+<figure class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Montage d'un volume dans l'arborescence">
+<defs><marker id="ar62" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g class="s-m s-mono">
+<text x="30" y="40">/</text><text x="50" y="66">├── etc</text><text x="50" y="90">├── home</text><text x="50" y="114">├── srv</text><text x="90" y="138">└── bdd</text><text x="50" y="162">└── var</text>
+</g>
+<rect class="s-box" x="460" y="100" width="270" height="70" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="595" y="128" text-anchor="middle">/dev/vgdata/lvbdd · ext4</text><text class="s-m" x="595" y="150" text-anchor="middle">mysql/  sauvegardes/</text>
+<g marker-end="url(#ar62)"><path class="s-ln s-ac" d="M456 134H175"/></g>
+<text class="s-m s-mono" x="300" y="124" text-anchor="middle">mount /dev/vgdata/lvbdd /srv/bdd</text>
+</svg><figcaption><b>Figure 4.1</b> — Le contenu du volume apparaît dans le dossier /srv/bdd.</figcaption></figure>
+<p>Tant que le montage est actif, le contenu du dossier est celui du volume, et ce qui s'y trouvait déjà est <b>masqué</b>. On utilise donc des dossiers vides. Le dossier <code>/mnt</code>, éventuellement avec des sous-dossiers, sert aux montages temporaires et aux tests.</p>
+<div class="cb" data-sh="bash" data-code="mkdir -p /mnt/www /mnt/bdd&#10;mount -t ext4 /dev/vgdata/lvweb /mnt/www&#10;#-t est facultatif : mount reconnaît en général le type&#10;mount /dev/vgdata/lvbdd /mnt/bdd&#10;findmnt /mnt/www&#10;&gt;TARGET   SOURCE                   FSTYPE OPTIONS&#10;&gt;/mnt/www /dev/mapper/vgdata-lvweb ext4   rw,relatime&#10;#démonter : par le point de montage ou par le périphérique&#10;umount /mnt/www&#10;umount /dev/vgdata/lvbdd"></div>
+<table class="stack"><thead><tr><th>Option de mount</th><th>Effet</th><th>Défaut</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-t type</code></td><td data-l="Effet">le type de système de fichiers</td><td data-l="Défaut">détecté</td></tr>
+<tr><td data-l="Option"><code>-o ro</code> / <code>rw</code></td><td data-l="Effet">lecture seule / lecture-écriture</td><td data-l="Défaut"><code>rw</code></td></tr>
+<tr><td data-l="Option"><code>-o sync</code> / <code>async</code></td><td data-l="Effet">écriture immédiate / mise en tampon en mémoire, plus rapide</td><td data-l="Défaut"><code>async</code></td></tr>
+<tr><td data-l="Option"><code>-o noexec</code> / <code>exec</code></td><td data-l="Effet">interdit / autorise l'exécution de programmes depuis ce volume</td><td data-l="Défaut"><code>exec</code></td></tr>
+<tr><td data-l="Option"><code>-o nosuid</code> / <code>suid</code></td><td data-l="Effet">ignore / respecte les bits SUID et SGID</td><td data-l="Défaut"><code>suid</code></td></tr>
+<tr><td data-l="Option"><code>-o remount,ro</code></td><td data-l="Effet">change les options sans démonter</td><td data-l="Défaut">—</td></tr>
+</tbody></table>
+<div class="box astuce"><b>« target is busy »</b><code>umount</code> refuse si un fichier est ouvert ou si un shell se trouve dans le dossier : sortez-en avec <code>cd</code>. <code>fuser -vm /mnt/www</code> ou <code>lsof +f -- /mnt/www</code> montrent qui l'utilise.</div>
+<div class="box astuce"><b>L'astuce du fichier témoin</b>Créez un fichier <code>PASMONTE</code> dans le dossier vide <b>avant</b> d'y monter un volume : <code>touch /var/www/PASMONTE</code>. Si <code>ls /var/www</code> le montre, c'est que le volume n'est pas monté.</div>
+</section>
+
+<section class="ch" id="fstab" data-toc="Montage permanent : fstab">
+<h2>Montage permanent : /etc/fstab</h2>
+<p>Les montages faits avec <code>mount</code> disparaissent au redémarrage. Ceux qui doivent être automatiques sont déclarés dans <code>/etc/fstab</code> ; systemd les réalise au tout début du démarrage. Une ligne par système de fichiers, six champs séparés par des espaces :</p>
+<div class="cb" data-sh="bash" data-code="cat /etc/fstab&#10;&gt;# &lt;file system&gt;                    &lt;mount point&gt;  &lt;type&gt;  &lt;options&gt;          &lt;dump&gt; &lt;pass&gt;&#10;&gt;/dev/mapper/srv--deb01--vg-root    /              ext4    errors=remount-ro  0      1&#10;&gt;# /boot was on /dev/sda1 during installation&#10;&gt;UUID=9b2e5c1d-4a7f-4e2b-8c3d-1f0e6a9b7c21  /boot  ext4  defaults  0  2&#10;&gt;/dev/mapper/srv--deb01--vg-home    /home          ext4    defaults           0      2&#10;&gt;/dev/mapper/srv--deb01--vg-swap_1  none           swap    sw                 0      0&#10;&gt;/dev/sr0                           /media/cdrom0  udf,iso9660 user,noauto  0      0"></div>
+<table class="stack"><thead><tr><th>Champ</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Champ">1. Système de fichiers</td><td data-l="Contenu">quoi monter : <code>UUID=…</code> (le plus sûr), <code>LABEL=…</code> (lisible, mais attention aux doublons) ou le chemin d'un volume LVM (<code>/dev/vgdata/lvweb</code>, unique par nature) ; à éviter pour une partition : <code>/dev/sdb1</code></td></tr>
+<tr><td data-l="Champ">2. Point de montage</td><td data-l="Contenu">le dossier, qui doit exister ; <code>none</code> pour le swap</td></tr>
+<tr><td data-l="Champ">3. Type</td><td data-l="Contenu"><code>ext4</code>, <code>xfs</code>, <code>vfat</code>, <code>swap</code>… ; <code>auto</code> est possible mais ralentit le montage</td></tr>
+<tr><td data-l="Champ">4. Options</td><td data-l="Contenu">séparées par des virgules ; <code>defaults</code> vaut <code>rw,suid,dev,exec,auto,nouser,async</code></td></tr>
+<tr><td data-l="Champ">5. dump</td><td data-l="Contenu">sauvegarde par l'ancien outil <code>dump</code> : toujours <code>0</code> aujourd'hui</td></tr>
+<tr><td data-l="Champ">6. pass</td><td data-l="Contenu">ordre de vérification par <code>fsck</code> au démarrage : <code>1</code> pour la racine, <code>2</code> pour les autres, <code>0</code> pour jamais</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Option utile</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>errors=remount-ro</code></td><td data-l="Effet">en cas d'erreur, la racine repasse en lecture seule pour limiter les dégâts</td></tr>
+<tr><td data-l="Option"><code>noauto</code></td><td data-l="Effet">pas de montage au démarrage, seulement à la demande</td></tr>
+<tr><td data-l="Option"><code>user</code></td><td data-l="Effet">un utilisateur ordinaire peut monter ce volume (lecteur optique)</td></tr>
+<tr><td data-l="Option"><code>nofail</code></td><td data-l="Effet">le démarrage continue si le périphérique est absent : indispensable pour un disque externe</td></tr>
+<tr><td data-l="Option"><code>ro</code>, <code>noexec</code>, <code>nosuid</code></td><td data-l="Effet">durcissement : lecture seule, pas d'exécutables, pas de SUID</td></tr>
+</tbody></table>
+
+<h3>Ajouter une ligne en sécurité</h3>
+<ol class="steps">
+<li>Créer le point de montage et tester le montage manuel, puis démonter.</li>
+<li>Copier le fichier : <code>cp /etc/fstab /etc/fstab.bak</code>.</li>
+<li>Relever l'UUID avec <code>blkid</code>, ajouter la ligne avec un commentaire.</li>
+<li>Vérifier la syntaxe avec <code>findmnt --verify</code>.</li>
+<li>Tester avec <code>mount</code> suivi du <b>seul point de montage</b> : mount lit la ligne de fstab. Aucun message = succès.</li>
+<li>Contrôler avec <code>findmnt</code> ou <code>lsblk</code>, puis redémarrer pour une vérification finale.</li>
+</ol>
+<div class="cb" data-sh="bash" data-code="cp /etc/fstab /etc/fstab.bak&#10;blkid /dev/vgdata/lvweb&#10;&gt;/dev/mapper/vgdata-lvweb: LABEL=&quot;WWW&quot; UUID=&quot;3f6c1e2a-7b9d-4c1e-9a0f-5d2b8e4c7a11&quot; TYPE=&quot;ext4&quot;&#10;vi /etc/fstab&#10;&gt;# montage des volumes logiques lvweb et lvbdd&#10;&gt;UUID=3f6c1e2a-7b9d-4c1e-9a0f-5d2b8e4c7a11  /var/www  ext4  defaults  0  2&#10;&gt;LABEL=BDD                                  /srv/bdd  ext4  defaults  0  2&#10;systemctl daemon-reload&#10;findmnt --verify&#10;&gt;Success, no errors or warnings detected&#10;mount /var/www&#10;mount /srv/bdd&#10;mount /srv/data&#10;&gt;mount: /srv/data: impossible de trouver /srv/data dans /etc/fstab."></div>
+<div class="box danger"><b>Une erreur dans fstab peut empêcher le démarrage</b>Une ligne fausse (UUID mal copié, dossier absent) peut arrêter Debian en mode urgence au démarrage. Gardez la copie <code>fstab.bak</code>, testez chaque nouvelle ligne avant de redémarrer, et ajoutez <code>nofail</code> pour tout disque non indispensable. En cas de blocage, le cours 4 explique comment réparer.</div>
+<div class="box note"><b>Après une modification de fstab</b>systemd convertit fstab en unités <code>.mount</code>. Après une modification, <code>systemctl daemon-reload</code> lui fait relire le fichier ; sinon, <code>mount</code> affiche un avertissement qui le rappelle.</div>
+</section>
+
+<section class="ch" id="migrer" data-toc="Migrer un dossier">
+<h2>Migrer un dossier vers un nouveau volume</h2>
+<p>Cas fréquent : <code>/var</code>, qui grossit avec les journaux et les bases de données, est sur la racine et doit passer sur son propre volume logique <code>lvvar</code>. Le principe : copier les données pendant que plus rien n'écrit dedans, puis monter le nouveau volume à la place.</p>
+<ol class="steps">
+<li>Prendre un instantané de la VM, ou une sauvegarde : il permettra un retour arrière.</li>
+<li>Créer et formater le volume : <code>mkfs.ext4 -L VAR /dev/srv-deb01-vg/lvvar</code>.</li>
+<li>Arrêter ce qui écrit dans <code>/var</code> : <code>lsof</code> montre des centaines de fichiers ouverts. Le plus simple est de passer en cible de secours.</li>
+<li>Monter le nouveau volume temporairement, copier en préservant droits et propriétaires, démonter.</li>
+<li>Monter le volume sur <code>/var</code>, déclarer la ligne dans fstab, tester, redémarrer.</li>
+</ol>
+<div class="cb" data-sh="bash" data-code="lsof | grep -c /var&#10;&gt;412&#10;systemctl isolate rescue.target&#10;#si un service écrit encore, l'arrêter&#10;systemctl stop systemd-journald&#10;mkdir /mnt/var&#10;mount /dev/srv-deb01-vg/lvvar /mnt/var&#10;#-a : récursif, en préservant droits, propriétaires, dates et liens&#10;cp -a /var/. /mnt/var/&#10;umount /mnt/var&#10;mount /dev/srv-deb01-vg/lvvar /var&#10;findmnt /var&#10;&gt;TARGET SOURCE                          FSTYPE OPTIONS&#10;&gt;/var   /dev/mapper/srv--deb01--vg-lvvar ext4   rw,relatime&#10;#ajouter dans /etc/fstab : LABEL=VAR /var ext4 defaults 0 2&#10;systemctl isolate graphical.target"></div>
+<div class="box retiens"><b>Les anciennes données restent dessous</b>Une fois <code>lvvar</code> monté sur <code>/var</code>, l'ancien contenu, toujours sur la racine, est masqué mais occupe encore de la place. Quand tout fonctionne depuis plusieurs jours, on peut le supprimer depuis le mode secours, en ayant démonté <code>/var</code>.</div>
+<div class="box note"><b>cp -a ou cp -rp ?</b><code>cp -rp</code> (récursif, préserve droits et propriétaires) fonctionne aussi ; <code>cp -a</code> préserve en plus les liens symboliques et les attributs étendus. <code>rsync -aHAX</code> est l'outil de référence pour les gros volumes.</div>
+</section>
+
+<section class="ch" id="infos" data-toc="Surveiller l'espace">
+<h2>Surveiller disques et espace</h2>
+<table class="stack"><thead><tr><th>Commande</th><th>Ce qu'elle montre</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>blkid</code></td><td data-l="Montre">type, UUID, étiquette (LABEL) et PARTUUID de chaque périphérique formaté</td></tr>
+<tr><td data-l="Commande"><code>lsblk</code></td><td data-l="Montre">l'arbre disques, partitions, LV, avec tailles et points de montage</td></tr>
+<tr><td data-l="Commande"><code>lsblk -f</code></td><td data-l="Montre">le même arbre avec type, étiquette, UUID, espace disponible et taux de remplissage</td></tr>
+<tr><td data-l="Commande"><code>findmnt</code></td><td data-l="Montre">uniquement ce qui est monté, en arbre, avec les options ; <code>findmnt /var</code> pour un seul point</td></tr>
+<tr><td data-l="Commande"><code>mount</code> (sans argument)</td><td data-l="Montre">la même liste, moins lisible, avec toutes les options</td></tr>
+<tr><td data-l="Commande"><code>df -h</code></td><td data-l="Montre">taille, espace utilisé et libre de chaque système monté, y compris ceux en mémoire (<code>tmpfs</code>) ; <code>df -h .</code> pour celui du dossier courant ; <code>df -i</code> pour les inodes</td></tr>
+<tr><td data-l="Commande"><code>du -sh dossier</code></td><td data-l="Montre">l'espace occupé par un dossier (<code>-s</code> : total seulement, <code>-h</code> : lisible)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="blkid&#10;&gt;/dev/sda1: UUID=&quot;9b2e5c1d-…&quot; TYPE=&quot;ext4&quot; PARTUUID=&quot;6c1d2e3f-01&quot;&#10;&gt;/dev/sda5: UUID=&quot;Rk3xQe-…&quot; TYPE=&quot;LVM2_member&quot; PARTUUID=&quot;6c1d2e3f-05&quot;&#10;&gt;/dev/mapper/vgdata-lvweb: LABEL=&quot;WWW&quot; UUID=&quot;3f6c1e2a-…&quot; TYPE=&quot;ext4&quot;&#10;&gt;/dev/mapper/vgdata-lvbdd: LABEL=&quot;BDD&quot; UUID=&quot;8d04b7c3-…&quot; TYPE=&quot;ext4&quot;&#10;lsblk&#10;&gt;NAME              SIZE TYPE MOUNTPOINTS&#10;&gt;sdb                20G disk&#10;&gt;└─sdb1             20G part&#10;&gt;  ├─vgdata-lvweb    5G lvm  /var/www&#10;&gt;  └─vgdata-lvbdd   25G lvm  /srv/bdd&#10;&gt;sdc                10G disk&#10;&gt;└─sdc1             10G part&#10;&gt;  └─vgdata-lvbdd   25G lvm  /srv/bdd&#10;df -h&#10;&gt;Sys. de fichiers                 Taille Utilisé Dispo Uti% Monté sur&#10;&gt;/dev/mapper/srv--deb01--vg-root     18G    2,4G   15G  15% /&#10;&gt;/dev/sda1                          455M     98M  333M  23% /boot&#10;&gt;/dev/mapper/vgdata-lvweb           4,9G     52K  4,6G   1% /var/www&#10;&gt;/dev/mapper/vgdata-lvbdd            25G    412M   23G   2% /srv/bdd&#10;du -sh /var/log&#10;&gt;24M     /var/log&#10;du -sh /var/log/* | sort -h | tail -n 3&#10;&gt;1,2M    /var/log/apt&#10;&gt;2,1M    /var/log/installer&#10;&gt;18M     /var/log/journal"></div>
+<div class="box retiens"><b>Piège de lecture dans lsblk</b>Un LV réparti sur deux disques apparaît sous chacun d'eux avec <b>sa taille totale</b> : ici <code>lvbdd</code>, 25 Go, sous <code>sdb1</code> et sous <code>sdc1</code>. Il ne faut pas additionner ces lignes.</div>
+<div class="box note"><b>ls -l ne mesure pas un dossier</b>La taille affichée par <code>ls -l</code> pour un dossier (souvent 4096) est celle de son entrée, pas de son contenu. Seul <code>du</code> additionne les fichiers qu'il contient.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>superbloc · inode · bloc</code><p>organisation d'un FS</p></div><div><code>ls -li · stat · df -i</code><p>observer les inodes</p></div><div><code>ext4</code><p>journalisé, défaut Debian</p></div><div><code>mkfs.ext4 -L</code><p>formater, étiqueter</p></div>
+<div><code>tune2fs -L · resize2fs</code><p>renommer, agrandir</p></div><div><code>fsck</code><p>vérifier, démonté</p></div><div><code>mount · umount</code><p>monter, démonter</p></div><div><code>-o ro,noexec,nosuid</code><p>options de montage</p></div>
+<div><code>/etc/fstab</code><p>UUID, point, type, options, 0, 2</p></div><div><code>findmnt --verify · mount /point</code><p>tester fstab</p></div><div><code>cp -a</code><p>migrer un dossier</p></div><div><code>blkid · lsblk -f · df -h · du -sh</code><p>surveiller</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les UUID, tailles et noms de volumes de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

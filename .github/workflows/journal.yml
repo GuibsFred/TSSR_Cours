@@ -1,0 +1,41 @@
+# Journal TSSR : mise à jour quotidienne de la veille (flux RSS de sites informatiques reconnus).
+# Chaque matin, outils/journal-rss.ps1 régénère assets/data/journal.js ; s'il a changé, il est
+# enregistré dans le dépôt et GitHub Pages republie le site.
+# Lancement manuel possible : onglet « Actions » du dépôt › Journal TSSR › Run workflow.
+name: Journal TSSR
+
+on:
+  schedule:
+    - cron: '30 5 * * *'   # tous les jours à 5 h 30 UTC (6 h 30 à Paris l'hiver, 7 h 30 l'été)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: journal-tssr
+  cancel-in-progress: false
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Collecter les flux RSS
+        shell: pwsh
+        run: ./outils/journal-rss.ps1
+
+      - name: Enregistrer le journal s'il a changé
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/data/journal.js
+          if git diff --cached --quiet; then
+            echo "Aucun nouvel article."
+          else
+            git commit -m "Journal TSSR : veille du $(date -u +%Y-%m-%d)"
+            git push
+          fi

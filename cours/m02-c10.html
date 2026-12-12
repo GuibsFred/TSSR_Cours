@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les pilotes et les imprimantes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m02-c10',module:'Système client Microsoft',chapter:'Cours 10',short:'Les pilotes et les imprimantes',quiz:[
+['Qu’est-ce qu’un périphérique Plug and Play ?',['Un périphérique qui n’a pas besoin de pilote','Un périphérique pris en charge « à chaud », dès son branchement, sans redémarrage','Un périphérique réseau uniquement','Un périphérique qui fonctionne seulement en 32 bits'],1,'Windows détecte le matériel au branchement et lui associe un pilote. Les rares périphériques non Plug and Play demandent un redémarrage.'],
+['Quelle console affiche le matériel et l’état de ses pilotes ?',['diskmgmt.msc','devmgmt.msc','lusrmgr.msc','fsmgmt.msc'],1,'Le Gestionnaire de périphériques permet de mettre à jour, désactiver, désinstaller ou restaurer un pilote.'],
+['Dans l’ID matériel PCI\\VEN_15AD&DEV_0405, que désigne VEN_15AD ?',['Le modèle de la puce','Le fabricant (vendor) de la puce','La révision du pilote','Le numéro de port'],1,'VEN = fabricant, DEV = modèle. Ces identifiants permettent de retrouver le bon pilote même sans connaître le matériel.'],
+['Quel fichier d’un pilote porte la signature numérique ?',['.inf','.sys','.cat','.dll'],2,'Le .inf décrit l’installation, le .sys est le pilote lui-même, le .cat est le catalogue signé.'],
+['Pourquoi un pilote non signé est-il refusé par un Windows 64 bits ?',['Parce qu’il est trop gros','Parce que la signature est obligatoire en 64 bits : elle garantit l’origine et l’intégrité d’un code qui s’exécute au cœur du système','Parce qu’il est forcément en 32 bits','Parce qu’il n’a pas de fichier .inf'],1,'Un pilote s’exécute en mode noyau : un pilote défectueux ou malveillant compromet tout le système.'],
+['Quel nom Windows donne-t-il au fichier INF d’un pilote installé manuellement ?',['driver.inf','oemXX.inf, dans C:\\Windows\\inf','setup.inf','pilote01.sys'],1,'Chaque pilote tiers génère un fichier oemXX.inf numéroté ; pnputil /enum-drivers les liste.'],
+['Quelle commande produit un fichier CSV détaillant tous les pilotes installés ?',['pnputil /export','driverquery /v /fo CSV > pilotes.csv','msinfo32 /csv','devmgmt.msc /csv'],1,'/v donne le détail, /fo choisit le format de sortie, et > redirige vers un fichier. driverquery /si liste les signatures.'],
+['Quelle différence entre imprimante partagée et imprimante réseau ?',['Aucune','L’imprimante partagée dépend d’un ordinateur allumé qui la partage ; l’imprimante réseau est autonome, avec sa propre carte réseau et son interface web','L’imprimante réseau est toujours en USB','L’imprimante partagée n’a pas de pilote'],1,'Une imprimante partagée est une imprimante locale mise à disposition par l’OS du poste : elle n’est disponible que s’il est allumé.'],
+['Quel service convertit le document et gère la file d’attente d’impression ?',['Le service DHCP','Le spouleur d’impression (Spooler)','Le service Audio','Windows Update'],1,'Le spouleur traduit le travail dans le langage du périphérique et l’envoie vers le port d’impression.'],
+['À quoi sert un pool d’impression ?',['À imprimer en couleur','À relier une imprimante logique à plusieurs périphériques identiques pour répartir les travaux','À donner la priorité à la direction','À stocker les pilotes'],1,'Le document part vers le premier périphérique libre, ce qui réduit l’attente des utilisateurs.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Système client Microsoft · Cours 10</div>
+<h1>Les pilotes et les imprimantes</h1>
+<p class="lead">Un matériel ne fonctionne sous Windows que grâce à son pilote, le « mode d'emploi » qui permet au système de dialoguer avec lui. Ce cours définit les pilotes, explique comment Windows les installe, les stocke et les vérifie, puis traite les imprimantes : vocabulaire, configuration, partage et dépannage.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>définir un pilote et le Plug and Play ;</li>
+<li>utiliser le Gestionnaire de périphériques et lire un identifiant matériel ;</li>
+<li>expliquer les fichiers d'un pilote, sa signature et le magasin de pilotes ;</li>
+<li>lister et gérer les pilotes avec driverquery et pnputil ;</li>
+<li>distinguer imprimante locale, partagée et réseau ;</li>
+<li>configurer, partager et dépanner une imprimante.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="pilote" data-toc="Définir un pilote">
+<h2>Définir un pilote</h2>
+
+<h3>Le rôle du pilote</h3>
+<div class="box def"><b>Pilote (driver)</b>Logiciel qui permet au système d'exploitation de prendre en charge un composant matériel (ou logiciel). Il traduit les demandes génériques de Windows (« affiche cette image », « envoie ce paquet », « imprime cette page ») en ordres que le composant comprend.</div>
+<p>Sans pilote adapté, le matériel est inutilisable ou fonctionne en mode dégradé : affichage en basse résolution avec le pilote graphique de base, pas de réseau, pas de son. Le système a besoin d'une <b>liaison</b> au périphérique (locale ou réseau) et du <b>mode d'emploi</b> de ce périphérique : le pilote.</p>
+
+<h3>Plug and Play</h3>
+<table class="stack"><thead><tr><th>Type de prise en charge</th><th>Fonctionnement</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Plug and Play</b></td><td data-l="Fonctionnement">prise en charge « à chaud » : le matériel est détecté dès son branchement et son pilote installé sans redémarrage (USB, carte PCIe, écran…)</td></tr>
+<tr><td data-l="Type"><b>Non Plug and Play</b></td><td data-l="Fonctionnement">nécessite un redémarrage pour être pris en compte ; c'est devenu rare</td></tr>
+</tbody></table>
+<p>L'installation se fait de deux façons :</p>
+<ul>
+<li><b>détection et installation automatiques</b> : Windows cherche un pilote dans son <b>magasin de pilotes</b>, puis par <b>Windows Update</b> ;</li>
+<li><b>détection et installation manuelles</b> : l'administrateur fournit le pilote (assistant du constructeur, fichier INF, mise à jour depuis le Gestionnaire de périphériques).</li>
+</ul>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Recherche d'un pilote : magasin de pilotes, Windows Update, puis installation manuelle">
+<defs><marker id="ar30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="10" y="50" width="140" height="64" rx="10"/><text class="s-t" x="80" y="78" text-anchor="middle">Matériel branché</text><text class="s-m" x="80" y="98" text-anchor="middle">détection PnP</text>
+<rect class="s-box" x="200" y="50" width="160" height="64" rx="10"/><text class="s-t" x="280" y="78" text-anchor="middle">Magasin de pilotes</text><text class="s-mono" x="280" y="98" text-anchor="middle">DriverStore</text>
+<rect class="s-box" x="410" y="50" width="150" height="64" rx="10"/><text class="s-t" x="485" y="78" text-anchor="middle">Windows Update</text><text class="s-m" x="485" y="98" text-anchor="middle">si absent du magasin</text>
+<rect class="s-box" x="610" y="50" width="140" height="64" rx="10"/><text class="s-t" x="680" y="78" text-anchor="middle">Installation</text><text class="s-m" x="680" y="98" text-anchor="middle">manuelle (INF)</text>
+<line class="s-ln" x1="150" y1="82" x2="196" y2="82" marker-end="url(#ar30)"/>
+<line class="s-ln" x1="360" y1="82" x2="406" y2="82" marker-end="url(#ar30)"/>
+<line class="s-ln s-dash" x1="560" y1="82" x2="606" y2="82" marker-end="url(#ar30)"/>
+<text class="s-m" x="280" y="145" text-anchor="middle">trouvé : installé immédiatement</text>
+<text class="s-m" x="583" y="145" text-anchor="middle">rien trouvé : « Périphérique inconnu »</text>
+</svg><figcaption><b>Figure 1.1</b> — L'ordre de recherche d'un pilote à la détection d'un matériel.</figcaption></figure>
+
+<h3>Le Gestionnaire de périphériques</h3>
+<p>On l'ouvre par <code>devmgmt.msc</code> ou par clic droit sur Démarrer. Il affiche les composants <b>pris en charge et non pris en charge</b>, classés par catégorie (Cartes graphiques, Cartes réseau, Files d'attente à l'impression…).</p>
+<table class="stack"><thead><tr><th>Repère</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Repère"><b>Triangle jaune</b></td><td data-l="Signification">problème : pilote absent, en erreur ou conflit</td></tr>
+<tr><td data-l="Repère"><b>Flèche vers le bas</b></td><td data-l="Signification">périphérique désactivé</td></tr>
+<tr><td data-l="Repère"><b>Périphérique inconnu</b></td><td data-l="Signification">aucun pilote trouvé (rangé dans « Autres périphériques »)</td></tr>
+<tr><td data-l="Repère"><b>Affichage › Afficher les périphériques cachés</b></td><td data-l="Signification">montre aussi le matériel débranché ou non présent</td></tr>
+</tbody></table>
+<p>Le clic droit sur un périphérique, puis <b>Propriétés</b>, donne accès aux actions courantes et aux fonctions avancées :</p>
+<table class="stack"><thead><tr><th>Action</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Action"><b>Mettre à jour le pilote</b></td><td data-l="Usage">recherche automatique, ou « Parcourir mon poste de travail » vers un dossier contenant le fichier .inf</td></tr>
+<tr><td data-l="Action"><b>Restaurer le pilote</b></td><td data-l="Usage">revenir à la version précédente après une mise à jour ratée ; le bouton n'est actif que si une version antérieure existe</td></tr>
+<tr><td data-l="Action"><b>Désactiver</b></td><td data-l="Usage">le matériel reste installé mais n'est plus utilisé : utile pour isoler un composant suspect</td></tr>
+<tr><td data-l="Action"><b>Désinstaller</b></td><td data-l="Usage">retire le périphérique ; cocher « Tenter de supprimer le pilote » l'efface aussi du magasin. Action › Rechercher les modifications sur le matériel le redétecte</td></tr>
+<tr><td data-l="Action"><b>Onglet Détails</b></td><td data-l="Usage">informations détaillées : ID du matériel, ID compatibles, fichiers du pilote…</td></tr>
+<tr><td data-l="Action"><b>Onglet Général</b></td><td data-l="Usage">état du périphérique et code d'erreur éventuel (10 : impossible de démarrer, 28 : pilote non installé, 43 : le matériel a signalé un problème)</td></tr>
+</tbody></table>
+
+<h3>L'identifiant matériel</h3>
+<p>Chaque composant s'annonce avec des identifiants normalisés, visibles dans <b>Propriétés › Détails › ID du matériel</b> (ou <b>ID compatibles</b>). Ils permettent de trouver le bon pilote même sans connaître le modèle.</p>
+<table class="stack"><thead><tr><th>Partie</th><th>Sens</th></tr></thead><tbody>
+<tr><td data-l="Partie"><code>PCI\</code></td><td data-l="Sens">le bus : PCI (cartes internes), USB, HDAUDIO, ACPI…</td></tr>
+<tr><td data-l="Partie"><code>VEN_15AD</code></td><td data-l="Sens"><b>Vendor</b> : le fabricant de la puce (15AD = VMware, 8086 = Intel, 10EC = Realtek, 10DE = NVIDIA). En USB, on trouve <code>VID_</code></td></tr>
+<tr><td data-l="Partie"><code>DEV_0405</code></td><td data-l="Sens"><b>Device</b> : le modèle de puce. En USB, <code>PID_</code></td></tr>
+<tr><td data-l="Partie"><code>SUBSYS_…</code></td><td data-l="Sens">le sous-système : le fabricant de la carte ou du PC qui intègre la puce</td></tr>
+<tr><td data-l="Partie"><code>REV_…</code></td><td data-l="Sens">la révision matérielle</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Exemple</b>Dans une machine virtuelle, la carte graphique « VMware SVGA 3D » affiche l'ID <code>PCI\VEN_15AD&amp;DEV_0405</code>. Saisir ces deux valeurs dans une base publique d'identifiants PCI (pcilookup, par exemple) confirme le fabricant et le modèle, et donc le pilote à installer.</div>
+<div class="box astuce"><b>Trouver le bon pilote</b>Privilégiez, dans l'ordre : Windows Update, le site du <b>fabricant du PC</b> (pilotes adaptés au modèle), puis celui du fabricant de la puce. Évitez les sites « tout-en-un » de pilotes : ils diffusent souvent des logiciels indésirables.</div>
+</section>
+
+<section class="ch" id="windows" data-toc="Windows et les pilotes">
+<h2>Windows et les pilotes</h2>
+
+<h3>Architecture et signature</h3>
+<p>Un pilote gère un composant matériel ou logiciel et s'exécute en <b>mode noyau</b>, au cœur du système. Il est <b>spécifique à une architecture</b> : un pilote 32 bits ne s'installe pas sur un Windows 64 bits, et inversement.</p>
+<ul>
+<li>Microsoft privilégie les <b>pilotes signés</b> : le certificat est délivré par Microsoft, ou généré en suivant les procédures fournies par Microsoft.</li>
+<li>La signature garantit l'<b>origine</b> et l'<b>intégrité</b> du pilote, et donc la <b>stabilité</b> du système : un pilote défectueux provoque un écran bleu, un pilote malveillant contrôle tout.</li>
+<li>La signature est <b>obligatoire</b> pour les éditions <b>64 bits</b>.</li>
+</ul>
+
+<h3>Les fichiers d'un pilote</h3>
+<table class="stack"><thead><tr><th>Fichier</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Fichier"><code>*.inf</code></td><td data-l="Rôle">la définition du pilote au format texte : matériel pris en charge, fichiers à copier, clés de registre à créer</td></tr>
+<tr><td data-l="Fichier"><code>*.sys</code></td><td data-l="Rôle">le pilote lui-même, chargé par le noyau</td></tr>
+<tr><td data-l="Fichier"><code>*.cat</code></td><td data-l="Rôle">le catalogue, qui porte le certificat fourni par Microsoft ou un tiers de confiance</td></tr>
+<tr><td data-l="Fichier"><code>*.exe, *.dll, *.xml…</code></td><td data-l="Rôle">fichiers complémentaires selon les besoins (outils du constructeur, panneau de réglages)</td></tr>
+</tbody></table>
+
+<h3>Installation et emplacements</h3>
+<p>La prise en charge se fait toujours à partir du <b>fichier INF</b> :</p>
+<ul>
+<li>directement depuis le fichier : clic droit › <b>Installer</b> ;</li>
+<li>ou par un assistant d'installation (<code>setup.exe</code>) ou de mise à jour fourni par le constructeur.</li>
+</ul>
+<p>Une fois installé, le pilote est <b>mémorisé</b> par le système, ce qui permet sa réinstallation automatique si le matériel est rebranché.</p>
+<table class="stack"><thead><tr><th>Emplacement</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Emplacement"><code>C:\Windows\inf</code></td><td data-l="Contenu">les fichiers INF ; chaque pilote installé manuellement génère un fichier <b>oemXX.inf</b> numéroté (oem0.inf, oem1.inf…)</td></tr>
+<tr><td data-l="Emplacement"><code>C:\Windows\System32</code> et <code>C:\Windows\SysWOW64</code></td><td data-l="Contenu">les autres fichiers du pilote (.sys dans System32\drivers, bibliothèques)</td></tr>
+<tr><td data-l="Emplacement"><code>C:\Windows\System32\DriverStore</code></td><td data-l="Contenu">le <b>magasin de pilotes</b> (sous-dossier FileRepository)</td></tr>
+</tbody></table>
+<div class="box def"><b>Le magasin de pilotes</b>Réserve de pilotes approuvés que Windows conserve pour une prise en charge <b>immédiate</b> du matériel, y compris pendant l'installation du système. Un pilote ajouté au magasin (« pré-installé ») s'installera automatiquement, même pour un utilisateur standard, dès que le matériel sera branché. On le gère en ligne de commande avec <code>pnputil</code>.</div>
+
+<h3>Les outils en ligne de commande</h3>
+<table class="stack"><thead><tr><th>Outil</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Outil"><code>msinfo32</code></td><td data-l="Usage">détail du matériel et des composants (Informations système)</td></tr>
+<tr><td data-l="Outil"><code>driverquery</code></td><td data-l="Usage">outil CMD qui liste les pilotes installés ; <code>/v</code> pour le détail, <code>/si</code> pour les signatures, <code>/fo</code> pour le format (TABLE, LIST, CSV)</td></tr>
+<tr><td data-l="Outil"><code>pnputil</code></td><td data-l="Usage">gestion du magasin de pilotes : ajout, suppression, informations</td></tr>
+<tr><td data-l="Outil"><code>sigverif</code></td><td data-l="Usage">vérification graphique des signatures des fichiers système</td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="#lister les pilotes installés&#10;driverquery&#10;#détail complet exporté en CSV (ouvrable dans un tableur)&#10;driverquery /v /fo CSV &gt; pilotes_details.csv&#10;#état de signature des pilotes&#10;driverquery /si /fo CSV &gt; pilotes_signatures.csv"></div>
+<div class="box astuce"><b>Ouvrir le CSV dans un tableur</b>Si toutes les valeurs arrivent dans la colonne A, sélectionnez-la puis Données › Convertir › Délimité › séparateur <b>Virgule</b> : chaque champ retrouve sa colonne.</div>
+<div class="cb" data-sh="cmd" data-code="#lister les pilotes tiers du magasin (oemXX.inf)&#10;pnputil /enum-drivers&#10;#ajouter un pilote au magasin&#10;pnputil /add-driver pilote.inf&#10;#ajouter tous les pilotes d'un dossier et les installer sur le matériel présent&#10;pnputil /add-driver D:\Pilotes\*.inf /subdirs /install&#10;#lister les périphériques en erreur&#10;pnputil /enum-devices /problem&#10;#supprimer un pilote du magasin&#10;pnputil /delete-driver oem12.inf /uninstall"></div>
+<div class="cb" data-sh="ps" data-code="#périphériques en erreur&#10;Get-PnpDevice -Status ERROR&#10;#exporter tous les pilotes tiers avant une réinstallation&#10;Export-WindowsDriver -Online -Destination D:\SauvegardePilotes"></div>
+<div class="box note"><b>Windows 11</b>Les pilotes proposés par Windows Update sans être indispensables apparaissent dans Paramètres › Windows Update › Options avancées › <b>Mises à jour facultatives</b>.</div>
+</section>
+
+<section class="ch" id="imprimantes" data-toc="Windows et les imprimantes">
+<h2>Windows et les imprimantes</h2>
+
+<h3>Le vocabulaire</h3>
+<p>Windows distingue le matériel qui imprime de l'objet logiciel qui le représente. Ce vocabulaire est indispensable pour comprendre le partage et les pools d'impression.</p>
+<table class="stack"><thead><tr><th>Terme</th><th>Sens</th></tr></thead><tbody>
+<tr><td data-l="Terme"><b>Périphérique d'impression</b></td><td data-l="Sens">le <b>matériel</b> : le moteur qui sort la feuille imprimée</td></tr>
+<tr><td data-l="Terme"><b>Imprimante</b></td><td data-l="Sens">le <b>logiciel</b> qui envoie l'ordre d'impression au périphérique : pilote, configuration, file d'attente, port d'impression</td></tr>
+<tr><td data-l="Terme"><b>File d'attente d'impression</b></td><td data-l="Sens">gérée par le service <b>spouleur</b> : conversion numérique du document dans un langage interprétable par le périphérique, puis envoi du travail (<i>job</i>) vers le port d'impression</td></tr>
+<tr><td data-l="Terme"><b>Imprimante locale</b></td><td data-l="Sens">périphérique directement relié à l'ordinateur, par un port local (USB)</td></tr>
+<tr><td data-l="Terme"><b>Imprimante partagée</b></td><td data-l="Sens">imprimante locale partagée sur le réseau grâce à l'OS de l'ordinateur ; disponible <b>si et seulement si</b> l'ordinateur est allumé</td></tr>
+<tr><td data-l="Terme"><b>Imprimante réseau</b></td><td data-l="Sens">imprimante indépendante : elle possède son propre OS, une interface réseau et un service web pour sa configuration</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Chemin d'un travail d'impression : application, imprimante logique, spouleur, port, périphérique">
+<defs><marker id="ar31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="10" y="40" width="120" height="70" rx="10"/><text class="s-t" x="70" y="70" text-anchor="middle">Application</text><text class="s-m" x="70" y="90" text-anchor="middle">Fichier › Imprimer</text>
+<rect class="s-box" x="165" y="40" width="140" height="70" rx="10"/><text class="s-t" x="235" y="70" text-anchor="middle">Imprimante</text><text class="s-m" x="235" y="90" text-anchor="middle">pilote · réglages</text>
+<rect class="s-box" x="340" y="40" width="140" height="70" rx="10"/><text class="s-t" x="410" y="70" text-anchor="middle">Spouleur</text><text class="s-m" x="410" y="90" text-anchor="middle">file d'attente</text>
+<rect class="s-box" x="515" y="40" width="100" height="70" rx="10"/><text class="s-t" x="565" y="70" text-anchor="middle">Port</text><text class="s-m" x="565" y="90" text-anchor="middle">USB · TCP/IP</text>
+<rect class="s-box" x="650" y="40" width="100" height="70" rx="10"/><text class="s-t" x="700" y="64" text-anchor="middle">Périphérique</text><text class="s-m" x="700" y="84" text-anchor="middle">d'impression</text>
+<line class="s-ln" x1="130" y1="75" x2="161" y2="75" marker-end="url(#ar31)"/>
+<line class="s-ln" x1="305" y1="75" x2="336" y2="75" marker-end="url(#ar31)"/>
+<line class="s-ln" x1="480" y1="75" x2="511" y2="75" marker-end="url(#ar31)"/>
+<line class="s-ln" x1="615" y1="75" x2="646" y2="75" marker-end="url(#ar31)"/>
+<text class="s-m" x="322" y="145" text-anchor="middle">logiciel : ce que Windows appelle « imprimante »</text>
+<text class="s-m" x="700" y="145" text-anchor="middle">matériel</text>
+</svg><figcaption><b>Figure 3.1</b> — Le trajet d'un document, de l'application jusqu'au périphérique d'impression.</figcaption></figure>
+
+<h3>L'imprimante locale</h3>
+<ul>
+<li>Elle est directement reconnue par le système (Plug and Play).</li>
+<li>Windows utilise un <b>pilote générique</b> du magasin de pilotes ; on peut installer le pilote signé du constructeur pour disposer de plus de fonctionnalités (recto verso, bacs, agrafage…).</li>
+<li>Elle possède une <b>sécurité</b> propre, comme un fichier NTFS : Propriétés de l'imprimante › onglet <b>Sécurité</b>.</li>
+</ul>
+<p>Pour l'installer à la main : Paramètres › Bluetooth et appareils › <b>Imprimantes et scanners</b> › Ajouter un appareil. Si elle n'apparaît pas, « Ajouter manuellement » permet de la désigner par son adresse TCP/IP ou par son chemin réseau. Une imprimante réseau doit avoir une <b>adresse fixe</b> ou une réservation DHCP.</p>
+<div class="box note"><b>Windows 11</b>Windows 11 sait imprimer sans pilote du constructeur avec la plupart des imprimantes récentes compatibles <b>IPP</b> (Mopria) : le pilote de classe de Microsoft suffit pour les usages courants.</div>
+<div class="box exemple"><b>Les imprimantes présentes par défaut</b>Un poste neuf affiche déjà des imprimantes <b>virtuelles</b>, sans périphérique physique : <b>Microsoft Print to PDF</b> (produit un fichier PDF), et selon la version <b>Microsoft XPS Document Writer</b> et <b>Fax</b>. On les retrouve aussi dans le Gestionnaire de périphériques, nœud <b>Files d'attente à l'impression</b>.</div>
+</section>
+
+<section class="ch" id="config" data-toc="Utiliser et configurer une imprimante">
+<h2>Utiliser et configurer une imprimante</h2>
+
+<h3>La file d'attente</h3>
+<p>Le composant du Panneau de configuration (Matériel et audio › <b>Périphériques et imprimantes</b>) donne accès à chaque imprimante. Un double clic ouvre sa <b>file d'attente</b> : on y voit les documents en cours, on peut les suspendre, les reprendre, les redémarrer ou les annuler, et suspendre toute l'imprimante.</p>
+<p>Le clic droit sur l'imprimante propose :</p>
+<ul>
+<li><b>Définir comme imprimante par défaut</b> ;</li>
+<li><b>Options d'impression</b> (préférences) : orientation, format du papier, qualité, couleur ;</li>
+<li><b>Propriétés de l'imprimante</b> : la configuration complète, détaillée ci-dessous.</li>
+</ul>
+<div class="box note"><b>Windows 11</b>Pour choisir soi-même l'imprimante par défaut, il faut désactiver dans Imprimantes et scanners l'option <b>« Autoriser Windows à gérer mon imprimante par défaut »</b>, sinon Windows retient la dernière imprimante utilisée.</div>
+<div class="box exemple"><b>Exemple</b>On veut que Microsoft Print to PDF soit l'imprimante par défaut et sorte en paysage : clic droit › Définir comme imprimante par défaut, puis Propriétés de l'imprimante › Préférences › Orientation <b>Paysage</b>. Le bouton « Imprimer une page de test » produit un PDF : on choisit son nom et son emplacement, puis on vérifie l'orientation.</div>
+
+<h3>Les propriétés de l'imprimante</h3>
+<table class="stack"><thead><tr><th>Onglet</th><th>Réglages</th></tr></thead><tbody>
+<tr><td data-l="Onglet"><b>Général</b></td><td data-l="Réglages">nom, emplacement, commentaire, caractéristiques ; page de test</td></tr>
+<tr><td data-l="Onglet"><b>Partage</b></td><td data-l="Réglages">partager l'imprimante, nom de partage, pilotes supplémentaires pour d'autres architectures (x64, ARM64)</td></tr>
+<tr><td data-l="Onglet"><b>Ports</b></td><td data-l="Réglages">port utilisé (USB, TCP/IP, fichier) ; case <b>Activer le pool d'imprimantes</b></td></tr>
+<tr><td data-l="Onglet"><b>Avancé</b></td><td data-l="Réglages">horaire de disponibilité, <b>priorité</b> (1 à 99), pilote, impression via le spouleur ou directe</td></tr>
+<tr><td data-l="Onglet"><b>Sécurité</b></td><td data-l="Réglages">la liste de contrôle d'accès de l'imprimante</td></tr>
+</tbody></table>
+
+<h3>Les autorisations d'impression</h3>
+<p>Comme un dossier, une imprimante a une ACL, avec trois autorisations qui lui sont propres :</p>
+<table class="stack"><thead><tr><th>Autorisation</th><th>Permet</th><th>Accordée par défaut à</th></tr></thead><tbody>
+<tr><td data-l="Autorisation"><b>Imprimer</b></td><td data-l="Permet">imprimer et gérer ses propres travaux</td><td data-l="Par défaut">Tout le monde</td></tr>
+<tr><td data-l="Autorisation"><b>Gérer les documents</b></td><td data-l="Permet">suspendre, reprendre, annuler les travaux de tous les utilisateurs</td><td data-l="Par défaut">CREATEUR PROPRIETAIRE (sur ses propres travaux)</td></tr>
+<tr><td data-l="Autorisation"><b>Gérer cette imprimante</b></td><td data-l="Permet">modifier les propriétés, les autorisations, le partage</td><td data-l="Par défaut">Administrateurs</td></tr>
+</tbody></table>
+
+<h3>Priorité et horaires</h3>
+<p>Plusieurs imprimantes logiques peuvent viser <b>le même périphérique</b>, chacune avec ses propres réglages. C'est ainsi qu'on donne une priorité à un groupe ou qu'on réserve les gros travaux à la nuit.</p>
+<div class="box exemple"><b>Exemple</b>La direction veut que ses impressions passent avant les autres sur le même copieur. On crée une seconde imprimante logique sur le même port, priorité <b>99</b> (contre 1 pour l'imprimante générale), et on la réserve au groupe Direction dans l'onglet Sécurité. Une troisième imprimante logique, disponible de 20 h à 6 h, peut accueillir les longs rapports.</div>
+
+<h3>Le pool d'impression</h3>
+<p>Un <b>pool</b> est une imprimante logique connectée à <b>plusieurs périphériques d'impression</b> identiques (même pilote). Les travaux sont distribués automatiquement au prochain périphérique disponible, ce qui réduit l'attente des utilisateurs.</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Pool d'impression : une imprimante logique répartit les travaux sur trois périphériques">
+<rect class="s-box" x="20" y="70" width="170" height="64" rx="10"/><text class="s-t" x="105" y="98" text-anchor="middle">Imprimante logique</text><text class="s-mono" x="105" y="118" text-anchor="middle">Compta-Pool</text>
+<rect class="s-box" x="270" y="70" width="160" height="64" rx="10"/><text class="s-t" x="350" y="98" text-anchor="middle">Pool activé</text><text class="s-m" x="350" y="118" text-anchor="middle">3 ports cochés</text>
+<rect class="s-box" x="540" y="14" width="200" height="46" rx="10"/><text class="s-t" x="640" y="42" text-anchor="middle">Périphérique 1 (occupé)</text>
+<rect class="s-box" x="540" y="79" width="200" height="46" rx="10"/><text class="s-t" x="640" y="107" text-anchor="middle">Périphérique 2 (libre)</text>
+<rect class="s-box" x="540" y="144" width="200" height="46" rx="10"/><text class="s-t" x="640" y="172" text-anchor="middle">Périphérique 3 (occupé)</text>
+<line class="s-ln" x1="190" y1="102" x2="266" y2="102" marker-end="url(#ar31)"/>
+<line class="s-ln s-dash" x1="430" y1="92" x2="536" y2="40" marker-end="url(#ar31)"/>
+<line class="s-ln s-ac" x1="430" y1="102" x2="536" y2="102" marker-end="url(#ar31)"/>
+<line class="s-ln s-dash" x1="430" y1="112" x2="536" y2="164" marker-end="url(#ar31)"/>
+</svg><figcaption><b>Figure 4.1</b> — Le travail part vers le premier périphérique libre du pool.</figcaption></figure>
+<div class="box astuce"><b>Placer les périphériques côte à côte</b>L'utilisateur ne sait pas sur quel périphérique son document sortira : les machines d'un pool doivent être installées au même endroit.</div>
+</section>
+
+<section class="ch" id="partage" data-toc="Partager une imprimante">
+<h2>Partager une imprimante</h2>
+
+<h3>Partager une imprimante locale</h3>
+<p>Propriétés de l'imprimante › onglet <b>Partage</b> › cocher <b>Partager cette imprimante</b> et lui donner un nom de partage (court, sans espace de préférence). L'imprimante devient alors :</p>
+<ul>
+<li>disponible et utilisable via le réseau de l'entreprise ;</li>
+<li>accessible par le chemin UNC <code>\\serveur\imprimante</code> ;</li>
+<li>disponible <b>uniquement si l'ordinateur hôte est allumé</b> ;</li>
+<li>soumise à ses autorisations de sécurité, qui s'appliquent aux utilisateurs du réseau.</li>
+</ul>
+
+<h3>Se connecter depuis un client</h3>
+<ol class="steps">
+<li>Dans l'Explorateur, saisir le chemin UNC du serveur ou de l'imprimante, par exemple <code>\\192.168.1.20\HP_Accueil_RDC</code>.</li>
+<li>S'authentifier avec un compte connu du poste ou du serveur qui partage, si Windows le demande.</li>
+<li>Clic droit sur l'imprimante › <b>Connecter…</b></li>
+<li>Patienter le temps que le pilote soit copié et installé : l'imprimante apparaît ensuite dans Périphériques et imprimantes et dans le Gestionnaire de périphériques.</li>
+</ol>
+<div class="cb" data-sh="ps" data-code="#se connecter à une imprimante partagée&#10;Add-Printer -ConnectionName \\SRV-IMP\HP_Accueil_RDC&#10;#partager une imprimante existante&#10;Set-Printer -Name &quot;HP LaserJet&quot; -Shared $true -ShareName HP_Accueil_RDC"></div>
+
+<h3>Le serveur d'impression</h3>
+<p>En entreprise, les imprimantes sont généralement raccordées directement au réseau. On les installe alors sur un <b>serveur d'impression</b> (service de rôle de Windows Server) pour :</p>
+<ul>
+<li>partager plusieurs imprimantes depuis un point unique ;</li>
+<li>centraliser leur gestion : pilotes, files d'attente, autorisations ;</li>
+<li>simplifier l'accès des utilisateurs, qui se connectent à <code>\\serveur\imprimante</code> sans connaître l'adresse IP du périphérique.</li>
+</ul>
+<p>La console <code>printmanagement.msc</code> (Gestion de l'impression, éditions Professionnel et supérieures) affiche les serveurs, les pilotes, les ports et toutes les files d'attente.</p>
+<div class="box danger"><b>Le spouleur, cible des attaques</b>Les failles « PrintNightmare » (2021) visaient le service Spouleur. Depuis, installer un pilote depuis une imprimante partagée exige des droits d'administrateur. Gardez les postes à jour et désactivez le spouleur sur les machines qui n'impriment jamais (serveurs, contrôleurs de domaine).</div>
+</section>
+
+<section class="ch" id="ps" data-toc="PowerShell et dépannage">
+<h2>PowerShell et dépannage</h2>
+
+<h3>Interroger et créer des imprimantes</h3>
+<p>Le module PrintManagement regroupe les applets de commande d'impression. <code>Get-Printer</code> affiche un résumé ; <code>Select-Object</code> choisit les propriétés voulues.</p>
+<div class="cb" data-sh="ps" data-code="Get-Printer -Name &quot;HP LaserJet&quot;&#10;#nom, partage, port, emplacement et priorité&#10;Get-Printer -Name &quot;HP LaserJet&quot; | Select-Object Name, Shared, ShareName, PortName, Location, Priority&#10;#toutes les imprimantes et leur pilote&#10;Get-Printer | Select-Object Name, DriverName, PortName, Shared"></div>
+<div class="cb" data-sh="ps" data-code="#créer une imprimante réseau : port, pilote, puis imprimante&#10;Add-PrinterPort -Name IP_192.168.1.50 -PrinterHostAddress 192.168.1.50&#10;Add-PrinterDriver -Name &quot;Microsoft IPP Class Driver&quot;&#10;Add-Printer -Name &quot;Accueil-RDC&quot; -DriverName &quot;Microsoft IPP Class Driver&quot; -PortName IP_192.168.1.50&#10;#modifier l'emplacement et la priorité&#10;Set-Printer -Name &quot;Accueil-RDC&quot; -Location &quot;Bât. 2 - RDC&quot; -Priority 50&#10;#supprimer une imprimante&#10;Remove-Printer -Name &quot;Accueil-RDC&quot;"></div>
+<table class="stack"><thead><tr><th>Applet</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Applet"><code>Get-Printer</code> / <code>Set-Printer</code></td><td data-l="Rôle">lire / modifier une imprimante (partage, emplacement, priorité, pilote)</td></tr>
+<tr><td data-l="Applet"><code>Add-Printer</code> / <code>Remove-Printer</code></td><td data-l="Rôle">créer (locale ou connexion partagée) / supprimer une imprimante</td></tr>
+<tr><td data-l="Applet"><code>Add-PrinterPort</code> / <code>Get-PrinterPort</code></td><td data-l="Rôle">créer / lister les ports d'impression</td></tr>
+<tr><td data-l="Applet"><code>Add-PrinterDriver</code> / <code>Get-PrinterDriver</code></td><td data-l="Rôle">installer / lister les pilotes d'impression</td></tr>
+<tr><td data-l="Applet"><code>Get-PrintJob</code> / <code>Remove-PrintJob</code></td><td data-l="Rôle">lister / supprimer les travaux d'une file</td></tr>
+</tbody></table>
+
+<h3>Le spouleur d'impression</h3>
+<p>Le <b>spouleur</b> (service <b>Spooler</b>) est le programme qui gère la file d'attente et envoie les travaux au périphérique d'impression. Les travaux en attente sont stockés dans <code>C:\Windows\System32\spool\PRINTERS</code>. Cet emplacement <b>peut être déplacé</b> par une clé de la base de registre (valeur <code>DefaultSpoolDirectory</code> sous <code>HKLM\SYSTEM\CurrentControlSet\Control\Print\Printers</code>), par exemple vers un disque plus grand sur un serveur d'impression chargé.</p>
+
+<h3>Débloquer une file d'attente</h3>
+<p>Un travail bloqué en tête de file empêche tous les suivants de sortir. Si l'annulation depuis la file ne suffit pas, on arrête le spouleur, on vide son dossier, puis on le redémarre.</p>
+<div class="cb" data-sh="cmd" data-code="#console en administrateur&#10;net stop spooler&#10;del /Q %systemroot%\System32\spool\PRINTERS\*&#10;net start spooler"></div>
+<div class="cb" data-sh="ps" data-code="#supprimer les travaux d'une imprimante&#10;Get-PrintJob -PrinterName &quot;Accueil-RDC&quot; | Remove-PrintJob&#10;#redémarrer le spouleur&#10;Restart-Service Spooler"></div>
+<table class="stack"><thead><tr><th>Symptôme</th><th>Piste</th></tr></thead><tbody>
+<tr><td data-l="Symptôme">rien ne sort, les documents s'accumulent</td><td data-l="Piste">imprimante suspendue ou hors ligne, travail bloqué en tête : vider la file, redémarrer le spouleur</td></tr>
+<tr><td data-l="Symptôme">caractères incohérents</td><td data-l="Piste">mauvais pilote : installer le pilote du constructeur ou le pilote de classe adapté</td></tr>
+<tr><td data-l="Symptôme">imprimante partagée introuvable</td><td data-l="Piste">poste hôte éteint, découverte réseau ou partage désactivés, pare-feu, nom de partage erroné</td></tr>
+<tr><td data-l="Symptôme">imprimante réseau perdue après un redémarrage</td><td data-l="Piste">son adresse a changé : lui donner une adresse fixe ou une réservation DHCP</td></tr>
+<tr><td data-l="Symptôme">« Accès refusé » à l'impression</td><td data-l="Piste">autorisation Imprimer absente dans l'onglet Sécurité</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>devmgmt.msc</code><p>Gestionnaire de périphériques</p></div><div><code>VEN_ · DEV_</code><p>identifier un matériel</p></div><div><code>.inf · .sys · .cat</code><p>fichiers d'un pilote</p></div><div><code>signature</code><p>obligatoire en 64 bits</p></div>
+<div><code>DriverStore · pnputil</code><p>magasin de pilotes</p></div><div><code>driverquery /v /si</code><p>lister les pilotes</p></div><div><code>locale · partagée · réseau</code><p>types d'imprimantes</p></div><div><code>Imprimer · Gérer docs · Gérer imprimante</code><p>autorisations</p></div>
+<div><code>pool · priorité 1-99</code><p>répartir et prioriser</p></div><div><code>\\serveur\imprimante</code><p>connexion partagée</p></div><div><code>Get-Printer · Add-Printer</code><p>PowerShell</p></div><div><code>spooler · spool\PRINTERS</code><p>débloquer une file</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les identifiants matériels, noms d'imprimantes, de serveurs et adresses de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

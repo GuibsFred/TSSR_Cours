@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utiliser des fichiers : types, lecture, liens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m03-c06',module:'Utilisation de GNU/Linux',chapter:'Cours 6',short:'Types, inodes, lecture, liens',quiz:[
+['Comment Linux détermine-t-il le type d’un fichier ?',['Par son extension','Par son contenu et son inode, l’extension n’étant qu’un repère humain','Par sa taille','Par le dossier où il se trouve'],1,'Pour Linux, rapport.pdf peut très bien être un texte. La commande file examine le contenu.'],
+['Quelle information l’inode ne contient-il pas ?',['Le propriétaire','Les droits','Le nom du fichier','La taille'],2,'C’est le dossier qui associe chaque nom à un numéro d’inode.'],
+['Que fait cat > notes.txt ?',['Affiche notes.txt','Enregistre dans notes.txt les lignes tapées au clavier, jusqu’à Ctrl+D','Supprime notes.txt','Compare deux fichiers'],1,'Le > redirige vers le fichier ce que cat lit au clavier. Attention : un fichier existant est écrasé.'],
+['Dans less, quelle touche amène à la fin du fichier ?',['g','G','q','n'],1,'g : début, G : fin, /mot : chercher, n / N : occurrence suivante / précédente, q : quitter.'],
+['Quelle différence principale entre more et less ?',['more est plus récent','less permet de remonter et de chercher, et ne quitte pas seul à la fin','more lit les fichiers binaires','Aucune'],1,'more ne fait que descendre et rend la main à la fin ; less affiche (END) et attend.'],
+['Quelle commande suit en direct un journal qui grossit ?',['cat -f','less -f','tail -f','head -f'],2,'tail -f affiche les nouvelles lignes au fur et à mesure ; Ctrl+C pour arrêter.'],
+['Comment compter les comptes déclarés dans /etc/passwd, à raison d’une ligne par compte ?',['wc -w /etc/passwd','wc -l /etc/passwd','head /etc/passwd','cat -n /etc/passwd'],1,'wc -l compte les lignes ; -w les mots ; -c les octets.'],
+['On supprime le fichier d’origine d’un lien symbolique. Le lien…',['est supprimé aussi','devient un lien cassé','garde les données','se met à jour tout seul'],1,'Un lien symbolique ne contient qu’un chemin : si la cible disparaît ou est déplacée, il pointe dans le vide.'],
+['Qu’est-ce qui est impossible avec un lien physique ?',['Le renommer','Le créer vers un dossier ou vers une autre partition','Le supprimer','Le lire avec cat'],1,'Un lien physique est un second nom pour le même inode : seulement pour un fichier, et sur le même système de fichiers.'],
+['Dans ls -l, le nombre après les droits passe de 1 à 2. Pourquoi ?',['Le fichier a été copié','Un lien physique a été créé vers ce fichier','Le fichier a deux propriétaires','Il fait deux blocs'],1,'C’est le compteur de liens physiques de l’inode ; les données ne sont effacées que lorsqu’il retombe à zéro.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Utilisation de GNU/Linux · Cours 6</div>
+<h1>Utiliser des fichiers : types, lecture, liens</h1>
+<p class="lead">Sous Linux, tout est fichier : documents, dossiers, disques, terminaux. Ce cours présente les types de fichiers et les inodes qui les décrivent, les commandes adaptées pour lire un texte selon sa longueur, puis les deux sortes de liens, symboliques et physiques, avec leurs avantages et leurs pièges.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>reconnaître les types de fichiers dans <code>ls -l</code> et avec <code>file</code> ;</li>
+<li>expliquer ce que contient un inode, et ce qu'il ne contient pas ;</li>
+<li>lire un fichier avec cat, more ou less, et en extraire le début ou la fin ;</li>
+<li>compter les lignes, les mots et les octets d'un fichier ;</li>
+<li>créer un lien symbolique ou physique et prévoir son comportement.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="types" data-toc="Tout est fichier">
+<h2>Tout est fichier</h2>
+<p>C'est un principe fondamental d'Unix et de Linux : presque tout est représenté par un <b>fichier</b>. Les documents bien sûr, mais aussi les dossiers, les disques durs, le clavier, l'écran, la souris, l'imprimante ou le lecteur de DVD. Les programmes y accèdent tous de la même façon : en lisant et en écrivant dans des fichiers.</p>
+
+<h3>Les types de fichiers</h3>
+<p>Le premier caractère d'une ligne de <code>ls -l</code> indique le type. Les trois premiers sont les plus manipulés ; les quatre suivants sont souvent regroupés sous le nom de <b>fichiers spéciaux</b>.</p>
+<table class="stack"><thead><tr><th>Lettre</th><th>Type</th><th>Exemples</th></tr></thead><tbody>
+<tr><td data-l="Lettre"><code>-</code></td><td data-l="Type">fichier <b>ordinaire</b> (standard) : contient des données utiles</td><td data-l="Exemples">texte, document bureautique, image, journal, programme</td></tr>
+<tr><td data-l="Lettre"><code>d</code></td><td data-l="Type"><b>répertoire</b> (<i>directory</i>), affiché en bleu foncé</td><td data-l="Exemples"><code>/etc</code>, <code>~/documents</code></td></tr>
+<tr><td data-l="Lettre"><code>l</code></td><td data-l="Type"><b>lien symbolique</b>, affiché en cyan avec une flèche <code>-&gt;</code> vers sa cible ; l'équivalent d'un raccourci Windows</td><td data-l="Exemples"><code>/bin -&gt; usr/bin</code></td></tr>
+<tr><td data-l="Lettre"><code>b</code></td><td data-l="Type">périphérique en mode <b>bloc</b> : lu et écrit par blocs de données</td><td data-l="Exemples">disques, partitions, clés USB : <code>/dev/sda1</code></td></tr>
+<tr><td data-l="Lettre"><code>c</code></td><td data-l="Type">périphérique en mode <b>caractère</b> : lu caractère par caractère</td><td data-l="Exemples">terminaux, <code>/dev/tty1</code>, <code>/dev/null</code></td></tr>
+<tr><td data-l="Lettre"><code>p</code></td><td data-l="Type"><b>tube nommé</b> (<i>pipe</i>) : un canal entre deux programmes</td><td data-l="Exemples">créé avec <code>mkfifo</code></td></tr>
+<tr><td data-l="Lettre"><code>s</code></td><td data-l="Type"><b>socket</b> : communication entre processus, locale ou réseau</td><td data-l="Exemples"><code>/run/systemd/…</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="ls -l&#10;&gt;-rw-r--r-- 1 user01 user01  312 10 déc. 09:40 contact.txt&#10;&gt;drwxr-xr-x 2 user01 user01 4096 10 déc. 09:41 dirtest01&#10;&gt;-rw-r--r-- 1 user01 user01  186 10 déc. 09:42 Edition&#10;&gt;lrwxrwxrwx 1 user01 user01    7 10 déc. 09:43 edition1.txt -&gt; Edition&#10;ls -l /dev/sda /dev/tty1&#10;&gt;brw-rw---- 1 root disk 8, 0 10 déc. 08:00 /dev/sda&#10;&gt;crw--w---- 1 root tty  4, 1 10 déc. 08:00 /dev/tty1"></div>
+
+<h3>Pas d'extension pour le système</h3>
+<p>Linux ne se fie pas à l'<b>extension</b> : <code>.txt</code>, <code>.sh</code> ou <code>.conf</code> ne servent qu'aux humains. Un fichier nommé <code>photo</code> peut être une image, et <code>rapport.pdf</code> un simple texte. Pour connaître le vrai type, la commande <code>file</code> examine le <b>contenu</b> :</p>
+<div class="cb" data-sh="bash" data-code="file edition.txt /bin/bash /dev/sda photo&#10;&gt;edition.txt: ASCII text&#10;&gt;/bin/bash:   ELF 64-bit LSB pie executable, x86-64&#10;&gt;/dev/sda:    block special (8/0)&#10;&gt;photo:       JPEG image data, 1920x1080"></div>
+<div class="box note"><b>Comparaison avec Windows</b>Windows choisit le programme à ouvrir d'après l'extension, et masque même les extensions connues par défaut dans l'Explorateur. Sous Linux, renommer un fichier ne change rien à sa nature.</div>
+</section>
+
+<section class="ch" id="inodes" data-toc="Les inodes">
+<h2>Les inodes</h2>
+
+<h3>La fiche d'identité d'un fichier</h3>
+<p>Les <b>métadonnées</b> d'un fichier (les informations qui le décrivent) sont stockées dans une structure appelée <b>inode</b>. Chaque fichier d'un système de fichiers possède un inode, repéré par un <b>numéro</b> unique dans ce système de fichiers.</p>
+<table class="stack"><thead><tr><th>Contenu de l'inode</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Contenu">le <b>type</b> de fichier</td><td data-l="Exemple">fichier ordinaire, dossier, lien…</td></tr>
+<tr><td data-l="Contenu">les identifiants du <b>propriétaire</b> et du <b>groupe</b> (UID, GID)</td><td data-l="Exemple">1001, 1001</td></tr>
+<tr><td data-l="Contenu">les <b>droits</b> d'accès</td><td data-l="Exemple">rw-r--r--</td></tr>
+<tr><td data-l="Contenu">les <b>dates</b> : dernier accès, dernière modification du contenu, dernier changement de l'inode</td><td data-l="Exemple">10 déc. 09:42</td></tr>
+<tr><td data-l="Contenu">la <b>taille</b></td><td data-l="Exemple">186 octets</td></tr>
+<tr><td data-l="Contenu">le <b>nombre de liens physiques</b></td><td data-l="Exemple">1</td></tr>
+<tr><td data-l="Contenu">les <b>pointeurs</b> vers les blocs de données sur le disque</td><td data-l="Exemple">blocs 81920 à 81921</td></tr>
+</tbody></table>
+<div class="box retiens"><b>L'inode ne contient pas le nom</b>Le nom est rangé dans le <b>dossier</b>, qui n'est qu'une table associant des noms à des numéros d'inode. Quand on ouvre un fichier par son nom, le système cherche le nom dans le dossier, lit l'inode correspondant, puis va chercher les données.</div>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Du nom à l'inode, puis aux données">
+<defs><marker id="ar44" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="30" width="200" height="110" rx="10"/><text class="s-t" x="120" y="54" text-anchor="middle">Dossier</text>
+<text class="s-mono s-m" x="40" y="82">Edition</text><text class="s-mono s-m" x="170" y="82">640</text>
+<text class="s-mono s-m" x="40" y="104">contact.txt</text><text class="s-mono s-m" x="170" y="104">652</text>
+<text class="s-mono s-m" x="40" y="126">dirtest01</text><text class="s-mono s-m" x="170" y="126">655</text>
+<rect class="s-box" x="290" y="30" width="200" height="110" rx="10" style="stroke:var(--ac)"/><text class="s-t" x="390" y="54" text-anchor="middle">Inode 640</text>
+<text class="s-m" x="390" y="80" text-anchor="middle">type, UID, GID, droits</text><text class="s-m" x="390" y="100" text-anchor="middle">dates, taille, liens</text><text class="s-m" x="390" y="120" text-anchor="middle">pointeurs</text>
+<rect class="s-box" x="560" y="50" width="180" height="70" rx="10"/><text class="s-t" x="650" y="82" text-anchor="middle">Blocs de</text><text class="s-t" x="650" y="102" text-anchor="middle">données</text>
+<line class="s-ln s-ac" x1="200" y1="78" x2="286" y2="78" marker-end="url(#ar44)"/>
+<line class="s-ln s-ac" x1="490" y1="85" x2="556" y2="85" marker-end="url(#ar44)"/>
+<text class="s-m" x="390" y="162" text-anchor="middle">ls -i affiche le numéro d'inode</text>
+</svg><figcaption><b>Figure 2.1</b> — Le dossier associe un nom à un numéro d'inode ; l'inode pointe vers les données.</figcaption></figure>
+
+<h3>Voir les inodes</h3>
+<div class="cb" data-sh="bash" data-code="ls -i Edition&#10;&gt;640 Edition&#10;stat Edition&#10;&gt;  Fichier : Edition&#10;&gt;   Taille : 186        Blocs : 8          Blocs d'E/S : 4096   fichier&#10;&gt;Périphérique : 8,1     Inœud : 640         Liens : 1&#10;&gt;Accès : (0644/-rw-r--r--)  UID : ( 1001/  user01)   GID : ( 1001/  user01)&#10;&gt;Modifié : 2026-12-10 09:42:07.000000000 +0100&#10;#nombre d'inodes utilisés et libres par système de fichiers&#10;df -i /"></div>
+<div class="box note"><b>Plus d'inodes, plus de fichiers</b>Le nombre d'inodes est fixé à la création du système de fichiers. Un disque peut se retrouver « plein » avec de l'espace libre, si des millions de petits fichiers ont consommé tous les inodes : <code>df -i</code> permet de le vérifier.</div>
+</section>
+
+<section class="ch" id="cat" data-toc="Lire un fichier entier">
+<h2>Lire un fichier entier : cat</h2>
+
+<h3>Afficher et concaténer</h3>
+<p><code>cat</code> affiche l'intégralité d'un fichier en une seule fois et laisse le résultat à l'écran. Simple et pratique pour un fichier <b>court</b> ; sur un fichier long, seules les dernières lignes restent visibles. Avec plusieurs fichiers, il les affiche bout à bout : il les <b>concatène</b>, d'où son nom.</p>
+<div class="cb" data-sh="bash" data-code="cat en_tete.txt&#10;&gt;NOM       TEL&#10;cat en_tete.txt liste.txt&#10;&gt;NOM       TEL&#10;&gt;Martin    01 23 45 67 89&#10;&gt;Dupont    06 12 34 56 78&#10;&gt;Bernard   07 98 76 54 32&#10;#numéroter les lignes&#10;cat -n liste.txt&#10;&gt;     1  Martin    01 23 45 67 89&#10;&gt;     2  Dupont    06 12 34 56 78&#10;&gt;     3  Bernard   07 98 76 54 32"></div>
+
+<h3>Écrire un petit fichier</h3>
+<p>Avec le signe <code>&gt;</code>, la sortie de cat est envoyée dans un fichier au lieu de l'écran. Sans fichier en argument, cat lit le clavier : on tape ses lignes, chacune validée par <kbd>Entrée</kbd>, puis <kbd>Ctrl</kbd> + <kbd>D</kbd> sur une ligne vide pour terminer et enregistrer.</p>
+<div class="cb" data-sh="bash" data-code="cat &gt; MonDeuxiemeFichier&#10;Conseil :&#10;pour bien utiliser la ligne de commande&#10;faire des étirements de doigts avant chaque repas.&#10;#Ctrl+D pour terminer&#10;cat MonDeuxiemeFichier MonTroisiemeFichier &gt; fichier2+3&#10;#fichier2+3 contient les deux fichiers à la suite"></div>
+<div class="box danger"><b>Le signe &gt; écrase</b><code>cat &gt; fichier</code> remplace le contenu d'un fichier existant sans prévenir. Pour <b>ajouter</b> à la fin, on utilise <code>&gt;&gt;</code>. Les redirections sont détaillées dans le cours sur les spécificités de Bash.</div>
+<div class="box note"><b>Pas de retour en arrière</b>Une ligne validée par <kbd>Entrée</kbd> ne peut plus être corrigée. cat dépanne pour quelques lignes ; pour modifier vraiment un fichier, on utilise un éditeur de texte (cours suivant).</div>
+</section>
+
+<section class="ch" id="paginer" data-toc="Lire page par page">
+<h2>Lire page par page : more et less</h2>
+
+<h3>more</h3>
+<p><code>more</code> affiche un fichier <b>page par page</b> : <kbd>Espace</kbd> pour la page suivante, <kbd>q</kbd> pour quitter avant la fin. Il ne fait que <b>descendre</b>, et rend la main dès que la fin du fichier est atteinte. L'option <code>-d</code> affiche une aide succincte en bas de page, <code>-s</code> fusionne les lignes vides répétées.</p>
+
+<h3>less</h3>
+<p><code>less</code> est dérivé de more, en bien plus complet : il permet de <b>remonter</b>, de défiler ligne par ligne et de <b>chercher</b>. Il ne quitte pas seul à la fin du fichier, signalée par <code>(END)</code> en bas d'écran. Il peut être absent d'anciens Unix ou d'une installation minimale. Options utiles : <code>-i</code> ignore la casse dans les recherches, <code>-N</code> numérote les lignes, <code>-s</code> fusionne les lignes vides.</p>
+<table class="stack"><thead><tr><th>Touche dans less</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Touche"><kbd>Espace</kbd> / <kbd>b</kbd></td><td data-l="Effet">page suivante / page précédente</td></tr>
+<tr><td data-l="Touche"><kbd>↓</kbd> <kbd>↑</kbd> ou <kbd>j</kbd> <kbd>k</kbd></td><td data-l="Effet">une ligne vers le bas / vers le haut</td></tr>
+<tr><td data-l="Touche"><kbd>g</kbd> / <kbd>G</kbd></td><td data-l="Effet">aller au début / à la fin du fichier</td></tr>
+<tr><td data-l="Touche"><code>/mot</code> puis <kbd>Entrée</kbd></td><td data-l="Effet">chercher « mot » vers le bas (<code>?mot</code> : vers le haut)</td></tr>
+<tr><td data-l="Touche"><kbd>n</kbd> / <kbd>N</kbd></td><td data-l="Effet">occurrence suivante / précédente</td></tr>
+<tr><td data-l="Touche"><kbd>h</kbd></td><td data-l="Effet">aide interne</td></tr>
+<tr><td data-l="Touche"><kbd>q</kbd></td><td data-l="Effet">quitter</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#fichier long : les services réseau et leurs ports&#10;more /etc/services&#10;less /etc/services&#10;#dans less : /ssh puis Entrée, n pour l'occurrence suivante, q pour quitter&#10;less -iN /etc/services"></div>
+<div class="box astuce"><b>Les mêmes touches que man</b>La commande <code>man</code> utilise less pour afficher ses pages : les touches apprises ici servent aussi dans le manuel.</div>
+</section>
+
+<section class="ch" id="extraits" data-toc="Début, fin et comptage">
+<h2>Début, fin et comptage</h2>
+
+<h3>head et tail</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>head fichier</code></td><td data-l="Effet">les 10 premières lignes</td></tr>
+<tr><td data-l="Commande"><code>head -n 5 fichier</code></td><td data-l="Effet">les 5 premières lignes ; sous Linux, <code>head -5</code> fonctionne aussi, mais pas sur tous les Unix</td></tr>
+<tr><td data-l="Commande"><code>tail fichier</code></td><td data-l="Effet">les 10 dernières lignes</td></tr>
+<tr><td data-l="Commande"><code>tail -n 30 fichier</code></td><td data-l="Effet">les 30 dernières lignes</td></tr>
+<tr><td data-l="Commande"><code>tail -f fichier</code></td><td data-l="Effet">suit le fichier en continu : chaque nouvelle ligne s'affiche ; <kbd>Ctrl</kbd> + <kbd>C</kbd> pour arrêter</td></tr>
+<tr><td data-l="Commande"><code>-v</code></td><td data-l="Effet">affiche le nom du fichier en en-tête (head et tail)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="head -n 2 /etc/hosts&#10;&gt;127.0.0.1       localhost&#10;&gt;127.0.1.1       srv-deb01&#10;head -n 50 /etc/services&#10;tail -n 30 /etc/services&#10;#suivre le journal système en direct (en root)&#10;tail -f /var/log/syslog"></div>
+<div class="box exemple"><b>Le réflexe du dépannage</b>Pendant qu'un service redémarre ou qu'un utilisateur tente de se connecter, <code>tail -f</code> sur le journal concerné montre en direct les messages d'erreur. Les derniers événements étant à la fin d'un journal, <code>tail</code> est bien plus utile que <code>head</code> pour les logs.</div>
+
+<h3>wc : compter</h3>
+<p><code>wc</code> (<i>word count</i>) compte les <b>lignes</b>, les <b>mots</b> et les <b>octets</b> d'un fichier, dans cet ordre.</p>
+<table class="stack"><thead><tr><th>Option</th><th>Compte</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-l</code></td><td data-l="Compte">les lignes (la plus utilisée)</td></tr>
+<tr><td data-l="Option"><code>-w</code></td><td data-l="Compte">les mots</td></tr>
+<tr><td data-l="Option"><code>-c</code> / <code>-m</code></td><td data-l="Compte">les octets / les caractères (différents pour les lettres accentuées en UTF-8)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="wc liste.txt&#10;&gt;  5  15 125 liste.txt&#10;#une ligne par compte dans /etc/passwd&#10;wc -l /etc/passwd&#10;&gt;32 /etc/passwd"></div>
+</section>
+
+<section class="ch" id="symbolique" data-toc="Les liens symboliques">
+<h2>Les liens symboliques</h2>
+
+<h3>Lien ou copie ?</h3>
+<p>Un <b>lien</b> donne accès aux <b>mêmes données</b> par un autre nom ou un autre chemin. Contrairement à une copie, une modification faite à travers un lien se voit par tous les autres. Il en existe deux sortes, créées par la même commande : <code>ln source lien</code>, avec <code>-s</code> pour un lien symbolique.</p>
+
+<h3>Fonctionnement</h3>
+<p>Un lien symbolique est un petit fichier de type <code>l</code>, avec <b>son propre inode</b>, dont les données sont seulement le <b>chemin</b> de la cible. Il fonctionne comme un raccourci Windows, et son usage est transparent : <code>cat lien</code> affiche le contenu de la cible. Il peut pointer vers un fichier ou un dossier, sur n'importe quelle partition.</p>
+<div class="cb" data-sh="bash" data-code="ln -s fichier_long.txt fl.txt&#10;ls -l fl.txt&#10;&gt;lrwxrwxrwx 1 user01 user01 16 10 déc. 11:20 fl.txt -&gt; fichier_long.txt&#10;#la taille du lien (16) est la longueur du chemin qu'il contient&#10;#lien vers un dossier : sans nom de lien, le nom de la cible est repris&#10;ln -s /var/log"></div>
+
+<h3>Le piège du chemin relatif</h3>
+<p>Le chemin écrit dans un lien symbolique est interprété <b>depuis l'emplacement du lien</b>, et non depuis votre dossier courant. Un lien mal construit est <b>cassé</b> : il s'affiche en rouge sur fond noir.</p>
+<div class="cb" data-sh="bash" data-code="mkdir monREP&#10;#faux : le lien cherchera monREP/fichier_long.txt&#10;ln -s fichier_long.txt monREP/fl.txt&#10;#juste : depuis monREP, la cible est dans le dossier parent&#10;ln -sf ../fichier_long.txt monREP/fl.txt&#10;#ou, sans ambiguïté, un chemin absolu&#10;ln -s /home/user01/fichier_long.txt /home/user01/monREP/fl02.txt"></div>
+<div class="box astuce"><b>Deux méthodes sûres</b>Placez-vous dans le dossier où sera le lien et écrivez le chemin de la cible à partir de là, ou utilisez un chemin absolu. L'option <code>-f</code> remplace un lien existant.</div>
+
+<h3>Suppression et déplacement</h3>
+<p>Supprimer un lien symbolique ne supprime que le lien : la cible reste intacte. En revanche, si la cible est <b>supprimée</b>, <b>renommée</b> ou <b>déplacée</b>, le lien pointe dans le vide, comme une page web disparue (l'erreur 404). Recréer un fichier du même nom « répare » le lien, mais avec les nouvelles données, pas les anciennes.</p>
+</section>
+
+<section class="ch" id="physique" data-toc="Les liens physiques">
+<h2>Les liens physiques</h2>
+
+<h3>Un deuxième nom pour le même inode</h3>
+<p>Un <b>lien physique</b> (<i>hard link</i>), créé par <code>ln</code> sans option, n'est pas un fichier à part : c'est un <b>nouveau nom</b> qui pointe vers le <b>même inode</b>, donc vers les mêmes données. Le lien est un fichier ordinaire (type <code>-</code>), et rien ne le distingue de l'original : il n'y a pas d'« original » et de « copie », mais deux noms égaux.</p>
+<div class="cb" data-sh="bash" data-code="ln fichier_long.txt fl01.txt&#10;ls -li fichier_long.txt fl01.txt&#10;&gt;640 -rw-r--r-- 2 user01 user01 2048 10 déc. 11:02 fichier_long.txt&#10;&gt;640 -rw-r--r-- 2 user01 user01 2048 10 déc. 11:02 fl01.txt&#10;#même inode 640, compteur de liens à 2"></div>
+
+<h3>Le compteur de liens</h3>
+<p>Le nombre entre les droits et le propriétaire, dans <code>ls -l</code>, est le <b>nombre de liens physiques</b> de l'inode. Il augmente à chaque <code>ln</code> et diminue à chaque suppression. Les données ne sont effacées que lorsque le <b>dernier</b> nom est supprimé : le compteur passe à zéro et l'inode redevient disponible.</p>
+<figure class="fig"><svg viewBox="0 0 760 220" role="img" aria-label="Comparaison du lien symbolique et du lien physique">
+<defs><marker id="ar45" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<text class="s-t" x="185" y="20" text-anchor="middle">Lien symbolique</text>
+<rect class="s-box" x="30" y="40" width="130" height="34" rx="6"/><text class="s-m s-mono" x="95" y="62" text-anchor="middle">fl.txt</text>
+<rect class="s-box" x="210" y="40" width="140" height="34" rx="6"/><text class="s-m s-mono" x="280" y="62" text-anchor="middle">fichier_long.txt</text>
+<rect class="s-box" x="30" y="104" width="130" height="34" rx="6"/><text class="s-m" x="95" y="126" text-anchor="middle">inode 812</text>
+<rect class="s-box" x="210" y="104" width="140" height="34" rx="6" style="stroke:var(--ac)"/><text class="s-m" x="280" y="126" text-anchor="middle">inode 640</text>
+<rect class="s-box s-dash" x="30" y="168" width="130" height="34" rx="6"/><text class="s-m s-mono" x="95" y="190" text-anchor="middle">"fichier_long.txt"</text>
+<rect class="s-box" x="210" y="168" width="140" height="34" rx="6"/><text class="s-m" x="280" y="190" text-anchor="middle">données</text>
+<g marker-end="url(#ar45)"><path class="s-ln s-ac" d="M95 74V100"/><path class="s-ln s-ac" d="M95 138V164"/><path class="s-ln s-ac" d="M160 180C190 180 180 57 206 57"/><path class="s-ln s-ac" d="M280 74V100"/><path class="s-ln s-ac" d="M280 138V164"/></g>
+<text class="s-t" x="575" y="20" text-anchor="middle">Lien physique</text>
+<rect class="s-box" x="420" y="40" width="140" height="34" rx="6"/><text class="s-m s-mono" x="490" y="62" text-anchor="middle">fichier_long.txt</text>
+<rect class="s-box" x="590" y="40" width="140" height="34" rx="6"/><text class="s-m s-mono" x="660" y="62" text-anchor="middle">fl01.txt</text>
+<rect class="s-box" x="490" y="104" width="170" height="34" rx="6" style="stroke:var(--ac)"/><text class="s-m" x="575" y="126" text-anchor="middle">inode 640 · liens : 2</text>
+<rect class="s-box" x="505" y="168" width="140" height="34" rx="6"/><text class="s-m" x="575" y="190" text-anchor="middle">données</text>
+<g marker-end="url(#ar45)"><path class="s-ln s-ac" d="M490 74L550 100"/><path class="s-ln s-ac" d="M660 74L600 100"/><path class="s-ln s-ac" d="M575 138V164"/></g>
+</svg><figcaption><b>Figure 7.1</b> — À gauche, le lien a son propre inode et ne contient qu'un chemin. À droite, deux noms pour un seul inode.</figcaption></figure>
+
+<h3>Les limites</h3>
+<p>Un lien physique est insensible aux déplacements et aux renommages, puisque le système passe par l'inode et non par un chemin. Mais il a deux limites, imposées par son fonctionnement :</p>
+<ul>
+<li>il ne concerne que des <b>fichiers</b>, pas des dossiers ;</li>
+<li>il reste dans le <b>même système de fichiers</b> : une autre partition ou une clé USB a sa propre table d'inodes.</li>
+</ul>
+<div class="cb" data-sh="bash" data-code="ln /home/user01/notes.txt /media/user01/CLE/notes.txt&#10;&gt;ln: échec de création du lien physique '/media/user01/CLE/notes.txt' =&gt; '/home/user01/notes.txt': Lien croisé de périphérique invalide&#10;ln dossier lien_dossier&#10;&gt;ln: dossier : lien physique non autorisé pour un répertoire"></div>
+</section>
+
+<section class="ch" id="comparer" data-toc="Comparer les deux liens">
+<h2>Comparer les deux liens</h2>
+<table class="stack"><thead><tr><th>Critère</th><th>Lien symbolique <code>ln -s</code></th><th>Lien physique <code>ln</code></th></tr></thead><tbody>
+<tr><td data-l="Critère">Inode</td><td data-l="Symbolique">un inode à lui</td><td data-l="Physique">le même que la cible</td></tr>
+<tr><td data-l="Critère">Contenu</td><td data-l="Symbolique">le chemin de la cible</td><td data-l="Physique">les données elles-mêmes</td></tr>
+<tr><td data-l="Critère">Vers un dossier</td><td data-l="Symbolique">oui</td><td data-l="Physique">non</td></tr>
+<tr><td data-l="Critère">Autre partition</td><td data-l="Symbolique">oui</td><td data-l="Physique">non</td></tr>
+<tr><td data-l="Critère">Cible supprimée ou déplacée</td><td data-l="Symbolique">lien cassé</td><td data-l="Physique">données toujours accessibles</td></tr>
+<tr><td data-l="Critère">Visibilité dans ls -l</td><td data-l="Symbolique">type <code>l</code>, cyan, flèche <code>-&gt;</code></td><td data-l="Physique">fichier ordinaire, seul le compteur de liens le trahit</td></tr>
+</tbody></table>
+
+<h3>Un scénario complet</h3>
+<p>À partir d'un fichier <code>Edition</code> : un lien physique <code>edition1.txt</code>, un lien symbolique <code>/tmp/stag01/edition2.txt</code> vers edition1.txt, et un second lien physique <code>edition3.txt</code>. Puis on supprime edition1.txt.</p>
+<div class="cb" data-sh="bash" data-code="ln Edition edition1.txt&#10;mkdir /tmp/stag01&#10;ln -s /home/user01/edition1.txt /tmp/stag01/edition2.txt&#10;ln edition1.txt edition3.txt&#10;ls -l edition* Edition /tmp/stag01/edition2.txt&#10;&gt;-rw-r--r-- 3 user01 user01 186 10 déc. 09:42 Edition&#10;&gt;-rw-r--r-- 3 user01 user01 186 10 déc. 09:42 edition1.txt&#10;&gt;-rw-r--r-- 3 user01 user01 186 10 déc. 09:42 edition3.txt&#10;&gt;lrwxrwxrwx 1 user01 user01  25 10 déc. 11:30 /tmp/stag01/edition2.txt -&gt; /home/user01/edition1.txt&#10;rm edition1.txt&#10;cat /tmp/stag01/edition2.txt&#10;&gt;cat: /tmp/stag01/edition2.txt: Aucun fichier ou dossier de ce type&#10;cat edition3.txt&#10;#le contenu s'affiche : le compteur de liens est passé à 2"></div>
+<div class="box retiens"><b>Ce qu'il faut retenir</b>Le lien symbolique dépend d'un <b>chemin</b> : il casse si la cible bouge. Le lien physique dépend d'un <b>inode</b> : il survit tant qu'un nom existe, mais reste limité aux fichiers d'un même système de fichiers.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>- d l b c p s</code><p>types de fichiers</p></div><div><code>file</code><p>vrai type, d'après le contenu</p></div><div><code>inode · ls -i · stat</code><p>métadonnées, sans le nom</p></div><div><code>df -i</code><p>inodes disponibles</p></div>
+<div><code>cat · cat -n</code><p>lire un fichier court</p></div><div><code>cat &gt; fichier</code><p>écrire, Ctrl+D pour finir</p></div><div><code>more · less</code><p>lire page par page</p></div><div><code>/mot · n · G · q</code><p>touches de less</p></div>
+<div><code>head -n · tail -n</code><p>début, fin</p></div><div><code>tail -f</code><p>suivre un journal</p></div><div><code>wc -l</code><p>compter les lignes</p></div><div><code>ln -s · ln</code><p>lien symbolique, physique</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de fichiers, numéros d'inode, contenus et sorties de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

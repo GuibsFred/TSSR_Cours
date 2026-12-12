@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administration de Microsoft 365</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m14-c02',module:'Messagerie Cloud',chapter:'Cours 2',short:'Centre d’administration, utilisateurs et licences, Microsoft Graph PowerShell, boîtes aux lettres et groupes Exchange Online, règles de transport, connecteurs, clients de messagerie, mobiles, Entra Connect, rôles d’administration',quiz:[
+['Quel module PowerShell remplace MSOnline et AzureAD, retirés par Microsoft ?',['ExchangeOnlineManagement','Microsoft.Graph','ActiveDirectory','PnP.PowerShell'],1,'Connexion avec Connect-MgGraph.'],
+['Quel attribut faut-il renseigner avant d’attribuer une licence à un utilisateur ?',['Le service','L’emplacement d’utilisation (UsageLocation)','Le manager','Le numéro de téléphone'],1,'Certaines offres varient selon le pays.'],
+['Combien de temps un utilisateur supprimé reste-t-il restaurable ?',['24 heures','7 jours','30 jours','1 an'],2,'Il est ensuite supprimé définitivement avec sa boîte.'],
+['Quel type de boîte permet à plusieurs utilisateurs de lire et d’envoyer depuis une adresse commune, sans licence ?',['Boîte d’utilisateur','Boîte partagée','Contact de messagerie','Liste de distribution'],1,'Au-delà de 50 Go ou avec archivage, une licence est nécessaire.'],
+['Quelle permission permet de lire le contenu d’une boîte partagée ?',['Send As','Send on Behalf','Full Access (accès total)','Read Receipt'],2,'Send As permet d’envoyer en tant que la boîte.'],
+['Que crée un groupe Microsoft 365 en plus de la liste de membres ?',['Rien','Une boîte et un calendrier partagés, un site SharePoint, un plan Planner, un bloc-notes','Un compte d’ordinateur','Une GPO'],1,'C’est aussi la base d’une équipe Teams.'],
+['Quel protocole utilise Outlook pour se connecter à Exchange Online ?',['POP3','IMAP','MAPI sur HTTPS (port 443)','SMTP 25'],2,'Les mobiles utilisent ActiveSync ou l’application Outlook.'],
+['Quel enregistrement DNS permet à Outlook de trouver seul son serveur ?',['MX','CNAME autodiscover','PTR','SRV _ldap'],1,'Il pointe vers autodiscover.outlook.com.'],
+['Que fait Microsoft Entra Connect Sync ?',['Il sauvegarde les boîtes aux lettres','Il synchronise les comptes de l’Active Directory local vers Entra ID','Il chiffre les courriels','Il installe Office'],1,'Le cycle par défaut est de 30 minutes.'],
+['Avec la synchronisation de hachage de mot de passe, où l’utilisateur s’authentifie-t-il pour Microsoft 365 ?',['Sur le contrôleur de domaine local','Dans Entra ID, avec le même mot de passe que l’AD local','Il ne peut pas s’authentifier','Sur le serveur Entra Connect'],1,'Le mot de passe en clair ne quitte jamais l’AD local.'],
+['Quelle commande force une synchronisation différentielle immédiate ?',['Start-ADSyncSyncCycle -PolicyType Delta','gpupdate /force','Sync-AzureAD','repadmin /syncall'],0,'Initial lance une synchronisation complète.'],
+['Quel rôle confier à un technicien qui ne doit que réinitialiser des mots de passe ?',['Administrateur général','Administrateur du support technique (Helpdesk)','Administrateur de facturation','Administrateur Exchange'],1,'Principe du moindre privilège ; limitez les administrateurs généraux à 2 à 4 comptes.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Messagerie Cloud · Cours 2</div>
+<h1>Administration de Microsoft 365</h1>
+<p class="lead">Une fois le tenant créé, l'administrateur crée les comptes, attribue les licences, configure la messagerie et relie l'annuaire local au cloud. Ce cours présente le centre d'administration et l'administration en PowerShell avec Microsoft Graph et Exchange Online. Il détaille les destinataires et les groupes Exchange, les règles de transport et les connecteurs, ainsi que la connexion des clients et des mobiles. Il se termine par la synchronisation Entra Connect et la délégation par rôles.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 70 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>créer des utilisateurs et attribuer des licences, dans la console et en PowerShell ;</li>
+<li>choisir le bon type de boîte aux lettres et de groupe ;</li>
+<li>gérer quotas, délégations, règles de transport et connecteurs ;</li>
+<li>dépanner la connexion des clients (autodiscover, fichiers PST et OST) ;</li>
+<li>synchroniser un Active Directory local avec Entra Connect ;</li>
+<li>déléguer l'administration avec les rôles.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="consoles" data-toc="Les consoles d’administration">
+<h2>Les consoles d'administration</h2>
+<p>Le <b>centre d'administration Microsoft 365</b> (<code>admin.microsoft.com</code>) donne accès aux tâches courantes : utilisateurs, groupes, licences, domaines, facturation, état des services et centre de messages. Chaque service a en plus son propre centre spécialisé.</p>
+<table class="stack"><thead><tr><th>Centre</th><th>Adresse</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Centre">Microsoft 365</td><td data-l="Adresse"><code>admin.microsoft.com</code></td><td data-l="Usage">utilisateurs, licences, domaines, facturation, santé des services</td></tr>
+<tr><td data-l="Centre">Microsoft Entra</td><td data-l="Adresse"><code>entra.microsoft.com</code></td><td data-l="Usage">identités, groupes, rôles, MFA, accès conditionnel, synchronisation</td></tr>
+<tr><td data-l="Centre">Exchange</td><td data-l="Adresse"><code>admin.exchange.microsoft.com</code></td><td data-l="Usage">destinataires, flux de courrier, règles, connecteurs, suivi des messages</td></tr>
+<tr><td data-l="Centre">SharePoint, Teams</td><td data-l="Adresse"><code>entreprise-admin.sharepoint.com</code>, <code>admin.teams.microsoft.com</code></td><td data-l="Usage">sites, partage externe ; équipes, réunions, téléphonie</td></tr>
+<tr><td data-l="Centre">Microsoft Defender, Purview, Intune</td><td data-l="Adresse"><code>security.microsoft.com</code>, <code>purview.microsoft.com</code>, <code>intune.microsoft.com</code></td><td data-l="Usage">sécurité, conformité, gestion des appareils (cours suivant)</td></tr>
+</tbody></table>
+<p>Pour les tâches en masse ou répétitives, PowerShell reste indispensable. Les anciens modules <b>MSOnline</b> et <b>AzureAD</b>, que l'on trouve encore dans beaucoup de documentations, ont été <b>retirés</b> par Microsoft en 2025 : utilisez les modules actuels.</p>
+<table class="stack"><thead><tr><th>Module</th><th>Connexion</th><th>Périmètre</th></tr></thead><tbody>
+<tr><td data-l="Module"><code>Microsoft.Graph</code></td><td data-l="Connexion"><code>Connect-MgGraph</code></td><td data-l="Périmètre">utilisateurs, groupes, licences, rôles, appareils (Entra ID)</td></tr>
+<tr><td data-l="Module"><code>ExchangeOnlineManagement</code></td><td data-l="Connexion"><code>Connect-ExchangeOnline</code> (et <code>Connect-IPPSSession</code> pour la conformité)</td><td data-l="Périmètre">boîtes, groupes de distribution, règles de transport, suivi</td></tr>
+<tr><td data-l="Module"><code>MicrosoftTeams</code></td><td data-l="Connexion"><code>Connect-MicrosoftTeams</code></td><td data-l="Périmètre">équipes, stratégies Teams</td></tr>
+<tr><td data-l="Module"><code>Microsoft.Online.SharePoint.PowerShell</code></td><td data-l="Connexion"><code>Connect-SPOService</code></td><td data-l="Périmètre">sites et paramètres SharePoint, OneDrive</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#installer les modules (une fois) puis se connecter&#10;{PS C:\&gt;}Install-Module Microsoft.Graph, ExchangeOnlineManagement -Scope CurrentUser&#10;{PS C:\&gt;}Connect-MgGraph -Scopes &quot;User.ReadWrite.All&quot;, &quot;Group.ReadWrite.All&quot;, &quot;Organization.Read.All&quot;&#10;{PS C:\&gt;}Get-MgContext | Select-Object Account, TenantId, Scopes&#10;{PS C:\&gt;}Connect-ExchangeOnline -UserPrincipalName admin01@entreprise.fr"></div>
+<div class="box def"><b>Les étendues (scopes) de Graph</b>Avec <code>Connect-MgGraph</code>, on demande explicitement les autorisations nécessaires (<code>User.Read.All</code> pour lire, <code>User.ReadWrite.All</code> pour modifier…). Un administrateur doit les approuver la première fois. Demandez uniquement ce dont le script a besoin.</div>
+</section>
+
+<section class="ch" id="utilisateurs" data-toc="Utilisateurs et licences">
+<h2>Utilisateurs et licences</h2>
+<h3>Deux sortes de comptes</h3>
+<div class="cmp"><div><b>Compte cloud</b><p>Créé et géré uniquement dans Microsoft 365 (Entra ID). Adapté aux petites structures sans Active Directory local. Son mot de passe est propre au cloud.</p></div><div><b>Compte synchronisé</b><p>Créé et géré dans l'Active Directory local, puis copié dans Entra ID par Entra Connect. Ses attributs se modifient côté local. Avec la synchronisation du hachage, l'utilisateur garde le même mot de passe partout.</p></div></div>
+<p>Méthodes de création : un par un dans le centre d'administration, en masse par un fichier CSV (modèle téléchargeable dans la console), en PowerShell, ou par synchronisation.</p>
+<p>À la création d'un compte, on choisit :</p>
+<ul>
+<li>le nom d'utilisateur et le domaine : <code>user01@entreprise.fr</code> ;</li>
+<li>le mot de passe, généré ou imposé, avec changement obligatoire à la première connexion ;</li>
+<li>l'<b>emplacement</b> d'utilisation (pays), <b>obligatoire</b> pour attribuer une licence ;</li>
+<li>les licences et les applications activées ;</li>
+<li>un rôle d'administration éventuel ;</li>
+<li>les informations du profil (service, poste, responsable) : plus elles sont complètes, plus les groupes dynamiques et les règles seront fins.</li>
+</ul>
+<p>Un utilisateur supprimé reste <b>30 jours</b> dans les utilisateurs supprimés, d'où on peut le restaurer avec sa boîte aux lettres et son OneDrive.</p>
+
+<h3>Les licences</h3>
+<p>Chaque offre achetée apparaît comme un <b>SKU</b> (par exemple <code>SPB</code> pour Business Premium, <code>ENTERPRISEPACK</code> pour Office 365 E3), avec un nombre de licences achetées et attribuées. Exchange Online existe aussi seul : <b>Plan 1</b> (boîte de 50 Go) et <b>Plan 2</b> (100 Go, archivage étendu). La console permet d'attribuer, de retirer ou de remplacer une licence, et de repérer les utilisateurs sans licence.</p>
+<div class="box astuce"><b>Licences par groupe</b>Dans Entra ID (avec une licence P1, incluse dans Business Premium et E3), on peut attribuer une licence à un <b>groupe</b> : tout membre la reçoit automatiquement, et la perd en quittant le groupe. C'est plus fiable qu'une attribution compte par compte.</div>
+<div class="cb" data-sh="ps" data-code="#créer un utilisateur cloud&#10;{PS C:\&gt;}$mdp = @{ Password = &quot;Bienvenue-2026!&quot;; ForceChangePasswordNextSignIn = $true }&#10;{PS C:\&gt;}New-MgUser -DisplayName &quot;Jean Martin&quot; -GivenName Jean -Surname Martin -UserPrincipalName jmartin@entreprise.fr -MailNickname jmartin -PasswordProfile $mdp -AccountEnabled -UsageLocation FR -Department Comptabilité&#10;#licences disponibles et consommées&#10;{PS C:\&gt;}Get-MgSubscribedSku | Select-Object SkuPartNumber, ConsumedUnits, @{n=&quot;Achetées&quot;;e={$_.PrepaidUnits.Enabled}}&#10;#attribuer puis retirer une licence&#10;{PS C:\&gt;}$sku = Get-MgSubscribedSku | Where-Object SkuPartNumber -eq &quot;SPB&quot;&#10;{PS C:\&gt;}Set-MgUserLicense -UserId jmartin@entreprise.fr -AddLicenses @{SkuId = $sku.SkuId} -RemoveLicenses @()&#10;{PS C:\&gt;}Set-MgUserLicense -UserId jmartin@entreprise.fr -AddLicenses @() -RemoveLicenses @($sku.SkuId)&#10;#utilisateurs du service comptable sans licence&#10;{PS C:\&gt;}Get-MgUser -All -Filter &quot;department eq &#39;Comptabilité&#39; and assignedLicenses/`$count eq 0&quot; -ConsistencyLevel eventual -CountVariable n"></div>
+</section>
+
+<section class="ch" id="destinataires" data-toc="Les destinataires Exchange Online">
+<h2>Les destinataires Exchange Online</h2>
+<p>Un utilisateur qui reçoit une licence incluant Exchange obtient automatiquement une boîte aux lettres. Exchange connaît plusieurs autres types de destinataires.</p>
+<table class="stack"><thead><tr><th>Destinataire</th><th>Usage</th><th>Licence</th></tr></thead><tbody>
+<tr><td data-l="Destinataire"><b>Boîte d'utilisateur</b></td><td data-l="Usage">messagerie, calendrier et contacts d'une personne</td><td data-l="Licence">oui</td></tr>
+<tr><td data-l="Destinataire"><b>Boîte partagée</b></td><td data-l="Usage">adresse commune consultée par plusieurs personnes (<code>contact@</code>, <code>support@</code>) ; une seule copie de chaque message</td><td data-l="Licence">non, jusqu'à 50 Go sans archivage</td></tr>
+<tr><td data-l="Destinataire"><b>Boîte de salle</b></td><td data-l="Usage">réservation d'une salle de réunion par invitation</td><td data-l="Licence">non</td></tr>
+<tr><td data-l="Destinataire"><b>Boîte d'équipement</b></td><td data-l="Usage">réservation d'un matériel (vidéoprojecteur, véhicule)</td><td data-l="Licence">non</td></tr>
+<tr><td data-l="Destinataire"><b>Contact de messagerie</b></td><td data-l="Usage">adresse externe (fournisseur) affichée dans le carnet d'adresses</td><td data-l="Licence">non</td></tr>
+<tr><td data-l="Destinataire"><b>Utilisateur de messagerie</b></td><td data-l="Usage">personne qui peut se connecter au tenant mais dont la messagerie est ailleurs (prestataire)</td><td data-l="Licence">selon les services utilisés</td></tr>
+</tbody></table>
+
+<h3>Les réglages d'une boîte aux lettres</h3>
+<ul>
+<li><b>Adresses</b> : adresse principale et alias (proxyAddresses). Pour un compte synchronisé, on les modifie dans l'AD local.</li>
+<li><b>Options de remise</b> : transfert vers une autre adresse, restrictions d'expéditeurs, taille maximale des messages.</li>
+<li><b>Protocoles</b> : MAPI, ActiveSync, OWA, POP, IMAP activables par boîte. POP et IMAP ne donnent accès ni au calendrier ni aux contacts : désactivez-les si personne ne s'en sert.</li>
+<li><b>Quotas</b> : avertissement, interdiction d'envoi, interdiction d'envoi et de réception. Ils se règlent en PowerShell.</li>
+<li><b>Rétention des éléments supprimés</b> : 14 jours par défaut, jusqu'à 30 jours.</li>
+<li><b>Archive</b> : boîte d'archive en ligne, activable par utilisateur.</li>
+<li><b>Conservation pour litige</b> (litigation hold) : conserve tout le contenu, y compris ce que l'utilisateur supprime, pour des raisons juridiques.</li>
+<li><b>Délégations</b> : <b>Accès total</b> (lire la boîte), <b>Envoyer en tant que</b> (le destinataire voit la boîte comme expéditeur), <b>Envoyer de la part de</b> (« user01 de la part de support »).</li>
+</ul>
+<div class="cb" data-sh="ps" data-code="#quotas et rétention d’une boîte&#10;{PS C:\&gt;}Set-Mailbox jmartin@entreprise.fr -IssueWarningQuota 45GB -ProhibitSendQuota 48GB -ProhibitSendReceiveQuota 50GB -RetainDeletedItemsFor 30&#10;{PS C:\&gt;}Get-Mailbox jmartin@entreprise.fr | Format-List *Quota*, RetainDeletedItemsFor&#10;#activer l’archive, couper POP et IMAP&#10;{PS C:\&gt;}Enable-Mailbox jmartin@entreprise.fr -Archive&#10;{PS C:\&gt;}Set-CASMailbox jmartin@entreprise.fr -PopEnabled $false -ImapEnabled $false&#10;#boîte partagée support@ avec ses délégations&#10;{PS C:\&gt;}New-Mailbox -Shared -Name &quot;Support&quot; -Alias support -PrimarySmtpAddress support@entreprise.fr&#10;{PS C:\&gt;}Add-MailboxPermission -Identity support@entreprise.fr -User jmartin@entreprise.fr -AccessRights FullAccess -InheritanceType All&#10;{PS C:\&gt;}Add-RecipientPermission -Identity support@entreprise.fr -Trustee jmartin@entreprise.fr -AccessRights SendAs -Confirm:$false&#10;#salle et équipement&#10;{PS C:\&gt;}New-Mailbox -Room -Name &quot;Salle Loire&quot; -Alias salle-loire&#10;{PS C:\&gt;}New-Mailbox -Equipment -Name &quot;Vidéoprojecteur 1&quot; -Alias videoproj1&#10;#boîtes supprimées encore récupérables&#10;{PS C:\&gt;}Get-Mailbox -SoftDeletedMailbox | Select-Object DisplayName, WhenSoftDeleted"></div>
+<div class="box note"><b>Messages envoyés depuis une boîte partagée</b>Par défaut, un message envoyé « en tant que » la boîte partagée est rangé dans les éléments envoyés de l'utilisateur, pas dans ceux de la boîte. <code>Set-Mailbox support@entreprise.fr -MessageCopyForSentAsEnabled $true</code> en garde aussi une copie dans la boîte partagée.</div>
+</section>
+
+<section class="ch" id="groupes" data-toc="Les groupes">
+<h2>Les groupes</h2>
+<table class="stack"><thead><tr><th>Groupe</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Groupe"><b>Groupe Microsoft 365</b></td><td data-l="Usage">collaboration : boîte de réception et calendrier partagés, site SharePoint, plan Planner, bloc-notes OneNote ; base d'une équipe Teams. Appartenance fixe ou dynamique.</td></tr>
+<tr><td data-l="Groupe"><b>Liste de distribution</b></td><td data-l="Usage">envoyer un message à plusieurs personnes avec une seule adresse (chacune reçoit sa copie)</td></tr>
+<tr><td data-l="Groupe"><b>Liste de distribution dynamique</b></td><td data-l="Usage">mêmes usages, mais les membres sont calculés à l'envoi d'après leurs attributs (service, ville)</td></tr>
+<tr><td data-l="Groupe"><b>Groupe de sécurité</b></td><td data-l="Usage">donner des droits (sites SharePoint, applications, licences)</td></tr>
+<tr><td data-l="Groupe"><b>Groupe de sécurité à extension messagerie</b></td><td data-l="Usage">donner des droits et écrire au groupe avec une même adresse</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#liste de distribution classique et liste dynamique&#10;{PS C:\&gt;}New-DistributionGroup -Name &quot;Direction&quot; -Alias direction -PrimarySmtpAddress direction@entreprise.fr -Members jmartin@entreprise.fr, user01@entreprise.fr&#10;{PS C:\&gt;}New-DynamicDistributionGroup -Name &quot;Tout Nantes&quot; -Alias tout-nantes -RecipientFilter &quot;(RecipientType -eq &#39;UserMailbox&#39;) -and (Office -eq &#39;Nantes&#39;)&quot;&#10;{PS C:\&gt;}Get-DynamicDistributionGroupMember &quot;Tout Nantes&quot; | Select-Object Name&#10;#groupe Microsoft 365 en Graph&#10;{PS C:\&gt;}New-MgGroup -DisplayName &quot;Projet Migration&quot; -MailEnabled -MailNickname projet-migration -SecurityEnabled:$false -GroupTypes &quot;Unified&quot;"></div>
+</section>
+
+<section class="ch" id="flux" data-toc="Le flux de messagerie">
+<h2>Le flux de messagerie</h2>
+<h3>Les domaines acceptés</h3>
+<p>Un <b>domaine accepté</b> est un domaine DNS pour lequel Exchange Online envoie et reçoit du courrier. Un domaine <b>faisant autorité</b> a toutes ses boîtes dans le tenant ; un domaine en <b>relais interne</b> en a une partie ailleurs (serveur Exchange local en hybride), et le courrier inconnu est transmis par un connecteur.</p>
+
+<h3>Le suivi des messages</h3>
+<p>Quand un utilisateur affirme qu'un message n'est jamais arrivé, le <b>suivi des messages</b> (message trace) du centre Exchange indique s'il a été reçu, remis, mis en quarantaine ou rejeté, et pourquoi.</p>
+<div class="cb" data-sh="ps" data-code="#messages reçus de l’extérieur par jmartin depuis deux jours&#10;{PS C:\&gt;}Get-MessageTraceV2 -RecipientAddress jmartin@entreprise.fr -StartDate (Get-Date).AddDays(-2) -EndDate (Get-Date) | Select-Object Received, SenderAddress, Subject, Status"></div>
+
+<h3>Les règles de transport</h3>
+<p>Une <b>règle de flux de messagerie</b> (règle de transport) s'applique à tous les messages qui traversent l'organisation. Elle se compose de <b>conditions</b> (expéditeur, destinataire, mots ou expressions régulières dans l'objet ou les pièces jointes), d'<b>actions</b> et d'<b>exceptions</b>. Elle permet de :</p>
+<ul>
+<li>ajouter une mention légale ou un avertissement « message externe » ;</li>
+<li>bloquer certains types de pièces jointes ou empêcher deux services d'échanger des courriels ;</li>
+<li>chiffrer automatiquement les messages contenant un mot-clé ;</li>
+<li>soumettre certains messages à l'approbation d'un responsable, ou en mettre un en copie cachée ;</li>
+<li>contourner le filtrage antispam pour un partenaire de confiance.</li>
+</ul>
+<p>Les règles s'appliquent par <b>priorité</b> (0 = la première). Des conditions qui se chevauchent peuvent produire des effets inattendus : testez une nouvelle règle en mode audit avant de l'appliquer.</p>
+<div class="cb" data-sh="ps" data-code="#bandeau d’avertissement sur les messages venant de l’extérieur&#10;{PS C:\&gt;}New-TransportRule -Name &quot;Avertissement externe&quot; -FromScope NotInOrganization -SentToScope InOrganization -ApplyHtmlDisclaimerLocation Prepend -ApplyHtmlDisclaimerText &quot;&lt;p style=&#39;color:#b00&#39;&gt;Message externe : méfiez-vous des liens et pièces jointes.&lt;/p&gt;&quot; -Mode AuditAndNotify&#10;{PS C:\&gt;}Get-TransportRule | Select-Object Name, Priority, State, Mode"></div>
+
+<h3>Les connecteurs</h3>
+<p>Sans configuration particulière, la messagerie fonctionne sans connecteur. On en crée pour :</p>
+<ul>
+<li>relier Exchange Online à un serveur Exchange local (déploiement hybride) ;</li>
+<li>imposer TLS, ou un chemin précis, vers un partenaire ;</li>
+<li>accepter le courrier d'un relais interne qui centralise les envois des <b>imprimantes, scanners et applications</b>.</li>
+</ul>
+<figure class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="Relais SMTP interne vers Exchange Online">
+<defs><marker id="ar128" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="15" y="15" width="150" height="40" rx="8"/><text class="s-m" x="90" y="40">Copieur (scan to mail)</text>
+<rect class="s-box" x="15" y="85" width="150" height="40" rx="8"/><text class="s-m" x="90" y="110">Logiciel de paie</text>
+<rect class="s-box" x="15" y="155" width="150" height="40" rx="8"/><text class="s-m" x="90" y="180">Intranet RH</text>
+<rect class="s-box" x="245" y="75" width="170" height="60" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="330" y="100">Relais SMTP interne</text><text class="s-mono" x="330" y="120">srv-smtp01</text>
+<rect class="s-box" x="510" y="70" width="230" height="70" rx="10"/><text class="s-t" x="625" y="95">Exchange Online</text><text class="s-m" x="625" y="115">connecteur entrant</text><text class="s-m" x="625" y="130">(IP publique ou certificat)</text>
+<text class="s-m" x="205" y="70">SMTP 25</text><text class="s-m" x="462" y="95">TLS</text></g>
+<path class="s-ln" d="M165 35L243 90" marker-end="url(#ar128)"/><path class="s-ln" d="M165 105L243 105" marker-end="url(#ar128)"/><path class="s-ln" d="M165 175L243 120" marker-end="url(#ar128)"/>
+<path class="s-ln" d="M415 105L508 105" marker-end="url(#ar128)"/>
+</svg><figcaption><b>Figure 5.1</b> — Les équipements envoient sans authentification au relais interne, seul autorisé à joindre Exchange Online par un connecteur.</figcaption></figure>
+<p>Le relais simplifie la configuration des équipements, souvent incapables de s'authentifier en TLS. Il limite aussi les machines qui parlent SMTP vers l'extérieur et le nombre d'adresses à déclarer dans le SPF. Pour un seul équipement récent, la soumission authentifiée sur <code>smtp.office365.com:587</code> avec une boîte dédiée suffit.</p>
+</section>
+
+<section class="ch" id="clients" data-toc="La connexion des clients">
+<h2>La connexion des clients</h2>
+<table class="stack"><thead><tr><th>Protocole</th><th>Port</th><th>Client</th></tr></thead><tbody>
+<tr><td data-l="Protocole">MAPI sur HTTPS</td><td data-l="Port">443</td><td data-l="Client">Outlook pour Windows et Mac</td></tr>
+<tr><td data-l="Protocole">HTTPS (Outlook sur le web)</td><td data-l="Port">443</td><td data-l="Client">navigateur</td></tr>
+<tr><td data-l="Protocole">ActiveSync, application Outlook mobile</td><td data-l="Port">443</td><td data-l="Client">smartphones et tablettes</td></tr>
+<tr><td data-l="Protocole">IMAPS / POP3S</td><td data-l="Port">993 / 995</td><td data-l="Client">clients tiers, avec authentification moderne (OAuth) obligatoire</td></tr>
+<tr><td data-l="Protocole">SMTP Submission</td><td data-l="Port">587</td><td data-l="Client">envoi depuis un client tiers ou un équipement</td></tr>
+</tbody></table>
+<div class="box danger"><b>Fin de l'authentification de base</b>Microsoft a désactivé l'authentification de base (identifiant et mot de passe envoyés tels quels) pour POP, IMAP, ActiveSync et EWS. Un vieux client ou un équipement qui n'accepte pas OAuth ne peut plus se connecter : il faut le remplacer ou passer par un relais.</div>
+
+<h3>La découverte automatique</h3>
+<p>À l'ouverture d'Outlook, l'utilisateur saisit seulement son adresse. Outlook interroge le DNS (<code>autodiscover.entreprise.fr</code>, CNAME vers <code>autodiscover.outlook.com</code>), envoie l'adresse et reçoit un fichier XML de paramètres, puis se connecte à Exchange Online. En cas d'échec, testez avec l'outil <b>Microsoft Remote Connectivity Analyzer</b> (<code>testconnectivity.microsoft.com</code>) ou, dans Outlook, Ctrl + clic droit sur l'icône de la zone de notification › <i>Tester la configuration automatique de la messagerie</i>.</p>
+
+<h3>Les fichiers de données d'Outlook</h3>
+<table class="stack"><thead><tr><th>Fichier</th><th>Contenu</th><th>En cas de problème</th></tr></thead><tbody>
+<tr><td data-l="Fichier"><code>.ost</code> (Offline Storage Table)</td><td data-l="Contenu">copie locale en cache d'une boîte Exchange ou IMAP</td><td data-l="Problème">le supprimer (Outlook fermé) : il est reconstruit depuis le serveur</td></tr>
+<tr><td data-l="Fichier"><code>.pst</code> (Personal Storage Table)</td><td data-l="Contenu">archive locale ou boîte POP : seule copie des données</td><td data-l="Problème">réparer avec <code>scanpst.exe</code> ; le sauvegarder ; à éviter en entreprise</td></tr>
+<tr><td data-l="Fichier"><code>.nst</code></td><td data-l="Contenu">conversations de groupes</td><td data-l="Problème">reconstruit automatiquement</td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="#emplacements par défaut&#10;{C:\&gt;}dir %LOCALAPPDATA%\Microsoft\Outlook\*.ost&#10;{C:\&gt;}dir &quot;%USERPROFILE%\Documents\Fichiers Outlook\*.pst&quot;&#10;#réparer un PST (Outlook fermé)&#10;{C:\&gt;}&quot;C:\Program Files\Microsoft Office\root\Office16\SCANPST.EXE&quot;&#10;#démarrer Outlook en mode sans échec, sans compléments&#10;{C:\&gt;}outlook.exe /safe"></div>
+</section>
+
+<section class="ch" id="mobiles" data-toc="La gestion des appareils mobiles">
+<h2>La gestion des appareils mobiles</h2>
+<p>Les smartphones accèdent aux courriels et aux fichiers de l'entreprise : il faut pouvoir imposer un code, chiffrer et effacer les données en cas de perte. C'est le rôle du <b>MDM</b> (Mobile Device Management), intégré dans une suite plus large de gestion de la mobilité (EMM ou UEM). Chez Microsoft, l'outil complet est <b>Intune</b> ; Microsoft 365 propose aussi une version de base (<i>Mobilité et sécurité de base</i>).</p>
+<table class="stack"><thead><tr><th>Modèle</th><th>Principe</th><th>Gestion</th></tr></thead><tbody>
+<tr><td data-l="Modèle"><b>BYOD</b> (Bring Your Own Device)</td><td data-l="Principe">l'utilisateur travaille avec son appareil personnel</td><td data-l="Gestion">on protège seulement les applications et données de l'entreprise (MAM), sans contrôler l'appareil</td></tr>
+<tr><td data-l="Modèle"><b>CYOD</b> (Choose Your Own Device)</td><td data-l="Principe">l'utilisateur choisit dans un catalogue fourni par l'entreprise</td><td data-l="Gestion">appareil géré, parc homogène</td></tr>
+<tr><td data-l="Modèle"><b>COPE</b> (Corporate Owned, Personally Enabled)</td><td data-l="Principe">appareil de l'entreprise, usage personnel autorisé</td><td data-l="Gestion">appareil géré, profil professionnel séparé</td></tr>
+</tbody></table>
+<p>Une stratégie de sécurité mobile peut imposer :</p>
+<ul>
+<li>un code non trivial et sa longueur minimale ;</li>
+<li>l'effacement après un nombre d'échecs ;</li>
+<li>le verrouillage après inactivité ;</li>
+<li>le chiffrement de l'appareil ;</li>
+<li>le blocage des captures d'écran, de la sauvegarde dans un cloud personnel ou du stockage amovible.</li>
+</ul>
+<p>On l'applique à un groupe de sécurité. L'inscription des appareils avec un domaine personnalisé demande deux CNAME : <code>EnterpriseEnrollment</code> vers <code>EnterpriseEnrollment.manage.microsoft.com</code> et <code>EnterpriseRegistration</code> vers <code>EnterpriseRegistration.windows.net</code>.</p>
+</section>
+
+<section class="ch" id="sync" data-toc="Synchroniser l’Active Directory">
+<h2>Synchroniser l'Active Directory local</h2>
+<p>Sans synchronisation, l'utilisateur a deux comptes et deux mots de passe : un dans l'AD local, un dans Entra ID. <b>Microsoft Entra Connect Sync</b> (anciennement Azure AD Connect), installé sur un serveur membre du domaine, copie les utilisateurs, groupes et contacts de l'AD vers Entra ID. Toute création, modification, désactivation ou suppression faite localement est répercutée. On peut filtrer par domaine, OU ou attribut.</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Synchronisation de l'AD local vers Entra ID">
+<defs><marker id="ar129" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="15" y="40" width="200" height="110" rx="10"/><text class="s-t" x="115" y="65">AD local</text><text class="s-mono" x="115" y="88">entreprise.lan</text><text class="s-m" x="115" y="110">srv-ad01</text><text class="s-m" x="115" y="128">UPN user01@entreprise.fr</text>
+<rect class="s-box" x="285" y="60" width="190" height="70" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="88">Entra Connect Sync</text><text class="s-m" x="380" y="108">srv-sync01 · cycle 30 min</text>
+<rect class="s-box" x="545" y="40" width="200" height="110" rx="10"/><text class="s-t" x="645" y="65">Microsoft Entra ID</text><text class="s-mono" x="645" y="88">entreprise.fr</text><text class="s-m" x="645" y="110">Exchange, Teams,</text><text class="s-m" x="645" y="128">SharePoint, OneDrive</text>
+<text class="s-m" x="250" y="52">LDAP</text><text class="s-m" x="510" y="52">HTTPS</text><text class="s-m" x="380" y="175">comptes, groupes, hachages de mots de passe →</text><text class="s-m" x="380" y="192">← réécriture des mots de passe (option)</text></g>
+<path class="s-ln" d="M215 95L283 95" marker-end="url(#ar129)"/><path class="s-ln" d="M475 95L543 95" marker-end="url(#ar129)"/>
+</svg><figcaption><b>Figure 8.1</b> — Entra Connect lit l'annuaire local et alimente Entra ID ; la réécriture renvoie vers l'AD les mots de passe changés dans le cloud.</figcaption></figure>
+<table class="stack"><thead><tr><th>Méthode d'authentification</th><th>Fonctionnement</th></tr></thead><tbody>
+<tr><td data-l="Méthode"><b>Synchronisation du hachage</b> (PHS, recommandée)</td><td data-l="Fonctionnement">un hachage du hachage du mot de passe est envoyé à Entra ID ; l'utilisateur s'authentifie dans le cloud avec le même mot de passe, même si l'AD local est indisponible</td></tr>
+<tr><td data-l="Méthode"><b>Authentification directe</b> (PTA)</td><td data-l="Fonctionnement">Entra ID transmet la vérification à des agents installés localement : le mot de passe n'est vérifié que par l'AD</td></tr>
+<tr><td data-l="Méthode"><b>Fédération</b> (AD FS)</td><td data-l="Fonctionnement">l'authentification est déléguée à une ferme AD FS locale ; complexe, réservée à des besoins particuliers</td></tr>
+</tbody></table>
+<p>La <b>réécriture du mot de passe</b> (password writeback, licence Entra ID P1) permet à un utilisateur de réinitialiser lui-même son mot de passe en ligne : le nouveau mot de passe est réécrit dans l'AD local.</p>
+
+<h3>Mise en œuvre</h3>
+<ol class="steps">
+<li>Vérifier le domaine public (<code>entreprise.fr</code>) dans le tenant.</li>
+<li>Si le domaine AD n'est pas routable (<code>entreprise.lan</code>), ajouter un <b>suffixe UPN</b> <code>entreprise.fr</code> dans <i>Domaines et approbations Active Directory</i>, puis l'appliquer aux utilisateurs : leur identifiant cloud sera <code>user01@entreprise.fr</code>.</li>
+<li>Nettoyer l'annuaire : doublons, attributs <code>mail</code> et <code>proxyAddresses</code> incohérents (outil IdFix).</li>
+<li>Installer Entra Connect sur un serveur membre dédié, avec un compte d'administrateur général du tenant et un compte d'administrateur de l'entreprise pour la configuration. L'assistant crée un <b>compte de service dédié</b> à la lecture de l'AD : n'utilisez jamais un compte d'administrateur générique pour un service.</li>
+<li>Choisir la méthode d'authentification et filtrer les OU à synchroniser.</li>
+<li>Vérifier dans le centre d'administration que les comptes apparaissent comme synchronisés, puis leur <b>attribuer des licences</b> : la synchronisation n'en donne pas.</li>
+</ol>
+<div class="cb" data-sh="ps" data-code="#ajouter le suffixe UPN et l’appliquer aux utilisateurs d’une OU&#10;{PS C:\&gt;}Get-ADForest | Set-ADForest -UPNSuffixes @{Add=&quot;entreprise.fr&quot;}&#10;{PS C:\&gt;}Get-ADUser -Filter * -SearchBase &quot;OU=Utilisateurs,DC=entreprise,DC=lan&quot; | ForEach-Object { Set-ADUser $_ -UserPrincipalName (&quot;{0}@entreprise.fr&quot; -f $_.SamAccountName) }&#10;#sur le serveur Entra Connect : état du planificateur et synchronisation forcée&#10;{PS C:\&gt;}Get-ADSyncScheduler | Select-Object SyncCycleEnabled, CurrentlyEffectiveSyncCycleInterval, NextSyncCycleStartTimeInUTC&#10;{PS C:\&gt;}Start-ADSyncSyncCycle -PolicyType Delta&#10;{PS C:\&gt;}Start-ADSyncSyncCycle -PolicyType Initial"></div>
+<p>Le serveur propose aussi des outils graphiques : l'assistant Entra Connect (pour modifier la configuration), le <b>Synchronization Service Manager</b> (historique et erreurs de chaque cycle) et le <b>Synchronization Rules Editor</b> (règles de correspondance des attributs : ne modifiez jamais les règles par défaut, créez-en de nouvelles de priorité plus élevée).</p>
+<div class="box astuce"><b>Entra Cloud Sync</b>Pour des besoins simples, Microsoft propose aussi <b>Entra Cloud Sync</b> : un agent léger, piloté depuis le cloud, sans base locale. Il gère plusieurs forêts déconnectées et peut être installé sur plusieurs serveurs pour la redondance.</div>
+</section>
+
+<section class="ch" id="roles" data-toc="Les rôles d’administration">
+<h2>Les rôles d'administration</h2>
+<p>Microsoft 365 applique le <b>RBAC</b> (Role-Based Access Control) : on attribue à chaque technicien un rôle qui ne contient que les actions nécessaires.</p>
+<table class="stack"><thead><tr><th>Rôle</th><th>Droits</th></tr></thead><tbody>
+<tr><td data-l="Rôle"><b>Administrateur général</b> (Global Administrator)</td><td data-l="Droits">tout ; à réserver à 2 à 4 comptes protégés par MFA, dont un compte d'urgence</td></tr>
+<tr><td data-l="Rôle">Administrateur des utilisateurs</td><td data-l="Droits">créer, modifier et supprimer utilisateurs et groupes, réinitialiser les mots de passe des non-administrateurs</td></tr>
+<tr><td data-l="Rôle">Administrateur du support technique (Helpdesk)</td><td data-l="Droits">réinitialiser les mots de passe, gérer les demandes de support</td></tr>
+<tr><td data-l="Rôle">Administrateur de facturation</td><td data-l="Droits">achats, abonnements, factures</td></tr>
+<tr><td data-l="Rôle">Administrateur des licences</td><td data-l="Droits">attribuer et retirer des licences</td></tr>
+<tr><td data-l="Rôle">Administrateur Exchange, SharePoint, Teams</td><td data-l="Droits">administration complète d'un seul service</td></tr>
+<tr><td data-l="Rôle">Lecteur général</td><td data-l="Droits">tout voir sans rien modifier (auditeur)</td></tr>
+</tbody></table>
+<p>Exchange Online dispose en plus de ses propres <b>groupes de rôles</b> (Organization Management, Recipient Management, Help Desk…), que l'on peut copier pour créer des rôles personnalisés. Une politique de délégation se réfléchit : comptes d'administration distincts des comptes de travail, moindre privilège, revue régulière des attributions.</p>
+<div class="cb" data-sh="ps" data-code="#rôles actifs et leurs membres&#10;{PS C:\&gt;}Get-MgDirectoryRole | Select-Object DisplayName, Id&#10;{PS C:\&gt;}$r = Get-MgDirectoryRole -Filter &quot;displayName eq &#39;Global Administrator&#39;&quot;&#10;{PS C:\&gt;}Get-MgDirectoryRoleMember -DirectoryRoleId $r.Id | ForEach-Object { $_.AdditionalProperties.userPrincipalName }&#10;#rôle Exchange : ajouter un technicien au groupe Help Desk&#10;{PS C:\&gt;}Add-RoleGroupMember &quot;Help Desk&quot; -Member tech01@entreprise.fr"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>admin.microsoft.com</code><p>console principale</p></div><div><code>Connect-MgGraph</code><p>remplace MSOnline et AzureAD</p></div><div><code>UsageLocation</code><p>obligatoire avant la licence</p></div><div><code>Set-MgUserLicense</code><p>attribuer, retirer une licence</p></div>
+<div><code>boîte partagée</code><p>adresse commune, sans licence</p></div><div><code>FullAccess · SendAs</code><p>lire · envoyer en tant que</p></div><div><code>groupe Microsoft 365</code><p>boîte, site, Planner, Teams</p></div><div><code>règle de transport</code><p>conditions, actions, exceptions</p></div>
+<div><code>autodiscover</code><p>configuration automatique d'Outlook</p></div><div><code>.ost · .pst</code><p>cache reconstructible · archive à protéger</p></div><div><code>Entra Connect</code><p>AD local → Entra ID, 30 min</p></div><div><code>Start-ADSyncSyncCycle</code><p>forcer la synchronisation</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Le cours suivant traite de la sécurité et de la conformité du tenant.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

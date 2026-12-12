@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réalisation d'un script</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m12-c05',module:'Initiation à PowerShell',chapter:'Cours 5',short:'Préparer un script, VS Code, commentaires, enchaînements, gestion des erreurs, try/catch, fonctions, remoting',quiz:[
+['Quel éditeur Microsoft recommande-t-il aujourd’hui pour écrire des scripts PowerShell ?',['Le Bloc-notes','Visual Studio Code avec l’extension PowerShell','PowerShell ISE, seul compatible avec PowerShell 7','Word'],1,'L’ISE ne reçoit plus de nouveautés et ne prend pas en charge PowerShell 7.'],
+['Comment écrire un bloc de commentaires sur plusieurs lignes ?',['/* … */','<# … #>','-- … --','## … ##'],1,'Une ligne simple commence par #.'],
+['À quoi sert l’accent grave (backtick) ` en fin de ligne ?',['À commenter la ligne','À poursuivre la commande sur la ligne suivante','À exécuter en arrière-plan','À séparer deux commandes'],1,'Il ne doit être suivi d’aucun espace. Le splatting est souvent plus lisible.'],
+['Où sont stockées les erreurs de la session ?',['$LastError','$Error, la plus récente étant $Error[0]','$?','Le journal Windows'],1,'-ErrorVariable range les erreurs d’une commande dans une variable choisie.'],
+['Quelle valeur d’-ErrorAction masque l’erreur tout en la conservant dans $Error ?',['Ignore','SilentlyContinue','Stop','Inquire'],1,'Ignore ne la conserve pas.'],
+['Pourquoi ajouter -ErrorAction Stop dans un bloc try ?',['Pour accélérer la commande','Pour transformer une erreur non bloquante en erreur bloquante, captée par catch','Pour masquer try','Ce n’est jamais utile'],1,'Sans cela, beaucoup d’erreurs ne déclenchent pas catch.'],
+['Quand le bloc finally s’exécute-t-il ?',['Seulement en cas d’erreur','Seulement en cas de succès','Dans tous les cas','Jamais'],2,'Idéal pour fermer une connexion ou un fichier.'],
+['Comment rendre un paramètre de fonction obligatoire ?',['[Required]$Nom','[Parameter(Mandatory=$true)][string]$Nom','$Nom!','-Mandatory $Nom'],1,'PowerShell demande alors la valeur si elle est absente.'],
+['Quelle commande exécute un bloc de commandes sur plusieurs serveurs à la fois ?',['Enter-PSSession','Invoke-Command -ComputerName srv1, srv2 -ScriptBlock { … }','Start-Job','Get-PSSession'],1,'Enter-PSSession ouvre un shell interactif sur une seule machine.'],
+['Comment transmettre une variable locale $nom à un bloc exécuté à distance ?',['$nom','$Using:nom','$Global:nom','$Remote:nom'],1,'Sans Using, la variable est vide sur la machine distante.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Initiation à PowerShell · Cours 5</div>
+<h1>Réalisation d'un script</h1>
+<p class="lead">Écrire un script PowerShell fiable demande un peu de méthode. Il faut préparer son fonctionnement, choisir un bon éditeur et commenter le code. Il faut aussi prévoir les erreurs et découper le travail en fonctions. Ce cours présente ces outils, puis le remoting, qui exécute des commandes et des scripts sur des machines distantes.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>préparer et structurer un script ;</li>
+<li>utiliser Visual Studio Code et commenter le code ;</li>
+<li>gérer les erreurs avec <code>-ErrorAction</code> et <code>try</code>/<code>catch</code> ;</li>
+<li>écrire des fonctions avec paramètres ;</li>
+<li>exécuter des commandes à distance avec le remoting.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="preparer" data-toc="Préparer et structurer">
+<h2>Préparer et structurer</h2>
+<p>Avant d'écrire, il faut savoir à quoi servira le script, décrire son fonctionnement attendu et formaliser un <b>algorithme</b> (cours 1 du module Bash). L'algorithme liste les actions, les tests, les vérifications et les boucles, dans l'ordre chronologique.</p>
+<div class="cmp"><div><b>Première idée</b><p>Remplir une casserole d'eau, la mettre sur le feu, mettre les pâtes, cuire 10 à 15 minutes, égoutter.</p></div><div><b>Algorithme affiné</b><p>1. Remplir d'eau 2. Saler 3. Mettre sur le feu 4. <b>Attendre l'ébullition</b> 5. Mettre les pâtes 6. <b>Selon le type de pâtes</b>, 7. définir la durée 8. Égoutter.</p></div></div>
+<p>Un script parfait du premier coup est rare. Les <b>tests</b> révèlent les cas oubliés et améliorent l'algorithme : on avance étape par étape, en testant chaque partie.</p>
+<p>Un script PowerShell est un fichier texte d'extension <code>.ps1</code>, enregistré en UTF-8. Il s'organise généralement ainsi :</p>
+<div class="cb" data-sh="ps" data-code="&gt;#Requires -Version 5.1&#10;&gt;&lt;#&#10;&gt;.SYNOPSIS&#10;&gt;    Contrôle l'état de services sur une liste de serveurs.&#10;&gt;.EXAMPLE&#10;&gt;    .\Test-Services.ps1 -Service Spooler, W32Time&#10;&gt;#&gt;&#10;&gt;param(&#10;&gt;    [string[]]$Service = @(&quot;Spooler&quot;)&#10;&gt;)&#10;&gt;# 1. Variables&#10;&gt;$journal = &quot;C:\Logs\services_$(Get-Date -Format yyyyMMdd).log&quot;&#10;&gt;# 2. Fonctions&#10;&gt;function Write-Journal { param([string]$Message) Add-Content -Path $journal -Value &quot;$(Get-Date -Format T) $Message&quot; }&#10;&gt;# 3. Traitement principal&#10;&gt;foreach ($s in $Service) { Write-Journal &quot;Contrôle de $s&quot; }"></div>
+<div class="box retiens"><b>Aide intégrée</b>Le bloc de commentaires <code>.SYNOPSIS</code>, <code>.DESCRIPTION</code>, <code>.PARAMETER</code>, <code>.EXAMPLE</code> placé en tête du script est lu par <code>Get-Help .\Test-Services.ps1</code> : votre script dispose de sa propre aide, comme une cmdlet.</div>
+</section>
+
+<section class="ch" id="editeurs" data-toc="Les éditeurs">
+<h2>Les éditeurs</h2>
+<p>Un <b>IDE</b> (environnement de développement) facilite l'écriture du code : coloration syntaxique, complétion, détection des erreurs, exécution et débogage.</p>
+<table class="stack"><thead><tr><th>Critère</th><th>PowerShell ISE</th><th>Visual Studio Code</th></tr></thead><tbody>
+<tr><td data-l="Critère">Disponibilité</td><td data-l="ISE">intégré à Windows depuis PowerShell 3</td><td data-l="VS Code">gratuit, Windows, Linux, macOS</td></tr>
+<tr><td data-l="Critère">Langages</td><td data-l="ISE">Windows PowerShell 5.1 uniquement</td><td data-l="VS Code">PowerShell 5.1 et 7, et presque tous les langages via des extensions</td></tr>
+<tr><td data-l="Critère">Évolution</td><td data-l="ISE">figé : plus de nouvelles fonctionnalités</td><td data-l="VS Code">mis à jour chaque mois</td></tr>
+<tr><td data-l="Critère">Points forts</td><td data-l="ISE">IntelliSense, extraits de code (<kbd>Ctrl</kbd>+<kbd>J</kbd>), volet des commandes</td><td data-l="VS Code">extension PowerShell (complétion, analyse, débogueur), terminal intégré, Git</td></tr>
+</tbody></table>
+<p>Dans VS Code, installez l'extension <b>PowerShell</b> de Microsoft. Les raccourcis essentiels : <kbd>F5</kbd> exécute le script, <kbd>F8</kbd> exécute la sélection, <kbd>F9</kbd> place un point d'arrêt, <kbd>Ctrl</kbd>+<kbd>Espace</kbd> affiche la complétion. L'extension signale aussi les mauvaises pratiques grâce à <b>PSScriptAnalyzer</b>.</p>
+<div class="box astuce"><b>Versionner ses scripts</b>VS Code s'intègre à Git : un dépôt (local, ou sur une forge comme GitHub ou GitLab) garde l'historique de chaque modification et permet de partager les scripts avec l'équipe. Ne publiez jamais de mot de passe ou d'information interne dans un dépôt public.</div>
+</section>
+
+<section class="ch" id="ecriture" data-toc="Commentaires et enchaînements">
+<h2>Commentaires et enchaînements</h2>
+<h3>Commentaires</h3>
+<p>Les commentaires expliquent le rôle de chaque partie du script : ils facilitent la relecture, la maintenance et la vérification des résultats.</p>
+<div class="cb" data-sh="ps" data-code="&gt;# Commentaire sur une ligne&#10;&gt;Get-Service -Name Spooler   # commentaire en fin de commande&#10;&gt;&lt;#&#10;&gt;Bloc de commentaires sur plusieurs lignes :&#10;&gt;les commandes placées ici ne sont pas exécutées.&#10;&gt;Stop-Service -Name Spooler&#10;&gt;#&gt;"></div>
+<h3>Enchaîner et couper les lignes</h3>
+<p>Le <code>;</code> enchaîne plusieurs commandes sur une ligne, sans lien entre elles, contrairement au pipeline. Une commande longue peut se poursuivre à la ligne suivante après un <code>|</code>, une virgule ou une accolade ouvrante. Ailleurs, on termine la ligne par l'<b>accent grave</b> <code>`</code> (<kbd>AltGr</kbd>+<kbd>7</kbd> puis <kbd>Espace</kbd>).</p>
+<div class="cb" data-sh="ps" data-code="&gt;Get-Date ; Get-Service -Name Spooler&#10;&gt;Get-ChildItem C:\Logs -File |&#10;&gt;    Where-Object Length -gt 10MB |&#10;&gt;    Remove-Item -WhatIf&#10;&gt;New-ADUser -Name &quot;Sofia Durand&quot; `&#10;&gt;    -SamAccountName sdurand `&#10;&gt;    -Department &quot;Comptabilité&quot;"></div>
+<p>Le <b>splatting</b> regroupe les paramètres dans une table de hachage passée avec <code>@</code> au lieu de <code>$</code>. Plus lisible que l'accent grave, il évite les erreurs dues à un espace invisible après celui-ci.</p>
+<div class="cb" data-sh="ps" data-code="&gt;$params = @{&#10;&gt;    Name           = &quot;Sofia Durand&quot;&#10;&gt;    SamAccountName = &quot;sdurand&quot;&#10;&gt;    Department     = &quot;Comptabilité&quot;&#10;&gt;    Path           = &quot;OU=Utilisateurs,DC=entreprise,DC=lan&quot;&#10;&gt;}&#10;&gt;New-ADUser @params"></div>
+</section>
+
+<section class="ch" id="erreurs" data-toc="Gérer les erreurs">
+<h2>Gérer les erreurs</h2>
+<p>Une erreur peut être <b>bloquante</b> (la commande s'interrompt) ou <b>non bloquante</b> (l'erreur est affichée, la commande continue, par exemple sur les éléments suivants). Toutes les erreurs de la session sont conservées dans le tableau <code>$Error</code> ; <code>$Error[0]</code> est la plus récente.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-ChildItem C:\Dossier-inexistant -ErrorVariable erreurs&#10;{PS C:\&gt;}$erreurs[0].Exception.Message&#10;&gt;Impossible de trouver le chemin d'accès « C:\Dossier-inexistant », car il n'existe pas.&#10;{PS C:\&gt;}$Error.Count ; $Error.Clear()"></div>
+<p>Le comportement face aux erreurs non bloquantes se règle pour <b>une commande</b> avec le paramètre <code>-ErrorAction</code>, ou pour <b>toute la session</b> avec la variable <code>$ErrorActionPreference</code>.</p>
+<table class="stack"><thead><tr><th>Valeur</th><th>Comportement</th></tr></thead><tbody>
+<tr><td data-l="Valeur"><code>Continue</code></td><td data-l="Comportement">affiche l'erreur et continue (par défaut)</td></tr>
+<tr><td data-l="Valeur"><code>SilentlyContinue</code></td><td data-l="Comportement">masque l'erreur mais la consigne dans <code>$Error</code></td></tr>
+<tr><td data-l="Valeur"><code>Ignore</code></td><td data-l="Comportement">ignore l'erreur, sans la consigner</td></tr>
+<tr><td data-l="Valeur"><code>Stop</code></td><td data-l="Comportement">transforme l'erreur en erreur bloquante : arrêt, ou passage au <code>catch</code></td></tr>
+<tr><td data-l="Valeur"><code>Inquire</code></td><td data-l="Comportement">demande à l'utilisateur quoi faire</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-Service -Name ServiceInconnu -ErrorAction SilentlyContinue&#10;#pour tout le script&#10;&gt;$ErrorActionPreference = &quot;Stop&quot;"></div>
+<h3>try, catch, finally</h3>
+<p>La structure <code>try</code> exécute des commandes ; en cas d'erreur <b>bloquante</b>, le bloc <code>catch</code> prend le relais au lieu d'arrêter le script. Le bloc <code>finally</code>, facultatif, s'exécute <b>dans tous les cas</b>.</p>
+<div class="cb" data-sh="ps" data-code="&gt;try {&#10;&gt;    Get-ChildItem -Path C:\Archives -ErrorAction Stop&#10;&gt;}&#10;&gt;catch {&#10;&gt;    Write-Host &quot;Dossier introuvable : $($_.Exception.Message)&quot; -ForegroundColor Red&#10;&gt;}&#10;&gt;finally {&#10;&gt;    Write-Host &quot;Contrôle terminé&quot;&#10;&gt;}"></div>
+<div class="box danger"><b>Sans -ErrorAction Stop, pas de catch</b>La plupart des cmdlets produisent des erreurs non bloquantes, que <code>catch</code> ne voit pas : le message s'affiche et le script continue. Ajoutez <code>-ErrorAction Stop</code> à la commande surveillée, ou fixez <code>$ErrorActionPreference = "Stop"</code>. Dans <code>catch</code>, <code>$_</code> contient l'erreur.</div>
+<div class="box exemple"><b>Tester la présence de services</b>Les services absents ne produisent aucun message, mais ils sont notés pour le bilan final.<div class="cb" data-sh="ps" data-code="&gt;$absents = @()&#10;&gt;foreach ($nom in &quot;Spooler&quot;, &quot;W32Time&quot;, &quot;ServiceInconnu&quot;) {&#10;&gt;    try {&#10;&gt;        $s = Get-Service -Name $nom -ErrorAction Stop&#10;&gt;        Write-Host &quot;$nom : $($s.Status)&quot;&#10;&gt;    }&#10;&gt;    catch {&#10;&gt;        $absents += $nom&#10;&gt;    }&#10;&gt;}&#10;&gt;Write-Host &quot;Contrôle terminé. Services absents : $($absents -join ', ')&quot;"></div></div>
+<p>Pour signaler soi-même une erreur bloquante dans un script, on utilise <code>throw "message"</code>.</p>
+</section>
+
+<section class="ch" id="fonctions" data-toc="Les fonctions">
+<h2>Les fonctions</h2>
+<p>Une fonction regroupe des commandes sous un nom : elle évite de réécrire du code, clarifie le script et simplifie la maintenance. Créer une fonction revient à créer une nouvelle commande. Elle doit être <b>déclarée avant</b> d'être appelée, généralement en début de script.</p>
+<div class="cb" data-sh="ps" data-code="&gt;function Show-Infos {&#10;&gt;    Write-Host &quot;Ordinateur : $env:COMPUTERNAME`nUtilisateur : $env:USERNAME&quot;&#10;&gt;}&#10;&gt;Show-Infos"></div>
+<p>Le caractère spécial <code>`n</code> insère un saut de ligne dans une chaîne entre guillemets doubles (<code>`t</code> une tabulation).</p>
+<h3>Paramètres</h3>
+<p>Les paramètres se déclarent dans un bloc <code>param()</code> ; ils deviennent des variables dans la fonction. À l'appel, on les passe par leur nom, comme pour une cmdlet.</p>
+<div class="cb" data-sh="ps" data-code="&gt;function Get-Addition {&#10;&gt;    param(&#10;&gt;        [int]$a,&#10;&gt;        [int]$b&#10;&gt;    )&#10;&gt;    $c = $a + $b&#10;&gt;    return $c&#10;&gt;}&#10;&gt;Get-Addition -a 1 -b 2&#10;&gt;3"></div>
+<p>Des <b>attributs</b> précisent les paramètres : obligatoire, type, valeurs autorisées. Avec <code>[CmdletBinding()]</code>, la fonction se comporte comme une vraie cmdlet (paramètres <code>-Verbose</code>, <code>-ErrorAction</code>…).</p>
+<div class="cb" data-sh="ps" data-code="&gt;function Find-Utilisateur {&#10;&gt;    [CmdletBinding()]&#10;&gt;    param(&#10;&gt;        [Parameter(Mandatory = $true)]&#10;&gt;        [string]$Nom,&#10;&gt;        [ValidateSet(&quot;Actifs&quot;, &quot;Tous&quot;)]&#10;&gt;        [string]$Filtre = &quot;Tous&quot;&#10;&gt;    )&#10;&gt;    $r = Get-ADUser -Filter &quot;Name -like '*$Nom*'&quot; -Properties Enabled&#10;&gt;    if ($Filtre -eq &quot;Actifs&quot;) { $r = $r | Where-Object Enabled }&#10;&gt;    if (-not $r) { Write-Warning &quot;Aucun utilisateur trouvé pour « $Nom »&quot; }&#10;&gt;    $r&#10;&gt;}&#10;&gt;Find-Utilisateur -Nom durand -Filtre Actifs"></div>
+<div class="box retiens"><b>Ce qu'une fonction renvoie</b>Tout ce qui est produit dans une fonction sans être capturé (valeur seule, résultat de commande, <code>Write-Output</code>) fait partie de son résultat. <code>return</code> termine la fonction en renvoyant une valeur. <code>Write-Host</code>, lui, n'affiche qu'à l'écran et ne renvoie rien. Nommez vos fonctions sur le modèle <b>Verbe-Nom</b> avec un verbe approuvé (<code>Get-Verb</code>).</div>
+<p>Le même bloc <code>param()</code>, placé en tête d'un fichier <code>.ps1</code>, donne des paramètres au script lui-même : <code>.\Monscript.ps1 -Nom durand</code>.</p>
+</section>
+
+<section class="ch" id="remoting" data-toc="Le remoting">
+<h2>Le remoting</h2>
+<p>Le <b>remoting</b> PowerShell ouvre un shell sur une machine distante, ou y exécute des commandes. Sous Windows, il repose sur le protocole <b>WS-Management</b> et le service <b>WinRM</b>, en écoute sur le port TCP 5985 (HTTP chiffré par Kerberos) ou 5986 (HTTPS).</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Remoting PowerShell depuis un poste d'administration">
+<defs><marker id="ar114" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="65" width="200" height="70" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="120" y="93">Poste d'administration</text><text class="s-mono" x="120" y="115">Invoke-Command</text>
+<rect class="s-box" x="520" y="10" width="220" height="55" rx="8"/><text class="s-t" x="630" y="33">srv-ad01</text><text class="s-m" x="630" y="52">WinRM : TCP 5985</text>
+<rect class="s-box" x="520" y="73" width="220" height="55" rx="8"/><text class="s-t" x="630" y="96">srv-fic01</text><text class="s-m" x="630" y="115">WinRM : TCP 5985</text>
+<rect class="s-box s-dash" x="520" y="136" width="220" height="55" rx="8"/><text class="s-t" x="630" y="159">srv-deb01 (Linux)</text><text class="s-m" x="630" y="178">PowerShell 7 par SSH : TCP 22</text>
+<text class="s-m" x="370" y="72">WS-Management, Kerberos</text></g>
+<path class="s-ln" d="M220 90L518 38" marker-end="url(#ar114)"/><path class="s-ln" d="M220 100L518 100" marker-end="url(#ar114)"/><path class="s-ln s-dash" d="M220 112L518 163" marker-end="url(#ar114)"/>
+</svg><figcaption><b>Figure 6.1</b> — Une même commande exécutée en parallèle sur plusieurs serveurs.</figcaption></figure>
+<h3>Activer le remoting</h3>
+<p>Le remoting est actif par défaut sur Windows Server (depuis 2012), désactivé sur les postes clients. On l'active sur la machine <b>cible</b> avec <code>Enable-PSRemoting</code>, ou en masse par GPO. La commande configure WinRM, le démarre et ajoute la règle de pare-feu.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Enable-PSRemoting -Force&#10;#si une carte réseau est en profil Public&#10;{PS C:\&gt;}Enable-PSRemoting -SkipNetworkProfileCheck -Force&#10;#tester l'accès depuis le poste d'administration&#10;{PS C:\&gt;}Test-WSMan -ComputerName srv-ad01"></div>
+<h3>Session interactive</h3>
+<p><code>Enter-PSSession</code> ouvre un shell distant, comparable à SSH : l'invite affiche le nom de la machine.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Enter-PSSession -ComputerName srv-ad01&#10;{[srv-ad01]: PS C:\&gt;}Get-Service -Name NTDS&#10;{[srv-ad01]: PS C:\&gt;}Exit-PSSession"></div>
+<h3>Sessions persistantes</h3>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}$session = New-PSSession -ComputerName srv-ad01&#10;{PS C:\&gt;}Enter-PSSession -Session $session&#10;#se déconnecter sans fermer, retrouver, reconnecter, supprimer&#10;{PS C:\&gt;}Disconnect-PSSession -Session $session&#10;{PS C:\&gt;}Get-PSSession -ComputerName srv-ad01 | Connect-PSSession&#10;{PS C:\&gt;}Get-PSSession | Remove-PSSession"></div>
+<h3>Invoke-Command</h3>
+<p><code>Invoke-Command</code> exécute un bloc de commandes sur une ou plusieurs machines <b>en parallèle</b>, sans ouvrir de session interactive. Les résultats reviennent avec une propriété <code>PSComputerName</code> indiquant leur origine. Il faut des droits d'administration sur les machines cibles.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Invoke-Command -ComputerName srv-ad01, srv-fic01 -ScriptBlock { Get-Service -Name W32Time }&#10;#transmettre une variable locale avec $Using:&#10;{PS C:\&gt;}$service = &quot;Spooler&quot;&#10;{PS C:\&gt;}Invoke-Command -ComputerName srv-fic01 -ScriptBlock { Restart-Service -Name $Using:service }&#10;#exécuter un script local sur les machines distantes&#10;{PS C:\&gt;}Invoke-Command -ComputerName srv-ad01, srv-fic01 -FilePath C:\Scripts\inventaire.ps1"></div>
+<h3>Utiliser les modules d'un serveur</h3>
+<p>On peut importer dans sa session les commandes d'un module installé sur un serveur, sans l'installer sur son poste.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}$session = New-PSSession -ComputerName srv-ad01&#10;{PS C:\&gt;}Import-Module -PSSession $session -Name ActiveDirectory -Prefix DC&#10;{PS C:\&gt;}Get-DCADUser -Filter * | Select-Object Name"></div>
+<div class="box note"><b>Le double saut</b>Depuis une session distante, on ne peut pas, par défaut, accéder à une troisième machine (partage réseau, autre serveur) : les identifiants ne sont pas retransmis. Ouvrez chaque session depuis le poste d'origine, ou passez un <code>-Credential</code> explicite dans la commande distante.</div>
+<div class="box astuce"><b>Remoting par SSH</b>PowerShell 7 sait aussi ouvrir des sessions par SSH, y compris vers Linux : <code>Enter-PSSession -HostName srv-deb01 -UserName admin</code> (paramètre <code>-HostName</code> au lieu de <code>-ComputerName</code>). Il faut que PowerShell 7 soit installé sur la cible et déclaré comme sous-système dans la configuration du serveur SSH.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>.ps1 · param()</code><p>script et ses paramètres</p></div><div><code>VS Code + extension</code><p>éditeur recommandé</p></div><div><code># · &lt;# … #&gt;</code><p>commentaires</p></div><div><code>; · ` · @params</code><p>enchaîner, couper, splatting</p></div>
+<div><code>$Error[0] · -ErrorVariable</code><p>consulter les erreurs</p></div><div><code>-ErrorAction Stop</code><p>rendre une erreur bloquante</p></div><div><code>try {} catch {} finally {}</code><p>intercepter les erreurs</p></div><div><code>function Verbe-Nom { param() }</code><p>déclarer une fonction</p></div>
+<div><code>[Parameter(Mandatory)]</code><p>paramètre obligatoire</p></div><div><code>Enable-PSRemoting</code><p>activer WinRM</p></div><div><code>Enter-PSSession · New-PSSession</code><p>session distante</p></div><div><code>Invoke-Command · $Using:</code><p>exécuter à distance</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de serveurs et le domaine <code>entreprise.lan</code> sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

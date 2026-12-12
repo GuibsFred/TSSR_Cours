@@ -1,0 +1,27 @@
+# Contrôle qualité du site : à chaque envoi sur le dépôt, et chaque lundi.
+# outils/verifier-site.ps1 vérifie les liens internes, les cours et tutoriels cités, les quiz et les index QCM / fiches.
+# Si une erreur est trouvée, le workflow échoue (croix rouge dans l'onglet « Actions »)
+# et GitHub prévient par courriel ; le détail est dans le journal de l'étape « Vérifier le site ».
+name: Contrôle qualité
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'   # chaque lundi à 6 h UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Vérifier le site
+        shell: pwsh
+        run: ./outils/verifier-site.ps1 -Strict   # -Strict : index QCM / fiches pas à jour = erreur

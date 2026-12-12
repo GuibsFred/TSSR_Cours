@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le service DHCP sous Linux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m09-c06',module:'Services réseau Linux',chapter:'Cours 6',short:'isc-dhcp-server, dhcpd.conf, réservations, journaux, relais, Kea',quiz:[
+['Quel fichier définit les interfaces d’écoute de isc-dhcp-server ?',['/etc/dhcp/dhcpd.conf','/etc/default/isc-dhcp-server','/etc/network/interfaces','/var/lib/dhcp/dhcpd.leases'],1,'Variable INTERFACESv4="ens33".'],
+['Dans dhcpd.conf, quelle directive définit la plage distribuée ?',['pool','range','scope','lease'],1,'range 172.18.10.100 172.18.10.200; à l’intérieur d’un bloc subnet.'],
+['Quelle option transmet la passerelle par défaut ?',['option gateway','option routers','option default-route','option domain-name'],1,'option domain-name-servers transmet les serveurs DNS.'],
+['Que signifie la directive authoritative ?',['Le serveur fait autorité DNS','Le serveur est la référence du réseau et refuse (DHCPNAK) les demandes de baux invalides','Le serveur est en lecture seule','Le serveur ne répond qu’aux réservations'],1,'Un client qui arrive d’un autre réseau obtient ainsi rapidement une nouvelle adresse.'],
+['Comment attribuer toujours la même adresse à une imprimante ?',['Un bloc host avec hardware ethernet et fixed-address','Une option routers','Un range d’une adresse','Impossible'],0,'C’est l’équivalent d’une réservation sous Windows.'],
+['Quelle commande teste la configuration de isc-dhcp-server ?',['dhcpd -t','dhcp-check','named-checkconf','systemctl test'],0,'dhcpd -d lance le serveur au premier plan avec les messages de débogage.'],
+['Où sont enregistrés les baux attribués ?',['/etc/dhcp/leases','/var/lib/dhcp/dhcpd.leases','/var/log/dhcp','/tmp/leases'],1,'Fichier texte, consultable avec less ou dhcp-lease-list.'],
+['Le serveur DHCP est dans le LAN Serveurs et les clients dans le LAN Clients. Que faut-il ?',['Rien','Un relais DHCP sur le routeur, et une déclaration subnet pour le LAN Clients sur le serveur','Un second serveur DNS','Un VLAN commun'],1,'Le relais transmet les diffusions en unicast ; le serveur choisit la plage d’après l’adresse du relais.'],
+['Sur quelles interfaces le relais isc-dhcp-relay doit-il écouter ?',['Seulement côté clients','Côté clients et côté serveur, pour recevoir aussi les réponses','Seulement côté serveur','Sur lo'],1,'Sinon les réponses du serveur ne sont pas retransmises aux clients.'],
+['Quel logiciel l’ISC propose-t-il comme successeur de isc-dhcp-server ?',['dnsmasq','Kea','BIND','Unbound'],1,'isc-dhcp-server n’est plus maintenu depuis fin 2022.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services réseau Linux · Cours 6</div>
+<h1>Le service DHCP sous Linux</h1>
+<p class="lead">Les postes du LAN Clients doivent recevoir automatiquement leur adresse, leur passerelle et l'adresse du résolveur DNS. Sous Linux, ce service est rendu par le serveur DHCP de l'ISC, configuré dans un simple fichier texte. Ce cours le met en place, ajoute des réservations et des journaux dédiés, puis installe un relais pour servir un réseau distant. Il présente enfin Kea, son successeur.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>rappeler l'échange DORA et le rôle d'un serveur DHCP ;</li>
+<li>installer isc-dhcp-server et choisir ses interfaces d'écoute ;</li>
+<li>écrire un <code>dhcpd.conf</code> avec plages, options et réservations ;</li>
+<li>journaliser le service dans un fichier dédié ;</li>
+<li>mettre en place un relais DHCP sur un routeur Linux ;</li>
+<li>lire une configuration Kea équivalente.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="rappels" data-toc="Rappels sur DHCP">
+<h2>Rappels sur DHCP</h2>
+<p>Normalisé par une série de RFC, DHCP fournit une configuration IP aux équipements qui la demandent. Il centralise la gestion des adresses, optimise l'usage des plages et propage les changements (nouveau DNS, nouvelle passerelle) sans toucher aux postes.</p>
+<table class="stack"><thead><tr><th>Message</th><th>Émetteur</th><th>Sens</th></tr></thead><tbody>
+<tr><td data-l="Message"><b>DISCOVER</b></td><td data-l="Émetteur">client</td><td data-l="Sens">diffusion : « qui peut me donner une configuration ? »</td></tr>
+<tr><td data-l="Message"><b>OFFER</b></td><td data-l="Émetteur">serveur</td><td data-l="Sens">proposition d'adresse et d'options</td></tr>
+<tr><td data-l="Message"><b>REQUEST</b></td><td data-l="Émetteur">client</td><td data-l="Sens">acceptation de l'une des offres, en diffusion</td></tr>
+<tr><td data-l="Message"><b>ACK</b></td><td data-l="Émetteur">serveur</td><td data-l="Sens">confirmation : le bail commence</td></tr>
+</tbody></table>
+<p>Le renouvellement (à 50 puis 87,5 % du bail), les réservations, les options et les relais fonctionnent comme sous Windows : le cours sur le service DHCP du module précédent les détaille. Ici, on se concentre sur la mise en œuvre sous Debian.</p>
+<table class="stack"><thead><tr><th>Logiciel</th><th>Points forts</th><th>Limites</th></tr></thead><tbody>
+<tr><td data-l="Logiciel"><b>isc-dhcp-server</b></td><td data-l="Points forts">très répandu, documenté, configuration simple</td><td data-l="Limites">plus maintenu par l'ISC depuis fin 2022</td></tr>
+<tr><td data-l="Logiciel"><b>Kea</b></td><td data-l="Points forts">successeur moderne de l'ISC : API, base de données, haute disponibilité</td><td data-l="Limites">configuration JSON plus verbeuse</td></tr>
+<tr><td data-l="Logiciel">dnsmasq</td><td data-l="Points forts">DHCP et DNS légers, idéal pour petits réseaux et laboratoires</td><td data-l="Limites">moins adapté aux grands réseaux</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="installation" data-toc="Installer isc-dhcp-server">
+<h2>Installer isc-dhcp-server</h2>
+<table class="stack"><thead><tr><th>Élément</th><th>Valeur</th></tr></thead><tbody>
+<tr><td data-l="Élément">Paquet et service</td><td data-l="Valeur"><code>isc-dhcp-server</code></td></tr>
+<tr><td data-l="Élément">Interfaces d'écoute</td><td data-l="Valeur"><code>/etc/default/isc-dhcp-server</code></td></tr>
+<tr><td data-l="Élément">Configuration</td><td data-l="Valeur"><code>/etc/dhcp/dhcpd.conf</code></td></tr>
+<tr><td data-l="Élément">Baux attribués</td><td data-l="Valeur"><code>/var/lib/dhcp/dhcpd.leases</code></td></tr>
+<tr><td data-l="Élément">Journaux</td><td data-l="Valeur"><code>journalctl -u isc-dhcp-server</code>, <code>/var/log/syslog</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}apt install isc-dhcp-server&#10;&gt;Job for isc-dhcp-server.service failed because the control process exited with error code.&#10;#normal : le service n'est pas encore configuré&#10;#/etc/default/isc-dhcp-server&#10;&gt;INTERFACESv4=&quot;ens33&quot;&#10;&gt;INTERFACESv6=&quot;&quot;"></div>
+<div class="box note"><b>L'échec à l'installation</b>Le service démarre automatiquement à l'installation et échoue, faute de configuration : ce n'est pas une erreur. Il démarrera une fois l'interface et les plages définies.</div>
+</section>
+
+<section class="ch" id="dhcpdconf" data-toc="Le fichier dhcpd.conf">
+<h2>Le fichier dhcpd.conf</h2>
+<div class="cb" data-sh="bash" data-code="#/etc/dhcp/dhcpd.conf&#10;&gt;# --- paramètres généraux ---&#10;&gt;option domain-name &quot;entreprise.lan&quot;;&#10;&gt;option domain-name-servers 192.168.10.12, 192.168.10.11;&#10;&gt;default-lease-time 345600;     # 4 jours&#10;&gt;max-lease-time 691200;         # 8 jours&#10;&gt;ddns-update-style none;&#10;&gt;authoritative;&#10;&gt;log-facility local7;&#10;&gt;&#10;&gt;# --- LAN Clients ---&#10;&gt;subnet 172.18.10.0 netmask 255.255.255.0 {&#10;&gt;    range 172.18.10.100 172.18.10.200;&#10;&gt;    option routers 172.18.10.254;&#10;&gt;    option broadcast-address 172.18.10.255;&#10;&gt;}&#10;&gt;&#10;&gt;# --- LAN Serveurs : déclaré, aucune adresse distribuée ---&#10;&gt;subnet 192.168.10.0 netmask 255.255.255.0 {&#10;&gt;}&#10;&gt;&#10;&gt;# --- réservation ---&#10;&gt;host imp-com-rdc {&#10;&gt;    hardware ethernet 00:15:5d:6e:6e:03;&#10;&gt;    fixed-address 172.18.10.50;&#10;&gt;}"></div>
+<table class="stack"><thead><tr><th>Directive</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Directive"><code>option domain-name</code></td><td data-l="Rôle">suffixe DNS des clients</td></tr>
+<tr><td data-l="Directive"><code>option domain-name-servers</code></td><td data-l="Rôle">serveurs DNS distribués</td></tr>
+<tr><td data-l="Directive"><code>default-lease-time</code> / <code>max-lease-time</code></td><td data-l="Rôle">durée du bail par défaut / maximale, en secondes</td></tr>
+<tr><td data-l="Directive"><code>ddns-update-style none</code></td><td data-l="Rôle">pas de mise à jour du DNS par le serveur DHCP</td></tr>
+<tr><td data-l="Directive"><code>authoritative</code></td><td data-l="Rôle">serveur de référence du réseau : il refuse (DHCPNAK) les demandes de baux qui n'y correspondent pas</td></tr>
+<tr><td data-l="Directive"><code>subnet … netmask … { }</code></td><td data-l="Rôle">paramètres d'un réseau</td></tr>
+<tr><td data-l="Directive"><code>range</code></td><td data-l="Rôle">plage d'adresses attribuables</td></tr>
+<tr><td data-l="Directive"><code>option routers</code></td><td data-l="Rôle">passerelle par défaut</td></tr>
+<tr><td data-l="Directive"><code>host { hardware ethernet; fixed-address; }</code></td><td data-l="Rôle">adresse fixe pour une adresse MAC (réservation)</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Le réseau de l'interface d'écoute</b>Le serveur refuse de démarrer s'il n'existe aucune déclaration <code>subnet</code> pour le réseau de l'interface sur laquelle il écoute. Si cette interface est dans le LAN Serveurs, où l'on ne distribue rien, on déclare un bloc <code>subnet</code> vide.</div>
+<div class="cb" data-sh="bash" data-code="#tester la configuration&#10;{root@srv-deb01:~#}dhcpd -t -cf /etc/dhcp/dhcpd.conf&#10;{root@srv-deb01:~#}systemctl restart isc-dhcp-server&#10;{root@srv-deb01:~#}systemctl status isc-dhcp-server&#10;#baux en cours&#10;{root@srv-deb01:~#}dhcp-lease-list&#10;{root@srv-deb01:~#}grep -A6 '^lease' /var/lib/dhcp/dhcpd.leases | less"></div>
+<div class="box danger"><b>Les plages qui se chevauchent</b>La plage distribuée ne doit contenir aucune adresse fixe (passerelle, serveurs, imprimantes en adresse statique) ; les réservations, elles, se placent de préférence <b>hors</b> du <code>range</code>.</div>
+</section>
+
+<section class="ch" id="journaux" data-toc="Un journal dédié">
+<h2>Un journal dédié</h2>
+<p>Par défaut, les messages du serveur DHCP se mêlent aux autres dans le journal système. La directive <code>log-facility local7;</code> les envoie dans la catégorie <i>local7</i> de rsyslog, que l'on redirige vers un fichier à part.</p>
+<div class="cb" data-sh="bash" data-code="#/etc/rsyslog.d/dhcpd.conf&#10;&gt;local7.*    /var/log/dhcpd.log&#10;&gt;&amp; stop&#10;{root@srv-deb01:~#}systemctl restart rsyslog isc-dhcp-server&#10;{root@srv-deb01:~#}tail -f /var/log/dhcpd.log&#10;&gt;DHCPDISCOVER from 00:0c:29:7a:11:02 via ens33&#10;&gt;DHCPOFFER on 172.18.10.100 to 00:0c:29:7a:11:02 (cli-deb01) via ens33&#10;&gt;DHCPREQUEST for 172.18.10.100 (192.168.10.11) from 00:0c:29:7a:11:02 via ens33&#10;&gt;DHCPACK on 172.18.10.100 to 00:0c:29:7a:11:02 (cli-deb01) via ens33"></div>
+<p>La ligne <code>&amp; stop</code> empêche que les mêmes messages soient aussi écrits dans <code>/var/log/syslog</code>. On pense à ajouter <code>/var/log/dhcpd.log</code> à la rotation des journaux (logrotate).</p>
+</section>
+
+<section class="ch" id="relais" data-toc="Le relais DHCP">
+<h2>Le relais DHCP</h2>
+<p>Si le serveur DHCP est hors du domaine de diffusion des clients, il faut un <b>relais</b>. Sur le routeur Debian, c'est le paquet <code>isc-dhcp-relay</code>.</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Relais DHCP sur un routeur Linux">
+<defs><marker id="ar100" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="60" width="160" height="60" rx="8"/><text class="s-t" x="90" y="86">cli-deb01</text><text class="s-m" x="90" y="104">LAN Clients</text>
+<rect class="s-box" x="290" y="45" width="180" height="90" rx="45" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="78">rt-deb01</text><text class="s-m" x="380" y="96">dhcrelay</text><text class="s-m s-mono" x="380" y="114">ens33 | ens37</text>
+<rect class="s-box" x="590" y="60" width="160" height="60" rx="8"/><text class="s-t" x="670" y="86">srv-deb01</text><text class="s-m s-mono" x="670" y="104">192.168.10.11</text>
+<text class="s-m" x="230" y="40">diffusion</text><text class="s-m" x="530" y="40">unicast, giaddr 172.18.10.254</text>
+<text class="s-m" x="380" y="180">le serveur choisit le bloc subnet 172.18.10.0 d'après l'adresse du relais</text>
+</g>
+<path class="s-ln" d="M170 90L288 90" marker-end="url(#ar100)"/><path class="s-ln" d="M470 90L588 90" marker-end="url(#ar100)"/>
+</svg><figcaption><b>Figure 5.1</b> — Le relais reçoit la diffusion côté clients et la transmet au serveur.</figcaption></figure>
+<div class="cb" data-sh="bash" data-code="{root@rt-deb01:~#}apt install isc-dhcp-relay&#10;#/etc/default/isc-dhcp-relay (ou dpkg-reconfigure isc-dhcp-relay)&#10;&gt;SERVERS=&quot;192.168.10.11&quot;&#10;&gt;INTERFACES=&quot;ens33 ens37&quot;&#10;&gt;OPTIONS=&quot;&quot;&#10;{root@rt-deb01:~#}systemctl restart isc-dhcp-relay"></div>
+<ul>
+<li><code>SERVERS</code> : le ou les serveurs DHCP à qui transmettre les requêtes.</li>
+<li><code>INTERFACES</code> : <b>toutes</b> les interfaces concernées, côté clients et côté serveur, sinon les réponses ne sont pas retransmises.</li>
+<li>Sur le serveur, le réseau des clients doit être déclaré par un bloc <code>subnet</code>, et le serveur doit avoir une route de retour vers lui (sa passerelle est le routeur).</li>
+</ul>
+<h3>Observer l'échange en mode débogage</h3>
+<div class="cb" data-sh="bash" data-code="#sur le routeur : relais au premier plan, -iu côté serveur (amont), -id côté clients (aval)&#10;{root@rt-deb01:~#}systemctl stop isc-dhcp-relay&#10;{root@rt-deb01:~#}dhcrelay -d -iu ens37 -id ens33 192.168.10.11&#10;#sur le serveur : dhcpd au premier plan&#10;{root@srv-deb01:~#}systemctl stop isc-dhcp-server&#10;{root@srv-deb01:~#}dhcpd -d -cf /etc/dhcp/dhcpd.conf ens33&#10;#sur le client : demander un bail en affichant l'échange&#10;{root@cli-deb01:~#}dhclient -v -r ens33 &amp;&amp; dhclient -v ens33"></div>
+<div class="box note"><b>Après le débogage</b>Une fois <code>dhcpd -d</code> arrêté (<kbd>Ctrl</kbd>+<kbd>C</kbd>), le service peut refuser de redémarrer si le fichier <code>/var/run/dhcpd.pid</code> est resté : supprimez-le, puis relancez <code>systemctl start isc-dhcp-server</code> et <code>isc-dhcp-relay</code>.</div>
+</section>
+
+<section class="ch" id="kea" data-toc="Kea, le successeur">
+<h2>Kea, le successeur</h2>
+<p>L'ISC développe désormais <b>Kea</b> : configuration en JSON, rechargement sans coupure, stockage des baux en base de données, API d'administration, haute disponibilité entre deux serveurs. La même configuration s'écrit ainsi :</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}apt install kea-dhcp4-server&#10;#/etc/kea/kea-dhcp4.conf (extrait)&#10;&gt;{ &quot;Dhcp4&quot;: {&#10;&gt;    &quot;interfaces-config&quot;: { &quot;interfaces&quot;: [ &quot;ens33&quot; ] },&#10;&gt;    &quot;valid-lifetime&quot;: 345600,&#10;&gt;    &quot;option-data&quot;: [&#10;&gt;      { &quot;name&quot;: &quot;domain-name-servers&quot;, &quot;data&quot;: &quot;192.168.10.12, 192.168.10.11&quot; },&#10;&gt;      { &quot;name&quot;: &quot;domain-name&quot;, &quot;data&quot;: &quot;entreprise.lan&quot; } ],&#10;&gt;    &quot;subnet4&quot;: [ {&#10;&gt;      &quot;id&quot;: 1, &quot;subnet&quot;: &quot;172.18.10.0/24&quot;,&#10;&gt;      &quot;pools&quot;: [ { &quot;pool&quot;: &quot;172.18.10.100 - 172.18.10.200&quot; } ],&#10;&gt;      &quot;option-data&quot;: [ { &quot;name&quot;: &quot;routers&quot;, &quot;data&quot;: &quot;172.18.10.254&quot; } ],&#10;&gt;      &quot;reservations&quot;: [ { &quot;hw-address&quot;: &quot;00:15:5d:6e:6e:03&quot;, &quot;ip-address&quot;: &quot;172.18.10.50&quot; } ]&#10;&gt;    } ]&#10;&gt;} }&#10;{root@srv-deb01:~#}kea-dhcp4 -t /etc/kea/kea-dhcp4.conf&#10;{root@srv-deb01:~#}systemctl restart kea-dhcp4-server"></div>
+<div class="box astuce"><b>Lequel choisir ?</b>isc-dhcp-server reste présent sur de nombreux serveurs et dans la documentation : il faut savoir le lire et le maintenir. Pour une nouvelle installation durable, préférez Kea.</div>
+</section>
+
+<section class="ch" id="depannage" data-toc="Dépanner">
+<h2>Dépanner</h2>
+<div class="cb" data-sh="bash" data-code="#voir passer les messages DHCP sur une interface&#10;{root@srv-deb01:~#}tcpdump -ni ens33 port 67 or port 68&#10;#le serveur écoute-t-il ?&#10;{root@srv-deb01:~#}ss -ulnp | grep :67&#10;{root@srv-deb01:~#}journalctl -u isc-dhcp-server -e"></div>
+<table class="stack"><thead><tr><th>Symptôme</th><th>Pistes</th></tr></thead><tbody>
+<tr><td data-l="Symptôme">Le service ne démarre pas</td><td data-l="Pistes">erreur de syntaxe (<code>dhcpd -t</code>), interface absente de <code>INTERFACESv4</code>, pas de <code>subnet</code> pour le réseau de l'interface, ancien fichier pid</td></tr>
+<tr><td data-l="Symptôme">« no free leases »</td><td data-l="Pistes">plage épuisée : agrandir le <code>range</code> ou réduire la durée des baux</td></tr>
+<tr><td data-l="Symptôme">Clients distants sans adresse</td><td data-l="Pistes">relais arrêté, relais n'écoutant pas côté serveur, <code>subnet</code> du réseau distant absent, route de retour manquante</td></tr>
+<tr><td data-l="Symptôme">Adresse reçue, pas d'Internet</td><td data-l="Pistes"><code>option routers</code> ou <code>domain-name-servers</code> absente ou fausse</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>D · O · R · A</code><p>obtention du bail</p></div><div><code>isc-dhcp-server</code><p>serveur historique</p></div><div><code>INTERFACESv4</code><p>interfaces d'écoute</p></div><div><code>/etc/dhcp/dhcpd.conf</code><p>configuration</p></div>
+<div><code>subnet · range</code><p>réseau et plage</p></div><div><code>option routers · domain-name-servers</code><p>passerelle et DNS</p></div><div><code>host { fixed-address }</code><p>réservation</p></div><div><code>dhcpd -t · dhcpd -d</code><p>tester, déboguer</p></div>
+<div><code>dhcpd.leases</code><p>baux attribués</p></div><div><code>log-facility local7</code><p>journal dédié</p></div><div><code>isc-dhcp-relay</code><p>SERVERS, INTERFACES</p></div><div><code>Kea</code><p>successeur, en JSON</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les adresses MAC de ce cours sont fictives.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

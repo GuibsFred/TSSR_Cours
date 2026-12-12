@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'adressage IPv6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m01-c06',module:'Bases des réseaux',chapter:'Cours 6',short:'L’adressage IPv6',quiz:[
+['Combien de bits compte une adresse IPv6 ?',['32','64','128','256'],2,'128 bits, écrits en 8 groupes de 4 chiffres hexadécimaux (16 bits par groupe).'],
+['Quelle est la forme abrégée correcte de 2001:0db8:0000:0000:0000:0000:0000:0001 ?',['2001:db8::1','2001:db8:0:0::0:1::','2001:db8::0001::','21:db8::1'],0,'On retire les zéros de tête de chaque groupe, puis on remplace la plus longue suite de groupes nuls par :: (une seule fois).'],
+['Pourquoi 2001:db8::25de::cade est-elle invalide ?',['Elle contient des lettres',':: apparaît deux fois','Elle est trop courte','25de n’est pas hexadécimal'],1,'Avec deux ::, impossible de savoir combien de groupes nuls chacun remplace.'],
+['Par quoi commence une adresse de lien local ?',['2001:','fe80:','ff02:','fd00:'],1,'fe80::/10 : présente sur toute interface IPv6, valable uniquement sur le lien.'],
+['Quel type d’adresse n’existe pas en IPv6 ?',['Unicast','Multicast','Anycast','Broadcast'],3,'IPv6 n’a pas de diffusion : le multicast (ff02::1 pour tous les nœuds du lien, par exemple) la remplace.'],
+['Quelle plage IPv6 joue le rôle des adresses privées IPv4 ?',['2000::/3','fe80::/10','fc00::/7 (en pratique fd00::/8)','ff00::/8'],2,'Les adresses locales uniques (ULA) ne sont pas routées sur Internet.'],
+['Quelle est la longueur de préfixe habituelle d’un sous-réseau local IPv6 ?',['/24','/48','/64','/128'],2,'64 bits de préfixe, 64 bits d’identifiant d’interface : c’est indispensable au fonctionnement de SLAAC.'],
+['Avec SLAAC, d’où l’hôte tire-t-il le préfixe de son adresse globale ?',['D’un serveur DHCPv4','Des annonces du routeur (Router Advertisement)','De son adresse MAC','Du serveur DNS'],1,'Le routeur annonce le préfixe /64 ; l’hôte y ajoute son identifiant d’interface.'],
+['Quel protocole remplace ARP en IPv6 ?',['NDP, porté par ICMPv6','DHCPv6','RARP','mDNS'],0,'NDP trouve la MAC des voisins, découvre les routeurs et détecte les adresses en double.'],
+['Quelle technique de cohabitation est la plus répandue ?',['Les tunnels','NAT64','La double pile','La traduction manuelle'],2,'En double pile, chaque équipement parle IPv4 et IPv6 en même temps.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Bases des réseaux · Cours 6</div>
+<h1>L'adressage IPv6</h1>
+<p class="lead">128 bits au lieu de 32 : assez d'adresses pour tout connecter, plus de NAT obligatoire, une configuration automatique. Vos machines utilisent déjà IPv6 sans que vous le voyiez. Ce cours apprend à lire et abréger ces adresses, à reconnaître leurs types, à comprendre comment un hôte les obtient, et à les observer sous Windows comme sous Linux.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Théorie + lecture d'adresses</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer pourquoi IPv6 a été créé et ce qu'il change ;</li>
+<li>décrire la structure d'une adresse IPv6 et sa notation ;</li>
+<li>abréger et développer une adresse sans erreur ;</li>
+<li>reconnaître les types d'adresses : lien local, globale, unique locale, multicast ;</li>
+<li>expliquer comment un hôte obtient ses adresses (SLAAC, DHCPv6, statique) ;</li>
+<li>afficher et tester IPv6 sous Windows et Linux ;</li>
+<li>citer les techniques de cohabitation avec IPv4.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="pourquoi" data-toc="Pourquoi IPv6 ?">
+<h2>Pourquoi IPv6 ?</h2>
+
+<h3>La pénurie d'adresses IPv4</h3>
+<p>IPv4 offre 2³², soit environ 4,3 milliards d'adresses, dont une partie est réservée (adresses privées, multicast, plages spéciales). Les registres régionaux ont distribué leurs derniers blocs entre 2011 et 2019. Le NAT, puis le partage d'une même adresse publique entre de nombreux clients d'un opérateur (<b>CGNAT</b>), ont permis de tenir, au prix de complications : une machine derrière un NAT n'est pas joignable directement, certaines applications fonctionnent mal, le suivi des connexions devient lourd pour l'opérateur.</p>
+<p><b>IPv6</b>, normalisé dès la fin des années 1990 (aujourd'hui par la RFC 8200), règle le problème à la racine. Il représente désormais une large part du trafic Internet, en particulier sur les réseaux mobiles et les box des grands opérateurs.</p>
+
+<h3>Ce qui change, ce qui reste</h3>
+<div class="cmp">
+<div><h4>Ce qui change</h4><p>Adresses de 128 bits, soit environ 3,4 × 10³⁸. Chaque appareil peut avoir une adresse publique unique : plus besoin de NAT. Autoconfiguration sans serveur (SLAAC). En-tête simplifié et de taille fixe, pas de fragmentation par les routeurs. Plus de diffusion : le multicast la remplace. IPsec est prévu d'origine dans le protocole.</p></div>
+<div><h4>Ce qui ne change pas</h4><p>Le rôle de la couche 3, le routage par préfixe, TCP et UDP au-dessus, les ports, le DNS (enregistrements <b>AAAA</b> au lieu de A). Un pare-feu reste indispensable : une adresse publique n'est pas une porte ouverte si le filtrage est en place.</p></div>
+</div>
+
+<h3>IPv4 et IPv6 côte à côte</h3>
+<table class="stack"><thead><tr><th>Critère</th><th>IPv4</th><th>IPv6</th></tr></thead><tbody>
+<tr><td data-l="Critère">Taille d'adresse</td><td data-l="IPv4">32 bits</td><td data-l="IPv6">128 bits</td></tr>
+<tr><td data-l="Critère">Notation</td><td data-l="IPv4">décimale pointée : 192.168.1.10</td><td data-l="IPv6">hexadécimale, deux-points : 2001:db8::10</td></tr>
+<tr><td data-l="Critère">Masque</td><td data-l="IPv4">255.255.255.0 ou /24</td><td data-l="IPv6">uniquement la longueur de préfixe : /64</td></tr>
+<tr><td data-l="Critère">Diffusion</td><td data-l="IPv4">broadcast</td><td data-l="IPv6">aucune, multicast à la place</td></tr>
+<tr><td data-l="Critère">Résolution d'adresse MAC</td><td data-l="IPv4">ARP</td><td data-l="IPv6">NDP (ICMPv6)</td></tr>
+<tr><td data-l="Critère">Configuration automatique</td><td data-l="IPv4">DHCP</td><td data-l="IPv6">SLAAC et/ou DHCPv6</td></tr>
+<tr><td data-l="Critère">Adresses par interface</td><td data-l="IPv4">une en général</td><td data-l="IPv6">plusieurs, toujours</td></tr>
+<tr><td data-l="Critère">Fragmentation</td><td data-l="IPv4">par l'émetteur et les routeurs</td><td data-l="IPv6">par l'émetteur seulement</td></tr>
+<tr><td data-l="Critère">Enregistrement DNS</td><td data-l="IPv4">A</td><td data-l="IPv6">AAAA</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="notation" data-toc="Notation et abréviation">
+<h2>Notation et abréviation</h2>
+
+<h3>Huit groupes hexadécimaux</h3>
+<p>Une adresse IPv6 s'écrit en <b>8 groupes de 4 chiffres hexadécimaux</b> séparés par des deux-points. Chaque chiffre hexadécimal vaut 4 bits, donc chaque groupe vaut 16 bits (deux octets) et l'ensemble 8 × 16 = 128 bits. Les lettres a à f peuvent être en minuscules (recommandé) ou en majuscules.</p>
+<div class="cb" data-code="#un chiffre hexadécimal = 4 bits&#10;&gt;0 = 0000   8 = 1000&#10;&gt;a = 1010   f = 1111&#10;#un groupe = 4 chiffres = 16 bits&#10;&gt;0db8 = 0000 1101 1011 1000"></div>
+<figure class="fig"><svg viewBox="0 0 640 150" role="img" aria-label="Une adresse IPv6 de 128 bits : préfixe de 64 bits et identifiant d'interface de 64 bits">
+<g class="s-mono" text-anchor="middle">
+<rect class="s-box" x="20" y="30" width="70" height="36" rx="4" style="stroke:var(--ac)"/><text x="55" y="53">2001</text>
+<rect class="s-box" x="96" y="30" width="70" height="36" rx="4" style="stroke:var(--ac)"/><text x="131" y="53">0db8</text>
+<rect class="s-box" x="172" y="30" width="70" height="36" rx="4" style="stroke:var(--ac)"/><text x="207" y="53">acad</text>
+<rect class="s-box" x="248" y="30" width="70" height="36" rx="4" style="stroke:var(--ac)"/><text x="283" y="53">0001</text>
+<rect class="s-box" x="324" y="30" width="70" height="36" rx="4"/><text x="359" y="53">0000</text>
+<rect class="s-box" x="400" y="30" width="70" height="36" rx="4"/><text x="435" y="53">0000</text>
+<rect class="s-box" x="476" y="30" width="70" height="36" rx="4"/><text x="511" y="53">0000</text>
+<rect class="s-box" x="552" y="30" width="70" height="36" rx="4"/><text x="587" y="53">0010</text>
+</g>
+<text class="s-m" x="55" y="20" text-anchor="middle">16 bits</text>
+<path class="s-ln" d="M20 80H318M324 80H622"/>
+<text class="s-t" x="169" y="102" text-anchor="middle">Préfixe réseau : 64 bits</text><text class="s-m" x="169" y="120" text-anchor="middle">préfixe de site (48) + sous-réseau (16)</text>
+<text class="s-t" x="473" y="102" text-anchor="middle">Identifiant d'interface : 64 bits</text><text class="s-m" x="473" y="120" text-anchor="middle">la machine sur ce sous-réseau</text>
+<text class="s-mono" x="320" y="144" text-anchor="middle">forme abrégée : 2001:db8:acad:1::10/64</text>
+</svg><figcaption><b>Figure 2.1</b> — Sur un réseau local, le préfixe fait presque toujours /64.</figcaption></figure>
+<p>Comme en IPv4 avec la notation CIDR, la <b>longueur de préfixe</b> suit l'adresse après une barre oblique. Il n'existe pas de masque en notation pointée : on écrit toujours <code>/64</code>, <code>/48</code>…</p>
+
+<h3>Les deux règles d'abréviation</h3>
+<ol class="steps">
+<li><b>Supprimer les zéros de tête</b> de chaque groupe. Un groupe entièrement nul s'écrit <code>0</code>. On ne touche jamais aux zéros de droite : <code>0db8</code> devient <code>db8</code>, mais <code>ff00</code> reste <code>ff00</code>.</li>
+<li><b>Remplacer une suite de groupes nuls</b> consécutifs par <code>::</code>. On choisit la suite la plus longue (à égalité, la première), et on ne le fait <b>qu'une seule fois</b>.</li>
+</ol>
+<div data-kit="explorer"><script type="application/json">{"items":[
+["Adresse complète","On part de la forme développée, 8 groupes de 4 chiffres.","2001:0db8:0000:0000:0000:ff00:0042:8329"],
+["Règle 1 : zéros de tête","Dans chaque groupe, on supprime les zéros à gauche. Un groupe nul s'écrit 0.","2001:db8:0:0:0:ff00:42:8329"],
+["Règle 2 : ::","La suite de trois groupes nuls se remplace par ::.","2001:db8::ff00:42:8329"],
+["Une seule fois !",":: ne peut apparaître qu'une fois : sinon, impossible de savoir combien de groupes chaque :: remplace. 2001::25de::cade est invalide.","Pour développer : compter les groupes présents et compléter jusqu'à 8"]],"start":0}</script></div>
+
+<h3>Développer une adresse abrégée</h3>
+<p>L'opération inverse se fait en deux temps : compter les groupes écrits pour savoir combien de groupes nuls <code>::</code> remplace (8 moins ce nombre), puis compléter chaque groupe à 4 chiffres en ajoutant des zéros à gauche.</p>
+<div class="cb" data-code="#développer 2001:db8::ff00:42:8329&#10;&gt;5 groupes visibles → :: vaut 8 − 5 = 3 groupes nuls&#10;&gt;2001:0db8:0000:0000:0000:ff00:0042:8329&#10;#développer fe80::1&#10;&gt;2 groupes visibles → :: vaut 6 groupes nuls&#10;&gt;fe80:0000:0000:0000:0000:0000:0000:0001"></div>
+<table class="stack"><thead><tr><th>Forme complète</th><th>Forme abrégée</th><th>Remarque</th></tr></thead><tbody>
+<tr><td data-l="Complète"><code>0000:0000:0000:0000:0000:0000:0000:0001</code></td><td data-l="Abrégée"><code>::1</code></td><td data-l="Remarque">boucle locale</td></tr>
+<tr><td data-l="Complète"><code>0000:0000:0000:0000:0000:0000:0000:0000</code></td><td data-l="Abrégée"><code>::</code></td><td data-l="Remarque">adresse non spécifiée</td></tr>
+<tr><td data-l="Complète"><code>2001:0db8:0000:0001:0000:0000:0000:0001</code></td><td data-l="Abrégée"><code>2001:db8:0:1::1</code></td><td data-l="Remarque">la suite la plus longue est remplacée</td></tr>
+<tr><td data-l="Complète"><code>2001:0db8:0000:0000:0001:0000:0000:0001</code></td><td data-l="Abrégée"><code>2001:db8::1:0:0:1</code></td><td data-l="Remarque">à égalité, la première suite</td></tr>
+</tbody></table>
+<div data-kit="verif"><script type="application/json">{"q":"Quelle est l'abréviation correcte de fe80:0000:0000:0000:020c:29ff:fe4b:7a12 ?","o":["fe8::20c:29ff:fe4b:7a12","fe80::20c:29ff:fe4b:7a12","fe80::2c:29ff:fe4b:7a12"],"a":1,"e":"On retire seulement les zéros de tête (020c → 20c, pas 2c), et fe80 garde son zéro final."}</script></div>
+<div class="box astuce"><b>Dans une URL</b>Les deux-points se confondraient avec le numéro de port : on met l'adresse entre crochets, par exemple <code>http://[2001:db8::10]:8080/</code>.</div>
+</section>
+
+<section class="ch" id="types" data-toc="Les types d'adresses">
+<h2>Les types d'adresses</h2>
+
+<h3>Unicast, multicast, anycast</h3>
+<table class="stack"><thead><tr><th>Type</th><th>Destinataire</th><th>Exemple d'usage</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Unicast</b> (monodiffusion)</td><td data-l="Destinataire">une interface précise</td><td data-l="Usage">le cas courant : un poste, un serveur</td></tr>
+<tr><td data-l="Type"><b>Multicast</b> (multidiffusion)</td><td data-l="Destinataire">tous les membres d'un groupe</td><td data-l="Usage">annonces des routeurs, découverte de voisins, flux vidéo ; remplace la diffusion</td></tr>
+<tr><td data-l="Type"><b>Anycast</b></td><td data-l="Destinataire">le plus proche d'un ensemble d'équipements partageant la même adresse</td><td data-l="Usage">serveurs DNS racine, réseaux de diffusion de contenu</td></tr>
+</tbody></table>
+<p>Il n'y a <b>pas de broadcast</b> en IPv6. Une interface IPv6 porte toujours <b>plusieurs adresses</b> à la fois : au minimum une adresse de lien local, en général aussi une adresse globale, parfois une adresse unique locale et des adresses temporaires.</p>
+
+<h3>Les plages à reconnaître</h3>
+<table class="stack"><thead><tr><th>Préfixe</th><th>Nom</th><th>Équivalent IPv4</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Préfixe"><code>::1/128</code></td><td data-l="Nom">boucle locale</td><td data-l="IPv4">127.0.0.1</td><td data-l="Rôle">la machine elle-même</td></tr>
+<tr><td data-l="Préfixe"><code>::/128</code></td><td data-l="Nom">adresse non spécifiée</td><td data-l="IPv4">0.0.0.0</td><td data-l="Rôle">source d'un hôte qui n'a encore aucune adresse</td></tr>
+<tr><td data-l="Préfixe"><code>::/0</code></td><td data-l="Nom">route par défaut</td><td data-l="IPv4">0.0.0.0/0</td><td data-l="Rôle">« tous les réseaux », dans une table de routage</td></tr>
+<tr><td data-l="Préfixe"><code>fe80::/10</code></td><td data-l="Nom">lien local (LLA)</td><td data-l="IPv4">169.254.0.0/16, mais toujours présente</td><td data-l="Rôle">communication sur le lien seulement : voisinage, routeurs, passerelle</td></tr>
+<tr><td data-l="Préfixe"><code>2000::/3</code></td><td data-l="Nom">globale unicast (GUA)</td><td data-l="IPv4">adresses publiques</td><td data-l="Rôle">routable sur Internet ; commence par 2 ou 3</td></tr>
+<tr><td data-l="Préfixe"><code>fc00::/7</code> (en pratique <code>fd00::/8</code>)</td><td data-l="Nom">unique locale (ULA)</td><td data-l="IPv4">10/8, 172.16/12, 192.168/16</td><td data-l="Rôle">réseaux internes, non routée sur Internet</td></tr>
+<tr><td data-l="Préfixe"><code>ff00::/8</code></td><td data-l="Nom">multicast</td><td data-l="IPv4">224.0.0.0/4 et la diffusion</td><td data-l="Rôle">groupes de destinataires</td></tr>
+<tr><td data-l="Préfixe"><code>2001:db8::/32</code></td><td data-l="Nom">documentation</td><td data-l="IPv4">192.0.2.0/24, 203.0.113.0/24…</td><td data-l="Rôle">exemples dans les livres et les cours</td></tr>
+</tbody></table>
+<div class="box danger"><b>Ne pas confondre</b>ULA (<code>fd…</code>) = adresses privées, non routées sur Internet. GUA (<code>2…</code> ou <code>3…</code>) = adresses publiques, routées. Et une adresse de lien local (<code>fe80…</code>) ne signale pas une panne comme APIPA en IPv4 : elle existe toujours, en plus des autres.</div>
+
+<h3>L'adresse de lien local</h3>
+<p>Dès qu'IPv6 est actif sur une interface, celle-ci se fabrique une adresse <code>fe80::/64</code>, sans serveur ni routeur. Elle ne sert que sur le <b>lien</b> (le segment local, jusqu'au premier routeur) : les routeurs ne la transmettent jamais. Elle est pourtant essentielle : c'est avec elle que l'hôte parle à ses voisins, reçoit les annonces des routeurs, et c'est elle qui sert de <b>passerelle par défaut</b>.</p>
+<p>Comme chaque interface possède sa propre adresse <code>fe80::</code>, la même adresse peut exister sur deux liens différents. Pour en joindre une, il faut préciser l'interface avec un <b>identifiant de zone</b> : <code>%ens33</code> sous Linux, <code>%12</code> (numéro d'interface) sous Windows.</p>
+</section>
+
+<section class="ch" id="globale" data-toc="Adresse globale et identifiant d'interface">
+<h2>Adresse globale et identifiant d'interface</h2>
+
+<h3>Le découpage d'une adresse globale</h3>
+<table class="stack"><thead><tr><th>Partie</th><th>Taille</th><th>Qui la fixe ?</th></tr></thead><tbody>
+<tr><td data-l="Partie"><b>Préfixe global de routage</b></td><td data-l="Taille">48 bits (souvent)</td><td data-l="Qui">attribué par l'opérateur, lui-même servi par un registre régional (le RIPE NCC pour l'Europe)</td></tr>
+<tr><td data-l="Partie"><b>Identifiant de sous-réseau</b></td><td data-l="Taille">16 bits</td><td data-l="Qui">l'entreprise : jusqu'à 65 536 sous-réseaux /64</td></tr>
+<tr><td data-l="Partie"><b>Identifiant d'interface</b></td><td data-l="Taille">64 bits</td><td data-l="Qui">la machine elle-même, l'administrateur, ou un serveur DHCPv6</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Exemple</b>Une entreprise reçoit le préfixe <code>2001:db8:acad::/48</code>. Elle numérote ses sous-réseaux sur le 4ᵉ groupe : <code>2001:db8:acad:1::/64</code> pour les postes, <code>2001:db8:acad:10::/64</code> pour les serveurs, <code>2001:db8:acad:20::/64</code> pour le Wi-Fi invités. Il n'y a pas de calcul de masque comme en IPv4 : chaque réseau local reçoit un /64, et il reste de la place pour des milliers d'autres.</div>
+<p>Tailles de préfixe courantes : <b>/32</b> pour un opérateur, <b>/48</b> pour un site d'entreprise, <b>/56</b> pour une box de particulier (256 sous-réseaux), <b>/64</b> pour un réseau local, <b>/128</b> pour une adresse unique.</p>
+
+<h3>Fabriquer l'identifiant d'interface : EUI-64</h3>
+<p>Pour créer les 64 bits de son identifiant, un hôte peut dériver son adresse MAC (méthode <b>EUI-64</b>) ou tirer un identifiant <b>aléatoire</b>.</p>
+<div data-kit="explorer"><script type="application/json">{"items":[
+["1. Adresse MAC","On part de l'adresse MAC de 48 bits de la carte.","00:0c:29:4b:7a:12"],
+["2. Couper en deux","On sépare les 24 bits du fabricant et les 24 bits du numéro de carte, et on insère ff:fe au milieu pour obtenir 64 bits.","00:0c:29 | ff:fe | 4b:7a:12"],
+["3. Inverser le 7e bit","Le 7e bit du premier octet (bit « universel/local ») est inversé : 00 devient 02.","02:0c:29:ff:fe:4b:7a:12"],
+["4. Écrire en IPv6","On regroupe par 16 bits et on abrège.","fe80::20c:29ff:fe4b:7a12"]],"start":0}</script></div>
+<div class="box retiens"><b>Et la vie privée ?</b>Avec EUI-64, l'identifiant suit l'appareil sur tous les réseaux, ce qui permet de le pister. Windows, macOS, Android et de nombreuses distributions utilisent donc des identifiants <b>aléatoires</b> et des <b>adresses temporaires</b> renouvelées régulièrement pour les connexions sortantes (RFC 4941, RFC 7217). Une adresse EUI-64 se repère au <code>ff:fe</code> au milieu de l'identifiant.</div>
+</section>
+
+<section class="ch" id="obtention" data-toc="Comment un hôte obtient ses adresses">
+<h2>Comment un hôte obtient ses adresses</h2>
+
+<h3>NDP, le protocole de voisinage</h3>
+<p>Le <b>protocole de découverte des voisins</b> (NDP, <i>Neighbor Discovery Protocol</i>), porté par ICMPv6, remplace ARP et va plus loin. Il utilise cinq messages :</p>
+<table class="stack"><thead><tr><th>Message</th><th>Envoyé par</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Message"><b>RS</b> — Router Solicitation</td><td data-l="Par">un hôte, vers ff02::2</td><td data-l="Rôle">« y a-t-il un routeur ? »</td></tr>
+<tr><td data-l="Message"><b>RA</b> — Router Advertisement</td><td data-l="Par">un routeur, vers ff02::1</td><td data-l="Rôle">annonce le préfixe, la passerelle, le mode de configuration</td></tr>
+<tr><td data-l="Message"><b>NS</b> — Neighbor Solicitation</td><td data-l="Par">un hôte</td><td data-l="Rôle">demande la MAC d'une adresse IPv6, ou vérifie qu'une adresse est libre</td></tr>
+<tr><td data-l="Message"><b>NA</b> — Neighbor Advertisement</td><td data-l="Par">le voisin concerné</td><td data-l="Rôle">répond avec sa MAC</td></tr>
+<tr><td data-l="Message"><b>Redirect</b></td><td data-l="Par">un routeur</td><td data-l="Rôle">signale une meilleure passerelle pour une destination</td></tr>
+</tbody></table>
+<div class="box danger"><b>Ne bloquez pas tout l'ICMPv6</b>En IPv4, couper ICMP ne gêne « que » ping et traceroute. En IPv6, NDP passe par ICMPv6 : le bloquer entièrement casse le réseau.</div>
+
+<h3>Les étapes au démarrage</h3>
+<figure class="fig"><svg viewBox="0 0 640 200" role="img" aria-label="Échange RS et RA entre un hôte et un routeur pour SLAAC">
+<defs><marker id="ar28" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="30" y="20" width="140" height="40" rx="8"/><text class="s-t" x="100" y="45" text-anchor="middle">Hôte</text>
+<rect class="s-box" x="470" y="20" width="140" height="40" rx="20"/><text class="s-t" x="540" y="45" text-anchor="middle">Routeur</text>
+<path class="s-ln s-dash" d="M100 60V190M540 60V190"/>
+<g class="s-ac" marker-end="url(#ar28)"><path class="s-ln" d="M100 85H536"/></g><text class="s-m" x="320" y="78" text-anchor="middle">1. RS vers ff02::2 : « un routeur ? »</text>
+<g class="s-ac" marker-end="url(#ar28)"><path class="s-ln" d="M540 125H104"/></g><text class="s-m" x="320" y="118" text-anchor="middle">2. RA vers ff02::1 : préfixe 2001:db8:acad:1::/64</text>
+<text class="s-mono" x="100" y="160" text-anchor="middle">3. préfixe + identifiant</text>
+<text class="s-mono" x="100" y="178" text-anchor="middle">= 2001:db8:acad:1:…/64</text>
+</svg><figcaption><b>Figure 5.1</b> — Avec SLAAC, l'adresse globale se construit à partir de l'annonce du routeur.</figcaption></figure>
+<ol class="steps">
+<li><b>Lien local, d'office.</b> L'hôte fabrique son adresse <code>fe80::</code> et vérifie par un NS qu'aucun voisin ne l'utilise déjà : c'est la <b>détection d'adresse dupliquée</b> (DAD).</li>
+<li><b>Recherche d'un routeur.</b> L'hôte envoie un RS ; le routeur répond par un RA (il en envoie aussi régulièrement sans qu'on lui demande).</li>
+<li><b>Configuration selon le RA.</b> L'annonce indique la méthode à suivre : SLAAC, DHCPv6, ou les deux.</li>
+<li><b>Passerelle.</b> L'adresse de lien local du routeur devient la passerelle par défaut.</li>
+</ol>
+
+<h3>Les quatre méthodes</h3>
+<table class="stack"><thead><tr><th>Méthode</th><th>Fonctionnement</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Méthode"><b>SLAAC</b> (sans état)</td><td data-l="Fonctionnement">l'hôte combine le préfixe /64 du RA et son identifiant d'interface ; aucun serveur ne garde trace de l'adresse</td><td data-l="Usage">réseaux domestiques, postes clients</td></tr>
+<tr><td data-l="Méthode"><b>SLAAC + DHCPv6 sans état</b></td><td data-l="Fonctionnement">l'adresse vient de SLAAC, le serveur DHCPv6 fournit seulement les informations complémentaires (serveurs DNS, domaine)</td><td data-l="Usage">entreprise qui veut fournir ses DNS</td></tr>
+<tr><td data-l="Méthode"><b>DHCPv6 avec état</b></td><td data-l="Fonctionnement">le serveur attribue et mémorise les adresses, comme en IPv4</td><td data-l="Usage">contrôle centralisé, traçabilité</td></tr>
+<tr><td data-l="Méthode"><b>Statique</b></td><td data-l="Fonctionnement">l'administrateur fixe l'adresse, souvent avec un identifiant lisible : <code>2001:db8:acad:10::10</code></td><td data-l="Usage">serveurs, routeurs, imprimantes</td></tr>
+</tbody></table>
+<p>Particularité : DHCPv6 ne fournit <b>pas</b> la passerelle par défaut, qui vient toujours des annonces du routeur.</p>
+</section>
+
+<section class="ch" id="multicast" data-toc="Le multicast">
+<h2>Le multicast</h2>
+
+<h3>Structure d'une adresse multicast</h3>
+<p>Les adresses multicast appartiennent à <code>ff00::/8</code>. Après les 8 bits <code>ff</code> viennent 4 bits d'<b>indicateurs</b> (adresse permanente ou temporaire…), 4 bits de <b>portée</b> (<i>scope</i>), puis 112 bits d'identifiant de groupe. En pratique, on lit le 4ᵉ chiffre hexadécimal pour connaître la portée :</p>
+<table class="stack"><thead><tr><th>Chiffre de portée</th><th>Portée</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Chiffre">1</td><td data-l="Portée">interface (boucle locale)</td><td data-l="Exemple"><code>ff01::1</code></td></tr>
+<tr><td data-l="Chiffre">2</td><td data-l="Portée">lien local</td><td data-l="Exemple"><code>ff02::1</code></td></tr>
+<tr><td data-l="Chiffre">5</td><td data-l="Portée">site</td><td data-l="Exemple"><code>ff05::1:3</code></td></tr>
+<tr><td data-l="Chiffre">8</td><td data-l="Portée">organisation</td><td data-l="Exemple"><code>ff08::…</code></td></tr>
+<tr><td data-l="Chiffre">e</td><td data-l="Portée">globale</td><td data-l="Exemple"><code>ff0e::101</code></td></tr>
+</tbody></table>
+
+<h3>Les groupes à connaître</h3>
+<table class="stack"><thead><tr><th>Adresse</th><th>Portée</th><th>Groupe</th></tr></thead><tbody>
+<tr><td data-l="Adresse"><code>ff02::1</code></td><td data-l="Portée">lien</td><td data-l="Groupe">tous les nœuds du lien (le plus proche d'une diffusion)</td></tr>
+<tr><td data-l="Adresse"><code>ff02::2</code></td><td data-l="Portée">lien</td><td data-l="Groupe">tous les routeurs du lien</td></tr>
+<tr><td data-l="Adresse"><code>ff02::1:2</code></td><td data-l="Portée">lien</td><td data-l="Groupe">serveurs et relais DHCPv6</td></tr>
+<tr><td data-l="Adresse"><code>ff02::fb</code></td><td data-l="Portée">lien</td><td data-l="Groupe">DNS multicast (mDNS : découverte d'imprimantes, de services)</td></tr>
+<tr><td data-l="Adresse"><code>ff02::1:ff00:0/104</code></td><td data-l="Portée">lien</td><td data-l="Groupe">nœud sollicité : NDP s'en sert pour trouver un voisin sans déranger tout le monde</td></tr>
+<tr><td data-l="Adresse"><code>ff05::1:3</code></td><td data-l="Portée">site</td><td data-l="Groupe">tous les serveurs DHCPv6 du site</td></tr>
+</tbody></table>
+<p>Le multicast sert aussi à la diffusion audio et vidéo vers plusieurs abonnés, au routage (OSPFv3, PIM) et à la découverte de services (mDNS, SSDP).</p>
+</section>
+
+<section class="ch" id="commandes" data-toc="Observer IPv6 sur une machine">
+<h2>Observer IPv6 sur une machine</h2>
+
+<h3>Sous Windows</h3>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}ipconfig&#10;&gt;Carte Ethernet Ethernet :&#10;&gt;   Adresse IPv6. . . . . . . . . . . . . .: 2001:db8:acad:1:5d1e:8a3f:41c2:9b07&#10;&gt;   Adresse IPv6 temporaire . . . . . . . .: 2001:db8:acad:1:e4a0:12f3:7b6c:d0a1&#10;&gt;   Adresse IPv6 de liaison locale. . . . .: fe80::5d1e:8a3f:41c2:9b07%12&#10;&gt;   Adresse IPv4. . . . . . . . . . . . . .: 192.168.1.100&#10;&gt;   Passerelle par défaut. . . . . . . . . : fe80::3e52:82ff:fe11:9e01%12&#10;&gt;                                       192.168.1.1"></div>
+<p>On y retrouve l'adresse globale, l'adresse temporaire (pour la vie privée), l'adresse de lien local avec son identifiant de zone <code>%12</code>, et une passerelle IPv6 qui est bien une adresse <code>fe80::</code>.</p>
+<div class="cb" data-sh="cmd" data-code="#le cache des voisins IPv6 (équivalent d'arp -a)&#10;{C:\&gt;}netsh interface ipv6 show neighbors&#10;#tester la boucle locale et forcer IPv6&#10;{C:\&gt;}ping ::1&#10;{C:\&gt;}ping -6 www.exemple.fr"></div>
+<div class="cb" data-sh="ps" data-code="Get-NetIPAddress -AddressFamily IPv6 | Format-Table InterfaceAlias, IPAddress, PrefixLength&#10;Get-NetNeighbor -AddressFamily IPv6&#10;Get-NetRoute -AddressFamily IPv6"></div>
+
+<h3>Sous Linux</h3>
+<div class="cb" data-sh="bash" data-code="#les adresses IPv6 de l'interface&#10;ip -6 addr show ens33&#10;&gt;    inet6 2001:db8:acad:1:20c:29ff:fe4b:7a12/64 scope global dynamic mngtmpaddr&#10;&gt;       valid_lft 86377sec preferred_lft 14377sec&#10;&gt;    inet6 fe80::20c:29ff:fe4b:7a12/64 scope link&#10;&gt;       valid_lft forever preferred_lft forever&#10;#la table de routage IPv6&#10;ip -6 route&#10;&gt;2001:db8:acad:1::/64 dev ens33 proto ra metric 100&#10;&gt;fe80::/64 dev ens33 proto kernel metric 256&#10;&gt;default via fe80::3e52:82ff:fe11:9e01 dev ens33 proto ra metric 100&#10;#les voisins (équivalent d'ip neigh en IPv4)&#10;ip -6 neigh&#10;&gt;fe80::3e52:82ff:fe11:9e01 dev ens33 lladdr 3c:52:82:11:9e:01 router REACHABLE"></div>
+<ul>
+<li><b>scope global</b> : adresse globale ; <b>scope link</b> : lien local.</li>
+<li><b>dynamic</b> et <b>proto ra</b> : adresse et route apprises par les annonces du routeur (SLAAC).</li>
+<li><b>valid_lft / preferred_lft</b> : durées de validité de l'adresse, renouvelées par les RA.</li>
+<li>L'identifiant <code>20c:29ff:fe4b:7a12</code> contient <code>ff:fe</code> : il a été construit en EUI-64.</li>
+</ul>
+<div class="cb" data-sh="bash" data-code="#ping d'une adresse de lien local : préciser l'interface&#10;ping -c 2 fe80::3e52:82ff:fe11:9e01%ens33&#10;#tous les nœuds du lien répondent&#10;ping -c 2 ff02::1%ens33&#10;#ajouter une adresse statique (temporaire)&#10;sudo ip -6 addr add 2001:db8:acad:1::10/64 dev ens33"></div>
+<div class="box astuce"><b>Le %interface</b>Une adresse de lien local existe sur chaque interface : pour la joindre, il faut préciser laquelle, avec <code>%ens33</code> sous Linux ou <code>%12</code> sous Windows (<code>ping fe80::1%12</code>). Les anciennes commandes <code>ping6</code> et <code>traceroute6</code> sont remplacées par <code>ping -6</code> et <code>traceroute -6</code>.</div>
+</section>
+
+<section class="ch" id="cohabitation" data-toc="Cohabiter avec IPv4">
+<h2>Cohabiter avec IPv4</h2>
+<h3>Deux protocoles distincts</h3>
+<p>IPv4 et IPv6 ne se parlent pas directement : un hôte uniquement IPv6 ne peut pas joindre un serveur uniquement IPv4 sans intermédiaire. La transition se fait progressivement grâce à trois familles de techniques.</p>
+<table class="stack"><thead><tr><th>Technique</th><th>Principe</th><th>Remarque</th></tr></thead><tbody>
+<tr><td data-l="Technique"><b>Double pile</b> (<i>dual stack</i>)</td><td data-l="Principe">chaque équipement a une adresse IPv4 et une adresse IPv6 et utilise l'une ou l'autre selon la destination</td><td data-l="Remarque">la plus courante ; IPv6 est préféré quand le DNS renvoie un AAAA</td></tr>
+<tr><td data-l="Technique"><b>Tunnels</b></td><td data-l="Principe">les paquets IPv6 sont encapsulés dans des paquets IPv4 pour traverser un réseau qui ne connaît qu'IPv4 (6in4, 6rd…)</td><td data-l="Remarque">solution de transition chez certains opérateurs</td></tr>
+<tr><td data-l="Technique"><b>Traduction</b> (NAT64 + DNS64)</td><td data-l="Principe">une passerelle traduit les paquets IPv6 en IPv4 ; le DNS64 fabrique des adresses IPv6 pour les serveurs qui n'ont qu'IPv4</td><td data-l="Remarque">réseaux mobiles tout IPv6</td></tr>
+</tbody></table>
+<div class="box note"><b>Windows 11</b>IPv6 est activé par défaut et <b>préféré</b> à IPv4 quand les deux sont disponibles. Le désactiver n'est pas recommandé : certains composants de Windows s'en servent, même sur un réseau local sans IPv6.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>128 bits</code><p>8 groupes de 16 bits en hexa</p></div><div><code>0db8 → db8 · ::</code><p>abréger (:: une seule fois)</p></div><div><code>/64</code><p>préfixe + identifiant d'interface</p></div><div><code>fe80::/10</code><p>lien local, toujours présente</p></div>
+<div><code>2000::/3</code><p>globale, routable</p></div><div><code>fd00::/8</code><p>unique locale (privée)</p></div><div><code>ff02::1</code><p>multicast, plus de broadcast</p></div><div><code>SLAAC · DHCPv6 · NDP</code><p>configuration et voisinage</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les adresses de ce cours sont des exemples ; 2001:db8::/32 est la plage réservée à la documentation.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

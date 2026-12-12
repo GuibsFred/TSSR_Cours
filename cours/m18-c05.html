@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exploiter Teams, SharePoint et OneDrive dans un contexte collaboratif</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m18-c05',module:'Microsoft 365 – Outils collaboratifs',chapter:'Cours 5',short:'Enjeux d’une plateforme collaborative, SharePoint (sites, bibliothèques, versions, automatisation), OneDrive (espace personnel, synchronisation, fichiers à la demande, partage sécurisé, corbeille, versions), Teams (équipes, canaux, conversations, réunions, fichiers), où sont stockés les fichiers, bonnes pratiques et dépannage',quiz:[
+['Quelle est la différence entre SharePoint et OneDrive ?',['Aucune','SharePoint héberge les espaces partagés d’équipe ou d’entreprise ; OneDrive est l’espace personnel de chaque utilisateur','OneDrive est réservé aux administrateurs','SharePoint est une messagerie'],1,'Les deux reposent sur la même technologie.'],
+['Quel outil remplace SharePoint Designer et les anciens flux de travail SharePoint pour automatiser des processus ?',['Access','Power Automate','Paint','Publisher'],1,'SharePoint Designer et les flux SharePoint 2013 arrivent en fin de vie.'],
+['De combien de stockage OneDrive dispose en général un utilisateur professionnel ?',['5 Go','1 To','10 To','Illimité'],1,'L’espace SharePoint du tenant est de 1 To plus 10 Go par licence.'],
+['Que permet « Fichiers à la demande » dans OneDrive ?',['Supprimer les fichiers','Voir tous les fichiers dans l’Explorateur sans les télécharger ; ils sont récupérés à l’ouverture ou gardés en local à la demande','Chiffrer les fichiers','Partager sans lien'],1,'Icône nuage : en ligne seulement ; coche : disponible localement.'],
+['Pourquoi préférer un lien de partage OneDrive à un service de transfert gratuit ?',['Il est plus rapide','On garde le contrôle : destinataires, droits de lecture ou modification, date d’expiration, mot de passe, révocation','Il n’a pas de limite','Il est anonyme'],1,'Les services gratuits n’offrent aucune garantie sur l’usage et la suppression des données.'],
+['Quel type de lien est le plus restrictif ?',['Tout le monde','Personnes de l’organisation','Personnes spécifiques','Ils sont équivalents'],2,'Le lien « Tout le monde » fonctionne sans authentification : à réserver à des contenus non sensibles.'],
+['Un utilisateur a supprimé un fichier de OneDrive il y a deux semaines. Que faire ?',['Rien','Le restaurer depuis la corbeille, qui conserve les éléments 93 jours','Appeler Microsoft','Restaurer tout le poste'],1,'L’historique des versions permet aussi de revenir à une version antérieure.'],
+['Que crée la création d’une équipe Teams ?',['Seulement une conversation','Un groupe Microsoft 365, un site SharePoint, une boîte aux lettres et un bloc-notes partagés','Un compte utilisateur','Une licence'],1,'Les fichiers des canaux sont stockés dans le site SharePoint de l’équipe.'],
+['Où sont stockés les fichiers partagés dans une conversation privée Teams ?',['Dans le site SharePoint de l’équipe','Dans le OneDrive de l’expéditeur, partagés avec les participants','Sur le poste du destinataire','Dans Exchange'],1,'Ceux d’un canal vont dans le site SharePoint de l’équipe.'],
+['À quoi sert l’onglet Activité de Teams ?',['À voir la météo','À regrouper les notifications : mentions @, réponses, réactions','À gérer les licences','À appeler'],1,'Les mentions @ attirent l’attention d’une personne ou d’une équipe.'],
+['Que risque-t-on en modifiant hors connexion des fichiers partagés synchronisés ?',['Rien','Des conflits de versions, qui créent des copies en double','Une perte de licence','Une suppression du site'],1,'Préférer la coédition en ligne pour les fichiers d’équipe.'],
+['Teams se comporte mal sur un poste (affichage, connexion). Quel geste de dépannage simple tenter ?',['Réinstaller Windows','Quitter Teams et vider son cache local, puis le relancer','Supprimer l’équipe','Changer de licence'],1,'Le cache se reconstruit au démarrage.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Microsoft 365 – Outils collaboratifs · Cours 5</div>
+<h1>Exploiter Teams, SharePoint et OneDrive dans un contexte collaboratif</h1>
+<p class="lead">Fini les pièces jointes en dix exemplaires et les fichiers « version finale définitive » : avec SharePoint, OneDrive et Teams, les documents sont stockés une seule fois, partagés avec contrôle et modifiés à plusieurs. Ce cours explique le rôle de chaque outil, où vont réellement les fichiers, comment partager en sécurité, et comment aider un utilisateur en difficulté.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 45 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer les enjeux d'une plateforme collaborative ;</li>
+<li>utiliser SharePoint pour les espaces d'équipe ;</li>
+<li>synchroniser, partager et restaurer des fichiers avec OneDrive ;</li>
+<li>organiser le travail dans Teams ;</li>
+<li>savoir où chaque fichier est stocké ;</li>
+<li>appliquer de bonnes pratiques et dépanner les clients.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="enjeux" data-toc="Les enjeux">
+<h2>Les enjeux</h2>
+<p>Une plateforme collaborative rassemble documents, échanges et réunions en un seul endroit, accessible depuis n'importe où. Les bénéfices :</p>
+<table class="stack"><thead><tr><th>Avant</th><th>Avec la plateforme</th></tr></thead><tbody>
+<tr><td data-l="Avant">documents envoyés en pièce jointe, versions multiples</td><td data-l="Avec">un seul fichier, partagé par un lien, <b>coédité</b> en temps réel</td></tr>
+<tr><td data-l="Avant">fichier verrouillé « en lecture seule » car ouvert par un collègue</td><td data-l="Avec">plusieurs personnes modifient en même temps</td></tr>
+<tr><td data-l="Avant">écrasement accidentel, pas d'historique</td><td data-l="Avec"><b>historique des versions</b> et corbeille</td></tr>
+<tr><td data-l="Avant">accès limité au réseau de l'entreprise ou au VPN</td><td data-l="Avec">accès sécurisé depuis un PC, un Mac, une tablette ou un téléphone</td></tr>
+<tr><td data-l="Avant">courriels pour des échanges rapides</td><td data-l="Avec">conversations et canaux, réunions en un clic</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="sharepoint" data-toc="SharePoint">
+<h2>SharePoint</h2>
+<p><b>SharePoint</b> permet de créer des sites internes : c'est l'espace de partage de fichiers et de pages commun à tout le tenant. Son stockage est mutualisé (1 To plus 10 Go par licence, extensible). <b>SharePoint Online</b> est le service cloud de Microsoft 365 ; <b>SharePoint Server</b> s'installe sur ses propres serveurs, au prix de licences et d'une administration lourdes.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Élément"><b>Site d'équipe</b></td><td data-l="Usage">espace de travail d'un service ou d'un projet, souvent créé par Teams</td></tr>
+<tr><td data-l="Élément">Site de communication</td><td data-l="Usage">intranet, actualités, procédures diffusées à tous</td></tr>
+<tr><td data-l="Élément"><b>Bibliothèque de documents</b></td><td data-l="Usage">dossiers et fichiers avec versions, colonnes de métadonnées, coédition</td></tr>
+<tr><td data-l="Élément">Listes</td><td data-l="Usage">tableaux partagés : inventaire, demandes, suivi d'incidents</td></tr>
+<tr><td data-l="Élément">Pages et wikis</td><td data-l="Usage">base de connaissances : modes opératoires, guides</td></tr>
+<tr><td data-l="Élément"><b>Power Automate</b></td><td data-l="Usage">automatisation des flux métiers (validation d'un document, notification), qui remplace SharePoint Designer et les anciens flux de travail</td></tr>
+</tbody></table>
+<p>On peut <b>suivre</b> un site pour le retrouver sur sa page d'accueil SharePoint. Dans une bibliothèque, le menu « … » d'un fichier permet de le partager, le copier, le déplacer, consulter son historique des versions. Un document s'ouvre dans l'application web (enregistrement automatique) ou dans l'application installée, toujours à jour. SharePoint analyse en continu les fichiers déposés avec un <b>antimalware</b> intégré.</p>
+<div class="box note"><b>Un intranet demande de l'animation</b>Un site d'actualités ou un wiki n'a de valeur que s'il est tenu à jour. Avant d'en créer un, prévoyez qui le fera vivre, surtout dans une PME.</div>
+</section>
+
+<section class="ch" id="onedrive" data-toc="OneDrive">
+<h2>OneDrive</h2>
+<p><b>OneDrive</b> est l'espace <b>personnel</b> de chaque utilisateur, en général <b>1 To</b>, accessible sur le web, dans l'Explorateur Windows, le Finder et sur mobile. Il remplace le dossier personnel sur le serveur de fichiers.</p>
+<h3>La synchronisation</h3>
+<table class="stack"><thead><tr><th>Fonction</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Fonction"><b>Fichiers à la demande</b></td><td data-l="Effet">tous les fichiers apparaissent dans l'Explorateur sans occuper le disque ; nuage : en ligne seulement ; coche verte : disponible localement ; « Toujours conserver sur cet appareil » pour travailler hors connexion</td></tr>
+<tr><td data-l="Fonction">Choix des dossiers</td><td data-l="Effet">ne synchroniser que certains dossiers</td></tr>
+<tr><td data-l="Fonction"><b>Sauvegarde des dossiers</b></td><td data-l="Effet">Bureau, Documents et Images redirigés vers OneDrive : un poste perdu ou remplacé ne fait plus perdre de données</td></tr>
+<tr><td data-l="Fonction">Synchroniser une bibliothèque SharePoint</td><td data-l="Effet">bouton Synchroniser ou « Ajouter un raccourci à Mes fichiers »</td></tr>
+</tbody></table>
+<div class="box danger"><b>Conflits de synchronisation</b>Deux personnes qui modifient le même fichier hors connexion puis se reconnectent provoquent un conflit : OneDrive crée une copie portant le nom du poste. Pour les fichiers d'équipe, privilégiez la coédition en ligne ; certaines PME limitent même la synchronisation des bibliothèques partagées.</div>
+<h3>Partager en sécurité</h3>
+<p>Partager un lien plutôt qu'une pièce jointe garde un fichier unique et sous contrôle. On évite les services de transfert gratuits, qui n'offrent aucune garantie sur l'usage et la suppression des données.</p>
+<table class="stack"><thead><tr><th>Type de lien</th><th>Qui y accède</th></tr></thead><tbody>
+<tr><td data-l="Type">Tout le monde</td><td data-l="Qui">toute personne qui a le lien, sans authentification (si l'administrateur l'autorise) : contenus non sensibles</td></tr>
+<tr><td data-l="Type">Personnes de l'organisation</td><td data-l="Qui">tout compte de l'entreprise</td></tr>
+<tr><td data-l="Type">Personnes disposant d'un accès</td><td data-l="Qui">ceux qui ont déjà des droits : pour renvoyer un lien</td></tr>
+<tr><td data-l="Type"><b>Personnes spécifiques</b></td><td data-l="Qui">seulement les destinataires désignés, internes ou invités, qui s'authentifient</td></tr>
+</tbody></table>
+<p>Options du lien : <b>autoriser ou non la modification</b>, bloquer le téléchargement, <b>date d'expiration</b>, <b>mot de passe</b> (robuste, transmis par un autre canal). Le menu <b>Gérer l'accès</b> montre qui a accès et permet de révoquer un lien.</p>
+<h3>Restaurer</h3>
+<ul>
+<li><b>Corbeille</b> : les éléments supprimés y restent <b>93 jours</b> (corbeille du site, puis corbeille de second niveau).</li>
+<li><b>Historique des versions</b> : menu « … » &gt; Historique des versions &gt; Restaurer ; l'onglet Activité montre qui a modifié quoi.</li>
+<li><b>Restaurer votre OneDrive</b> : retour de tout l'espace à une date des 30 derniers jours, après un rançongiciel ou une suppression massive.</li>
+</ul>
+<div class="box astuce"><b>Données personnelles</b>OneDrive professionnel appartient à l'entreprise : il sera supprimé au départ de l'utilisateur. Conseillez de garder les données personnelles dans un espace personnel séparé.</div>
+</section>
+
+<section class="ch" id="teams" data-toc="Teams">
+<h2>Teams</h2>
+<p><b>Microsoft Teams</b> est l'espace de travail central de Microsoft 365 : conversations, réunions, appels, fichiers et applications au même endroit. Il s'appuie sur les autres services : Exchange pour le calendrier, SharePoint et OneDrive pour les fichiers.</p>
+<figure class="fig"><svg viewBox="0 0 760 220" role="img" aria-label="Ce que contient une équipe Teams">
+<defs><marker id="ar154" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="280" y="10" width="200" height="56" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="34">Équipe « Support »</text><text class="s-m" x="380" y="53">groupe Microsoft 365</text>
+<rect class="s-box" x="10" y="120" width="170" height="60" rx="10"/><text class="s-t" x="95" y="145">Canaux</text><text class="s-m" x="95" y="165">Général, Incidents, Projets</text>
+<rect class="s-box" x="200" y="120" width="170" height="60" rx="10"/><text class="s-t" x="285" y="145">Site SharePoint</text><text class="s-m" x="285" y="165">fichiers des canaux</text>
+<rect class="s-box" x="390" y="120" width="170" height="60" rx="10"/><text class="s-t" x="475" y="145">Boîte et calendrier</text><text class="s-m" x="475" y="165">Exchange</text>
+<rect class="s-box" x="580" y="120" width="170" height="60" rx="10"/><text class="s-t" x="665" y="145">Bloc-notes, Planner</text><text class="s-m" x="665" y="165">onglets ajoutés</text>
+<text class="s-m" x="380" y="210">Conversation privée : fichiers dans le OneDrive de l'expéditeur</text></g>
+<path class="s-ln" d="M320 66L110 118" marker-end="url(#ar154)"/><path class="s-ln" d="M360 66L290 118" marker-end="url(#ar154)"/><path class="s-ln" d="M400 66L470 118" marker-end="url(#ar154)"/><path class="s-ln" d="M440 66L650 118" marker-end="url(#ar154)"/>
+</svg><figcaption><b>Figure 5.1</b> — Créer une équipe crée un groupe et ses ressources ; chaque canal standard correspond à un dossier de la bibliothèque du site.</figcaption></figure>
+<table class="stack"><thead><tr><th>Élément</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Élément"><b>Activité</b></td><td data-l="Usage">flux des notifications : mentions <b>@</b>, réponses, réactions</td></tr>
+<tr><td data-l="Élément"><b>Conversation</b></td><td data-l="Usage">échanges privés à deux ou en groupe (renommable à partir de trois participants), appel audio ou vidéo, partage d'écran</td></tr>
+<tr><td data-l="Élément"><b>Équipes et canaux</b></td><td data-l="Usage">une équipe par service ou projet, des canaux par sujet : standard (tous les membres), privé (une partie des membres), partagé (avec d'autres équipes ou organisations)</td></tr>
+<tr><td data-l="Élément">Onglets</td><td data-l="Usage">ajouter un document, une liste, un tableau blanc, Planner, une application au canal ou à la conversation</td></tr>
+<tr><td data-l="Élément"><b>Calendrier et réunions</b></td><td data-l="Usage">synchronisé avec Outlook ; réunions planifiées ou immédiates, enregistrement, transcription, salle d'attente</td></tr>
+<tr><td data-l="Élément">Appels</td><td data-l="Usage">téléphonie d'entreprise avec Teams Phone et un opérateur</td></tr>
+<tr><td data-l="Élément">Fichiers</td><td data-l="Usage">fichiers récents de OneDrive et des équipes</td></tr>
+</tbody></table>
+<div class="box note"><b>Où sont les fichiers ?</b>Un fichier déposé dans un <b>canal</b> est stocké dans le <b>site SharePoint de l'équipe</b> (un site distinct pour un canal privé) et appartient à l'équipe. Un fichier envoyé dans une <b>conversation privée</b> est stocké dans le <b>OneDrive de l'expéditeur</b> et partagé avec les participants : s'il quitte l'entreprise, le fichier disparaît avec son OneDrive. Les documents d'équipe vont donc dans les canaux.</div>
+<h3>Administrer en PowerShell</h3>
+<div class="cb" data-sh="ps" data-code="#créer une équipe et y ajouter un membre&#10;{PS C:\&gt;}Connect-MicrosoftTeams&#10;{PS C:\&gt;}New-Team -DisplayName &quot;Support&quot; -Visibility Private -Description &quot;Équipe du support informatique&quot;&#10;{PS C:\&gt;}Get-Team -DisplayName Support | Add-TeamUser -User jmartin@entreprise.fr -Role Member&#10;#SharePoint : sites et réglage du partage externe d'un site&#10;{PS C:\&gt;}Connect-SPOService -Url https://entreprise-admin.sharepoint.com&#10;{PS C:\&gt;}Get-SPOSite | Select-Object Url, StorageUsageCurrent, SharingCapability&#10;{PS C:\&gt;}Set-SPOSite -Identity https://entreprise.sharepoint.com/sites/RH -SharingCapability Disabled"></div>
+</section>
+
+<section class="ch" id="depanner" data-toc="Bonnes pratiques et dépannage">
+<h2>Bonnes pratiques et dépannage</h2>
+<ul>
+<li>Documents d'équipe dans les <b>canaux</b> ou SharePoint, documents personnels de travail dans OneDrive, pas de données d'entreprise sur des services grand public.</li>
+<li>Partager avec des <b>personnes spécifiques</b>, avec expiration ; vérifier régulièrement les accès.</li>
+<li>Nommer clairement équipes et canaux, archiver les équipes de projets terminés.</li>
+<li>Coéditer en ligne plutôt que modifier hors connexion des fichiers partagés.</li>
+</ul>
+<table class="stack"><thead><tr><th>Symptôme</th><th>Piste</th></tr></thead><tbody>
+<tr><td data-l="Symptôme">Icône OneDrive avec croix rouge, fichiers non synchronisés</td><td data-l="Piste">nom ou chemin trop long, caractères interdits, fichier ouvert, quota plein, compte à reconnecter ; en dernier recours, réinitialiser OneDrive</td></tr>
+<tr><td data-l="Symptôme">Copies « -NOMDUPOSTE » en double</td><td data-l="Piste">conflits de synchronisation : comparer, garder la bonne version, supprimer la copie</td></tr>
+<tr><td data-l="Symptôme">Un collègue n'ouvre pas le fichier partagé</td><td data-l="Piste">type de lien, expiration, compte utilisé pour ouvrir, partage externe désactivé sur le site</td></tr>
+<tr><td data-l="Symptôme">Teams lent, affichage incorrect, connexion en boucle</td><td data-l="Piste">quitter Teams, vider son cache, relancer ; vérifier la date et l'heure du poste et l'accès aux URL de Microsoft 365</td></tr>
+<tr><td data-l="Symptôme">Micro ou caméra absents en réunion</td><td data-l="Piste">Paramètres &gt; Périphériques dans Teams, autorisations de confidentialité de Windows, autre application qui monopolise la caméra</td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="#réinitialiser le client OneDrive (les fichiers ne sont pas supprimés), puis le relancer&#10;{C:\&gt;}%LOCALAPPDATA%\Microsoft\OneDrive\onedrive.exe /reset&#10;{C:\&gt;}%LOCALAPPDATA%\Microsoft\OneDrive\onedrive.exe&#10;#vider le cache du nouveau Teams (Teams fermé)&#10;{C:\&gt;}taskkill /im ms-teams.exe /f&#10;{C:\&gt;}rd /s /q &quot;%LOCALAPPDATA%\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams&quot;"></div>
+<div class="box retiens"><b>À retenir</b>SharePoint héberge les espaces d'équipe, OneDrive l'espace personnel, Teams réunit conversations, réunions et fichiers en s'appuyant sur les deux. Les fichiers d'un canal appartiennent à l'équipe, ceux d'une conversation au OneDrive de l'expéditeur. On partage par liens maîtrisés, on restaure par la corbeille (93 jours) et l'historique des versions.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>coédition</code><p>un fichier, plusieurs auteurs</p></div><div><code>SharePoint</code><p>sites et bibliothèques d'équipe</p></div><div><code>Power Automate</code><p>automatiser les flux</p></div><div><code>OneDrive 1 To</code><p>espace personnel</p></div>
+<div><code>fichiers à la demande</code><p>nuage ou local</p></div><div><code>sauvegarde des dossiers</code><p>Bureau, Documents, Images</p></div><div><code>personnes spécifiques</code><p>lien le plus sûr</p></div><div><code>corbeille 93 jours</code><p>et historique des versions</p></div>
+<div><code>équipe = groupe + site</code><p>ressources créées</p></div><div><code>canal → SharePoint</code><p>conversation → OneDrive</p></div><div><code>@mention · Activité</code><p>notifications</p></div><div><code>onedrive.exe /reset</code><p>dépannage</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Ce cours clôt le module Microsoft 365 – Outils collaboratifs et l'ensemble du parcours.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Éditer du texte : nano et vi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m03-c08',module:'Utilisation de GNU/Linux',chapter:'Cours 8',short:'nano, vi/vim, substitutions, fins de ligne',quiz:[
+['Dans nano, quel raccourci enregistre le fichier ?',['Ctrl+S','Ctrl+O','Ctrl+X','Ctrl+W'],1,'Ctrl+O (Write Out) enregistre ; Ctrl+X quitte ; Ctrl+W cherche.'],
+['Dans quel mode vi démarre-t-il ?',['Insertion','Normal (commande)','Remplacement','Visuel'],1,'On arrive en mode normal : les touches sont des commandes. i, a ou o passent en insertion ; Échap revient au mode normal.'],
+['Quelle touche ouvre une nouvelle ligne sous le curseur et passe en insertion ?',['i','a','o','O'],2,'o : ligne en dessous ; O : ligne au-dessus ; i : avant le curseur ; a : après.'],
+['Comment quitter vi sans enregistrer les modifications ?',[':wq',':q!','Ctrl+X','ZZ'],1,':q! force la sortie sans enregistrer. :wq, :x ou ZZ enregistrent et quittent.'],
+['Que fait 3dd en mode normal ?',['Supprime 3 caractères','Supprime 3 lignes à partir du curseur','Duplique la ligne 3 fois','Va à la ligne 3'],1,'Un nombre devant une commande la répète : 3dd coupe trois lignes, que p peut recoller.'],
+['Comment dupliquer la ligne courante ?',['dd puis P','yy puis p','cc puis p','x puis p'],1,'yy copie la ligne dans le tampon ; p la colle en dessous.'],
+['Quelle touche annule la dernière modification ?',['Ctrl+Z','u','U','Échap'],1,'u annule ; Ctrl+R rétablit ce qui a été annulé.'],
+['Quelle commande remplace toutes les occurrences de Nantes par Rennes dans tout le fichier ?',[':s/Nantes/Rennes/',':%s/Nantes/Rennes/g','/Nantes/Rennes',':g/Rennes/d'],1,'% désigne toutes les lignes ; g en fin, toutes les occurrences de chaque ligne.'],
+['Que fait :g/Durand/m$ ?',['Supprime les lignes contenant Durand','Déplace en fin de fichier toutes les lignes contenant Durand','Remplace Durand par $','Cherche Durand à la fin des lignes'],1,':g applique une commande ex à chaque ligne qui contient le motif ; m$ déplace après la dernière ligne.'],
+['Un script écrit sous Windows échoue sous Linux avec « /bin/bash^M: bad interpreter ». Que faire ?',['Le renommer en .sh','Convertir les fins de ligne avec dos2unix','L’ouvrir avec nano','Le copier dans /tmp'],1,'Windows termine les lignes par CR+LF ; le CR (^M) gêne Linux. dos2unix, ou :set fileformat=unix dans vim, corrige.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Utilisation de GNU/Linux · Cours 8</div>
+<h1>Éditer du texte : nano et vi</h1>
+<p class="lead">Administrer Linux, c'est modifier des fichiers de configuration en texte, souvent sur un serveur sans interface graphique. Ce cours présente nano, l'éditeur simple, puis vi et vim, présents sur tous les systèmes de type Unix : leurs modes, les déplacements, l'édition, les substitutions et le « pouvoir de g », la personnalisation, et le piège des fins de ligne Windows.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>choisir un éditeur et modifier un fichier avec nano ;</li>
+<li>passer d'un mode à l'autre dans vi ;</li>
+<li>vous déplacer, insérer, supprimer, copier, coller et annuler ;</li>
+<li>enregistrer, quitter et lancer des commandes ex ;</li>
+<li>rechercher, remplacer et traiter des lignes avec <code>:s</code> et <code>:g</code> ;</li>
+<li>personnaliser vim et corriger les fins de ligne d'un fichier venu de Windows.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="editeurs" data-toc="Les éditeurs de texte">
+<h2>Les éditeurs de texte</h2>
+<p>Sous Linux, presque toute la configuration est stockée dans des <b>fichiers texte</b> : <code>/etc/hosts</code>, <code>/etc/ssh/sshd_config</code>, les fichiers des services… Les modifier est un geste quotidien de l'administrateur. On distingue deux familles d'éditeurs.</p>
+<table class="stack"><thead><tr><th>Éditeur</th><th>Famille</th><th>Caractéristiques</th></tr></thead><tbody>
+<tr><td data-l="Éditeur"><b>nano</b></td><td data-l="Famille">mode texte</td><td data-l="Caractéristiques">simple et convivial, raccourcis affichés en bas d'écran ; installé par défaut sur Debian et Ubuntu</td></tr>
+<tr><td data-l="Éditeur"><b>vi</b> / <b>vim</b></td><td data-l="Famille">mode texte</td><td data-l="Caractéristiques">très puissant, fonctionne par modes ; vi est présent sur pratiquement tous les Unix, vim (<i>Vi IMproved</i>) en est la version enrichie</td></tr>
+<tr><td data-l="Éditeur"><b>emacs</b></td><td data-l="Famille">mode texte ou graphique</td><td data-l="Caractéristiques">très extensible, historique du projet GNU ; rarement installé sur un serveur</td></tr>
+<tr><td data-l="Éditeur"><b>gedit</b>, <b>kate</b>, <b>mousepad</b></td><td data-l="Famille">graphiques</td><td data-l="Caractéristiques">comparables au Bloc-notes ou à Notepad++ ; nécessitent un environnement de bureau</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Pourquoi apprendre vi</b>Sur un serveur, en dépannage ou sur une installation minimale, nano ou un éditeur graphique peuvent être absents. vi, lui, est toujours là. Savoir au minimum l'ouvrir, modifier une ligne, enregistrer et quitter fait partie du socle de tout technicien.</div>
+<p>Certaines commandes ouvrent automatiquement un éditeur (<code>crontab -e</code>, <code>visudo</code>, <code>git commit</code>). Elles utilisent celui désigné par la variable <code>EDITOR</code> ou, sous Debian, l'éditeur par défaut choisi avec <code>update-alternatives</code>.</p>
+<div class="cb" data-sh="bash" data-code="#choisir l'éditeur pour la session&#10;export EDITOR=vim&#10;#choisir l'éditeur par défaut du système (en root, Debian)&#10;update-alternatives --config editor"></div>
+</section>
+
+<section class="ch" id="nano" data-toc="nano">
+<h2>nano, l'éditeur simple</h2>
+<p><code>nano fichier</code> ouvre le fichier, ou le crée s'il n'existe pas à l'enregistrement. On tape directement le texte, comme dans le Bloc-notes. Les raccourcis principaux s'affichent en bas de l'écran : <code>^</code> représente la touche <kbd>Ctrl</kbd> et <code>M-</code> la touche <kbd>Alt</kbd>.</p>
+<table class="stack"><thead><tr><th>Raccourci</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Raccourci"><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td data-l="Effet">enregistrer (<i>Write Out</i>) ; <kbd>Entrée</kbd> confirme le nom</td></tr>
+<tr><td data-l="Raccourci"><kbd>Ctrl</kbd> + <kbd>X</kbd></td><td data-l="Effet">quitter ; nano propose d'enregistrer si le fichier a changé</td></tr>
+<tr><td data-l="Raccourci"><kbd>Ctrl</kbd> + <kbd>W</kbd></td><td data-l="Effet">chercher un mot ; <kbd>Alt</kbd> + <kbd>W</kbd> pour l'occurrence suivante</td></tr>
+<tr><td data-l="Raccourci"><kbd>Ctrl</kbd> + <kbd>\</kbd></td><td data-l="Effet">chercher et remplacer</td></tr>
+<tr><td data-l="Raccourci"><kbd>Ctrl</kbd> + <kbd>K</kbd> / <kbd>Ctrl</kbd> + <kbd>U</kbd></td><td data-l="Effet">couper la ligne / coller</td></tr>
+<tr><td data-l="Raccourci"><kbd>Alt</kbd> + <kbd>U</kbd> / <kbd>Alt</kbd> + <kbd>E</kbd></td><td data-l="Effet">annuler / rétablir</td></tr>
+<tr><td data-l="Raccourci"><kbd>Ctrl</kbd> + <kbd>_</kbd></td><td data-l="Effet">aller à un numéro de ligne</td></tr>
+<tr><td data-l="Raccourci"><kbd>Ctrl</kbd> + <kbd>G</kbd></td><td data-l="Effet">aide</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="nano notes.txt&#10;#afficher les numéros de ligne&#10;nano -l /etc/hosts&#10;#un fichier système se modifie en root&#10;nano /etc/hostname"></div>
+<div class="box astuce"><b>Une copie avant de modifier</b>Avant de toucher à un fichier de configuration, gardez une copie : <code>cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak</code>. En cas d'erreur, il suffit de la remettre en place.</div>
+</section>
+
+<section class="ch" id="modes" data-toc="vi et ses modes">
+<h2>vi et ses modes</h2>
+
+<h3>Lancer vi</h3>
+<p>Les commandes <code>vi</code> et <code>vim</code> lancent le même éditeur sur une Debian (vi y est souvent une version allégée de vim, <i>vim-tiny</i>). On peut ouvrir un ou plusieurs fichiers ; le premier s'affiche d'abord.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>vi fichier</code></td><td data-l="Effet">ouvre le fichier, ou un fichier vide qui sera créé à l'enregistrement</td></tr>
+<tr><td data-l="Commande"><code>vi -R fichier</code> ou <code>view fichier</code></td><td data-l="Effet">ouvre en <b>lecture seule</b> : idéal pour consulter un fichier sensible sans risque</td></tr>
+<tr><td data-l="Commande"><code>vi +25 fichier</code></td><td data-l="Effet">ouvre directement à la ligne 25</td></tr>
+<tr><td data-l="Commande"><code>vi f1 f2</code></td><td data-l="Effet">ouvre deux fichiers ; <code>:n</code> passe au suivant</td></tr>
+<tr><td data-l="Commande"><code>vimtutor</code></td><td data-l="Effet">un tutoriel interactif d'une demi-heure, en français si la langue du système l'est</td></tr>
+</tbody></table>
+
+<h3>L'écran</h3>
+<p>L'écran de vi a deux zones : la <b>zone de travail</b>, en haut, avec le texte et le curseur ; la <b>ligne d'information</b>, en bas, qui affiche le mode, les messages, et où l'on tape les commandes commençant par <code>:</code>. Le repère <code>7,15</code> indique que le curseur est à la ligne 7, au 15<sup>e</sup> caractère. Les lignes vides après la fin du fichier sont marquées par un <code>~</code>.</p>
+
+<h3>Les modes</h3>
+<p>vi a une particularité déroutante au début : les mêmes touches ne font pas la même chose selon le <b>mode</b> dans lequel on se trouve.</p>
+<table class="stack"><thead><tr><th>Mode</th><th>Rôle</th><th>Comment y entrer</th></tr></thead><tbody>
+<tr><td data-l="Mode"><b>Normal</b> (commande)</td><td data-l="Rôle">mode de départ : les touches sont des commandes pour se déplacer, supprimer, copier, coller</td><td data-l="Entrer"><kbd>Échap</kbd>, depuis n'importe quel mode</td></tr>
+<tr><td data-l="Mode"><b>Insertion</b></td><td data-l="Rôle">les touches tapées s'écrivent dans le texte ; <code>-- INSERTION --</code> s'affiche en bas</td><td data-l="Entrer"><kbd>i</kbd>, <kbd>a</kbd>, <kbd>o</kbd>… depuis le mode normal</td></tr>
+<tr><td data-l="Mode"><b>Ligne de commande</b> (ex)</td><td data-l="Rôle">commandes tapées en bas d'écran : enregistrer, quitter, remplacer</td><td data-l="Entrer"><kbd>:</kbd> depuis le mode normal ; <kbd>Entrée</kbd> exécute</td></tr>
+<tr><td data-l="Mode"><b>Visuel</b> (vim)</td><td data-l="Rôle">sélectionner du texte avant de le copier ou de le supprimer</td><td data-l="Entrer"><kbd>v</kbd> (caractères), <kbd>V</kbd> (lignes)</td></tr>
+<tr><td data-l="Mode"><b>Remplacement</b></td><td data-l="Rôle">le texte tapé remplace le texte existant</td><td data-l="Entrer"><kbd>R</kbd></td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 230" role="img" aria-label="Passer d'un mode de vi à l'autre">
+<defs><marker id="ar47" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="290" y="85" width="180" height="60" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="112" text-anchor="middle">Mode normal</text><text class="s-m" x="380" y="132" text-anchor="middle">au démarrage</text>
+<rect class="s-box" x="20" y="85" width="170" height="60" rx="12"/><text class="s-t" x="105" y="120" text-anchor="middle">Insertion</text>
+<rect class="s-box" x="570" y="85" width="170" height="60" rx="12"/><text class="s-t" x="655" y="112" text-anchor="middle">Ligne de</text><text class="s-t" x="655" y="132" text-anchor="middle">commande</text>
+<path class="s-ln s-ac" d="M290 100H194" marker-end="url(#ar47)"/><text class="s-mono s-m" x="242" y="90" text-anchor="middle">i a o</text>
+<path class="s-ln" d="M190 130H286" marker-end="url(#ar47)"/><text class="s-m" x="238" y="152" text-anchor="middle">Échap</text>
+<path class="s-ln s-ac" d="M470 100H566" marker-end="url(#ar47)"/><text class="s-mono s-m" x="518" y="90" text-anchor="middle">:</text>
+<path class="s-ln" d="M570 130H474" marker-end="url(#ar47)"/><text class="s-m" x="522" y="152" text-anchor="middle">Entrée / Échap</text>
+<text class="s-mono s-m" x="655" y="180" text-anchor="middle">:w  :q  :wq  :q!</text>
+<text class="s-mono s-m" x="380" y="180" text-anchor="middle">dd  yy  p  u  x</text>
+<text class="s-m" x="105" y="180" text-anchor="middle">on tape le texte</text>
+<text class="s-m" x="380" y="40" text-anchor="middle">En cas de doute : Échap, deux fois, ramène toujours au mode normal</text>
+</svg><figcaption><b>Figure 3.1</b> — Le mode normal est le carrefour : on en part et on y revient.</figcaption></figure>
+</section>
+
+<section class="ch" id="deplacer" data-toc="Se déplacer et chercher">
+<h2>Se déplacer et chercher</h2>
+<p>En mode normal, les flèches fonctionnent, mais vi propose des déplacements bien plus rapides, sans quitter la rangée centrale du clavier. Un <b>nombre</b> placé devant la plupart des commandes la répète : <code>5j</code> descend de 5 lignes.</p>
+<table class="stack"><thead><tr><th>Touche</th><th>Déplacement</th></tr></thead><tbody>
+<tr><td data-l="Touche"><kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd></td><td data-l="Déplacement">gauche, bas, haut, droite</td></tr>
+<tr><td data-l="Touche"><kbd>w</kbd> / <kbd>b</kbd> / <kbd>e</kbd></td><td data-l="Déplacement">début du mot suivant / début du mot précédent / fin du mot ; <code>2e</code> : fin du deuxième mot</td></tr>
+<tr><td data-l="Touche"><kbd>0</kbd> / <kbd>$</kbd></td><td data-l="Déplacement">début / fin de la ligne</td></tr>
+<tr><td data-l="Touche"><kbd>gg</kbd> / <kbd>G</kbd></td><td data-l="Déplacement">première / dernière ligne du fichier</td></tr>
+<tr><td data-l="Touche"><code>12G</code> ou <code>:12</code></td><td data-l="Déplacement">ligne 12</td></tr>
+<tr><td data-l="Touche"><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>Ctrl</kbd> + <kbd>B</kbd></td><td data-l="Déplacement">page suivante / précédente</td></tr>
+<tr><td data-l="Touche"><code>/mot</code> / <code>?mot</code></td><td data-l="Déplacement">chercher « mot » vers le bas / vers le haut ; le motif peut être une expression régulière</td></tr>
+<tr><td data-l="Touche"><kbd>n</kbd> / <kbd>N</kbd></td><td data-l="Déplacement">occurrence suivante / précédente, dans le sens de la recherche</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Les mêmes touches qu'ailleurs</b><code>/mot</code>, <kbd>n</kbd>, <kbd>N</kbd>, <kbd>g</kbd> et <kbd>G</kbd> fonctionnent aussi dans less et dans man : un apprentissage, trois outils.</div>
+</section>
+
+<section class="ch" id="inserer" data-toc="Insérer du texte">
+<h2>Insérer du texte</h2>
+<p>Chaque touche d'insertion place le curseur à un endroit précis avant de passer en mode insertion. On revient au mode normal avec <kbd>Échap</kbd>.</p>
+<table class="stack"><thead><tr><th>Touche</th><th>L'insertion commence…</th></tr></thead><tbody>
+<tr><td data-l="Touche"><kbd>i</kbd></td><td data-l="Insertion">avant le curseur (<i>insert</i>)</td></tr>
+<tr><td data-l="Touche"><kbd>a</kbd></td><td data-l="Insertion">après le curseur (<i>append</i>)</td></tr>
+<tr><td data-l="Touche"><kbd>I</kbd> / <kbd>A</kbd></td><td data-l="Insertion">au début / à la fin de la ligne</td></tr>
+<tr><td data-l="Touche"><kbd>o</kbd></td><td data-l="Insertion">sur une nouvelle ligne, sous la ligne courante</td></tr>
+<tr><td data-l="Touche"><kbd>O</kbd></td><td data-l="Insertion">sur une nouvelle ligne, au-dessus de la ligne courante</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Corriger un annuaire</b>Dans un fichier <code>Edition</code> contenant des noms et des numéros :<ol class="steps">
+<li><code>vi Edition</code>, puis <code>/Dupont Jean</code> et <kbd>Entrée</kbd> : le curseur est sur le D de Dupont.</li>
+<li><code>2e</code> place le curseur sur le n final de Jean ; <kbd>a</kbd> puis <code>-Jacques</code> donne « Dupont Jean-Jacques » ; <kbd>Échap</kbd>.</li>
+<li><code>/Dupont Pierre</code>, <kbd>w</kbd> pour aller sur le P de Pierre, <kbd>i</kbd> puis <code>Jean-</code> : « Dupont Jean-Pierre » ; <kbd>Échap</kbd>.</li>
+<li><kbd>gg</kbd>, <code>/Dupont</code>, puis <kbd>O</kbd> pour écrire une nouvelle ligne au-dessus du premier Dupont.</li>
+<li><kbd>G</kbd>, <code>?Dupont</code> pour trouver le dernier Dupont en remontant, puis <kbd>o</kbd> pour ajouter une ligne en dessous.</li>
+<li><kbd>Échap</kbd> puis <code>:wq</code> pour enregistrer et quitter.</li></ol></div>
+</section>
+
+<section class="ch" id="editer" data-toc="Supprimer, copier, coller">
+<h2>Supprimer, copier, coller, remplacer</h2>
+<p>Ces commandes s'utilisent en mode normal. Elles passent par le <b>tampon</b> interne de vi, et non par le presse-papiers de Windows ou de l'environnement graphique. Toute suppression place le texte supprimé dans le tampon : supprimer revient donc à <b>couper</b>.</p>
+
+<h3>Supprimer et copier</h3>
+<table class="stack"><thead><tr><th>Objet</th><th>Supprimer (couper)</th><th>Copier</th></tr></thead><tbody>
+<tr><td data-l="Objet">un caractère</td><td data-l="Supprimer"><kbd>x</kbd></td><td data-l="Copier"><code>yl</code></td></tr>
+<tr><td data-l="Objet">un mot</td><td data-l="Supprimer"><code>dw</code></td><td data-l="Copier"><code>yw</code></td></tr>
+<tr><td data-l="Objet">une ligne</td><td data-l="Supprimer"><code>dd</code></td><td data-l="Copier"><code>yy</code></td></tr>
+<tr><td data-l="Objet">jusqu'à la fin de la ligne</td><td data-l="Supprimer"><code>d$</code> ou <kbd>D</kbd></td><td data-l="Copier"><code>y$</code></td></tr>
+<tr><td data-l="Objet">n lignes</td><td data-l="Supprimer"><code>10dd</code></td><td data-l="Copier"><code>10yy</code></td></tr>
+</tbody></table>
+
+<h3>Coller, annuler, répéter</h3>
+<table class="stack"><thead><tr><th>Touche</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Touche"><kbd>p</kbd> / <kbd>P</kbd></td><td data-l="Effet">colle le tampon après / avant le curseur (sous / au-dessus de la ligne pour des lignes entières)</td></tr>
+<tr><td data-l="Touche"><code>5p</code></td><td data-l="Effet">colle cinq fois</td></tr>
+<tr><td data-l="Touche"><kbd>u</kbd></td><td data-l="Effet">annule la dernière modification</td></tr>
+<tr><td data-l="Touche"><kbd>Ctrl</kbd> + <kbd>R</kbd></td><td data-l="Effet">rétablit ce qui a été annulé</td></tr>
+<tr><td data-l="Touche"><kbd>.</kbd></td><td data-l="Effet">répète la dernière modification</td></tr>
+<tr><td data-l="Touche"><kbd>J</kbd></td><td data-l="Effet">joint la ligne suivante à la ligne courante</td></tr>
+</tbody></table>
+<div class="box danger"><b>Un seul tampon par défaut</b>Le tampon ne garde que la <b>dernière</b> suppression ou copie. Si l'on coupe une ligne avec <code>dd</code> puis que l'on modifie autre chose (<code>cl</code>, <code>yw</code>…), le contenu coupé est remplacé. <kbd>u</kbd> annule la modification, mais ne rend pas l'ancien contenu du tampon.</div>
+
+<h3>Les tampons nommés</h3>
+<p>Pour garder plusieurs contenus, vi offre 26 <b>tampons nommés</b>, de a à z, désignés par un guillemet suivi de la lettre : <code>"tyy</code> copie la ligne dans le tampon t, <code>"tp</code> colle ce tampon. Les tampons sont perdus à la fermeture de l'éditeur.</p>
+
+<h3>Remplacer</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>cl</code></td><td data-l="Effet">supprime le caractère et passe en insertion</td></tr>
+<tr><td data-l="Commande"><code>cw</code></td><td data-l="Effet">supprime la fin du mot et passe en insertion : <code>cwMerlin-Duval</code> puis <kbd>Échap</kbd> remplace « Dupont » par « Merlin-Duval »</td></tr>
+<tr><td data-l="Commande"><code>cc</code></td><td data-l="Effet">vide la ligne et passe en insertion</td></tr>
+<tr><td data-l="Commande"><code>rk</code></td><td data-l="Effet">remplace le caractère sous le curseur par k, sans changer de mode</td></tr>
+<tr><td data-l="Commande"><kbd>R</kbd></td><td data-l="Effet">mode remplacement : la saisie écrase le texte existant</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Dupliquer et supprimer</b><code>/Ben Raf</code> puis <code>yy</code> et <kbd>p</kbd> : la ligne est dupliquée juste en dessous. <code>/Couteau Jean</code> puis <code>dd</code> : la ligne disparaît (et reste dans le tampon).</div>
+</section>
+
+<section class="ch" id="ex" data-toc="Enregistrer et quitter">
+<h2>Enregistrer, quitter et commandes ex</h2>
+<p>Les commandes qui commencent par <code>:</code> s'écrivent dans la ligne d'information et s'exécutent avec <kbd>Entrée</kbd>. Elles viennent de <b>ex</b>, l'éditeur ligne à ligne dont vi est issu.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>:w</code></td><td data-l="Effet">enregistre</td></tr>
+<tr><td data-l="Commande"><code>:w copie.txt</code></td><td data-l="Effet">enregistre sous un autre nom</td></tr>
+<tr><td data-l="Commande"><code>:wq</code>, <code>:x</code> ou <code>ZZ</code></td><td data-l="Effet">enregistre et quitte</td></tr>
+<tr><td data-l="Commande"><code>:q</code></td><td data-l="Effet">quitte, si rien n'a été modifié</td></tr>
+<tr><td data-l="Commande"><code>:q!</code></td><td data-l="Effet">quitte <b>sans enregistrer</b> : les modifications sont perdues</td></tr>
+<tr><td data-l="Commande"><code>:w!</code></td><td data-l="Effet">force l'enregistrement (fichier en lecture seule dont on est propriétaire)</td></tr>
+<tr><td data-l="Commande"><code>:e fichier</code></td><td data-l="Effet">ouvre un autre fichier</td></tr>
+<tr><td data-l="Commande"><code>:r fichier</code></td><td data-l="Effet">insère le contenu d'un fichier sous le curseur</td></tr>
+<tr><td data-l="Commande"><code>:!date</code></td><td data-l="Effet">lance une commande du shell sans quitter vi, puis <kbd>Entrée</kbd> pour revenir</td></tr>
+<tr><td data-l="Commande"><code>:set number</code></td><td data-l="Effet">affiche les numéros de ligne (<code>:set nonumber</code> les masque)</td></tr>
+</tbody></table>
+<div class="box note"><b>Le message E37</b>« E37: Aucune écriture depuis la dernière modification » : vi refuse <code>:q</code> parce que le fichier a changé. Choisissez <code>:wq</code> pour garder les modifications ou <code>:q!</code> pour les abandonner.</div>
+</section>
+
+<section class="ch" id="substitution" data-toc="Substitutions et pouvoir de g">
+<h2>Substitutions et pouvoir de g</h2>
+
+<h3>La substitution :s</h3>
+<p>La commande <code>:s/motif/remplacement/</code> remplace la première occurrence du motif sur la ligne courante. Une <b>plage</b> devant elle indique les lignes à traiter, et des <b>options</b> à la fin précisent le comportement. Le motif est une expression régulière.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Sens</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Élément">aucune plage</td><td data-l="Sens">la ligne courante</td><td data-l="Exemple"><code>:s/Jean/Paul/</code></td></tr>
+<tr><td data-l="Élément"><code>%</code></td><td data-l="Sens">toutes les lignes du fichier</td><td data-l="Exemple"><code>:%s/Jean/Jean-Jean/</code></td></tr>
+<tr><td data-l="Élément"><code>15,17</code></td><td data-l="Sens">les lignes 15 à 17</td><td data-l="Exemple"><code>:15,17s/a/b/</code></td></tr>
+<tr><td data-l="Élément"><code>.,$</code></td><td data-l="Sens">de la ligne courante à la dernière</td><td data-l="Exemple"><code>:.,$s/a/b/</code></td></tr>
+<tr><td data-l="Élément"><code>g</code> en fin</td><td data-l="Sens">toutes les occurrences de chaque ligne, pas seulement la première</td><td data-l="Exemple"><code>:%s/Nantes/Rennes/g</code></td></tr>
+<tr><td data-l="Élément"><code>c</code> en fin</td><td data-l="Sens">demande confirmation pour chaque remplacement</td><td data-l="Exemple"><code>:%s/Nantes/Rennes/gc</code></td></tr>
+<tr><td data-l="Élément"><code>&amp;</code></td><td data-l="Sens">dans le remplacement : le texte trouvé</td><td data-l="Exemple"><code>s/Jean/&amp;-Paul/</code> : Jean-Paul</td></tr>
+<tr><td data-l="Élément"><code>\( \)</code> et <code>\1</code></td><td data-l="Sens">groupe capturé, puis réutilisé ; <code>\U</code> met en majuscules</td><td data-l="Exemple"><code>s/\(Jean\)/\U\1/</code> : JEAN</td></tr>
+<tr><td data-l="Élément"><code>\&lt;</code></td><td data-l="Sens">début de mot</td><td data-l="Exemple"><code>\&lt;[1-3]</code> : un mot qui commence par 1, 2 ou 3</td></tr>
+</tbody></table>
+
+<h3>Le pouvoir de g</h3>
+<p>La commande <code>:g</code> (<i>global</i>, le « pouvoir de g ») sélectionne les lignes qui contiennent un motif, puis applique une commande ex à chacune. Elle va plus loin que le « Rechercher et remplacer » de Notepad++ grâce aux expressions régulières. Sa forme : <code>:[plage] g/motif/commande</code>.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>:g/motif/d</code></td><td data-l="Effet">supprime les lignes qui contiennent le motif</td></tr>
+<tr><td data-l="Commande"><code>:15,17 g/motif/d</code></td><td data-l="Effet">la même chose, sur les lignes 15 à 17 seulement</td></tr>
+<tr><td data-l="Commande"><code>:g/motif/m$</code></td><td data-l="Effet">déplace ces lignes à la fin du fichier (<code>m0</code> : au début)</td></tr>
+<tr><td data-l="Commande"><code>:g/motif/s/a/b/g</code></td><td data-l="Effet">sur ces lignes seulement, remplace a par b</td></tr>
+<tr><td data-l="Commande"><code>:g/motif/s//b/</code></td><td data-l="Effet">motif de substitution vide : c'est le motif de recherche qui est remplacé</td></tr>
+<tr><td data-l="Commande"><code>:g!/motif/d</code> ou <code>:v/motif/d</code></td><td data-l="Effet">supprime les lignes qui ne contiennent <b>pas</b> le motif</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#dans les lignes contenant Dieu, remplacer chaque Anubis par Isis&#10;:g/Dieu/s/Anubis/Isis/g&#10;#idem, des lignes 11 à 20 seulement&#10;:11,20 g/Dieu/s/Anubis/Isis/g&#10;#remplacer le premier Angers de chaque ligne par Nantes&#10;:g/Angers/s//Nantes/&#10;#retirer le # de début de ligne (décommenter) sur les lignes contenant Orléans&#10;:g/Orléans/s/^#//&#10;#changer tous les Dupont en Durand, puis déplacer ces lignes en fin de fichier&#10;:g/Dupont/s//Durand/g&#10;:g/Durand/m$&#10;#ajouter 0 à la fin des lignes qui commencent par F&#10;:g/^F/s/$/0/&#10;#ajouter (033) devant chaque numéro commençant par 1, 2 ou 3&#10;:%s/\&lt;[1-3]/(033)&amp;/"></div>
+<div class="box astuce"><b>Annuler en un geste</b>Une commande <code>:g</code> ou <code>:%s</code> modifie parfois des dizaines de lignes : un seul <kbd>u</kbd> annule l'ensemble. N'hésitez pas à essayer.</div>
+</section>
+
+<section class="ch" id="vimrc" data-toc="Personnaliser vim">
+<h2>Personnaliser vim</h2>
+<p>Les options de vim se règlent pour la session avec <code>:set</code>, ou de façon permanente dans le fichier <code>~/.vimrc</code> du dossier personnel, où l'on écrit les mêmes commandes sans le <code>:</code>. Le fichier système <code>/etc/vim/vimrc</code> s'applique à tous les utilisateurs.</p>
+<table class="stack"><thead><tr><th>Option</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>set number</code></td><td data-l="Effet">numéros de ligne</td></tr>
+<tr><td data-l="Option"><code>set tabstop=4</code></td><td data-l="Effet">largeur d'une tabulation, en espaces</td></tr>
+<tr><td data-l="Option"><code>set expandtab</code></td><td data-l="Effet">insère des espaces au lieu des tabulations</td></tr>
+<tr><td data-l="Option"><code>set autoindent</code></td><td data-l="Effet">reprend l'indentation de la ligne précédente</td></tr>
+<tr><td data-l="Option"><code>set incsearch</code></td><td data-l="Effet">recherche interactive : les résultats apparaissent pendant la saisie</td></tr>
+<tr><td data-l="Option"><code>set ignorecase</code> / <code>set smartcase</code></td><td data-l="Effet">ignore la casse dans les recherches / sauf si le motif contient une majuscule</td></tr>
+<tr><td data-l="Option"><code>set hlsearch</code></td><td data-l="Effet">surligne toutes les occurrences trouvées</td></tr>
+<tr><td data-l="Option"><code>syntax on</code></td><td data-l="Effet">coloration syntaxique</td></tr>
+<tr><td data-l="Option"><code>colorscheme desert</code></td><td data-l="Effet">thème de couleurs ; <code>:colorscheme</code> puis <kbd>Tab</kbd> liste les thèmes</td></tr>
+<tr><td data-l="Option"><code>set nocompatible</code></td><td data-l="Effet">désactive la compatibilité stricte avec l'ancien vi, pour profiter des fonctions de vim</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="vi ~/.vimrc&#10;#contenu du fichier :&#10;set nocompatible&#10;set number&#10;set tabstop=5&#10;syntax on&#10;#dans vim, recharger le fichier sans redémarrer&#10;:source ~/.vimrc"></div>
+<div class="box note"><b>Un point au début du nom</b>Le fichier s'appelle <code>.vimrc</code>, avec un point : c'est un fichier caché, visible avec <code>ls -a</code>. Une faute de frappe dans le nom (<code>.virmc</code>) et vim l'ignore sans prévenir.</div>
+</section>
+
+<section class="ch" id="finsligne" data-toc="Les fins de ligne">
+<h2>Les fins de ligne</h2>
+
+<h3>LF ou CR + LF</h3>
+<p>Linux et Windows ne marquent pas la fin d'une ligne de la même façon. La différence est invisible à l'écran, mais elle pose problème quand un fichier passe d'un système à l'autre.</p>
+<table class="stack"><thead><tr><th>Système</th><th>Fin de ligne</th><th>Notation</th></tr></thead><tbody>
+<tr><td data-l="Système">Linux, Unix, macOS</td><td data-l="Fin">LF (<i>Line Feed</i>, saut de ligne)</td><td data-l="Notation"><code>\n</code></td></tr>
+<tr><td data-l="Système">Windows</td><td data-l="Fin">CR (<i>Carriage Return</i>, retour chariot) puis LF</td><td data-l="Notation"><code>\r\n</code></td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 130" role="img" aria-label="Fin de ligne Linux et Windows">
+<text class="s-t" x="20" y="38">Linux</text>
+<g class="s-mono s-t" text-anchor="middle">
+<rect class="s-box" x="130" y="16" width="200" height="34" rx="6"/><text x="230" y="38">PermitRootLogin no</text>
+<rect class="s-box" x="336" y="16" width="50" height="34" rx="6" style="stroke:var(--ac)"/><text x="361" y="38">LF</text>
+</g>
+<text class="s-t" x="20" y="96">Windows</text>
+<g class="s-mono s-t" text-anchor="middle">
+<rect class="s-box" x="130" y="74" width="200" height="34" rx="6"/><text x="230" y="96">PermitRootLogin no</text>
+<rect class="s-box s-dash" x="336" y="74" width="50" height="34" rx="6" style="stroke:var(--ac)"/><text x="361" y="96">CR</text>
+<rect class="s-box" x="392" y="74" width="50" height="34" rx="6" style="stroke:var(--ac)"/><text x="417" y="96">LF</text>
+</g>
+<text class="s-m" x="470" y="90">sous Linux, le CR reste collé au texte :</text>
+<text class="s-m s-mono" x="470" y="110">« no\r » au lieu de « no »</text>
+</svg><figcaption><b>Figure 10.1</b> — Le retour chariot de Windows devient un caractère parasite pour Linux.</figcaption></figure>
+<p>Conséquences typiques : un script écrit sous Windows échoue avec <code>/bin/bash^M: bad interpreter</code> ; une valeur de configuration n'est pas reconnue ; vim affiche <code>^M</code> en fin de ligne ou <code>[dos]</code> dans sa ligne d'information.</p>
+
+<h3>Détecter et convertir</h3>
+<div class="cb" data-sh="bash" data-code="file script.sh&#10;&gt;script.sh: Bourne-Again shell script, ASCII text executable, with CRLF line terminators&#10;#afficher les caractères invisibles : ^M marque le CR, $ la fin de ligne&#10;cat -A script.sh | head -n 2&#10;&gt;#!/bin/bash^M$&#10;&gt;echo Bonjour^M$&#10;#convertir (paquet dos2unix)&#10;dos2unix script.sh&#10;unix2dos rapport.txt&#10;#sans outil supplémentaire, avec sed&#10;sed 's/\r$//' fichier_windows.txt &gt; fichier_linux.txt&#10;sed 's/$/\r/' fichier_linux.txt &gt; fichier_windows.txt"></div>
+<div class="cb" data-sh="bash" data-code="#dans vim : voir le format, le changer, puis enregistrer&#10;:set fileformat?&#10;:set fileformat=unix&#10;:w"></div>
+<div class="box astuce"><b>Côté Windows</b>Notepad++, Visual Studio Code et le Bloc-notes de Windows 11 savent enregistrer un fichier avec des fins de ligne LF : l'indication « CRLF » ou « LF » s'affiche dans leur barre d'état et se change d'un clic. C'est la meilleure prévention pour les scripts destinés à Linux.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>nano · ^O · ^X</code><p>éditeur simple</p></div><div><code>vi -R · view</code><p>lecture seule</p></div><div><code>Échap · i a o O</code><p>mode normal, insertion</p></div><div><code>h j k l · w b · 0 $</code><p>se déplacer</p></div>
+<div><code>gg · G · 12G · /mot · n</code><p>aller, chercher</p></div><div><code>x · dw · dd · yy · p</code><p>couper, copier, coller</p></div><div><code>u · Ctrl+R · .</code><p>annuler, rétablir, répéter</p></div><div><code>cw · r · R</code><p>remplacer</p></div>
+<div><code>:w · :wq · :q! · :!cmd</code><p>enregistrer, quitter, shell</p></div><div><code>:%s/a/b/g</code><p>substitution</p></div><div><code>:g/motif/d · m$</code><p>pouvoir de g</p></div><div><code>~/.vimrc · dos2unix</code><p>personnaliser, fins de ligne</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms, fichiers et contenus de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

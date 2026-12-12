@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le pare-feu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m16-c02',module:'Réseau et sécurité',chapter:'Cours 2',short:'Rôle et types de pare-feu, filtrage avec état, démarche de mise en place, ordre des règles, actions pass, block et reject, pfSense (interfaces, alias, IP virtuelles, CARP, planification, QoS, services), pare-feu Windows et Linux (nftables, firewalld, ufw)',quiz:[
+['Quel est le rôle d’un pare-feu réseau ?',['Accélérer les connexions','Filtrer le trafic entre des réseaux selon des règles définies','Attribuer des adresses IP','Stocker les journaux'],1,'Il laisse passer ce qui est autorisé et bloque le reste.'],
+['Qu’apporte un pare-feu à états (stateful) ?',['Il filtre sur l’adresse MAC','Il mémorise les connexions établies et autorise automatiquement leurs réponses','Il chiffre le trafic','Il remplace le routeur'],1,'Inutile d’écrire une règle pour le trafic retour.'],
+['Dans quel ordre un pare-feu comme pfSense évalue-t-il les règles d’une interface ?',['Au hasard','De haut en bas, la première règle qui correspond s’applique','De bas en haut','La règle la plus permissive l’emporte'],1,'Placez les règles précises avant les règles générales.'],
+['Que se passe-t-il pour un paquet qui ne correspond à aucune règle ?',['Il est autorisé','Il est bloqué par la règle implicite de refus par défaut','Il est mis en attente','Il est renvoyé à l’expéditeur'],1,'Tout ce qui n’est pas explicitement autorisé est interdit.'],
+['Quelle différence entre Block et Reject ?',['Aucune','Block jette le paquet en silence ; Reject le refuse en prévenant l’émetteur','Reject journalise, Block non','Block est réservé à IPv6'],1,'Block est préféré côté Internet : il ne renseigne pas l’attaquant.'],
+['Sur pfSense, sur quelle interface place-t-on la règle qui autorise les clients à joindre les serveurs ?',['L’interface WAN','L’interface par laquelle le trafic entre dans le pare-feu, ici celle du LAN clients','L’interface des serveurs','Toutes'],1,'pfSense filtre le trafic entrant sur chaque interface.'],
+['À quoi servent les alias dans pfSense ?',['À renommer le pare-feu','À regrouper sous un nom des adresses, réseaux ou ports réutilisables dans les règles','À créer des VLAN','À sauvegarder la configuration'],1,'Une règle avec un alias remplace plusieurs règles.'],
+['Que permet CARP sur pfSense ?',['La compression','Une adresse IP virtuelle partagée par deux pare-feu pour la haute disponibilité','Le filtrage web','La QoS'],1,'Si le pare-feu principal tombe, le secondaire reprend l’adresse.'],
+['Quelle est la première étape avant de configurer un pare-feu ?',['Acheter le matériel le plus cher','Analyser les besoins et inventorier l’infrastructure','Tout bloquer','Désactiver le pare-feu Windows'],1,'Puis schéma, inventaire des services et ports, politique et documentation.'],
+['Quel outil gère le pare-feu par défaut sur Rocky Linux ou RHEL ?',['ufw','firewalld (firewall-cmd)','iptables uniquement','Windows Defender'],1,'ufw est l’outil simplifié d’Ubuntu ; les deux s’appuient sur nftables.'],
+['Quelle cmdlet crée une règle dans le pare-feu Windows ?',['Set-NetIPAddress','New-NetFirewallRule','New-NetRoute','Add-Firewall'],1,'Par exemple pour autoriser le port 443 entrant sur un serveur web.'],
+['Qu’est-ce qu’un pare-feu de nouvelle génération (NGFW) ?',['Un pare-feu sans règles','Un pare-feu qui identifie aussi les applications et les utilisateurs et intègre IPS, filtrage web et antivirus','Un pare-feu logiciel gratuit','Un simple routeur'],1,'Il inspecte jusqu’à la couche 7.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Réseau et sécurité · Cours 2</div>
+<h1>Le pare-feu</h1>
+<p class="lead">Le pare-feu est la pièce centrale de la sécurité réseau : il applique la matrice de flux en laissant passer ce qui est autorisé et en bloquant tout le reste. Ce cours explique comment il décide, comment ordonner ses règles et quelle démarche suivre avant de le configurer. Il présente ensuite pfSense, pare-feu libre très répandu, puis les pare-feu intégrés à Windows et Linux.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 55 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>distinguer les types de pare-feu et le filtrage avec état ;</li>
+<li>suivre la démarche de mise en place d'un pare-feu ;</li>
+<li>ordonner des règles et choisir entre autoriser, bloquer et rejeter ;</li>
+<li>utiliser les principales fonctions de pfSense : interfaces, alias, IP virtuelles, planification ;</li>
+<li>gérer le pare-feu d'un serveur Windows ou Linux.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="role" data-toc="Rôle et types de pare-feu">
+<h2>Rôle et types de pare-feu</h2>
+<p>Un <b>pare-feu</b> (firewall) filtre le trafic qui le traverse selon des <b>règles</b> prédéfinies. Placé entre deux réseaux (Internet et le LAN, les clients et les serveurs, le LAN et la DMZ), il examine chaque paquet et décide de le laisser passer ou non, selon :</p>
+<ul>
+<li>l'<b>interface</b> d'arrivée et le sens du trafic ;</li>
+<li>les adresses IP <b>source</b> et <b>destination</b> ;</li>
+<li>le <b>protocole</b> (TCP, UDP, ICMP) et les <b>ports</b> ;</li>
+<li>pour les pare-feu évolués, l'<b>application</b>, l'<b>utilisateur</b>, le pays, la réputation de l'adresse.</li>
+</ul>
+<table class="stack"><thead><tr><th>Type</th><th>Fonctionnement</th><th>Exemples</th></tr></thead><tbody>
+<tr><td data-l="Type">Filtrage de paquets sans état</td><td data-l="Fonctionnement">chaque paquet est jugé isolément, sur ses en-têtes (couches 3 et 4). Il faut écrire des règles pour l'aller et pour le retour.</td><td data-l="Exemples">listes de contrôle d'accès (ACL) d'un routeur</td></tr>
+<tr><td data-l="Type">Filtrage avec état (stateful)</td><td data-l="Fonctionnement">le pare-feu mémorise chaque connexion dans une <b>table d'états</b>. Les réponses d'une connexion autorisée passent automatiquement.</td><td data-l="Exemples">pfSense, OPNsense, nftables, pare-feu Windows</td></tr>
+<tr><td data-l="Type">Pare-feu applicatif, NGFW, UTM</td><td data-l="Fonctionnement">inspecte jusqu'à la couche 7 : reconnaît les applications, les utilisateurs, intègre IPS, filtrage web, antivirus, VPN</td><td data-l="Exemples">Stormshield (français, certifié ANSSI), Fortinet, Palo Alto, Sophos</td></tr>
+<tr><td data-l="Type">Pare-feu d'application web (WAF)</td><td data-l="Fonctionnement">protège un site web contre les attaques applicatives (injection SQL, XSS)</td><td data-l="Exemples">ModSecurity, services WAF des hébergeurs</td></tr>
+<tr><td data-l="Type">Pare-feu local (hôte)</td><td data-l="Fonctionnement">protège la machine sur laquelle il tourne, en complément du pare-feu réseau</td><td data-l="Exemples">pare-feu Windows Defender, firewalld, ufw</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Filtrage avec état">
+<defs><marker id="ar137" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="50" width="170" height="70" rx="10"/><text class="s-t" x="105" y="80">pc-compta01</text><text class="s-mono" x="105" y="100">172.20.9.10:51234</text>
+<rect class="s-box" x="290" y="30" width="180" height="110" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="56">Pare-feu</text><text class="s-m" x="380" y="78">table d'états :</text><text class="s-mono" x="380" y="98">.10:51234 → .130:443</text><text class="s-mono" x="380" y="116">ESTABLISHED</text>
+<rect class="s-box" x="570" y="50" width="170" height="70" rx="10"/><text class="s-t" x="655" y="80">srv-app01</text><text class="s-mono" x="655" y="100">172.20.9.130:443</text>
+<text class="s-m" x="240" y="62">1. requête</text><text class="s-m" x="520" y="62">2. autorisée</text><text class="s-m" x="520" y="138">3. réponse</text><text class="s-m" x="240" y="138">4. admise (état)</text></g>
+<path class="s-ln" d="M190 72L288 72" marker-end="url(#ar137)"/><path class="s-ln" d="M470 72L568 72" marker-end="url(#ar137)"/>
+<path class="s-ln s-dash" d="M570 110L472 110" marker-end="url(#ar137)"/><path class="s-ln s-dash" d="M290 110L192 110" marker-end="url(#ar137)"/>
+</svg><figcaption><b>Figure 2.1</b> — Une seule règle autorise la requête ; la réponse est reconnue dans la table d'états et passe sans règle supplémentaire.</figcaption></figure>
+</section>
+
+<section class="ch" id="demarche" data-toc="La démarche">
+<h2>La démarche</h2>
+<p>Un pare-feu ne se configure pas « au fil de l'eau ». Cinq étapes précèdent la saisie de la première règle :</p>
+<ol class="steps">
+<li><b>Analyser</b> les besoins et l'infrastructure : inventaire des réseaux, machines, utilisateurs et usages.</li>
+<li><b>Schématiser</b> : un schéma réseau qui fait apparaître les zones et les points d'interconnexion.</li>
+<li><b>Inventorier</b> les systèmes, applications et services, avec leurs protocoles et ports (netstat, nmap, documentation des éditeurs) : c'est la matrice de flux.</li>
+<li><b>Définir la politique de sécurité</b> avec la direction, les métiers et les ressources humaines : qui a le droit de faire quoi, depuis où, à quelles heures, ce qui est interdit (réseaux sociaux, téléchargement…).</li>
+<li><b>Documenter</b> : chaque règle est justifiée et rattachée à un besoin. La documentation est tenue à jour à chaque modification.</li>
+</ol>
+<div class="box danger"><b>Attention</b>Une modification de règles peut couper l'accès au pare-feu lui-même. Travaillez depuis une interface que la modification ne touche pas, sauvegardez la configuration avant chaque changement et gardez un accès console.</div>
+</section>
+
+<section class="ch" id="regles" data-toc="Écrire les règles">
+<h2>Écrire les règles</h2>
+<h3>L'ordre d'évaluation</h3>
+<p>Les règles sont évaluées <b>de haut en bas</b>, et la <b>première</b> qui correspond au paquet s'applique : les suivantes sont ignorées. Les règles précises se placent donc avant les règles générales. Si aucune règle ne correspond, une <b>règle implicite</b> de refus s'applique : tout ce qui n'est pas explicitement autorisé est interdit.</p>
+<table class="stack"><thead><tr><th>#</th><th>Action</th><th>Source</th><th>Destination</th><th>Port</th><th>Commentaire</th></tr></thead><tbody>
+<tr><td data-l="#">1</td><td data-l="Action">Pass</td><td data-l="Source">LAN clients</td><td data-l="Destination">srv-ad01</td><td data-l="Port">53, 88, 389, 445</td><td data-l="Commentaire">ouverture de session et GPO</td></tr>
+<tr><td data-l="#">2</td><td data-l="Action">Pass</td><td data-l="Source">groupe Admins</td><td data-l="Destination">LAN serveurs</td><td data-l="Port">3389, 22</td><td data-l="Commentaire">administration</td></tr>
+<tr><td data-l="#">3</td><td data-l="Action">Block</td><td data-l="Source">LAN clients</td><td data-l="Destination">LAN serveurs</td><td data-l="Port">tout</td><td data-l="Commentaire">le reste vers les serveurs est interdit</td></tr>
+<tr><td data-l="#">4</td><td data-l="Action">Pass</td><td data-l="Source">LAN clients</td><td data-l="Destination">tout sauf réseaux privés</td><td data-l="Port">80, 443</td><td data-l="Commentaire">navigation Internet</td></tr>
+<tr><td data-l="#">—</td><td data-l="Action">Block</td><td data-l="Source">tout</td><td data-l="Destination">tout</td><td data-l="Port">tout</td><td data-l="Commentaire">refus implicite par défaut</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Exemple d'erreur</b>Si la règle 3 est placée en premier, les règles 1 et 2 ne s'appliquent plus jamais : les clients ne peuvent plus ouvrir de session. Un « deny tout » en tête de liste rend toutes les autorisations inutiles.</div>
+<h3>Les actions</h3>
+<div class="cmp">
+<div><h4>Pass (permit)</h4><p>Le paquet passe, et la connexion est ajoutée à la table d'états.</p></div>
+<div><h4>Block (drop) et Reject</h4><p><b>Block</b> jette le paquet en silence : l'émetteur attend jusqu'à expiration. <b>Reject</b> le refuse en prévenant l'émetteur (TCP RST ou ICMP « inaccessible ») : l'échec est immédiat. On utilise Block côté Internet, pour ne rien révéler, et Reject en interne, pour que les applications échouent vite et que le dépannage soit plus simple.</p></div>
+</div>
+<h3>Bonnes pratiques</h3>
+<ul>
+<li><b>Refuser par défaut</b> et n'autoriser que le nécessaire, dans les deux sens : le trafic <b>sortant</b> se filtre aussi (un serveur n'a pas à naviguer sur Internet).</li>
+<li>Des règles <b>précises</b> : éviter « any » en source, destination et port.</li>
+<li>Une <b>description</b> sur chaque règle, rattachée à la matrice de flux.</li>
+<li><b>Journaliser</b> les refus et les règles sensibles, et lire les journaux.</li>
+<li>Pour diagnostiquer un blocage, ajouter <b>temporairement</b> une règle permissive journalisée, identifier le flux réel, écrire la règle précise, puis supprimer la règle temporaire.</li>
+<li><b>Revoir</b> régulièrement les règles : supprimer celles qui ne servent plus.</li>
+</ul>
+</section>
+
+<section class="ch" id="pfsense" data-toc="pfSense">
+<h2>pfSense</h2>
+<p><b>pfSense</b> est une distribution pare-feu et routeur libre basée sur FreeBSD, administrée par une interface web. Elle existe en version communautaire (CE) et en version commerciale (Plus) de l'éditeur Netgate. <b>OPNsense</b>, issue du même code, est une alternative libre proche. On l'installe sur un boîtier dédié, un serveur ou une VM avec au moins deux cartes réseau.</p>
+<h3>Interfaces et règles</h3>
+<p>Chaque carte réseau (ou VLAN) est une <b>interface</b> : WAN, LAN, puis des interfaces optionnelles renommées (LAN_SERVEURS, DMZ). Point essentiel : pfSense filtre le trafic <b>à l'entrée</b> de chaque interface. La règle qui autorise les clients à joindre un serveur se place donc sur l'interface du <b>LAN clients</b>, par où le trafic entre dans le pare-feu.</p>
+<ul>
+<li>l'interface <b>WAN</b> bloque tout en entrée par défaut, et bloque aussi les adresses privées et réservées (bogons) arrivant d'Internet ;</li>
+<li>l'interface <b>LAN</b> est créée avec une règle « tout autoriser » et une règle anti-blocage qui garantit l'accès à l'interface web : à remplacer par des règles précises ;</li>
+<li>les nouvelles interfaces n'ont <b>aucune règle</b> : tout y est bloqué tant qu'on n'a rien autorisé.</li>
+</ul>
+<h3>Les alias</h3>
+<p>Un <b>alias</b> donne un nom à une adresse, un réseau, une liste d'adresses, une URL ou un groupe de ports. Les règles deviennent lisibles et une seule règle remplace plusieurs.</p>
+<table class="stack"><thead><tr><th>Alias</th><th>Type</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Alias"><code>SRV_WEB</code></td><td data-l="Type">hôte</td><td data-l="Contenu">172.20.9.200 (srv-web01)</td></tr>
+<tr><td data-l="Alias"><code>GRP_SRV_WINDOWS</code></td><td data-l="Type">hôtes</td><td data-l="Contenu">172.20.9.150 (srv-ad01), 172.20.9.152 (srv-fic01)</td></tr>
+<tr><td data-l="Alias"><code>PORTS_AD</code></td><td data-l="Type">ports</td><td data-l="Contenu">53, 88, 135, 389, 445, 464, 636, 3268, 49152:65535</td></tr>
+<tr><td data-l="Alias"><code>PORT_SSH_ADMIN</code></td><td data-l="Type">port</td><td data-l="Contenu">2222 (SSH sur un port non standard)</td></tr>
+</tbody></table>
+<p>La règle « Pass, TCP/UDP, source LAN_CLIENTS net, destination <code>GRP_SRV_WINDOWS</code>, port <code>PORTS_AD</code> » remplace alors une dizaine de règles. Les noms d'alias n'acceptent ni espaces ni tirets : utilisez le souligné et mettez le nom réel de la machine dans la description.</p>
+<h3>IP virtuelles et haute disponibilité</h3>
+<p>Une <b>IP virtuelle</b> ajoute une adresse à une interface : par exemple une deuxième adresse publique sur le WAN, achetée auprès du fournisseur d'accès, pour publier un second service. Le type <b>CARP</b> crée une adresse partagée par deux pfSense : le principal la porte, le secondaire la reprend en quelques secondes s'il tombe. Avec la synchronisation de configuration (XMLRPC) et des états (pfsync), la bascule est transparente pour les utilisateurs.</p>
+<h3>Planification</h3>
+<p>Un <b>planning</b> (Schedule) limite une règle à des créneaux horaires : autoriser un accès uniquement de 8 h à 18 h en semaine, ou ouvrir un flux pendant une fenêtre de maintenance.</p>
+<h3>Autres fonctions</h3>
+<ul>
+<li><b>QoS</b> (Traffic Shaper, limiteurs) : priorités et bande passante par interface ou par type de trafic (la téléphonie avant les téléchargements) ;</li>
+<li><b>services</b> intégrés : résolveur et redirecteur DNS, serveur et relais DHCP, NTP, portail captif (Wi-Fi invités), VPN, et des paquets additionnels (proxy Squid, IDS/IPS Suricata, HAProxy) ;</li>
+<li><b>diagnostics</b> : journaux du pare-feu, table d'états, capture de paquets, ping et traceroute depuis le pare-feu.</li>
+</ul>
+<h3>Paramètres généraux</h3>
+<p>Dès l'installation : changer le mot de passe par défaut, donner un <b>nom d'hôte</b> explicite (pas « pfSense »), le <b>domaine</b> interne, et des <b>serveurs DNS</b> maîtrisés (le DNS interne, qui redirige vers le résolveur du fournisseur). Vérifier la <b>passerelle par défaut</b> dans le routage. Si les postes utilisent un serveur DHCP Windows situé dans un autre sous-réseau, activer le <b>relais DHCP</b> sur l'interface des clients.</p>
+<p>En console (option 8, Shell) ou en SSH, le moteur de filtrage <code>pf</code> se consulte en ligne de commande :</p>
+<div class="cb" data-sh="bash" data-code="#règles chargées, table d'états, statistiques&#10;{[admin@fw01.entreprise.lan]/root:}pfctl -sr&#10;{[admin@fw01.entreprise.lan]/root:}pfctl -ss | grep 172.20.9.200&#10;{[admin@fw01.entreprise.lan]/root:}pfctl -si&#10;#journal du pare-feu en direct&#10;{[admin@fw01.entreprise.lan]/root:}tcpdump -n -e -ttt -i pflog0"></div>
+</section>
+
+<section class="ch" id="hote" data-toc="Pare-feu Windows et Linux">
+<h2>Pare-feu Windows et Linux</h2>
+<p>Le pare-feu réseau protège les frontières entre zones ; le pare-feu local protège chaque machine, y compris contre ses voisines de la même zone. Les deux se complètent : on ne désactive pas le pare-feu des serveurs.</p>
+<h3>Pare-feu Windows Defender</h3>
+<p>Il applique des règles entrantes et sortantes selon le <b>profil</b> du réseau : domaine, privé ou public. Il se gère par la console <code>wf.msc</code>, par GPO (recommandé pour un parc), par PowerShell ou par <code>netsh advfirewall</code>.</p>
+<div class="cb" data-sh="ps" data-code="#état des profils&#10;{PS C:\&gt;}Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction, DefaultOutboundAction&#10;#autoriser HTTPS entrant sur un serveur web, depuis le réseau des clients seulement&#10;{PS C:\&gt;}New-NetFirewallRule -DisplayName &quot;HTTPS entrant&quot; -Direction Inbound -Protocol TCP -LocalPort 443 -RemoteAddress 172.20.9.0/25 -Action Allow -Profile Domain&#10;#bloquer une sortie&#10;{PS C:\&gt;}New-NetFirewallRule -DisplayName &quot;Bloquer SMB sortant vers Internet&quot; -Direction Outbound -Protocol TCP -RemotePort 445 -RemoteAddress Internet -Action Block&#10;#activer un groupe de règles prédéfini&#10;{PS C:\&gt;}Enable-NetFirewallRule -DisplayGroup &quot;Bureau à distance&quot;&#10;#retrouver les règles qui concernent un port&#10;{PS C:\&gt;}Get-NetFirewallPortFilter | Where-Object LocalPort -eq 3389 | Get-NetFirewallRule | Select-Object DisplayName, Enabled, Direction, Action&#10;#journaliser les paquets refusés&#10;{PS C:\&gt;}Set-NetFirewallProfile -Profile Domain -LogBlocked True -LogFileName %SystemRoot%\System32\LogFiles\Firewall\pfirewall.log"></div>
+<div class="cb" data-sh="cmd" data-code="#équivalent netsh&#10;{C:\&gt;}netsh advfirewall show allprofiles state&#10;{C:\&gt;}netsh advfirewall firewall add rule name=&quot;HTTPS entrant&quot; dir=in action=allow protocol=TCP localport=443"></div>
+<h3>Linux : nftables, firewalld et ufw</h3>
+<p>Le noyau Linux filtre avec <b>Netfilter</b>. On le pilote aujourd'hui avec <b>nftables</b> (<code>nft</code>), qui remplace <code>iptables</code>. Deux outils simplifiés s'appuient dessus : <b>firewalld</b> (Red Hat, Rocky, Alma ; zones et services) et <b>ufw</b> (Ubuntu ; syntaxe très simple).</p>
+<div class="cb" data-sh="bash" data-code="#firewalld (Rocky, RHEL) : zone active, ouvrir un service et un port, de façon permanente&#10;{$}sudo firewall-cmd --get-active-zones&#10;{$}sudo firewall-cmd --permanent --add-service=https&#10;{$}sudo firewall-cmd --permanent --add-port=8080/tcp&#10;#n'autoriser SSH que depuis le réseau d'administration&#10;{$}sudo firewall-cmd --permanent --add-rich-rule='rule family=&quot;ipv4&quot; source address=&quot;172.20.9.128/26&quot; service name=&quot;ssh&quot; accept'&#10;{$}sudo firewall-cmd --reload&#10;{$}sudo firewall-cmd --list-all"></div>
+<div class="cb" data-sh="bash" data-code="#ufw (Ubuntu, Debian) : refus entrant par défaut, puis ouvertures&#10;{$}sudo ufw default deny incoming&#10;{$}sudo ufw default allow outgoing&#10;{$}sudo ufw allow from 172.20.9.128/26 to any port 22 proto tcp&#10;{$}sudo ufw allow 443/tcp&#10;{$}sudo ufw enable&#10;{$}sudo ufw status numbered"></div>
+<div class="cb" data-sh="bash" data-code="#nftables directement : afficher le jeu de règles complet&#10;{$}sudo nft list ruleset&#10;#exemple de fichier /etc/nftables.conf minimal pour un serveur web&#10;&gt;table inet filtre {&#10;&gt;  chain entree {&#10;&gt;    type filter hook input priority 0; policy drop;&#10;&gt;    ct state established,related accept&#10;&gt;    iif lo accept&#10;&gt;    ip saddr 172.20.9.128/26 tcp dport 22 accept&#10;&gt;    tcp dport { 80, 443 } accept&#10;&gt;  }&#10;&gt;}&#10;{$}sudo systemctl enable --now nftables"></div>
+<div class="box note"><b>iptables</b>Les commandes <code>iptables</code> fonctionnent encore sur les distributions récentes, mais elles sont traduites en nftables (iptables-nft). Vous les rencontrerez dans de nombreux scripts et documentations : <code>iptables -L -n -v</code> liste les règles.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>stateful</code><p>table d'états, réponses admises</p></div><div><code>NGFW</code><p>applications, utilisateurs, IPS</p></div><div><code>5 étapes</code><p>analyse, schéma, inventaire, politique, doc</p></div><div><code>première correspondance</code><p>règles précises en haut</p></div>
+<div><code>refus implicite</code><p>tout ce qui n'est pas autorisé</p></div><div><code>Block · Reject</code><p>silencieux · avec réponse</p></div><div><code>pfSense</code><p>filtrage à l'entrée de l'interface</p></div><div><code>alias</code><p>hôtes, réseaux, ports nommés</p></div>
+<div><code>CARP</code><p>IP virtuelle haute disponibilité</p></div><div><code>New-NetFirewallRule</code><p>pare-feu Windows</p></div><div><code>firewall-cmd · ufw</code><p>Rocky · Ubuntu</p></div><div><code>nft list ruleset</code><p>règles nftables</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Cours suivant : la traduction d'adresses (NAT).</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

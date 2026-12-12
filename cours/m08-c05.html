@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le service DHCP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m08-c05',module:'Services réseau Microsoft',chapter:'Cours 5',short:'Bail et DORA, étendues, réservations, options, relais, basculement',quiz:[
+['Dans quel ordre se déroule l’obtention d’un bail ?',['Request, Offer, Discover, Ack','Discover, Offer, Request, Ack','Offer, Discover, Ack, Request','Ack, Request, Offer, Discover'],1,'DORA : le client cherche, les serveurs proposent, le client demande, le serveur confirme.'],
+['Quels ports utilise DHCP ?',['UDP 53','UDP 67 côté serveur et 68 côté client','TCP 80','TCP 445'],1,'Le client n’a pas encore d’adresse : il émet en diffusion.'],
+['À quel moment du bail le client tente-t-il pour la première fois de le renouveler ?',['À 100 %','À 50 % de la durée','À 87,5 %','Jamais'],1,'Il renouvelle auprès du même serveur à 50 %, puis auprès de n’importe quel serveur à 87,5 %.'],
+['Un client Windows obtient 169.254.12.5. Que s’est-il passé ?',['Il a reçu une réservation','Aucun serveur DHCP n’a répondu : il s’est attribué une adresse APIPA','Le DNS est en panne','C’est normal'],1,'Vérifier le câble, le VLAN, le serveur, l’étendue (épuisée ?) et le relais.'],
+['Qu’est-ce qu’une réservation ?',['Une plage exclue','L’association permanente d’une adresse IP à une adresse MAC','Un bail infini','Une option'],1,'Le poste reçoit toujours la même adresse, tout en restant en DHCP.'],
+['Quelle option DHCP transmet l’adresse de la passerelle par défaut ?',['003 Routeur','006 Serveurs DNS','015 Nom de domaine','044 WINS'],0,'006 donne les serveurs DNS ; 015, le suffixe DNS.'],
+['Une option est définie au niveau du serveur et au niveau de l’étendue avec des valeurs différentes. Laquelle s’applique ?',['Celle du serveur','Celle de l’étendue, plus précise','Aucune','La première créée'],1,'Ordre de priorité : réservation, puis étendue, puis serveur.'],
+['Pourquoi un serveur DHCP ne peut-il pas servir directement un autre réseau ?',['Il n’a pas assez d’adresses','Les messages DHCP sont diffusés et les diffusions ne traversent pas les routeurs','Le DNS l’en empêche','Il faut un serveur par VLAN'],1,'Un agent relais sur le routeur transmet les requêtes en unicast au serveur.'],
+['Que se passe-t-il pour un serveur DHCP Windows membre du domaine mais non autorisé dans Active Directory ?',['Il fonctionne normalement','Son service ne distribue pas d’adresses','Il devient prioritaire','Il est supprimé'],1,'L’autorisation empêche les serveurs DHCP « sauvages » sur le réseau.'],
+['Quelle solution de haute disponibilité synchronise les baux entre deux serveurs Windows ?',['Le fractionnement d’étendue','Le basculement DHCP (failover)','Une réservation','Un relais'],1,'Le fractionnement répartit des plages différentes sans synchroniser les baux.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services réseau Microsoft · Cours 5</div>
+<h1>Le service DHCP</h1>
+<p class="lead">Configurer à la main l'adresse IP, le masque, la passerelle et les serveurs DNS de centaines de postes serait long et source d'erreurs. Le service DHCP les distribue automatiquement. Ce cours explique le fonctionnement du bail, puis la configuration d'un serveur DHCP Windows : étendues, réservations, options, service de plusieurs réseaux par un relais et haute disponibilité.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>décrire l'obtention, le renouvellement et la libération d'un bail ;</li>
+<li>installer et autoriser un serveur DHCP dans un domaine ;</li>
+<li>créer des étendues, exclusions et réservations ;</li>
+<li>définir les options au bon niveau ;</li>
+<li>servir plusieurs réseaux avec un agent relais ;</li>
+<li>assurer la disponibilité du service et le dépanner.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="definition" data-toc="Pourquoi DHCP ?">
+<h2>Pourquoi DHCP ?</h2>
+<p><b>DHCP</b> (<i>Dynamic Host Configuration Protocol</i>) attribue automatiquement une configuration IP aux machines qui la demandent.</p>
+<div class="cmp"><div><h4>Avantages</h4><p>Configuration centralisée ; aucun doublon d'adresse ; changement de passerelle ou de DNS en un seul endroit ; postes mobiles qui changent de réseau sans intervention ; récupération des adresses inutilisées.</p></div><div><h4>Inconvénients</h4><p>Le service devient critique : s'il tombe, les nouveaux postes n'ont plus d'adresse ; un serveur DHCP non autorisé (« sauvage ») peut perturber tout le réseau ; adresses moins prévisibles (d'où les réservations).</p></div></div>
+<div class="box retiens"><b>Qui reste en adresse fixe ?</b>Les serveurs (contrôleurs de domaine, DNS, DHCP lui-même), les routeurs et les équipements d'infrastructure gardent une adresse <b>statique</b>, prévue dans le plan d'adressage et <b>exclue</b> des plages distribuées. Les imprimantes et caméras sont souvent en <b>réservation</b>.</div>
+</section>
+
+<section class="ch" id="bail" data-toc="Le bail et DORA">
+<h2>Le bail et l'échange DORA</h2>
+<p>Un <b>bail</b> est l'ensemble des informations qu'un serveur prête à un client pour une <b>durée</b> donnée : une adresse IP, un masque et d'autres paramètres (passerelle, DNS…).</p>
+<figure class="fig"><svg viewBox="0 0 760 250" role="img" aria-label="Échange DORA">
+<defs><marker id="ar89" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="20" width="150" height="210" rx="10"/><text class="s-t" x="95" y="50">Client</text><text class="s-m" x="95" y="70">port UDP 68</text>
+<rect class="s-box" x="590" y="20" width="150" height="210" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="665" y="50">Serveur DHCP</text><text class="s-m" x="665" y="70">port UDP 67</text>
+<text class="s-m" x="380" y="88"><tspan class="s-mono">DHCPDISCOVER</tspan> — diffusion : « un serveur DHCP ? »</text>
+<text class="s-m" x="380" y="133"><tspan class="s-mono">DHCPOFFER</tspan> — « je te propose 192.168.10.100 »</text>
+<text class="s-m" x="380" y="178"><tspan class="s-mono">DHCPREQUEST</tspan> — diffusion : « j'accepte l'offre de ce serveur »</text>
+<text class="s-m" x="380" y="223"><tspan class="s-mono">DHCPACK</tspan> — « bail confirmé pour 8 jours »</text>
+</g>
+<path class="s-ln" d="M170 96L588 96" marker-end="url(#ar89)"/><path class="s-ln" d="M590 141L172 141" marker-end="url(#ar89)"/><path class="s-ln" d="M170 186L588 186" marker-end="url(#ar89)"/><path class="s-ln" d="M590 231L172 231" marker-end="url(#ar89)"/>
+</svg><figcaption><b>Figure 2.1</b> — Discover, Offer, Request, Ack.</figcaption></figure>
+<p>Le REQUEST est diffusé pour que les autres serveurs qui avaient fait une offre sachent qu'elle n'est pas retenue. Avant d'utiliser l'adresse, le client vérifie par ARP qu'elle est libre ; si elle est déjà prise, il envoie un <code>DHCPDECLINE</code>.</p>
+<h3>Le cycle de vie du bail</h3>
+<table class="stack"><thead><tr><th>Moment</th><th>Action du client</th></tr></thead><tbody>
+<tr><td data-l="Moment">Au démarrage</td><td data-l="Action">redemande son bail en cours (REQUEST)</td></tr>
+<tr><td data-l="Moment"><b>50 %</b> de la durée (T1)</td><td data-l="Action">demande le renouvellement directement à son serveur</td></tr>
+<tr><td data-l="Moment"><b>87,5 %</b> (T2)</td><td data-l="Action">sans réponse, demande en diffusion à n'importe quel serveur</td></tr>
+<tr><td data-l="Moment"><b>100 %</b></td><td data-l="Action">le bail expire : le client abandonne l'adresse et recommence un DISCOVER</td></tr>
+<tr><td data-l="Moment">Arrêt volontaire</td><td data-l="Action"><code>DHCPRELEASE</code> : le client rend son adresse</td></tr>
+</tbody></table>
+<p>Si le serveur refuse une demande (adresse qui n'appartient plus à l'étendue, client déplacé), il répond <code>DHCPNAK</code> et le client recommence depuis le début. Si aucun serveur ne répond, Windows s'attribue une adresse <b>APIPA</b> en <code>169.254.0.0/16</code>, inutilisable en dehors du réseau local.</p>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}ipconfig /all&#10;&gt;   DHCP activé. . . . . . . . . . . . . . : Oui&#10;&gt;   Adresse IPv4. . . . . . . . . . . . . .: 192.168.10.100(préféré)&#10;&gt;   Bail obtenu. . . . . . . . . . . . . . : jeudi 10 décembre 2026 08:12:40&#10;&gt;   Bail expirant. . . . . . . . . . . . . : vendredi 18 décembre 2026 08:12:40&#10;&gt;   Serveur DHCP . . . . . . . . . . . . . : 192.168.10.12&#10;#renouveler en gardant l'adresse&#10;{C:\&gt;}ipconfig /renew&#10;#rendre l'adresse puis en obtenir une nouvelle&#10;{C:\&gt;}ipconfig /release&#10;{C:\&gt;}ipconfig /renew"></div>
+</section>
+
+<section class="ch" id="installation" data-toc="Installer et autoriser">
+<h2>Installer et autoriser le serveur</h2>
+<p>On ajoute le rôle <b>Serveur DHCP</b>, puis on termine la configuration proposée par le drapeau jaune du Gestionnaire de serveur : création des groupes de sécurité locaux et, dans un domaine, <b>autorisation</b> du serveur dans Active Directory.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Install-WindowsFeature DHCP -IncludeManagementTools&#10;#groupes Administrateurs DHCP et Utilisateurs DHCP&#10;{PS C:\&gt;}Add-DhcpServerSecurityGroup&#10;{PS C:\&gt;}Restart-Service DHCPServer&#10;#autoriser le serveur dans Active Directory&#10;{PS C:\&gt;}Add-DhcpServerInDC -DnsName srv-dhcp01.entreprise.lan -IPAddress 192.168.10.12&#10;{PS C:\&gt;}Get-DhcpServerInDC"></div>
+<div class="box def"><b>L'autorisation</b>Dans un domaine, seuls les serveurs DHCP Windows inscrits dans Active Directory distribuent des adresses. Un serveur <b>membre</b> non autorisé ne démarre pas son service ; un serveur <b>autonome</b> s'arrête s'il détecte un serveur autorisé dans son réseau. Cela protège contre les serveurs installés par erreur (mais pas contre une box ou un équipement non Windows : d'où le <i>DHCP snooping</i> des commutateurs).</div>
+</section>
+
+<section class="ch" id="etendues" data-toc="Étendues et réservations">
+<h2>Étendues, exclusions et réservations</h2>
+<h3>L'étendue</h3>
+<p>L'<b>étendue</b> (<i>scope</i>) est la plage d'adresses distribuée dans un réseau. Elle a un nom, une adresse de début et de fin, un masque, des exclusions éventuelles et une durée de bail. Il faut une étendue par réseau (par VLAN) servi.</p>
+<div class="box exemple"><b>Un plan d'adressage</b>Réseau <code>192.168.10.0/24</code> : de <code>.1</code> à <code>.29</code> pour les serveurs (adresses fixes), de <code>.100</code> à <code>.199</code> pour 100 postes en DHCP, <code>.254</code> pour la passerelle. On peut créer l'étendue de <code>.1</code> à <code>.254</code> et exclure les serveurs, ou la créer directement de <code>.100</code> à <code>.199</code>.</div>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Add-DhcpServerv4Scope -Name 'LAN Postes' -StartRange 192.168.10.100 -EndRange 192.168.10.199 -SubnetMask 255.255.255.0 -LeaseDuration 8.00:00:00 -State Active&#10;#exclure une partie de la plage&#10;{PS C:\&gt;}Add-DhcpServerv4ExclusionRange -ScopeId 192.168.10.0 -StartRange 192.168.10.100 -EndRange 192.168.10.104&#10;{PS C:\&gt;}Get-DhcpServerv4Scope"></div>
+<p>La <b>durée du bail</b> s'adapte à l'usage : 8 jours par défaut pour un réseau de postes fixes ; quelques heures pour un Wi-Fi invités où les appareils passent ; plusieurs jours pour des serveurs en réservation.</p>
+<h3>La réservation</h3>
+<p>Une <b>réservation</b> associe une adresse de l'étendue à l'adresse MAC d'un équipement : il reçoit toujours la même adresse, mais reste géré en DHCP (on peut changer ses options sans s'y connecter).</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Add-DhcpServerv4Reservation -ScopeId 192.168.10.0 -IPAddress 192.168.10.105 -ClientId 00-15-5D-6E-6E-03 -Name IMP-COM-RDC -Description 'Imprimante commerciale'&#10;{PS C:\&gt;}Get-DhcpServerv4Reservation -ScopeId 192.168.10.0&#10;#transformer un bail existant en réservation&#10;{PS C:\&gt;}Get-DhcpServerv4Lease -IPAddress 192.168.10.123 | Add-DhcpServerv4Reservation"></div>
+</section>
+
+<section class="ch" id="options" data-toc="Les options">
+<h2>Les options</h2>
+<p>Les <b>options</b> complètent la configuration des clients.</p>
+<table class="stack"><thead><tr><th>Code</th><th>Option</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Code"><b>003</b></td><td data-l="Option">Routeur</td><td data-l="Rôle">passerelle par défaut</td></tr>
+<tr><td data-l="Code"><b>006</b></td><td data-l="Option">Serveurs DNS</td><td data-l="Rôle">serveurs DNS, le premier étant préféré</td></tr>
+<tr><td data-l="Code"><b>015</b></td><td data-l="Option">Nom de domaine DNS</td><td data-l="Rôle">suffixe ajouté aux noms courts (<code>entreprise.lan</code>)</td></tr>
+<tr><td data-l="Code">042</td><td data-l="Option">Serveurs NTP</td><td data-l="Rôle">synchronisation de l'heure (équipements non Windows)</td></tr>
+<tr><td data-l="Code">066 / 067</td><td data-l="Option">Serveur et fichier de démarrage</td><td data-l="Rôle">démarrage réseau PXE (déploiement)</td></tr>
+<tr><td data-l="Code">043</td><td data-l="Option">Informations propres au fournisseur</td><td data-l="Rôle">bornes Wi-Fi, téléphones IP</td></tr>
+</tbody></table>
+<h3>Les niveaux</h3>
+<table class="stack"><thead><tr><th>Niveau</th><th>Concerne</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Niveau">Serveur</td><td data-l="Concerne">tous les baux du serveur</td><td data-l="Exemple">DNS et suffixe communs à tous les réseaux</td></tr>
+<tr><td data-l="Niveau">Étendue</td><td data-l="Concerne">les baux de cette étendue</td><td data-l="Exemple">passerelle, propre à chaque réseau</td></tr>
+<tr><td data-l="Niveau">Réservation</td><td data-l="Concerne">un seul équipement</td><td data-l="Exemple">DNS particulier pour une machine</td></tr>
+</tbody></table>
+<p>Si une même option est définie à plusieurs niveaux, <b>le plus précis l'emporte</b> : réservation, puis étendue, puis serveur. Des <b>stratégies</b> DHCP permettent aussi d'attribuer des options selon la classe ou l'adresse MAC du client (téléphones IP d'un fabricant, par exemple).</p>
+<div class="cb" data-sh="ps" data-code="#options de serveur&#10;{PS C:\&gt;}Set-DhcpServerv4OptionValue -DnsServer 192.168.10.10,192.168.10.11 -DnsDomain entreprise.lan&#10;#option d'étendue&#10;{PS C:\&gt;}Set-DhcpServerv4OptionValue -ScopeId 192.168.10.0 -Router 192.168.10.254&#10;{PS C:\&gt;}Get-DhcpServerv4OptionValue -ScopeId 192.168.10.0 -All"></div>
+<div class="box note"><b>Les mises à jour DNS</b>Le serveur DHCP peut inscrire lui-même les noms des clients dans le DNS (onglet DNS des propriétés de l'étendue). C'est utile pour les équipements qui ne savent pas s'inscrire seuls, comme certaines imprimantes.</div>
+</section>
+
+<section class="ch" id="relais" data-toc="Plusieurs réseaux : le relais">
+<h2>Servir plusieurs réseaux : l'agent relais</h2>
+<p>Le DISCOVER est une <b>diffusion</b>, et les routeurs ne transmettent pas les diffusions. Sans aide, un serveur DHCP ne sert donc que son propre réseau. Plutôt que d'installer un serveur par réseau, on configure un <b>agent relais DHCP</b> sur le routeur (ou le commutateur de niveau 3) de chaque réseau.</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Agent relais DHCP">
+<defs><marker id="ar90" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="60" width="150" height="60" rx="8"/><text class="s-t" x="85" y="86">client</text><text class="s-m" x="85" y="104">VLAN 20</text>
+<rect class="s-box" x="300" y="50" width="160" height="80" rx="40" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="84">routeur relais</text><text class="s-m s-mono" x="380" y="104">192.168.20.254</text>
+<rect class="s-box" x="600" y="60" width="150" height="60" rx="8"/><text class="s-t" x="675" y="86">srv-dhcp01</text><text class="s-m s-mono" x="675" y="104">192.168.10.12</text>
+<text class="s-m" x="230" y="40">diffusion</text><text class="s-m" x="530" y="40">unicast</text>
+<text class="s-m" x="380" y="175">le relais indique son adresse : le serveur choisit l'étendue 192.168.20.0/24</text>
+</g>
+<path class="s-ln" d="M160 90L298 90" marker-end="url(#ar90)"/><path class="s-ln" d="M460 90L598 90" marker-end="url(#ar90)"/>
+</svg><figcaption><b>Figure 6.1</b> — Le relais transforme la diffusion en requête adressée au serveur.</figcaption></figure>
+<p>Le relais transmet la requête en <b>unicast</b> au serveur en y ajoutant l'adresse de son interface côté client (champ <i>giaddr</i>). Le serveur sait ainsi dans quel réseau se trouve le client et choisit l'étendue correspondante. Il faut donc créer une étendue par réseau sur le serveur, et une route de retour vers ces réseaux.</p>
+<table class="stack"><thead><tr><th>Équipement</th><th>Configuration du relais</th></tr></thead><tbody>
+<tr><td data-l="Équipement">Routeur Cisco</td><td data-l="Configuration">sur l'interface du réseau client : <code>ip helper-address 192.168.10.12</code></td></tr>
+<tr><td data-l="Équipement">pfSense</td><td data-l="Configuration"><i>Services › DHCP Relay</i> : interfaces concernées et adresse du serveur (le serveur DHCP de pfSense doit être désactivé)</td></tr>
+<tr><td data-l="Équipement">Windows Server</td><td data-l="Configuration">rôle Routage (RRAS) › IPv4 › <i>Agent de relais DHCP</i></td></tr>
+</tbody></table>
+<div class="cb" data-sh="ios" data-code="{R1(config)#}interface gigabitEthernet 0/0.20&#10;{R1(config-subif)#}ip helper-address 192.168.10.12&#10;#second serveur, pour la tolérance de panne&#10;{R1(config-subif)#}ip helper-address 192.168.10.13"></div>
+</section>
+
+<section class="ch" id="disponibilite" data-toc="La haute disponibilité">
+<h2>La haute disponibilité</h2>
+<table class="stack"><thead><tr><th>Solution</th><th>Principe</th><th>Limites</th></tr></thead><tbody>
+<tr><td data-l="Solution"><b>Serveur de secours à froid</b></td><td data-l="Principe">un second serveur configuré à l'identique, service arrêté, démarré en cas de panne</td><td data-l="Limites">intervention manuelle ; risque de doublons si les baux ne sont pas repris</td></tr>
+<tr><td data-l="Solution"><b>Fractionnement d'étendue</b> (<i>split-scope</i>)</td><td data-l="Principe">la même étendue sur deux serveurs, chacun excluant la part de l'autre (souvent 80 / 20)</td><td data-l="Limites">baux non synchronisés ; les modifications sont à faire sur les deux serveurs</td></tr>
+<tr><td data-l="Solution"><b>Basculement DHCP</b> (<i>failover</i>)</td><td data-l="Principe">deux serveurs partagent l'étendue et <b>répliquent les baux</b> ; mode <b>équilibrage de charge</b> (actif-actif) ou <b>serveur de secours</b> (actif-passif)</td><td data-l="Limites">deux serveurs maximum par étendue ; IPv4 uniquement</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#basculement en équilibrage de charge 50 / 50&#10;{PS C:\&gt;}Add-DhcpServerv4Failover -Name 'Basculement-LAN' -PartnerServer srv-dhcp02.entreprise.lan -ScopeId 192.168.10.0,192.168.20.0 -LoadBalancePercent 50 -SharedSecret 'Secret!2026'&#10;#variante actif-passif : serveur de secours avec 5 % d'adresses réservées&#10;{PS C:\&gt;}Add-DhcpServerv4Failover -Name 'Secours-Wifi' -PartnerServer srv-dhcp02.entreprise.lan -ScopeId 192.168.30.0 -ServerRole Active -ReservePercent 5&#10;#recopier les changements de configuration sur le partenaire&#10;{PS C:\&gt;}Invoke-DhcpServerv4FailoverReplication -Name 'Basculement-LAN'"></div>
+<div class="box astuce"><b>Avec les relais</b>Pour que la tolérance de panne fonctionne entre réseaux, chaque relais doit connaître les <b>deux</b> serveurs (deux lignes <code>ip helper-address</code>). Sinon, la panne du seul serveur connu prive le réseau de DHCP.</div>
+</section>
+
+<section class="ch" id="gestion" data-toc="Gestion et dépannage">
+<h2>Gestion et dépannage</h2>
+<h3>La base DHCP</h3>
+<p>La configuration et les baux sont stockés dans une base située dans <code>C:\Windows\System32\dhcp</code>. Windows la sauvegarde automatiquement toutes les 60 minutes dans le sous-dossier <code>backup</code> ; on peut aussi la sauvegarder, l'exporter vers un autre serveur, la restaurer, vérifier sa cohérence (<i>Réconcilier</i> dans la console) ou la déplacer.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Backup-DhcpServer -Path D:\Sauvegardes\DHCP&#10;{PS C:\&gt;}Restore-DhcpServer -Path D:\Sauvegardes\DHCP&#10;#migrer vers un nouveau serveur&#10;{PS C:\&gt;}Export-DhcpServer -File D:\dhcp.xml -Leases&#10;{PS C:\&gt;}Import-DhcpServer -File D:\dhcp.xml -BackupPath D:\dhcp-avant-import -Leases&#10;#surveiller&#10;{PS C:\&gt;}Get-DhcpServerv4ScopeStatistics&#10;&gt;ScopeId        Free  InUse  PercentageInUse&#10;&gt;192.168.10.0     12     88               88&#10;{PS C:\&gt;}Get-DhcpServerv4Lease -ScopeId 192.168.10.0"></div>
+<h3>La surveillance et la sécurité</h3>
+<ul>
+<li><b>Journaux d'événements</b> : source <i>DHCP-Server</i>.</li>
+<li><b>Journal d'audit</b> : un fichier texte par jour (<code>DhcpSrvLog-Jeu.log</code>…) dans le dossier de la base, qui trace chaque attribution.</li>
+<li><b>Filtrage MAC</b> : listes d'autorisation ou de refus d'adresses MAC (protection faible, une MAC se falsifie).</li>
+<li>Alerte quand une étendue approche de l'épuisement.</li>
+</ul>
+<table class="stack"><thead><tr><th>Symptôme côté client</th><th>Pistes</th></tr></thead><tbody>
+<tr><td data-l="Symptôme">Adresse <code>169.254.x.x</code></td><td data-l="Pistes">câble, VLAN du port, service arrêté ou non autorisé, étendue inactive ou épuisée, relais absent ou mal configuré</td></tr>
+<tr><td data-l="Symptôme">Adresse d'un autre réseau</td><td data-l="Pistes">serveur DHCP sauvage (box, routeur Wi-Fi branché par erreur) : regarder « Serveur DHCP » dans <code>ipconfig /all</code></td></tr>
+<tr><td data-l="Symptôme">Adresse correcte, pas de résolution de noms</td><td data-l="Pistes">option 006 ou 015 absente ou fausse</td></tr>
+<tr><td data-l="Symptôme">Adresse correcte, pas de sortie du réseau</td><td data-l="Pistes">option 003 absente ou fausse</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>D · O · R · A</code><p>obtention du bail</p></div><div><code>UDP 67 / 68</code><p>ports DHCP</p></div><div><code>50 % · 87,5 % · 100 %</code><p>renouvellement</p></div><div><code>169.254.0.0/16</code><p>APIPA : pas de serveur</p></div>
+<div><code>ipconfig /release · /renew</code><p>côté client</p></div><div><code>Add-DhcpServerInDC</code><p>autoriser le serveur</p></div><div><code>Add-DhcpServerv4Scope</code><p>créer une étendue</p></div><div><code>Réservation</code><p>IP fixe par MAC</p></div>
+<div><code>003 · 006 · 015</code><p>passerelle, DNS, suffixe</p></div><div><code>réservation › étendue › serveur</code><p>priorité des options</p></div><div><code>ip helper-address</code><p>agent relais</p></div><div><code>Add-DhcpServerv4Failover</code><p>basculement</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de serveurs et les adresses de ce cours sont des exemples génériques.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

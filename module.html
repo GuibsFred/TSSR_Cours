@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121315"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/img/icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/img/icone-180.png">
+<title>TSSR.lab — Module</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('tssr-theme')||'dark'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/cours.css">
+<link rel="stylesheet" href="assets/css/module.css">
+</head>
+<body class="root" data-page="cours">
+<div class="layout">
+<main id="main">
+<nav class="md-crumb up" aria-label="Fil d'Ariane" id="crumb"></nav>
+<section class="md-head up" id="head" data-bloc="En-tête du module" aria-labelledby="md-titre"></section>
+<section class="md-sec up" style="animation-delay:.15s" data-bloc="Sommaire" aria-labelledby="md-som">
+<div class="md-sec-h"><h2 id="md-som">Sommaire du module</h2><p class="md-leg" id="leg"></p></div>
+<ol class="md-list" id="list"></ol>
+</section>
+<nav class="md-pn up" style="animation-delay:.25s" id="pn" aria-label="Modules précédent et suivant"></nav>
+</main>
+</div>
+<script src="assets/data/donnees.js"></script>
+<script src="assets/js/visuel.js"></script>
+<script src="assets/js/module.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>

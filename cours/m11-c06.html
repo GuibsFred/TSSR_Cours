@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exécution conditionnelle : test, if, case</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m11-c06',module:'Scripting Bash',chapter:'Cours 6',short:'Structure if/elif/else, commandes de test, opérateurs sur entiers, chaînes et fichiers, case',quiz:[
+['Sur quoi if se base-t-il pour choisir sa branche ?',['Sur l’affichage de la commande','Sur le code de retour de la commande : 0 = vrai','Sur la valeur de $1','Sur le nombre de lignes affichées'],1,'if peut tester n’importe quelle commande, pas seulement [[ ]].'],
+['Quel mot termine une structure if ?',['end','endif','fi','done'],2,'case se termine par esac, les boucles par done.'],
+['Quel opérateur compare deux entiers pour savoir si a est supérieur à b ?',['a > b','-gt','-ge','=='],1,'-ge signifie supérieur ou égal. Dans [[ ]], > compare des chaînes (ordre alphabétique).'],
+['Que teste [[ -z $nom ]] ?',['Que nom contient un nombre','Que nom est vide','Que le fichier nom existe','Que nom contient « z »'],1,'-n teste à l’inverse qu’elle n’est pas vide.'],
+['Quel test vérifie qu’un dossier existe ?',['-f','-d','-e seulement','-s'],1,'-f : fichier ordinaire, -e : existe quel que soit le type.'],
+['Quelle commande de test est réservée aux tests arithmétiques ?',['[ ]','[[ ]]','(( ))','test'],2,'(( a > b )) accepte les opérateurs mathématiques usuels.'],
+['Quel avantage de [[ ]] sur [ ] ?',['Il est plus ancien','Il accepte && || et les motifs, et protège mieux les variables vides','Il fonctionne avec dash','Aucun'],1,'[ ] est à préférer seulement pour un script destiné à /bin/sh.'],
+['Dans case, que signifie le motif *) ?',['L’étoile littérale','Tous les autres cas','Le premier cas','Une erreur'],1,'On le place en dernier pour traiter les saisies inattendues.'],
+['Que se passe-t-il quand un motif de case correspond ?',['Tous les motifs suivants sont aussi testés','Ses actions s’exécutent jusqu’à ;; puis on sort du case','Le script s’arrête','Le case recommence'],1,'Seul le premier motif correspondant est appliqué.'],
+['Comment accepter c ou C dans un même cas de case ?',['c,C)','c|C)','c&&C)','[c C])'],1,'[cC]) fonctionne aussi.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Scripting Bash · Cours 6</div>
+<h1>Exécution conditionnelle : test, if, case</h1>
+<p class="lead">Un script doit souvent choisir entre plusieurs actions : refuser root, vérifier qu'un fichier existe avant de le copier, réagir au choix d'un menu. La structure <code>if</code> exécute des commandes selon le résultat d'un test ; <code>case</code> traite les nombreuses valeurs possibles d'une variable. Ce cours détaille ces deux structures et les opérateurs de test sur les nombres, les chaînes et les fichiers.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>écrire une structure <code>if</code>, <code>else</code>, <code>elif</code> ;</li>
+<li>choisir entre <code>test</code>, <code>[ ]</code>, <code>[[ ]]</code> et <code>(( ))</code> ;</li>
+<li>comparer des nombres, des chaînes, et tester des fichiers ;</li>
+<li>combiner plusieurs critères et utiliser des motifs ;</li>
+<li>construire un menu avec <code>case</code>.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="if" data-toc="La structure if">
+<h2>La structure if</h2>
+<p><code>if</code> exécute une commande, généralement un test, et regarde son <b>code de retour</b> : 0 signifie « vrai », toute autre valeur « faux ». Elle comprend au minimum un début <code>if</code>, une action après <code>then</code> et une fin <code>fi</code>. Une branche <code>else</code> peut traiter le cas contraire.</p>
+<figure class="fig"><svg viewBox="0 0 760 230" role="img" aria-label="Déroulement d'une structure if else">
+<defs><marker id="ar107" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="85" width="120" height="50" rx="8"/><text class="s-t" x="80" y="115">if</text>
+<path class="s-box" d="M300 60L400 110L300 160L200 110z" style="stroke:var(--ac);stroke-width:2"/><text class="s-mono" x="300" y="106">[[ $LOGNAME</text><text class="s-mono" x="300" y="124">= root ]]</text>
+<rect class="s-box" x="470" y="15" width="270" height="60" rx="8"/><text class="s-t" x="605" y="40">then</text><text class="s-m" x="605" y="60">« Ne pas se connecter en root »</text>
+<rect class="s-box" x="470" y="145" width="270" height="60" rx="8"/><text class="s-t" x="605" y="170">else</text><text class="s-m" x="605" y="190">« Bienvenue sur $HOSTNAME »</text>
+<text class="s-m" x="430" y="35">vrai ($? = 0)</text><text class="s-m" x="430" y="215">faux ($? ≠ 0)</text>
+<text class="s-t" x="80" y="200">fi</text></g>
+<path class="s-ln" d="M140 110L198 110" marker-end="url(#ar107)"/>
+<path class="s-ln" d="M300 60L300 45L468 45" marker-end="url(#ar107)"/><path class="s-ln" d="M300 160L300 175L468 175" marker-end="url(#ar107)"/>
+<path class="s-ln s-dash" d="M605 205L605 222L80 222L80 208"/>
+</svg><figcaption><b>Figure 6.1</b> — <code>if</code> choisit la branche d'après le code de retour du test ; les deux branches se rejoignent après <code>fi</code>.</figcaption></figure>
+<div class="cmp"><div><b>Forme moderne (utilisée dans ce cours)</b><p><code>if condition ; then</code><br>&nbsp;&nbsp;<code>action1</code><br><code>else</code><br>&nbsp;&nbsp;<code>action2</code><br><code>fi</code></p></div><div><b>Forme classique</b><p><code>if condition</code><br><code>then</code><br>&nbsp;&nbsp;<code>action1</code><br><code>else</code><br>&nbsp;&nbsp;<code>action2</code><br><code>fi</code></p></div></div>
+<div class="cb" data-sh="bash" data-code="&gt;if [[ &quot;$LOGNAME&quot; = root ]] ; then&#10;&gt;    echo &quot;Ne pas se connecter en root&quot;&#10;&gt;    echo &quot;Le script va quitter&quot;&#10;&gt;    exit 1&#10;&gt;else&#10;&gt;    echo &quot;Bienvenue sur la machine $HOSTNAME&quot;&#10;&gt;fi&#10;#n'importe quelle commande peut servir de condition&#10;&gt;if ping -c 1 -W 2 srv-ad01 &gt;/dev/null ; then&#10;&gt;    echo &quot;srv-ad01 répond&quot;&#10;&gt;fi"></div>
+<h3>Imbrication et elif</h3>
+<p>Quand un <code>if</code> est imbriqué dans un <code>else</code>, on le remplace par <code>elif</code> : la structure reste lisible et n'a qu'un seul <code>fi</code>.</p>
+<div class="cmp"><div><b>Imbrication</b><p><code>if cond1 ; then</code><br>&nbsp;&nbsp;<code>action1</code><br><code>else</code><br>&nbsp;&nbsp;<code>if cond2 ; then</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>action2</code><br>&nbsp;&nbsp;<code>else</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>action3</code><br>&nbsp;&nbsp;<code>fi</code><br><code>fi</code></p></div><div><b>Avec elif</b><p><code>if cond1 ; then</code><br>&nbsp;&nbsp;<code>action1</code><br><code>elif cond2 ; then</code><br>&nbsp;&nbsp;<code>action2</code><br><code>else</code><br>&nbsp;&nbsp;<code>action3</code><br><code>fi</code></p></div></div>
+<div class="cb" data-sh="bash" data-code="&gt;usage=$(df --output=pcent / | tail -n 1 | tr -dc '0-9')&#10;&gt;if (( usage &gt;= 90 )) ; then&#10;&gt;    echo &quot;CRITIQUE : / rempli à $usage %&quot;&#10;&gt;elif (( usage &gt;= 75 )) ; then&#10;&gt;    echo &quot;ATTENTION : / rempli à $usage %&quot;&#10;&gt;else&#10;&gt;    echo &quot;OK : / rempli à $usage %&quot;&#10;&gt;fi"></div>
+</section>
+
+<section class="ch" id="tests" data-toc="Les commandes de test">
+<h2>Les commandes de test</h2>
+<p>Pour évaluer une condition, Bash propose quatre écritures. Elles renvoient le code <b>0 si l'expression est vraie</b> et <b>1 si elle est fausse</b>.</p>
+<table class="stack"><thead><tr><th>Écriture</th><th>Caractéristiques</th></tr></thead><tbody>
+<tr><td data-l="Écriture"><code>test condition</code></td><td data-l="Caractéristiques">commande standard, utilisable dans tous les shells</td></tr>
+<tr><td data-l="Écriture"><code>[ condition ]</code></td><td data-l="Caractéristiques">identique à <code>test</code> ; espaces obligatoires après <code>[</code> et avant <code>]</code></td></tr>
+<tr><td data-l="Écriture"><code>[[ condition ]]</code></td><td data-l="Caractéristiques">interne à Bash : accepte <code>&amp;&amp;</code>, <code>||</code>, les motifs et <code>=~</code> ; variables vides gérées sans guillemets</td></tr>
+<tr><td data-l="Écriture"><code>(( expression ))</code></td><td data-l="Caractéristiques">tests arithmétiques avec <code>&lt; &gt; &lt;= &gt;= == !=</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}[[ -d /etc ]] ; echo $?&#10;&gt;0&#10;{user01@srv-deb01:~$}[[ -d /inexistant ]] ; echo $?&#10;&gt;1&#10;#piège de [ ] : variable vide non protégée&#10;{user01@srv-deb01:~$}nom=&quot;&quot;&#10;{user01@srv-deb01:~$}[ $nom = root ]&#10;&gt;bash: [: = : opérateur unaire attendu&#10;{user01@srv-deb01:~$}[[ $nom = root ]] ; echo $?&#10;&gt;1"></div>
+<div class="box retiens"><b>Quelle écriture choisir ?</b>Dans un script Bash, utilisez <code>[[ ]]</code> pour les chaînes et les fichiers, <code>(( ))</code> pour les nombres. Réservez <code>[ ]</code> aux scripts écrits pour <code>/bin/sh</code> et, dans ce cas, mettez toujours les variables entre guillemets.</div>
+</section>
+
+<section class="ch" id="operateurs" data-toc="Opérateurs de test">
+<h2>Opérateurs de test</h2>
+<p>Les opérateurs dépendent du type d'élément évalué : un entier, une chaîne, ou un élément du système de fichiers.</p>
+<h3>Entiers</h3>
+<table class="stack"><thead><tr><th>Opérateur</th><th>Dans (( ))</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Opérateur"><code>-eq</code></td><td data-l="(( ))"><code>==</code></td><td data-l="Sens">égal</td></tr>
+<tr><td data-l="Opérateur"><code>-ne</code></td><td data-l="(( ))"><code>!=</code></td><td data-l="Sens">différent</td></tr>
+<tr><td data-l="Opérateur"><code>-gt</code></td><td data-l="(( ))"><code>&gt;</code></td><td data-l="Sens">supérieur</td></tr>
+<tr><td data-l="Opérateur"><code>-ge</code></td><td data-l="(( ))"><code>&gt;=</code></td><td data-l="Sens">supérieur ou égal</td></tr>
+<tr><td data-l="Opérateur"><code>-lt</code></td><td data-l="(( ))"><code>&lt;</code></td><td data-l="Sens">inférieur</td></tr>
+<tr><td data-l="Opérateur"><code>-le</code></td><td data-l="(( ))"><code>&lt;=</code></td><td data-l="Sens">inférieur ou égal</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="&gt;if [[ $# -ne 1 ]] ; then&#10;&gt;    echo &quot;Usage : $0 &lt;utilisateur&gt;&quot;&#10;&gt;    exit 2&#10;&gt;fi"></div>
+<h3>Chaînes</h3>
+<table class="stack"><thead><tr><th>Opérateur</th><th>Vrai si</th></tr></thead><tbody>
+<tr><td data-l="Opérateur"><code>=</code> (ou <code>==</code>)</td><td data-l="Vrai si">les chaînes sont égales</td></tr>
+<tr><td data-l="Opérateur"><code>!=</code></td><td data-l="Vrai si">les chaînes sont différentes</td></tr>
+<tr><td data-l="Opérateur"><code>-z $var</code></td><td data-l="Vrai si">la variable est vide</td></tr>
+<tr><td data-l="Opérateur"><code>-n $var</code></td><td data-l="Vrai si">la variable n'est pas vide</td></tr>
+<tr><td data-l="Opérateur"><code>=~</code></td><td data-l="Vrai si">la chaîne correspond à une expression régulière (<code>[[ ]]</code> seulement)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="&gt;read -p &quot;Prénom : &quot; prenom&#10;&gt;if [[ -z $prenom ]] ; then&#10;&gt;    echo &quot;Merci de saisir votre prénom&quot;&#10;&gt;elif [[ $prenom = sofia ]] ; then&#10;&gt;    echo &quot;Bienvenue Sofia&quot;&#10;&gt;fi"></div>
+<h3>Fichiers</h3>
+<table class="stack"><thead><tr><th>Opérateur</th><th>Vrai si</th></tr></thead><tbody>
+<tr><td data-l="Opérateur"><code>-e</code></td><td data-l="Vrai si">l'élément existe, quel que soit son type</td></tr>
+<tr><td data-l="Opérateur"><code>-f</code></td><td data-l="Vrai si">c'est un fichier ordinaire</td></tr>
+<tr><td data-l="Opérateur"><code>-d</code></td><td data-l="Vrai si">c'est un répertoire</td></tr>
+<tr><td data-l="Opérateur"><code>-L</code></td><td data-l="Vrai si">c'est un lien symbolique</td></tr>
+<tr><td data-l="Opérateur"><code>-r</code> / <code>-w</code> / <code>-x</code></td><td data-l="Vrai si">droit de lecture / d'écriture / d'exécution</td></tr>
+<tr><td data-l="Opérateur"><code>-s</code></td><td data-l="Vrai si">la taille du fichier est supérieure à 0</td></tr>
+<tr><td data-l="Opérateur"><code>f1 -nt f2</code></td><td data-l="Vrai si">f1 est plus récent que f2</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="&gt;if [[ -f $fic ]] ; then&#10;&gt;    cat &quot;$fic&quot;&#10;&gt;else&#10;&gt;    echo &quot;$fic absent&quot;&#10;&gt;fi"></div>
+</section>
+
+<section class="ch" id="combinaisons" data-toc="Combiner les critères">
+<h2>Combiner les critères</h2>
+<p>Dans <code>[[ ]]</code>, plusieurs critères se combinent avec <code>&amp;&amp;</code> (et), <code>||</code> (ou), <code>!</code> (négation) et des parenthèses pour les regrouper.</p>
+<div class="cb" data-sh="bash" data-code="&gt;if [[ -f fic1 &amp;&amp; ( -d rep1 || -d rep2 ) ]] ; then&#10;&gt;    echo &quot;fic1 est présent, ainsi que rep1 ou rep2&quot;&#10;&gt;fi&#10;&gt;if [[ ! -d /srv/sauvegardes ]] ; then&#10;&gt;    mkdir -p /srv/sauvegardes&#10;&gt;fi"></div>
+<h3>Le test seul, avec &amp;&amp; et ||</h3>
+<p>Un test étant une commande, il s'enchaîne avec <code>&amp;&amp;</code> et <code>||</code> (cours 5). Pour une action courte, c'est une alternative compacte à <code>if</code>.</p>
+<div class="cb" data-sh="bash" data-code="&gt;[[ $# -eq 1 ]] &amp;&amp; nom=$1&#10;&gt;[[ $# -gt 1 ]] &amp;&amp; { echo &quot;Trop d'arguments&quot; ; exit 1 ; }&#10;&gt;[[ $# -eq 0 ]] &amp;&amp; read -p &quot;Nom d'utilisateur : &quot; nom&#10;&gt;[[ $nom = root ]] &amp;&amp; { echo &quot;Connexion en $nom interdite&quot; ; exit 2 ; }&#10;&gt;[[ -n $nom ]] &amp;&amp; echo &quot;Bonjour $nom, bienvenue sur $HOSTNAME&quot;&#10;#équivalent avec if, à préférer dès qu'il y a plusieurs actions&#10;&gt;if [[ -d /data ]] ; then&#10;&gt;    mkdir /data/perso&#10;&gt;    cp -a ~/documents/* /data/perso&#10;&gt;fi"></div>
+</section>
+
+<section class="ch" id="motifs" data-toc="Motifs dans les tests">
+<h2>Motifs dans les tests</h2>
+<p>Dans <code>[[ ]]</code>, le membre de droite de <code>=</code> est interprété comme un <b>motif</b> s'il n'est pas entre guillemets.</p>
+<table class="stack"><thead><tr><th>Motif</th><th>Correspond à</th></tr></thead><tbody>
+<tr><td data-l="Motif"><code>*</code></td><td data-l="Correspond">0 à n caractères quelconques</td></tr>
+<tr><td data-l="Motif"><code>?</code></td><td data-l="Correspond">exactement 1 caractère</td></tr>
+<tr><td data-l="Motif"><code>[abc]</code> / <code>[0-9]</code></td><td data-l="Correspond">1 caractère parmi ceux indiqués</td></tr>
+<tr><td data-l="Motif"><code>[^abc]</code> ou <code>[!abc]</code></td><td data-l="Correspond">1 caractère autre que ceux indiqués</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}fic=rapport.log&#10;{user01@srv-deb01:~$}[[ $fic = *.log ]] &amp;&amp; echo &quot;fichier journal&quot;&#10;&gt;fichier journal&#10;{user01@srv-deb01:~$}[[ $fic = &quot;*.log&quot; ]] || echo &quot;comparaison littérale : faux&quot;&#10;&gt;comparaison littérale : faux"></div>
+<h3>Facteurs d'occurrence (extglob)</h3>
+<p>Avec l'option <code>extglob</code> du shell (activée par <code>shopt -s extglob</code>), des motifs étendus indiquent combien de fois une expression doit apparaître.</p>
+<table class="stack"><thead><tr><th>Motif</th><th>Nombre d'occurrences</th></tr></thead><tbody>
+<tr><td data-l="Motif"><code>?(…)</code></td><td data-l="Occurrences">0 ou 1</td></tr>
+<tr><td data-l="Motif"><code>*(…)</code></td><td data-l="Occurrences">0 à n</td></tr>
+<tr><td data-l="Motif"><code>+(…)</code></td><td data-l="Occurrences">1 à n</td></tr>
+<tr><td data-l="Motif"><code>@(…)</code></td><td data-l="Occurrences">exactement 1</td></tr>
+<tr><td data-l="Motif"><code>!(…)</code></td><td data-l="Occurrences">aucune</td></tr>
+<tr><td data-l="Motif"><code>@(a|b)</code></td><td data-l="Occurrences">une alternative entre plusieurs expressions (valable pour tous les facteurs)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="&gt;shopt -s extglob&#10;&gt;chaine=+123&#10;&gt;if [[ $chaine = ?([+-])+([0-9]) ]] ; then&#10;&gt;    echo &quot;$chaine est un nombre entier valide&quot;&#10;&gt;fi&#10;#même vérification avec une expression régulière&#10;&gt;[[ $chaine =~ ^[+-]?[0-9]+$ ]] &amp;&amp; echo &quot;nombre valide&quot;"></div>
+<div class="box astuce"><b>Valider les saisies</b>Avant de calculer avec une valeur saisie par l'utilisateur, vérifiez qu'il s'agit bien d'un nombre avec <code>[[ $n =~ ^[0-9]+$ ]]</code> : sinon, <code>(( ))</code> considère silencieusement un mot comme le nom d'une variable vide, qui vaut 0.</div>
+</section>
+
+<section class="ch" id="case" data-toc="La structure case">
+<h2>La structure case</h2>
+<p><code>case</code> compare une valeur, généralement une variable, à une liste de <b>motifs</b>. Les actions du <b>premier</b> motif qui correspond sont exécutées jusqu'à <code>;;</code>, puis on sort de la structure : aucun autre cas n'est examiné.</p>
+<div class="cmp"><div><b>Syntaxe</b><p><code>case $variable in</code><br>&nbsp;&nbsp;<code>motif1)</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>action1</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>action2</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>;;</code><br>&nbsp;&nbsp;<code>motif2)</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>action</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>;;</code><br><code>esac</code></p></div><div><b>Motifs possibles</b><p><code>p)</code> une valeur exacte<br><code>a|b)</code> l'une ou l'autre<br><code>[0-9])</code> un chiffre<br><code>*.log)</code> se terminant par .log<br><code>*)</code> tout le reste, toujours en dernier</p></div></div>
+<div class="cb" data-sh="bash" data-code="&gt;read -n 1 -p &quot;Un caractère : &quot; saisie ; echo&#10;&gt;case $saisie in&#10;&gt;    p)&#10;&gt;        echo &quot;la lettre est p&quot; ;;&#10;&gt;    [0-9])&#10;&gt;        echo &quot;un chiffre&quot; ;;&#10;&gt;    a|b)&#10;&gt;        echo &quot;a ou b&quot; ;;&#10;&gt;    *)&#10;&gt;        echo &quot;n'importe quel autre caractère&quot; ;;&#10;&gt;esac"></div>
+<h3>Exemple : menu de gestion d'un compte</h3>
+<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;# gestion-compte.sh : à lancer en root&#10;&gt;read -p &quot;Identifiant de l'utilisateur : &quot; nom&#10;&gt;echo &quot;GESTION DU COMPTE : $nom&quot;&#10;&gt;echo &quot;C - Créer le compte&quot;&#10;&gt;echo &quot;M - Modifier le mot de passe&quot;&#10;&gt;echo &quot;S - Supprimer le compte&quot;&#10;&gt;echo &quot;V - Vérifier si le compte existe&quot;&#10;&gt;echo &quot;Q - Quitter&quot;&#10;&gt;read -p &quot;Votre choix : &quot; rep&#10;&gt;case $rep in&#10;&gt;    c|C) useradd -m -s /bin/bash &quot;$nom&quot; &amp;&amp; echo &quot;Compte créé&quot; ;;&#10;&gt;    m|M) passwd &quot;$nom&quot; ;;&#10;&gt;    s|S) userdel -r &quot;$nom&quot; &amp;&amp; echo &quot;Compte supprimé&quot; ;;&#10;&gt;    v|V)&#10;&gt;        if id &quot;$nom&quot; &amp;&gt;/dev/null ; then&#10;&gt;            echo &quot;Le compte $nom EXISTE&quot;&#10;&gt;        else&#10;&gt;            echo &quot;Le compte $nom N'EXISTE PAS&quot;&#10;&gt;        fi ;;&#10;&gt;    q|Q) exit 0 ;;&#10;&gt;    *) echo &quot;Erreur de saisie&quot; ; exit 1 ;;&#10;&gt;esac"></div>
+<div class="box note"><b>Vérifier l'existence d'un compte</b><code>id nom</code> renvoie 0 si le compte existe. C'est plus fiable que <code>grep nom /etc/passwd</code>, qui trouverait aussi <samp>nomade</samp> ou un nom présent dans un autre champ. On peut aussi utiliser <code>getent passwd "$nom"</code>.</div>
+<div class="box danger"><b>Oublier ;;</b>Sans <code>;;</code> à la fin d'un cas, Bash signale une erreur de syntaxe. Les variantes <code>;&amp;</code> et <code>;;&amp;</code> poursuivent volontairement vers les cas suivants ; elles sont rarement utiles.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>if cond ; then … fi</code><p>exécution conditionnelle</p></div><div><code>else · elif</code><p>sinon, sinon si</p></div><div><code>[[ ]] · (( ))</code><p>tests chaînes/fichiers, nombres</p></div><div><code>test · [ ]</code><p>tests portables (sh)</p></div>
+<div><code>-eq -ne -gt -ge -lt -le</code><p>comparer des entiers</p></div><div><code>= != -z -n</code><p>comparer des chaînes</p></div><div><code>-e -f -d -r -w -x -s</code><p>tester des fichiers</p></div><div><code>&amp;&amp; || ! ( )</code><p>combiner des critères</p></div>
+<div><code>[[ $f = *.log ]]</code><p>motif</p></div><div><code>[[ $n =~ ^[0-9]+$ ]]</code><p>expression régulière</p></div><div><code>case $v in … esac</code><p>choix multiple</p></div><div><code>a|b) … ;; *)</code><p>alternatives, cas par défaut</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les messages d'erreur peuvent varier selon la version de Bash et la langue du système.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

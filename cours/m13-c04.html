@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Découverte d'Hyper-V</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m13-c04',module:'Virtualisation de serveurs',chapter:'Cours 4',short:'Installation du rôle, commutateurs virtuels, génération 1 et 2, disques VHDX, console, points de contrôle, export et import',quiz:[
+['Combien de redémarrages l’installation du rôle Hyper-V demande-t-elle au minimum ?',['Aucun','Un ou deux : Windows démarre ensuite au-dessus de l’hyperviseur','Cinq','Il faut réinstaller Windows'],1,'Après l’installation, Windows devient la « partition parente » qui tourne au-dessus d’Hyper-V.'],
+['Quel commutateur virtuel relie les VM au réseau physique ?',['Privé','Interne','Externe','NAT'],2,'Il s’associe à une carte réseau physique de l’hôte.'],
+['Quel commutateur permet aux VM de communiquer entre elles et avec l’hôte, mais pas au-delà ?',['Externe','Interne','Privé','Aucun'],1,'Le privé, lui, exclut aussi l’hôte.'],
+['Quelle génération de VM utilise l’UEFI, le démarrage sécurisé et un disque de démarrage SCSI ?',['Génération 1','Génération 2','Les deux','Aucune'],1,'La génération 1 émule un BIOS et démarre obligatoirement sur un disque IDE.'],
+['Quel type de VHDX occupe d’emblée toute sa taille sur le disque ?',['Dynamique','Fixe','Différenciation','Pass-through'],1,'Le dynamique grandit au fur et à mesure ; le différenciation n’enregistre que les écarts avec un disque parent.'],
+['Quelle combinaison envoie Ctrl + Alt + Suppr à une VM Hyper-V ?',['Ctrl + Alt + Inser','Ctrl + Alt + Fin','Ctrl + Alt + Gauche','Alt + F4'],1,'Ctrl + Alt + flèche gauche rend la souris à l’hôte.'],
+['Quel type de point de contrôle s’appuie sur VSS ou la synchronisation des fichiers pour rester cohérent pour les applications ?',['Standard','De production','Différentiel','Automatique'],1,'Le point de contrôle standard capture aussi la mémoire, comme un instantané VMware.'],
+['Quelle commande crée un commutateur virtuel externe ?',['New-VMSwitch -Name Externe -NetAdapterName Ethernet','New-NetSwitch Externe','Add-VMNetworkAdapter -External','Set-VMSwitch -Type External'],0,'-SwitchType Internal ou Private pour les autres types.'],
+['Que faut-il faire pour importer plusieurs fois la même VM exportée ?',['Rien','Choisir « Copier l’ordinateur virtuel » avec un nouvel identifiant (Import-VM -Copy -GenerateNewId)','La renommer avant l’export','Désactiver les services d’intégration'],1,'Sinon, deux VM porteraient le même identifiant.'],
+['Quel réglage permet d’installer Hyper-V dans une VM Hyper-V (virtualisation imbriquée) ?',['Set-VMProcessor -ExposeVirtualizationExtensions $true','Enable-NestedVM','Set-VMMemory -Dynamic','Aucun, c’est automatique'],0,'La VM doit être éteinte.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Virtualisation de serveurs · Cours 4</div>
+<h1>Découverte d'Hyper-V</h1>
+<p class="lead">Hyper-V est l'hyperviseur de Microsoft, inclus dans Windows Server et dans les éditions professionnelles de Windows. Fourni avec la licence du système, il est très présent dans les entreprises équipées de Microsoft. Ce cours couvre l'installation du rôle et les commutateurs virtuels. Il traite aussi la création et la gestion des VM, avec la console et avec PowerShell, puis les points de contrôle et le déplacement des VM par export et import.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>installer le rôle Hyper-V et vérifier ses prérequis ;</li>
+<li>créer les commutateurs virtuels adaptés ;</li>
+<li>créer une VM de génération 2 et ses disques VHDX ;</li>
+<li>utiliser la console, les services d'intégration et les points de contrôle ;</li>
+<li>exporter, importer et dupliquer une VM.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="installation" data-toc="Prérequis et installation">
+<h2>Prérequis et installation</h2>
+<p>Hyper-V existe depuis Windows Server 2008. On l'installe comme <b>rôle</b> de Windows Server (2022, 2025), ou on l'active comme <b>fonctionnalité</b> de Windows 10/11 Pro, Entreprise ou Éducation.</p>
+<table class="stack"><thead><tr><th>Prérequis</th><th>Détail</th></tr></thead><tbody>
+<tr><td data-l="Prérequis">Processeur</td><td data-l="Détail">64 bits avec Intel VT-x ou AMD-V <b>et SLAT</b> (EPT/RVI), activés dans le BIOS/UEFI ; prévention de l'exécution des données (DEP) activée</td></tr>
+<tr><td data-l="Prérequis">Mémoire</td><td data-l="Détail">4 Go minimum pour l'hôte, plus celle des VM</td></tr>
+<tr><td data-l="Prérequis">Système</td><td data-l="Détail">Windows Server (de préférence en installation Core, plus légère et moins exposée) ou Windows 10/11 Pro 64 bits</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#vérifier la compatibilité (section « Configuration requise pour Hyper-V »)&#10;{PS C:\&gt;}systeminfo&#10;#Windows Server : installer le rôle et les outils de gestion&#10;{PS C:\&gt;}Install-WindowsFeature -Name Hyper-V -IncludeManagementTools -Restart&#10;#Windows 11 Pro : activer la fonctionnalité&#10;{PS C:\&gt;}Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All"></div>
+<p>L'installation par le <b>Gestionnaire de serveur</b> (Ajouter des rôles et fonctionnalités) propose aussi de créer un commutateur virtuel, d'autoriser la migration dynamique et de choisir les dossiers par défaut des VM et des disques. Elle demande <b>un ou deux redémarrages</b> : Windows démarre ensuite <b>au-dessus</b> de l'hyperviseur.</p>
+<div class="box retiens"><b>Hyper-V est bien un type 1</b>Une fois le rôle installé, l'hyperviseur démarre en premier, directement sur le matériel. Le Windows de l'hôte devient une machine privilégiée, la <b>partition parente</b>, qui gère les pilotes et les VM (les <b>partitions enfants</b>). Il n'est donc pas une application de type 2 : réservez cet hôte à la virtualisation, sans y installer d'autres rôles.</div>
+</section>
+
+<section class="ch" id="commutateurs" data-toc="Les commutateurs virtuels">
+<h2>Les commutateurs virtuels</h2>
+<p>Aucun réseau n'existe par défaut (sauf le <b>Default Switch</b> NAT de Windows 10/11). On crée les <b>commutateurs virtuels</b> avec le <b>Gestionnaire de commutateur virtuel</b> (volet Actions de la console) ou en PowerShell.</p>
+<figure class="fig"><svg viewBox="0 0 760 240" role="img" aria-label="Types de commutateurs virtuels Hyper-V">
+<defs><marker id="ar120" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="10" width="230" height="35" rx="6"/><text class="s-t" x="125" y="33">Réseau physique</text>
+<rect class="s-box" x="10" y="80" width="230" height="45" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="125" y="100">Externe</text><text class="s-m" x="125" y="117">lié à une carte physique</text>
+<rect class="s-box" x="265" y="80" width="230" height="45" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="100">Interne</text><text class="s-m" x="380" y="117">VM + hôte</text>
+<rect class="s-box" x="520" y="80" width="230" height="45" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="635" y="100">Privé</text><text class="s-m" x="635" y="117">VM seulement</text>
+<rect class="s-box" x="265" y="10" width="230" height="35" rx="6"/><text class="s-t" x="380" y="33">Hôte (partition parente)</text>
+<rect class="s-box s-dash" x="20" y="170" width="95" height="40" rx="6"/><text class="s-m" x="67" y="195">VM</text><rect class="s-box s-dash" x="135" y="170" width="95" height="40" rx="6"/><text class="s-m" x="182" y="195">VM</text>
+<rect class="s-box s-dash" x="275" y="170" width="95" height="40" rx="6"/><text class="s-m" x="322" y="195">VM</text><rect class="s-box s-dash" x="390" y="170" width="95" height="40" rx="6"/><text class="s-m" x="437" y="195">VM</text>
+<rect class="s-box s-dash" x="530" y="170" width="95" height="40" rx="6"/><text class="s-m" x="577" y="195">VM</text><rect class="s-box s-dash" x="645" y="170" width="95" height="40" rx="6"/><text class="s-m" x="692" y="195">VM</text>
+<text class="s-m" x="380" y="232">équivalents VMware Workstation : pont · host-only · LAN segment</text></g>
+<path class="s-ln" d="M125 80L125 47" marker-end="url(#ar120)"/><path class="s-ln" d="M380 80L380 47" marker-end="url(#ar120)"/>
+<path class="s-ln" d="M67 170L100 127"/><path class="s-ln" d="M182 170L150 127"/><path class="s-ln" d="M322 170L355 127"/><path class="s-ln" d="M437 170L405 127"/><path class="s-ln" d="M577 170L610 127"/><path class="s-ln" d="M692 170L660 127"/>
+</svg><figcaption><b>Figure 2.1</b> — Les trois types de commutateurs virtuels.</figcaption></figure>
+<table class="stack"><thead><tr><th>Type</th><th>Communication</th><th>Remarque</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Externe</b></td><td data-l="Communication">VM, hôte et réseau physique</td><td data-l="Remarque">un seul commutateur externe par carte physique ; Hyper-V « s'approprie » la carte. Option <b>Autoriser le système d'exploitation de gestion à partager cette carte</b> : décochée, la carte est réservée aux VM (externe dédié)</td></tr>
+<tr><td data-l="Type"><b>Interne</b></td><td data-l="Communication">VM entre elles et avec l'hôte</td><td data-l="Remarque">l'hôte reçoit une carte virtuelle sur ce réseau</td></tr>
+<tr><td data-l="Type"><b>Privé</b></td><td data-l="Communication">VM entre elles uniquement</td><td data-l="Remarque">réseau totalement isolé, pour une maquette</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-NetAdapter&#10;{PS C:\&gt;}New-VMSwitch -Name &quot;LAN&quot; -NetAdapterName &quot;Ethernet&quot; -AllowManagementOS $true&#10;{PS C:\&gt;}New-VMSwitch -Name &quot;Interne&quot; -SwitchType Internal&#10;{PS C:\&gt;}New-VMSwitch -Name &quot;Labo&quot; -SwitchType Private&#10;#marquer le trafic d'une VM dans le VLAN 20&#10;{PS C:\&gt;}Set-VMNetworkAdapterVlan -VMName srv-web01 -Access -VlanId 20&#10;{PS C:\&gt;}Get-VMSwitch"></div>
+<div class="box danger"><b>Perte de connexion à l'hôte</b>Créer un commutateur externe sur la carte qui sert à administrer l'hôte coupe le réseau quelques secondes, le temps que l'adresse IP passe sur la carte virtuelle de l'hôte. Faites-le depuis la console locale, ou prévoyez une carte dédiée à la gestion.</div>
+</section>
+
+<section class="ch" id="creation" data-toc="Créer une machine virtuelle">
+<h2>Créer une machine virtuelle</h2>
+<p>L'assistant <b>Nouveau › Ordinateur virtuel</b> demande le nom et l'emplacement, la génération, la mémoire, le réseau, le disque et le média d'installation.</p>
+<div class="cmp"><div><b>Génération 1</b><p>Émule un PC ancien : BIOS, disque de démarrage obligatoirement <b>IDE</b>, carte réseau héritée possible. Pour les anciens systèmes 32 bits ou les images qui l'exigent.</p></div><div><b>Génération 2</b><p><b>UEFI</b>, démarrage sécurisé, <b>TPM virtuel</b>, démarrage sur disque SCSI ou par le réseau (PXE). Indispensable pour Windows 11 et recommandée pour tout système récent. Le choix est <b>définitif</b>.</p></div></div>
+<h3>Mémoire</h3>
+<p>La <b>mémoire dynamique</b> attribue à la VM une mémoire de démarrage, puis l'ajuste entre un minimum et un maximum selon ses besoins : l'hôte peut héberger plus de VM. Certaines applications (bases de données, Exchange) demandent au contraire une mémoire <b>statique</b>.</p>
+<h3>Disques virtuels</h3>
+<table class="stack"><thead><tr><th>Type de VHDX</th><th>Fonctionnement</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Taille fixe</b></td><td data-l="Fonctionnement">occupe immédiatement toute sa taille</td><td data-l="Usage">performances prévisibles, production</td></tr>
+<tr><td data-l="Type"><b>Expansion dynamique</b></td><td data-l="Fonctionnement">grandit au fur et à mesure des écritures</td><td data-l="Usage">économie d'espace ; défaut de l'assistant ; surveiller le remplissage</td></tr>
+<tr><td data-l="Type"><b>Différenciation</b></td><td data-l="Fonctionnement">n'enregistre que les écarts avec un disque parent en lecture seule</td><td data-l="Usage">maquettes : plusieurs VM partent d'un même disque de référence</td></tr>
+</tbody></table>
+<p>Le format <code>VHDX</code> (jusqu'à 64 To, résistant aux coupures) remplace l'ancien <code>VHD</code> (2 To). Un disque peut aussi être <b>partagé</b> entre VM d'un cluster.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}New-VM -Name srv-ad01 -Generation 2 -MemoryStartupBytes 4GB -Path D:\VMs -NewVHDPath D:\VHDs\srv-ad01.vhdx -NewVHDSizeBytes 60GB -SwitchName LAN&#10;{PS C:\&gt;}Set-VMProcessor -VMName srv-ad01 -Count 2&#10;{PS C:\&gt;}Set-VMMemory -VMName srv-ad01 -DynamicMemoryEnabled $false&#10;{PS C:\&gt;}Add-VMDvdDrive -VMName srv-ad01 -Path D:\ISO\WindowsServer2025.iso&#10;{PS C:\&gt;}Set-VMFirmware -VMName srv-ad01 -FirstBootDevice (Get-VMDvdDrive -VMName srv-ad01)&#10;#disque de différenciation à partir d'un disque de référence&#10;{PS C:\&gt;}New-VHD -Path D:\VHDs\cli01.vhdx -ParentPath D:\VHDs\ref-win11.vhdx -Differencing&#10;{PS C:\&gt;}Start-VM -Name srv-ad01&#10;{PS C:\&gt;}Get-VM"></div>
+<div class="box note"><b>Linux en génération 2</b>Pour démarrer une distribution Linux en génération 2, choisissez le modèle de démarrage sécurisé <b>Autorité de certification UEFI Microsoft</b> dans les paramètres de sécurité de la VM, ou désactivez le démarrage sécurisé.</div>
+</section>
+
+<section class="ch" id="console" data-toc="Console et services d'intégration">
+<h2>Console et services d'intégration</h2>
+<p>Le <b>Gestionnaire Hyper-V</b> affiche, de gauche à droite : la liste des serveurs Hyper-V gérés, la liste et l'état des VM avec les informations de la VM sélectionnée, puis le volet <b>Actions</b> (gestion du serveur et de la VM sélectionnée). Il peut gérer des hôtes distants, y compris installés en mode Core. <b>Windows Admin Center</b> offre une alternative web.</p>
+<p>La <b>Connexion à un ordinateur virtuel</b> (<code>vmconnect.exe</code>) affiche l'écran d'une VM dans une fenêtre séparée. Fermer cette fenêtre n'arrête pas la VM.</p>
+<table class="stack"><thead><tr><th>Action</th><th>Touche</th></tr></thead><tbody>
+<tr><td data-l="Action">Envoyer <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Suppr</kbd> à la VM</td><td data-l="Touche"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Fin</kbd></td></tr>
+<tr><td data-l="Action">Rendre la souris à l'hôte (sans services d'intégration)</td><td data-l="Touche"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>←</kbd></td></tr>
+<tr><td data-l="Action">Plein écran</td><td data-l="Touche"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Pause</kbd></td></tr>
+</tbody></table>
+<p>Le <b>mode de session avancée</b> utilise le protocole du Bureau à distance pour la console : copier-coller, redirection des lecteurs, des imprimantes et des périphériques USB, résolution libre.</p>
+<p>Les <b>services d'intégration</b> (pilotes synthétiques, arrêt propre depuis l'hôte, synchronisation de l'heure, échange de données, pulsation, sauvegarde par VSS) sont intégrés aux versions récentes de Windows et de Linux, et mis à jour par Windows Update.</p>
+<div class="box astuce"><b>Heure d'un contrôleur de domaine virtuel</b>Sur un contrôleur de domaine virtualisé, désactivez la synchronisation de l'heure avec l'hôte : <code>Disable-VMIntegrationService -VMName srv-ad01 -Name "Synchronisation date/heure"</code> (nom anglais : <code>"Time Synchronization"</code>). Le contrôleur doit tenir son heure de la hiérarchie NTP du domaine.</div>
+</section>
+
+<section class="ch" id="checkpoints" data-toc="Les points de contrôle">
+<h2>Les points de contrôle</h2>
+<p>Un <b>point de contrôle</b> (checkpoint) est l'équivalent Hyper-V de l'instantané. Hyper-V en propose deux types :</p>
+<div class="cmp"><div><b>Point de contrôle de production</b><p>Défaut. Utilise <b>VSS</b> sous Windows (ou le gel des systèmes de fichiers sous Linux) pour une image cohérente des applications, <b>sans</b> la mémoire : au retour, la VM redémarre. Adapté aux serveurs.</p></div><div><b>Point de contrôle standard</b><p>Capture le disque <b>et la mémoire</b> : on revient exactement à l'instant enregistré, VM allumée. Pratique pour les tests, mais risqué pour les applications distribuées (base de données, Active Directory).</p></div></div>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Checkpoint-VM -Name srv-web01 -SnapshotName &quot;Avant mise à jour&quot;&#10;{PS C:\&gt;}Get-VMSnapshot -VMName srv-web01&#10;{PS C:\&gt;}Restore-VMSnapshot -VMName srv-web01 -Name &quot;Avant mise à jour&quot; -Confirm:$false&#10;#supprimer : les différences (.avhdx) sont fusionnées dans le disque&#10;{PS C:\&gt;}Remove-VMSnapshot -VMName srv-web01 -Name &quot;Avant mise à jour&quot;"></div>
+<div class="box danger"><b>Ne pas manipuler les fichiers à la main</b>Un point de contrôle crée des disques <code>.avhdx</code> chaînés au disque d'origine. Ne les supprimez et ne les déplacez jamais dans l'explorateur : seule la console ou PowerShell les fusionne correctement. Comme chez VMware, un point de contrôle n'est pas une sauvegarde.</div>
+</section>
+
+<section class="ch" id="export" data-toc="Exporter et importer">
+<h2>Exporter et importer</h2>
+<p>Les fichiers d'une VM Hyper-V (<code>.vmcx</code> pour la configuration, <code>.vmrs</code> pour l'état d'exécution, <code>.vhdx</code>) sont liés par des identifiants : on ne les copie pas à la main. Pour dupliquer ou déplacer une VM, on l'<b>exporte</b>, puis on l'<b>importe</b>.</p>
+<table class="stack"><thead><tr><th>Type d'importation</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Inscrire l'ordinateur virtuel sur place</b></td><td data-l="Effet">utilise les fichiers là où ils sont, avec le même identifiant</td></tr>
+<tr><td data-l="Type"><b>Restaurer l'ordinateur virtuel</b></td><td data-l="Effet">copie les fichiers vers les dossiers choisis, même identifiant</td></tr>
+<tr><td data-l="Type"><b>Copier l'ordinateur virtuel</b></td><td data-l="Effet">copie les fichiers avec un <b>nouvel identifiant</b> : on peut importer plusieurs fois la même exportation</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Export-VM -Name srv-ref -Path E:\Export&#10;#nouvelle VM à partir de l'exportation, dans ses propres dossiers&#10;{PS C:\&gt;}$vmcx = Get-ChildItem &quot;E:\Export\srv-ref\Virtual Machines\*.vmcx&quot;&#10;{PS C:\&gt;}$vm = Import-VM -Path $vmcx.FullName -Copy -GenerateNewId -VirtualMachinePath D:\VMs\srv-web02 -VhdDestinationPath D:\VHDs\srv-web02&#10;{PS C:\&gt;}Rename-VM -VM $vm -NewName srv-web02"></div>
+<div class="box retiens"><b>Préparer un modèle Windows</b>Avant d'exporter une VM Windows destinée à être dupliquée, généralisez-la avec <code>C:\Windows\System32\Sysprep\sysprep.exe /generalize /oobe /shutdown</code> : chaque copie aura son propre SID et son propre nom au premier démarrage.</div>
+<p>Entre hôtes d'un même domaine ou d'un cluster, la <b>migration dynamique</b> (<code>Move-VM</code>) déplace une VM allumée sans interruption, et peut aussi déplacer son stockage.</p>
+<div class="box astuce"><b>Virtualisation imbriquée</b>Pour une maquette, Hyper-V peut s'installer dans une VM Hyper-V. La VM éteinte, exécutez <code>Set-VMProcessor -VMName hv-labo -ExposeVirtualizationExtensions $true</code>, désactivez sa mémoire dynamique et autorisez l'usurpation d'adresses MAC sur sa carte réseau pour que ses propres VM accèdent au réseau.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>Install-WindowsFeature Hyper-V</code><p>installer le rôle</p></div><div><code>partition parente</code><p>Windows au-dessus de l'hyperviseur</p></div><div><code>Externe · Interne · Privé</code><p>commutateurs virtuels</p></div><div><code>New-VMSwitch</code><p>créer un commutateur</p></div>
+<div><code>Génération 1 · 2</code><p>BIOS/IDE ou UEFI/SCSI</p></div><div><code>fixe · dynamique · différenciation</code><p>types de VHDX</p></div><div><code>New-VM · Set-VMProcessor</code><p>créer et régler une VM</p></div><div><code>Ctrl+Alt+Fin</code><p>Ctrl+Alt+Suppr dans la VM</p></div>
+<div><code>services d'intégration</code><p>pilotes et dialogue hôte-VM</p></div><div><code>production · standard</code><p>points de contrôle</p></div><div><code>Export-VM · Import-VM -Copy</code><p>dupliquer une VM</p></div><div><code>Move-VM</code><p>migration dynamique</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms des services d'intégration et des menus dépendent de la langue de Windows.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

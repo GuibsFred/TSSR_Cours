@@ -1,0 +1,64 @@
+/* ==========================================================================
+   TSSR.lab — page d'un module (module.html)
+   L'en-tête reprend le visuel « bandeau » (.cv* dans cours.css).
+   ========================================================================== */
+.md-crumb{font-size:14px;font-weight:600;color:var(--mu)}
+.md-crumb a{color:var(--mu)}.md-crumb a:hover{color:var(--ac)}.md-crumb b{color:var(--tx)}
+
+/* En-tête */
+.md-head{display:grid;grid-template-columns:minmax(260px,340px) 1fr;border-radius:24px;overflow:hidden;background:#0E0F12;border:1px solid #262B33;color:#F3EFE9;box-shadow:var(--sh)}
+.md-head .cv{height:100%;min-height:200px;border-bottom:0;border-right:1px solid rgba(255,255,255,.06)}
+.md-head .cv-n{font-size:84px}
+.md-head .cv-p{width:118px;height:118px}
+.md-info{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:26px 30px;background:radial-gradient(80% 120% at 100% 0%,var(--nb),transparent 65%)}
+.md-k{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:500 11px 'Outfit',sans-serif;letter-spacing:2.2px;text-transform:uppercase;color:#BDB2A5}
+.md-k em{font-style:normal;padding:1px 8px;border-radius:6px;border:1px solid var(--n);color:var(--n);font-size:10px;font-weight:800;letter-spacing:1px}
+.md-head h1{margin:0;font:600 38px/1.1 'Outfit',sans-serif;color:#F6F2EC}
+.md-stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#A7A097}
+.md-stats b{color:#F6F2EC;font-size:18px;margin-right:4px}
+.md-stats .warn b{color:#FF9B85}
+.md-bar{height:6px;max-width:420px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.md-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#FF9A3C,#4FA8FF)}
+
+/* Sommaire */
+.md-sec{display:flex;flex-direction:column;gap:14px}
+.md-sec-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px}
+.md-sec-h h2{margin:0;font-size:20px;font-weight:800}
+.md-leg{margin:0;font-size:13px;color:var(--mu)}
+.md-list{margin:0;padding:0;list-style:none;border-radius:20px;background:var(--s1);border:1px solid var(--bd);overflow:hidden}
+.md-row{border-bottom:1px solid var(--bd);animation:up .7s cubic-bezier(.2,.8,.2,1) both}
+.md-row:last-child{border-bottom:0}
+.md-row>a,.md-row>div{display:flex;align-items:center;gap:16px;min-height:60px;padding:10px 20px;color:var(--tx)}
+.md-row.on>a:hover{background:var(--s2)}
+.md-row.on>a:hover .md-num{color:var(--n)}
+.md-row.on>a:hover .go{transform:translateX(4px);color:var(--ac)}
+.md-row:not(.on) .md-t{color:var(--mu)}
+.md-num{flex:none;width:34px;font:600 22px/1 'Outfit',sans-serif;color:var(--mu);transition:color .3s!important}
+.md-row.on .md-num{color:var(--tx)}
+.md-t{flex:1;min-width:0;font-size:15px;font-weight:600}
+.md-pill{flex:none;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;border:1px dashed var(--bd);color:var(--mu)}
+.md-pill.ok{border:1px solid transparent;background:rgba(76,195,138,.16);color:#4CC38A}
+.md-pill.pdf{border-style:solid;color:#C38A12;border-color:rgba(195,138,18,.45)}
+.md-pill.miss{border-style:solid;color:#E0705C;border-color:rgba(224,112,92,.45)}
+.md-gap{flex:none;width:20px}
+.md-empty{padding:18px 20px;color:var(--mu)}
+
+/* Précédent / suivant */
+.md-pn{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.md-pn-a{display:flex;flex-direction:column;gap:2px;padding:14px 18px;border-radius:16px;background:var(--s1);border:1px solid var(--bd);color:var(--tx)}
+.md-pn-a:hover{border-color:var(--ac)}
+.md-pn-a span{font-size:12px;color:var(--mu);font-weight:600}
+.md-pn-a b{font-size:14px}
+.md-pn-a.next{text-align:right;grid-column:2}
+.md-none{display:flex;flex-direction:column;gap:12px;padding:32px;grid-column:1/-1}
+.md-none h1{margin:0}
+
+@media (max-width:760px){
+  .md-head{grid-template-columns:1fr}
+  .md-head .cv{min-height:170px;border-right:0;border-bottom:1px solid rgba(255,255,255,.06)}
+  .md-head h1{font-size:30px}
+  .md-info{padding:20px}
+  .md-row>a,.md-row>div{gap:12px;padding:10px 14px}
+  .md-pill{font-size:10.5px}
+  .md-pn{grid-template-columns:1fr}.md-pn-a.next{grid-column:auto}
+}

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Débloquer une VM verrouillée dans VMware Workstation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'t-vmware-verrous-lck',module:'Tutoriel Virtualisation',chapter:'Dépannage',short:'Verrous .lck de VMware'}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Tutoriel Virtualisation · Dépannage</div>
+<h1>Débloquer une VM verrouillée dans VMware Workstation</h1>
+<p class="lead">Après une coupure de courant ou un plantage, une machine virtuelle refuse de démarrer : « Ce disque virtuel semble être utilisé » ou « Impossible d'ouvrir le fichier… verrouillé ». En cause, des <b>verrous .lck</b> restés en place. Voici comment les identifier et les retirer sans risque.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 10 min</span><span>VMware Workstation</span><span>Hôte Windows</span></div>
+<div class="obj"><b>Prérequis et résultat attendu</b><ul>
+<li>la VM est <b>arrêtée</b> (ni allumée, ni suspendue) ;</li>
+<li>l'accès au dossier de la VM sur l'hôte ;</li>
+<li>en fin de procédure : la VM démarre normalement, aucun fichier de données n'a été touché.</li></ul></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principe" data-toc="Comprendre le verrou">
+<h2>Comprendre le verrou</h2>
+<p>Quand une VM démarre, VMware crée à côté de chaque fichier ouvert un <b>dossier .lck</b> (par exemple <code>PC-W11-01.vmdk.lck</code>). Tant qu'il existe, aucun autre processus ne peut ouvrir ce fichier : c'est ce qui empêche de lancer deux fois la même VM et de corrompre son disque. À l'arrêt normal, VMware supprime ces verrous ; après un arrêt brutal, ils restent.</p>
+<figure class="fig"><svg viewBox="0 0 760 180" role="img" aria-label="Cycle du verrou : démarrage crée le .lck, arrêt normal le supprime, arrêt brutal le laisse en place">
+<defs><marker id="ar158" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="60" width="170" height="60" rx="10"/><text class="s-t" x="105" y="86" text-anchor="middle">Démarrage</text><text class="s-m" x="105" y="106" text-anchor="middle">.lck créés</text>
+<line class="s-ln" x1="198" y1="90" x2="262" y2="90" marker-end="url(#ar158)"/>
+<rect class="s-box" x="270" y="60" width="170" height="60" rx="10"/><text class="s-t" x="355" y="86" text-anchor="middle">VM en marche</text><text class="s-m" x="355" y="106" text-anchor="middle">verrous légitimes</text>
+<line class="s-ln" x1="448" y1="80" x2="532" y2="42" marker-end="url(#ar158)"/><line class="s-ln" x1="448" y1="100" x2="532" y2="138" marker-end="url(#ar158)"/>
+<rect class="s-box" x="540" y="14" width="200" height="56" rx="10"/><text class="s-t" x="640" y="38" text-anchor="middle">Arrêt normal</text><text class="s-m" x="640" y="58" text-anchor="middle">.lck supprimés</text>
+<rect class="s-box" x="540" y="110" width="200" height="56" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="640" y="134" text-anchor="middle">Arrêt brutal</text><text class="s-m" x="640" y="154" text-anchor="middle">.lck résiduels → blocage</text>
+</svg><figcaption><b>Figure 1</b> — Un verrou n'est un problème que s'il survit à son processus.</figcaption></figure>
+</section>
+
+<section class="ch" id="etat" data-toc="État de la VM">
+<h2>Étape 1 — Vérifier que la VM est vraiment arrêtée</h2>
+<p>Dans VMware, la VM doit apparaître <b>éteinte</b>. Si elle est <b>suspendue</b>, ses verrous protègent un état mémoire (<code>.vmss</code>, <code>.vmem</code>) : on ne les retire pas, on reprend la VM ou on abandonne l'état suspendu depuis VMware.</p>
+</section>
+
+<section class="ch" id="processus" data-toc="Fermer VMware">
+<h2>Étape 2 — Fermer VMware et contrôler les processus</h2>
+<ol class="steps">
+<li>Quitter VMware Workstation.</li>
+<li>Ouvrir le Gestionnaire des tâches (<kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>Échap</kbd>), onglet <b>Détails</b>.</li>
+<li>Vérifier qu'aucun <code>vmware-vmx.exe</code> ne tourne encore. S'il en reste un pour cette VM, le terminer, ou redémarrer l'hôte.</li>
+</ol>
+<p>En PowerShell :</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-Process vmware-vmx -ErrorAction SilentlyContinue"></div>
+<p>Aucune ligne en retour : plus aucune VM ne tourne.</p>
+</section>
+
+<section class="ch" id="reperer" data-toc="Repérer les .lck">
+<h2>Étape 3 — Repérer les verrous dans le dossier de la VM</h2>
+<p>Ouvrir le dossier de la VM (chemin visible dans <b>Paramètres de la VM › Options › Général</b>) et repérer <b>uniquement</b> ce qui se termine par <code>.lck</code> :</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-ChildItem &quot;D:\VM\PC-W11-01&quot; -Filter *.lck&#10;&gt;Mode    LastWriteTime        Name&#10;&gt;d----   02/12/2026  16:13    PC-W11-01.vmx.lck&#10;&gt;d----   02/12/2026  16:13    PC-W11-01-000002.vmdk.lck"></div>
+<table class="stack"><thead><tr><th>Extension</th><th>Contenu</th><th>À faire</th></tr></thead><tbody>
+<tr><td data-l="Extension"><code>.lck</code></td><td data-l="Contenu">verrou temporaire</td><td data-l="À faire">à isoler s'il est résiduel</td></tr>
+<tr><td data-l="Extension"><code>.vmx</code></td><td data-l="Contenu">configuration de la VM</td><td data-l="À faire">ne pas toucher</td></tr>
+<tr><td data-l="Extension"><code>.vmdk</code></td><td data-l="Contenu">disque virtuel : les données</td><td data-l="À faire">ne jamais supprimer</td></tr>
+<tr><td data-l="Extension"><code>.vmsd</code> · <code>.vmsn</code></td><td data-l="Contenu">liste et états des instantanés</td><td data-l="À faire">ne pas toucher</td></tr>
+<tr><td data-l="Extension"><code>.log</code></td><td data-l="Contenu">journaux de VMware</td><td data-l="À faire">utile au diagnostic</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="isoler" data-toc="Isoler les verrous">
+<h2>Étape 4 — Déplacer les verrous hors du dossier</h2>
+<p>Plutôt que de les supprimer, on les déplace dans un dossier temporaire : l'opération reste réversible.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}New-Item -ItemType Directory &quot;D:\VM\_verrous&quot; -Force&#10;{PS C:\&gt;}Get-ChildItem &quot;D:\VM\PC-W11-01&quot; -Filter *.lck | Move-Item -Destination &quot;D:\VM\_verrous&quot;"></div>
+<div class="box danger"><b>Jamais sur une VM active</b>Retirer les verrous d'une VM allumée ou suspendue permet à un second processus d'écrire sur le même disque : c'est la corruption assurée.</div>
+</section>
+
+<section class="ch" id="tester" data-toc="Redémarrer la VM">
+<h2>Étape 5 — Relancer la VM</h2>
+<p>Rouvrir VMware et démarrer la VM. De nouveaux <code>.lck</code> apparaissent : c'est normal, ce sont ceux de la session en cours. Une fois la VM validée, le dossier <code>_verrous</code> peut être supprimé.</p>
+<div class="box note"><b>La VM a disparu de la bibliothèque ?</b><b>Fichier › Ouvrir</b> (<kbd>Ctrl</kbd> + <kbd>O</kbd>), puis sélectionner son fichier <code>.vmx</code> : elle est réinscrite telle quelle.</div>
+<div class="box astuce"><b>Toujours bloquée ?</b>Lire le dernier <code>vmware.log</code> du dossier : il nomme le fichier en cause. Un message sur un disque « parent modifié » relève d'une chaîne d'instantanés abîmée, pas d'un verrou.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>VM éteinte</code><p>pas suspendue</p></div><div><code>vmware-vmx.exe</code><p>doit avoir disparu</p></div><div><code>*.lck</code><p>seuls fichiers à isoler</p></div><div><code>Move-Item</code><p>déplacer, pas supprimer</p></div>
+<div><code>.vmdk · .vmx · .vmsd</code><p>ne jamais toucher</p></div><div><code>Fichier › Ouvrir .vmx</code><p>réinscrire la VM</p></div><div><code>vmware.log</code><p>diagnostic</p></div><div><code>_verrous</code><p>à vider après validation</p></div>
+</div>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de VM et chemins de ce tutoriel sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

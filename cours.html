@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121315"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/img/icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/img/icone-180.png">
+<title>TSSR.lab — Cours</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('tssr-theme')||'dark'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/cours.css">
+</head>
+<body class="root" data-page="cours">
+<div class="layout">
+<main id="main">
+
+<!-- EN-TÊTE + PARCOURS -->
+<section class="c-head up" data-bloc="Parcours" aria-labelledby="c-titre">
+<div class="c-top">
+<div>
+<div class="c-sur">Titre professionnel TSSR</div>
+<h1 id="c-titre">Cours</h1>
+<p class="c-lead" id="lead"></p>
+</div>
+<div class="c-kpi" id="kpi"></div>
+</div>
+<div class="track-w"><div class="track" id="track" role="navigation" aria-label="Parcours des cours"></div></div>
+</section>
+
+<!-- FILTRES -->
+<div class="c-tools up" style="animation-delay:.15s"><label class="c-find">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+<input id="find" type="search" placeholder="Filtrer : réseau, DHCP, PowerShell…" aria-label="Filtrer les modules et leurs cours" autocomplete="off">
+</label>
+<div class="chips" id="chips" role="group" aria-label="Filtrer par bloc"></div>
+</div>
+
+<!-- COURS PAR BLOC -->
+<div id="blocs" class="up" style="display:flex;flex-direction:column;gap:34px;animation-delay:.25s"></div>
+
+</main>
+</div>
+<script src="assets/data/donnees.js"></script>
+<script src="assets/js/visuel.js"></script>
+<script src="assets/js/cours.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>

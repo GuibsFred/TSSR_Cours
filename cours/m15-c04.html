@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La redondance de données - RAID</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m15-c04',module:'Sauvegarde et restauration',chapter:'Cours 4',short:'Redondance des disques, des serveurs et des sites, RAID matériel et logiciel, RAID 0, 1, 5, 6 et 10, parité, disque de secours, reconstruction, espaces de stockage Windows, diskpart et mdadm',quiz:[
+['Quel est l’objectif de la redondance ?',['Accélérer le réseau','Dupliquer des composants ou des données pour qu’une panne n’interrompe pas le service','Remplacer les sauvegardes','Réduire le nombre de disques'],1,'Elle existe au niveau des disques (RAID), des serveurs (cluster) et des sites.'],
+['Le RAID remplace-t-il la sauvegarde ?',['Oui, toujours','Oui, à partir du RAID 5','Non : il protège contre la panne d’un disque, pas contre une suppression, un rançongiciel ou un sinistre','Oui, s’il est matériel'],2,'Une suppression est immédiatement « protégée » sur tous les disques de la grappe.'],
+['Combien de disques faut-il au minimum pour un RAID 0 ?',['1','2','3','4'],1,'Les données sont réparties par blocs sur tous les disques.'],
+['Que se passe-t-il si un disque d’un RAID 0 tombe en panne ?',['Rien','Le volume passe en mode dégradé','Toutes les données du volume sont perdues','Le disque de secours prend le relais'],2,'Le RAID 0 n’offre aucune redondance : il ne sert qu’à la performance.'],
+['Quel RAID est appelé « miroir » ?',['RAID 0','RAID 1','RAID 5','RAID 6'],1,'Chaque donnée est écrite à l’identique sur les deux disques.'],
+['Avec 4 disques de 4 To en RAID 5, quelle est la capacité utile ?',['16 To','12 To','8 To','4 To'],1,'L’équivalent d’un disque sert à la parité : (n − 1) × taille.'],
+['Combien de pannes de disque un RAID 6 supporte-t-il ?',['0','1','2','La moitié des disques'],2,'Il utilise une double parité et demande au moins 4 disques.'],
+['Combien de disques faut-il au minimum pour un RAID 10 ?',['2','3','4','6'],2,'Deux miroirs RAID 1 réunis par un RAID 0.'],
+['Pourquoi le RAID 5 est-il déconseillé avec de gros disques ?',['Il est trop rapide','La reconstruction dure très longtemps et une seconde panne ou une erreur de lecture pendant ce temps fait perdre la grappe','Il ne fonctionne pas sous Windows','Il n’utilise pas de parité'],1,'On lui préfère RAID 6 ou RAID 10 pour les disques de plusieurs To.'],
+['À quoi sert un disque de secours (hot spare) ?',['À augmenter la capacité','À remplacer automatiquement un disque défaillant et lancer la reconstruction sans attendre une intervention','À stocker la parité','À sauvegarder le contrôleur'],1,'Il réduit la durée pendant laquelle la grappe est vulnérable.'],
+['Quel est l’avantage principal du RAID logiciel ?',['Il est le plus performant','Il est le moins coûteux et ne dépend pas d’un modèle de contrôleur','Il ne consomme pas de processeur','Il fonctionne sans système d’exploitation'],1,'Les disques peuvent être relus sur une autre machine avec le même système.'],
+['Quel RAID offre la meilleure performance en écriture avec une tolérance aux pannes ?',['RAID 5','RAID 6','RAID 10','RAID 0'],2,'Pas de calcul de parité : c’est le choix courant pour les bases de données et les hyperviseurs.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Sauvegarde et restauration · Cours 4</div>
+<h1>La redondance de données - RAID</h1>
+<p class="lead">Les disques durs sont les composants qui tombent le plus souvent en panne dans un serveur. Le RAID regroupe plusieurs disques pour qu'une panne n'interrompe pas le service et ne fasse perdre aucune donnée. Ce cours présente les niveaux de RAID à connaître, leur fonctionnement, leur capacité utile et leurs limites, puis leur mise en œuvre sous Windows et Linux.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 45 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>situer le RAID parmi les techniques de redondance ;</li>
+<li>expliquer le fonctionnement des RAID 0, 1, 5, 6 et 10 ;</li>
+<li>calculer la capacité utile et la tolérance aux pannes d'une grappe ;</li>
+<li>choisir un niveau de RAID selon le besoin ;</li>
+<li>créer et surveiller une grappe logicielle sous Windows et Linux.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="redondance" data-toc="La redondance">
+<h2>La redondance</h2>
+<p>La redondance consiste à <b>dupliquer</b> des composants ou des données essentiels d'un système pour améliorer sa fiabilité. Elle peut être matérielle ou logicielle. Son but : continuer à fonctionner, et pouvoir reconstruire les données, quand un élément tombe en panne. Elle existe à plusieurs niveaux :</p>
+<table class="stack"><thead><tr><th>Niveau</th><th>Technique</th><th>Protège contre</th></tr></thead><tbody>
+<tr><td data-l="Niveau">Composants</td><td data-l="Technique">doubles alimentations, cartes réseau agrégées (teaming), plusieurs chemins vers le stockage</td><td data-l="Protège contre">la panne d'une alimentation, d'une carte, d'un câble</td></tr>
+<tr><td data-l="Niveau">Disques</td><td data-l="Technique"><b>RAID</b> : données réparties sur une grappe de disques</td><td data-l="Protège contre">la panne d'un ou deux disques</td></tr>
+<tr><td data-l="Niveau">Serveurs</td><td data-l="Technique">réplication en temps réel entre deux serveurs, cluster de basculement, plusieurs contrôleurs de domaine</td><td data-l="Protège contre">la panne d'un serveur complet</td></tr>
+<tr><td data-l="Niveau">Sites</td><td data-l="Technique">réplication vers un second site prêt à prendre le relais</td><td data-l="Protège contre">un incident majeur : coupure électrique, incendie, dégât des eaux</td></tr>
+</tbody></table>
+<div class="box danger"><b>Le RAID n'est pas une sauvegarde</b>Le RAID protège de la panne d'un disque. Il ne protège ni d'une suppression, ni d'un rançongiciel, ni d'un bug applicatif, ni d'un incendie : ces opérations sont fidèlement appliquées sur tous les disques de la grappe. Redondance et sauvegarde se complètent.</div>
+</section>
+
+<section class="ch" id="raid" data-toc="Le principe du RAID">
+<h2>Le principe du RAID</h2>
+<p><b>RAID</b> signifie Redundant Array of Independent Disks : regroupement redondant de disques indépendants. Plusieurs disques physiques forment une <b>grappe</b> que le système voit comme un seul disque logique. Selon le niveau choisi, le RAID améliore la tolérance aux pannes, les performances ou les deux. Trois techniques le composent :</p>
+<ul>
+<li>l'<b>entrelacement</b> (striping) : les données sont découpées en blocs répartis sur plusieurs disques, qui travaillent en parallèle ;</li>
+<li>le <b>miroir</b> (mirroring) : les données sont écrites à l'identique sur deux disques ;</li>
+<li>la <b>parité</b> : une information calculée (un « ou exclusif » des blocs de données) qui permet de recalculer le contenu d'un disque manquant.</li>
+</ul>
+<div class="cmp">
+<div><h4>RAID matériel</h4><p>Une carte <b>contrôleur RAID</b> dédiée gère la grappe ; le système ne voit qu'un disque.</p><ul><li>+ performances, calcul de parité déchargé du processeur</li><li>+ cache d'écriture protégé par batterie ou mémoire flash</li><li>+ le système démarre sur la grappe sans pilote particulier</li><li>− coût ; en cas de panne, il faut un contrôleur compatible pour relire les disques</li></ul></div>
+<div><h4>RAID logiciel</h4><p>Le <b>système d'exploitation</b> gère la grappe : disques dynamiques ou espaces de stockage sous Windows, mdadm, LVM ou ZFS sous Linux.</p><ul><li>+ la solution la moins coûteuse</li><li>+ souplesse d'administration</li><li>+ les disques se relisent sur toute machine dotée du même système</li><li>− consomme un peu de processeur</li></ul></div>
+</div>
+<div class="box note"><b>Faux RAID</b>Les cartes mères proposent souvent un RAID « intégré » (Intel RST, AMD RAIDXpert). C'est en réalité du RAID logiciel assisté par le BIOS, dépendant d'un pilote. Sur un serveur, on lui préfère un vrai contrôleur ou le RAID logiciel du système.</div>
+</section>
+
+<section class="ch" id="niveaux" data-toc="Les niveaux de RAID">
+<h2>Les niveaux de RAID</h2>
+<h3>RAID 0 : entrelacement</h3>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="RAID 0, RAID 1">
+<g text-anchor="middle">
+<text class="s-t" x="185" y="20">RAID 0 — striping</text><text class="s-t" x="575" y="20">RAID 1 — miroir</text>
+<rect class="s-box" x="85" y="32" width="90" height="110" rx="8"/><rect class="s-box" x="195" y="32" width="90" height="110" rx="8"/>
+<text class="s-mono" x="130" y="58">A1</text><text class="s-mono" x="130" y="82">A3</text><text class="s-mono" x="130" y="106">A5</text><text class="s-m" x="130" y="132">disque 1</text>
+<text class="s-mono" x="240" y="58">A2</text><text class="s-mono" x="240" y="82">A4</text><text class="s-mono" x="240" y="106">A6</text><text class="s-m" x="240" y="132">disque 2</text>
+<rect class="s-box" x="475" y="32" width="90" height="110" rx="8"/><rect class="s-box" x="585" y="32" width="90" height="110" rx="8"/>
+<text class="s-mono" x="520" y="58">A1</text><text class="s-mono" x="520" y="82">A2</text><text class="s-mono" x="520" y="106">A3</text><text class="s-m" x="520" y="132">disque 1</text>
+<text class="s-mono" x="630" y="58">A1</text><text class="s-mono" x="630" y="82">A2</text><text class="s-mono" x="630" y="106">A3</text><text class="s-m" x="630" y="132">disque 2</text></g>
+</svg><figcaption><b>Figure 4.1</b> — Le RAID 0 répartit les blocs, le RAID 1 les duplique.</figcaption></figure>
+<ul>
+<li>au moins <b>2 disques</b> ; les blocs sont répartis sur tous les disques de la grappe ;</li>
+<li>excellentes performances en lecture et en écriture, puisque les disques travaillent simultanément ;</li>
+<li>capacité utile : <b>100 %</b> ;</li>
+<li><b>aucune tolérance aux pannes</b> : un disque perdu, et toutes les données du volume sont perdues. Plus il y a de disques, plus le risque augmente.</li>
+</ul>
+<p>Usage : données temporaires ou reconstituables (montage vidéo, cache, calcul), jamais pour des données à conserver.</p>
+
+<h3>RAID 1 : miroir</h3>
+<ul>
+<li><b>2 disques</b> (parfois 3) qui contiennent exactement les mêmes données ;</li>
+<li>lectures rapides (deux disques peuvent répondre), écritures au rythme d'un seul disque ;</li>
+<li>capacité utile : <b>50 %</b> ;</li>
+<li>supporte la panne d'<b>un disque</b> : les utilisateurs continuent de travailler sur l'autre pendant le remplacement.</li>
+</ul>
+<p>Usage : disque système des serveurs (deux SSD en miroir), petits serveurs.</p>
+
+<h3>RAID 5 : entrelacement avec parité répartie</h3>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="RAID 5 et RAID 6">
+<g text-anchor="middle">
+<text class="s-t" x="185" y="20">RAID 5 — 1 parité</text><text class="s-t" x="570" y="20">RAID 6 — 2 parités</text>
+<rect class="s-box" x="45" y="32" width="85" height="130" rx="8"/><rect class="s-box" x="142" y="32" width="85" height="130" rx="8"/><rect class="s-box" x="239" y="32" width="85" height="130" rx="8"/>
+<text class="s-mono" x="87" y="58">A1</text><text class="s-mono" x="87" y="82">B1</text><text class="s-mono" x="87" y="106" style="fill:var(--ac)">Cp</text><text class="s-m" x="87" y="150">disque 1</text>
+<text class="s-mono" x="184" y="58">A2</text><text class="s-mono" x="184" y="82" style="fill:var(--ac)">Bp</text><text class="s-mono" x="184" y="106">C1</text><text class="s-m" x="184" y="150">disque 2</text>
+<text class="s-mono" x="281" y="58" style="fill:var(--ac)">Ap</text><text class="s-mono" x="281" y="82">B2</text><text class="s-mono" x="281" y="106">C2</text><text class="s-m" x="281" y="150">disque 3</text>
+<rect class="s-box" x="395" y="32" width="80" height="130" rx="8"/><rect class="s-box" x="485" y="32" width="80" height="130" rx="8"/><rect class="s-box" x="575" y="32" width="80" height="130" rx="8"/><rect class="s-box" x="665" y="32" width="80" height="130" rx="8"/>
+<text class="s-mono" x="435" y="58">A1</text><text class="s-mono" x="435" y="82">B1</text><text class="s-mono" x="435" y="106" style="fill:var(--ac)">Cp</text><text class="s-m" x="435" y="150">disque 1</text>
+<text class="s-mono" x="525" y="58">A2</text><text class="s-mono" x="525" y="82" style="fill:var(--ac)">Bp</text><text class="s-mono" x="525" y="106" style="fill:var(--ac)">Cq</text><text class="s-m" x="525" y="150">disque 2</text>
+<text class="s-mono" x="615" y="58" style="fill:var(--ac)">Ap</text><text class="s-mono" x="615" y="82" style="fill:var(--ac)">Bq</text><text class="s-mono" x="615" y="106">C1</text><text class="s-m" x="615" y="150">disque 3</text>
+<text class="s-mono" x="705" y="58" style="fill:var(--ac)">Aq</text><text class="s-mono" x="705" y="82">B2</text><text class="s-mono" x="705" y="106">C2</text><text class="s-m" x="705" y="150">disque 4</text></g>
+</svg><figcaption><b>Figure 4.2</b> — La parité (en couleur) change de disque à chaque bande : aucun disque n'est dédié à la parité.</figcaption></figure>
+<ul>
+<li>au moins <b>3 disques</b> ; données et parité sont réparties « en cascade » sur tous les disques ;</li>
+<li>bonnes performances en lecture, écritures plus lentes (chaque écriture impose de relire et recalculer la parité) ;</li>
+<li>capacité utile : <b>(n − 1) disques</b>, soit 67 % avec 3 disques et jusqu'à 94 % avec 16 ;</li>
+<li>supporte la panne d'<b>un disque</b>. Le contenu manquant est recalculé à partir des autres disques et de la parité.</li>
+</ul>
+<div class="box exemple"><b>Exemple</b>La parité est un « ou exclusif » (XOR). Si A1 = 1010 et A2 = 0110, alors Ap = A1 XOR A2 = 1100. Le disque 2 tombe en panne : A2 = A1 XOR Ap = 1010 XOR 1100 = 0110. La donnée est retrouvée.</div>
+<p>Après une panne, la grappe fonctionne en <b>mode dégradé</b> : chaque lecture d'une donnée du disque manquant oblige à lire tous les autres disques et à recalculer. Les performances s'effondrent jusqu'à la fin de la <b>reconstruction</b> sur le disque de remplacement, qui peut durer de quelques heures à plus d'une journée.</p>
+<div class="box danger"><b>RAID 5 et gros disques</b>Pendant la reconstruction, tous les disques restants sont lus intégralement. Avec des disques de plusieurs To, une seconde panne ou une simple erreur de lecture pendant ces longues heures entraîne la perte de toute la grappe. Pour des disques de grande capacité, préférez le RAID 6 ou le RAID 10.</div>
+
+<h3>RAID 6 : double parité</h3>
+<p>Même principe que le RAID 5 avec <b>deux</b> parités calculées différemment (P et Q). Au moins <b>4 disques</b>, capacité utile de <b>(n − 2) disques</b>, et il supporte la panne de <b>deux disques</b> simultanés. Les écritures sont un peu plus lentes qu'en RAID 5. C'est le choix habituel des NAS et des serveurs de fichiers ou de sauvegarde dotés de nombreux gros disques.</p>
+
+<h3>RAID 10 : miroirs entrelacés</h3>
+<figure class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="RAID 10">
+<g text-anchor="middle">
+<rect class="s-box s-dash" x="120" y="12" width="520" height="190" rx="12"/><text class="s-t" x="380" y="34">RAID 0 (entrelacement)</text>
+<rect class="s-box" x="140" y="48" width="230" height="146" rx="10"/><text class="s-m" x="255" y="68">RAID 1</text>
+<rect class="s-box" x="390" y="48" width="230" height="146" rx="10"/><text class="s-m" x="505" y="68">RAID 1</text>
+<rect class="s-box" x="155" y="78" width="95" height="104" rx="6"/><rect class="s-box" x="260" y="78" width="95" height="104" rx="6"/><rect class="s-box" x="405" y="78" width="95" height="104" rx="6"/><rect class="s-box" x="510" y="78" width="95" height="104" rx="6"/>
+<text class="s-mono" x="202" y="102">A1</text><text class="s-mono" x="202" y="126">A3</text><text class="s-m" x="202" y="170">disque 1</text>
+<text class="s-mono" x="307" y="102">A1</text><text class="s-mono" x="307" y="126">A3</text><text class="s-m" x="307" y="170">disque 2</text>
+<text class="s-mono" x="452" y="102">A2</text><text class="s-mono" x="452" y="126">A4</text><text class="s-m" x="452" y="170">disque 3</text>
+<text class="s-mono" x="557" y="102">A2</text><text class="s-mono" x="557" y="126">A4</text><text class="s-m" x="557" y="170">disque 4</text></g>
+</svg><figcaption><b>Figure 4.3</b> — Deux miroirs RAID 1, réunis par un RAID 0 : un disque peut tomber dans chaque miroir.</figcaption></figure>
+<ul>
+<li>au moins <b>4 disques</b>, en nombre pair ; des miroirs RAID 1 réunis par un entrelacement RAID 0 (d'où « 1+0 ») ;</li>
+<li>très bonnes performances en lecture et en écriture, sans calcul de parité, et reconstruction rapide (simple recopie du disque jumeau) ;</li>
+<li>capacité utile : <b>50 %</b> ;</li>
+<li>supporte la panne d'<b>un disque par miroir</b>, mais pas des deux disques d'un même miroir.</li>
+</ul>
+<p>Usage : bases de données, hyperviseurs, messagerie, tout ce qui écrit beaucoup. Il existe aussi des combinaisons <b>RAID 50</b> et <b>RAID 60</b> (plusieurs grappes RAID 5 ou 6 entrelacées) pour les très grandes baies.</p>
+
+<h3>Synthèse des niveaux</h3>
+<table class="stack"><thead><tr><th></th><th>RAID 0</th><th>RAID 1</th><th>RAID 5</th><th>RAID 6</th><th>RAID 10</th></tr></thead><tbody>
+<tr><td data-l="Critère"><b>Disques minimum</b></td><td data-l="RAID 0">2</td><td data-l="RAID 1">2</td><td data-l="RAID 5">3</td><td data-l="RAID 6">4</td><td data-l="RAID 10">4</td></tr>
+<tr><td data-l="Critère"><b>Pannes tolérées</b></td><td data-l="RAID 0">aucune</td><td data-l="RAID 1">1 disque</td><td data-l="RAID 5">1 disque</td><td data-l="RAID 6">2 disques</td><td data-l="RAID 10">1 par miroir</td></tr>
+<tr><td data-l="Critère"><b>Lecture</b></td><td data-l="RAID 0">élevée</td><td data-l="RAID 1">élevée</td><td data-l="RAID 5">élevée</td><td data-l="RAID 6">élevée</td><td data-l="RAID 10">élevée</td></tr>
+<tr><td data-l="Critère"><b>Écriture</b></td><td data-l="RAID 0">élevée</td><td data-l="RAID 1">moyenne</td><td data-l="RAID 5">faible</td><td data-l="RAID 6">faible</td><td data-l="RAID 10">élevée</td></tr>
+<tr><td data-l="Critère"><b>Capacité utile</b></td><td data-l="RAID 0">100 %</td><td data-l="RAID 1">50 %</td><td data-l="RAID 5">(n − 1) / n : 67 à 94 %</td><td data-l="RAID 6">(n − 2) / n</td><td data-l="RAID 10">50 %</td></tr>
+<tr><td data-l="Critère"><b>Exemple : 4 × 4 To</b></td><td data-l="RAID 0">16 To</td><td data-l="RAID 1">—</td><td data-l="RAID 5">12 To</td><td data-l="RAID 6">8 To</td><td data-l="RAID 10">8 To</td></tr>
+</tbody></table>
+<div class="box retiens"><b>À retenir</b>Une grappe se calcule sur le <b>plus petit</b> de ses disques : un disque de 4 To dans une grappe de disques de 2 To n'apporte que 2 To. Utilisez des disques identiques.</div>
+</section>
+
+<section class="ch" id="exploitation" data-toc="Exploiter une grappe RAID">
+<h2>Exploiter une grappe RAID</h2>
+<ul>
+<li><b>Disque de secours</b> (hot spare) : un disque installé mais inutilisé, qui remplace automatiquement un disque défaillant. La reconstruction démarre aussitôt, sans attendre l'intervention d'un technicien.</li>
+<li><b>Remplacement à chaud</b> (hot swap) : les baies de serveur permettent de retirer et remplacer un disque sans arrêter la machine. Repérez bien le disque défaillant (voyant orange, numéro de baie) avant de le retirer : retirer le mauvais disque d'un RAID 5 dégradé détruit la grappe.</li>
+<li><b>Surveillance</b> : alertes du contrôleur (iLO, iDRAC, logiciel du constructeur) par courriel, attributs SMART des disques, journaux système. Une grappe dégradée qui passe inaperçue n'est plus protégée.</li>
+<li><b>Disques de lots différents</b> : des disques achetés ensemble vieillissent ensemble et tombent souvent en panne à quelques jours d'intervalle.</li>
+</ul>
+
+<h3>Sous Windows</h3>
+<p>Windows propose deux techniques de RAID logiciel. Les <b>disques dynamiques</b> (Gestion des disques, <code>diskpart</code>) sont anciens et dépréciés, mais encore utilisés pour mettre en miroir un disque système. Les <b>espaces de stockage</b> (Storage Spaces) les remplacent : les disques forment un <b>pool</b>, dans lequel on crée des disques virtuels en <b>simple</b> (équivalent RAID 0), <b>miroir</b> (RAID 1 ou 10) ou <b>parité</b> (RAID 5 ou 6).</p>
+<div class="cb" data-sh="ps" data-code="#disques disponibles pour un pool&#10;{PS C:\&gt;}Get-PhysicalDisk -CanPool $true | Select-Object FriendlyName, Size, MediaType&#10;#créer un pool avec tous ces disques&#10;{PS C:\&gt;}New-StoragePool -FriendlyName PoolDonnees -StorageSubSystemFriendlyName &quot;Windows Storage*&quot; -PhysicalDisks (Get-PhysicalDisk -CanPool $true)&#10;#disque virtuel en miroir (tolère 1 panne), puis volume ReFS&#10;{PS C:\&gt;}New-VirtualDisk -StoragePoolFriendlyName PoolDonnees -FriendlyName Donnees -ResiliencySettingName Mirror -UseMaximumSize&#10;{PS C:\&gt;}Get-VirtualDisk Donnees | Get-Disk | Initialize-Disk -PartitionStyle GPT -PassThru | New-Partition -DriveLetter E -UseMaximumSize | Format-Volume -FileSystem ReFS -NewFileSystemLabel Donnees&#10;#variante en parité double (équivalent RAID 6, au moins 7 disques)&#10;{PS C:\&gt;}New-VirtualDisk -StoragePoolFriendlyName PoolDonnees -FriendlyName Archives -ResiliencySettingName Parity -PhysicalDiskRedundancy 2 -UseMaximumSize&#10;#état de santé&#10;{PS C:\&gt;}Get-VirtualDisk | Select-Object FriendlyName, ResiliencySettingName, HealthStatus, OperationalStatus&#10;{PS C:\&gt;}Get-PhysicalDisk | Select-Object FriendlyName, HealthStatus, OperationalStatus"></div>
+<div class="cb" data-sh="cmd" data-code="#disques dynamiques : mettre le volume C: en miroir sur le disque 1&#10;{C:\&gt;}diskpart&#10;{DISKPART&gt;}select disk 0&#10;{DISKPART&gt;}convert dynamic&#10;{DISKPART&gt;}select disk 1&#10;{DISKPART&gt;}convert dynamic&#10;{DISKPART&gt;}select volume C&#10;{DISKPART&gt;}add disk=1&#10;#créer un volume RAID 5 sur trois disques dynamiques vides&#10;{DISKPART&gt;}create volume raid disk=2,3,4&#10;{DISKPART&gt;}list volume"></div>
+
+<h3>Sous Linux</h3>
+<p><code>mdadm</code> gère le RAID logiciel du noyau (md). LVM et ZFS (RAID-Z1, Z2, Z3, équivalents à une, deux ou trois parités) sont d'autres options courantes, notamment sur les NAS et Proxmox.</p>
+<div class="cb" data-sh="bash" data-code="#créer un RAID 5 sur trois disques avec un disque de secours&#10;{$}sudo mdadm --create /dev/md0 --level=5 --raid-devices=3 --spare-devices=1 /dev/sdb /dev/sdc /dev/sdd /dev/sde&#10;#suivre la construction, puis formater et monter&#10;{$}cat /proc/mdstat&#10;{$}sudo mkfs.ext4 /dev/md0&#10;{$}sudo mount /dev/md0 /srv/donnees&#10;#enregistrer la grappe pour qu'elle soit assemblée au démarrage&#10;{$}sudo mdadm --detail --scan | sudo tee -a /etc/mdadm/mdadm.conf&#10;{$}sudo update-initramfs -u&#10;#état détaillé&#10;{$}sudo mdadm --detail /dev/md0&#10;#remplacer un disque défaillant : le marquer en panne, le retirer, ajouter le nouveau&#10;{$}sudo mdadm /dev/md0 --fail /dev/sdc --remove /dev/sdc&#10;{$}sudo mdadm /dev/md0 --add /dev/sdf&#10;#santé SMART d'un disque&#10;{$}sudo smartctl -H /dev/sdb"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>redondance</code><p>composants, disques, serveurs, sites</p></div><div><code>RAID ≠ sauvegarde</code><p>protège du disque en panne, pas de l'erreur</p></div><div><code>RAID 0</code><p>2 disques min., 100 %, aucune tolérance</p></div><div><code>RAID 1</code><p>miroir, 50 %, 1 panne</p></div>
+<div><code>RAID 5</code><p>3 disques min., n − 1, 1 panne</p></div><div><code>RAID 6</code><p>4 disques min., n − 2, 2 pannes</p></div><div><code>RAID 10</code><p>4 disques min., 50 %, 1 panne par miroir</p></div><div><code>hot spare</code><p>reconstruction automatique</p></div>
+<div><code>mode dégradé</code><p>lent et vulnérable jusqu'à la reconstruction</p></div><div><code>New-StoragePool</code><p>espaces de stockage Windows</p></div><div><code>diskpart add disk</code><p>miroir sur disques dynamiques</p></div><div><code>mdadm --create</code><p>RAID logiciel Linux</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Ce cours clôt le module Sauvegarde et restauration. Module suivant : Réseau et sécurité.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "TSSR.lab — Apprentissage & révision",
+  "short_name": "TSSR.lab",
+  "description": "Cours, fiches, QCM, commandes et outils pour réviser le métier de technicien systèmes et réseaux.",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#121315",
+  "theme_color": "#121315",
+  "icons": [
+    { "src": "assets/img/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/img/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "QCM", "url": "./qcm.html", "icons": [{ "src": "assets/img/icone-192.png", "sizes": "192x192" }] },
+    { "name": "Fiches de révision", "url": "./fiches.html", "icons": [{ "src": "assets/img/icone-192.png", "sizes": "192x192" }] },
+    { "name": "Outils", "url": "./outils.html", "icons": [{ "src": "assets/img/icone-192.png", "sizes": "192x192" }] }
+  ]
+}

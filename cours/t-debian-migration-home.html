@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migrer /home vers une nouvelle partition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'t-debian-migration-home',module:'Tutoriel Linux',chapter:'Stockage',short:'/home sur une partition dédiée'}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Tutoriel Linux · Stockage</div>
+<h1>Migrer /home vers une nouvelle partition</h1>
+<p class="lead">Le <code>/home</code> d'un serveur Debian 13 tient sur une petite partition d'environ 1 Go, bien trop juste pour accueillir les profils de tous les utilisateurs. On le déplace vers la partition <code>PROFILS</code> de 15 Gio préparée avec fdisk, sans perdre un fichier ni un droit, et de façon permanente grâce à <code>/etc/fstab</code>.</p>
+<div class="meta"><span>Niveau avancé</span><span>≈ 30 min</span><span>Debian 13</span><span>Console root</span></div>
+<div class="obj"><b>Prérequis et résultat attendu</b><ul>
+<li>la partition <code>/dev/sdb1</code> formatée en ext4 avec l'étiquette <b>PROFILS</b> (tutoriel fdisk) ;</li>
+<li>le mot de passe root et, si c'est une VM, un <b>instantané</b> pris juste avant ;</li>
+<li>en fin de procédure : <code>/home</code> monté depuis <code>/dev/sdb1</code> (15 Gio), comptes et droits intacts, ancienne partition conservée.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principe" data-toc="Le principe">
+<h2>Le principe</h2>
+<p>On ne déplace pas une partition : on change le <b>point de montage</b>. La nouvelle partition est d'abord montée dans un dossier provisoire pour y copier les données, puis elle prend la place de l'ancienne sur <code>/home</code>.</p>
+<figure class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Avant : /home sur sda4 de 1 Go. Copie via /mnt/home. Après : /home sur sdb1 PROFILS de 15 Gio">
+<defs><marker id="ar157" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="40" width="200" height="110" rx="10"/><text class="s-t" x="120" y="66" text-anchor="middle">Avant</text><text class="s-m s-mono" x="120" y="96" text-anchor="middle">/dev/sda4 → /home</text><text class="s-m" x="120" y="122" text-anchor="middle">≈ 1 Go, trop juste</text>
+<line class="s-ln" x1="228" y1="95" x2="282" y2="95" marker-end="url(#ar157)"/>
+<rect class="s-box s-dash" x="290" y="40" width="190" height="110" rx="10"/><text class="s-t" x="385" y="66" text-anchor="middle">Copie</text><text class="s-m s-mono" x="385" y="96" text-anchor="middle">sdb1 → /mnt/home</text><text class="s-m s-mono" x="385" y="122" text-anchor="middle">cp -a /home/.</text>
+<line class="s-ln" x1="488" y1="95" x2="532" y2="95" marker-end="url(#ar157)"/>
+<rect class="s-box" x="540" y="40" width="200" height="110" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="640" y="66" text-anchor="middle">Après</text><text class="s-m s-mono" x="640" y="96" text-anchor="middle">/dev/sdb1 → /home</text><text class="s-m" x="640" y="122" text-anchor="middle">PROFILS · 15 Gio</text>
+<text class="s-m" x="380" y="178" text-anchor="middle">L'ancienne sda4 n'est plus montée mais reste intacte : c'est le retour arrière.</text>
+</svg><figcaption><b>Figure 1</b> — Les trois temps de la migration.</figcaption></figure>
+<div class="box retiens"><b>Trois noms, trois rôles</b><code>/dev/sdb1</code> est la partition, <code>PROFILS</code> son étiquette, <code>/home</code> le dossier par lequel on y accède.</div>
+</section>
+
+<section class="ch" id="diagnostic" data-toc="Diagnostic">
+<h2>Étape 1 — Faire l'état des lieux</h2>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}lsblk -f&#10;{root@srv-deb01:~#}df -hT /home&#10;&gt;Sys. de fichiers Type Taille Utilisé Dispo Uti% Monté sur&#10;&gt;/dev/sda4        ext4   921M     50M  807M   6% /home&#10;{root@srv-deb01:~#}du -sh /home&#10;&gt;50M     /home"></div>
+<table class="stack"><thead><tr><th>Commande</th><th>Ce qu'elle apprend</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>lsblk -f</code></td><td data-l="Ce qu'elle apprend">partitions, systèmes de fichiers, étiquettes, UUID et montages : on repère <code>sda4</code> sur <code>/home</code> et <code>sdb1</code> PROFILS non montée</td></tr>
+<tr><td data-l="Commande"><code>df -hT /home</code></td><td data-l="Ce qu'elle apprend">la capacité et le type du système de fichiers monté sur <code>/home</code></td></tr>
+<tr><td data-l="Commande"><code>du -sh /home</code></td><td data-l="Ce qu'elle apprend">le volume réel des données, à comparer après la copie</td></tr>
+</tbody></table>
+<div class="box danger"><b>Filet de sécurité</b>Instantané de la VM ou sauvegarde de <code>/home</code> <b>avant</b> de commencer. PROFILS est déjà en ext4 : aucun formatage n'est nécessaire.</div>
+</section>
+
+<section class="ch" id="rescue" data-toc="Mode maintenance">
+<h2>Étape 2 — Passer en mode maintenance</h2>
+<p>Une session graphique ouverte écrit en permanence dans <code>/home</code> (caches, configuration). On bascule en cible de secours, depuis une console et non depuis un terminal graphique :</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}systemctl isolate rescue.target&#10;&gt;Donnez le mot de passe du superutilisateur pour la maintenance&#10;&gt;(ou appuyez sur Ctrl et D pour continuer) :"></div>
+<p><code>isolate</code> arrête tout ce qui n'appartient pas à la cible demandée : la session graphique se ferme et une console root minimale s'ouvre.</p>
+</section>
+
+<section class="ch" id="copier" data-toc="Monter et copier">
+<h2>Étape 3 — Monter PROFILS provisoirement et copier</h2>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}mkdir -p /mnt/home&#10;{root@srv-deb01:~#}mount -t ext4 /dev/sdb1 /mnt/home&#10;{root@srv-deb01:~#}findmnt /mnt/home&#10;&gt;TARGET    SOURCE    FSTYPE OPTIONS&#10;&gt;/mnt/home /dev/sdb1 ext4   rw,relatime&#10;{root@srv-deb01:~#}cp -av /home/. /mnt/home/"></div>
+<table class="stack"><thead><tr><th>Élément</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>mkdir -p</code></td><td data-l="Rôle">crée le dossier, sans erreur s'il existe déjà</td></tr>
+<tr><td data-l="Élément"><code>findmnt</code></td><td data-l="Rôle">confirme la source, le type et le point de montage réellement actifs</td></tr>
+<tr><td data-l="Élément"><code>cp -a</code></td><td data-l="Rôle">mode archive : arborescence, propriétaires, groupes, droits, dates et liens conservés ; <code>-v</code> affiche chaque fichier</td></tr>
+<tr><td data-l="Élément"><code>/home/.</code></td><td data-l="Rôle">copie le <b>contenu</b>, fichiers cachés compris, sans créer <code>/mnt/home/home</code></td></tr>
+</tbody></table>
+<div class="box astuce"><b>Alternative</b><code>rsync -aHAX /home/ /mnt/home/</code> conserve en plus les liens physiques, ACL et attributs étendus, et peut être relancé pour ne copier que les différences.</div>
+</section>
+
+<section class="ch" id="controler" data-toc="Contrôler la copie">
+<h2>Étape 4 — Contrôler la copie</h2>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}du -sh /home /mnt/home&#10;&gt;50M     /home&#10;&gt;50M     /mnt/home&#10;{root@srv-deb01:~#}ls -la /mnt/home&#10;&gt;drwx------ 15 jmartin jmartin 4096  2 déc. 10:28 jmartin&#10;&gt;drwxr-xr-x  2 user01  user01  4096  1 déc. 10:09 user01&#10;&gt;drwx------  2 root    root   16384 30 nov. 16:38 lost+found&#10;{root@srv-deb01:~#}umount /mnt/home"></div>
+<p>Volumes identiques et chaque dossier appartient toujours à son utilisateur. On démonte ensuite le montage provisoire.</p>
+<div class="box note"><b>Contrôle de cohérence, pas preuve</b>Deux tailles égales ne garantissent pas une copie octet par octet. Pour aller plus loin : <code>diff -r /home /mnt/home</code> avant de démonter.</div>
+</section>
+
+<section class="ch" id="liberer" data-toc="Libérer l'ancien /home">
+<h2>Étape 5 — Libérer l'ancien /home</h2>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}umount /home&#10;&gt;umount: /home: la cible est active.&#10;{root@srv-deb01:~#}lsof | grep /home&#10;&gt;pipewire   1242   jmartin  cwd  DIR  8,4  4096  12 /home/jmartin&#10;&gt;ssh-agent  1346   jmartin  cwd  DIR  8,4  4096  12 /home/jmartin"></div>
+<p>Des processus de <code>jmartin</code> ont survécu à la fermeture de session. En mode secours, <code>loginctl terminate-user</code> échoue souvent (le bus système n'est plus là) : on leur demande de s'arrêter proprement avec <code>pkill</code>.</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}pkill -TERM -u jmartin&#10;{root@srv-deb01:~#}lsof | grep /home&#10;{root@srv-deb01:~#}umount /home"></div>
+<div class="box danger"><b>Pas de démontage forcé</b><code>umount -f</code> ou <code>umount -l</code> masquent le problème au lieu de le régler, et peuvent laisser des fichiers à moitié écrits. <code>pkill -u</code> ne se lance qu'en maintenance, quand rien d'utile ne tourne sous ce compte.</div>
+</section>
+
+<section class="ch" id="fstab" data-toc="Rendre permanent">
+<h2>Étape 6 — Monter PROFILS sur /home et modifier fstab</h2>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}mount /dev/sdb1 /home&#10;{root@srv-deb01:~#}cp -a /etc/fstab /etc/fstab.bak&#10;{root@srv-deb01:~#}nano /etc/fstab"></div>
+<p>Le montage manuel ne survit pas au redémarrage : c'est <code>/etc/fstab</code> qui le refera à chaque démarrage. On <b>remplace</b> la ligne de l'ancien <code>/home</code> (on n'en ajoute pas une seconde) :</p>
+<div class="cb" data-sh="bash" data-code="# Ancienne ligne, mise en commentaire&#10;&gt;# UUID=2c95c6f6-8a8e-43b4-b8fd-b370c45a77d4 /home ext4 defaults 0 2&#10;# Nouvelle ligne&#10;&gt;LABEL=PROFILS  /home  ext4  defaults  0  2"></div>
+<table class="stack"><thead><tr><th>Champ</th><th>Sens</th></tr></thead><tbody>
+<tr><td data-l="Champ"><code>LABEL=PROFILS</code></td><td data-l="Sens">désigne la partition par son étiquette (un UUID fonctionne aussi)</td></tr>
+<tr><td data-l="Champ"><code>/home</code></td><td data-l="Sens">point de montage</td></tr>
+<tr><td data-l="Champ"><code>ext4</code> · <code>defaults</code></td><td data-l="Sens">type de système de fichiers, options standard</td></tr>
+<tr><td data-l="Champ"><code>0</code> · <code>2</code></td><td data-l="Sens">pas de sauvegarde <i>dump</i> ; vérifiée par fsck après la racine</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="tester" data-toc="Tester et redémarrer">
+<h2>Étape 7 — Tester avant de redémarrer</h2>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}findmnt --verify&#10;{root@srv-deb01:~#}systemctl daemon-reload&#10;{root@srv-deb01:~#}umount /home&#10;{root@srv-deb01:~#}mount /home&#10;{root@srv-deb01:~#}df -hT /home&#10;&gt;/dev/sdb1        ext4    15G     50M   14G   1% /home&#10;{root@srv-deb01:~#}reboot"></div>
+<p><code>mount /home</code> sans préciser la partition lit <code>/etc/fstab</code> : s'il fonctionne, le démarrage fonctionnera aussi. Après le redémarrage, on ouvre une session avec un compte utilisateur et on vérifie <code>findmnt /home</code>.</p>
+<div class="box retiens"><b>Le retour arrière</b>L'ancienne partition <code>sda4</code> n'a pas été formatée. En cas de souci : restaurer <code>/etc/fstab.bak</code> et redémarrer. On ne la réaffecte qu'après plusieurs jours sans incident.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>lsblk -f · df -hT · du -sh</code><p>état des lieux</p></div><div><code>systemctl isolate rescue.target</code><p>maintenance</p></div><div><code>mount … /mnt/home</code><p>montage provisoire</p></div><div><code>cp -av /home/. /mnt/home/</code><p>copie fidèle</p></div>
+<div><code>lsof | grep /home</code><p>qui bloque ?</p></div><div><code>pkill -TERM -u jmartin</code><p>arrêt propre</p></div><div><code>LABEL=PROFILS /home ext4 …</code><p>ligne fstab</p></div><div><code>mount /home · findmnt</code><p>tester avant reboot</p></div>
+</div>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de machines, comptes, tailles et UUID de ce tutoriel sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

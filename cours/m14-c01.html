@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les composantes du Cloud et de Microsoft 365</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m14-c01',module:'Messagerie Cloud',chapter:'Cours 1',short:'Cloud computing, IaaS PaaS SaaS, cloud public privé hybride, licences Microsoft 365, vocabulaire de la messagerie, DNS (MX, SPF, DKIM, DMARC), création d’un tenant',quiz:[
+['Dans quel modèle le client ne gère que l’utilisation de l’application et ses données ?',['IaaS','PaaS','SaaS','On-premise'],2,'Microsoft 365 est un SaaS.'],
+['Dans un IaaS, qui installe et met à jour le système d’exploitation des VM ?',['Le fournisseur','Le client','Personne','Le registraire'],1,'Le fournisseur gère le matériel, le réseau et la virtualisation.'],
+['Quel type de cloud combine une infrastructure locale ou privée et un cloud public ?',['Public','Privé','Hybride','Communautaire'],2,'Exemple : Active Directory local synchronisé avec Microsoft 365.'],
+['Quel annuaire sert de socle d’identité à tous les services Microsoft 365 ?',['Le DNS','Microsoft Entra ID (anciennement Azure AD)','Exchange','OneDrive'],1,'Il a été renommé en 2023.'],
+['Quel composant de la messagerie est le client (Outlook, application mobile, webmail) ?',['MTA','MDA','MUA','MSA'],2,'Mail User Agent.'],
+['Quel composant dépose le message dans la boîte aux lettres du destinataire ?',['MUA','MDA','MTA','DNS'],1,'Mail Delivery Agent.'],
+['Quel enregistrement DNS indique le serveur qui reçoit le courrier d’un domaine ?',['A','MX','PTR','SOA'],1,'Le MX sert à la réception.'],
+['Que déclare un enregistrement SPF ?',['Le serveur DNS primaire','Les serveurs autorisés à envoyer du courrier pour le domaine','La taille des boîtes aux lettres','La clé de chiffrement TLS'],1,'C’est un enregistrement TXT.'],
+['Quel port utilisent les serveurs de messagerie pour se transmettre le courrier en SMTP ?',['25','110','143','443'],0,'587 sert à la soumission par les clients authentifiés.'],
+['Pourquoi ajoute-t-on un enregistrement TXT « MS=… » à sa zone DNS ?',['Pour recevoir le courrier','Pour prouver à Microsoft que l’on possède le domaine','Pour activer Teams','Pour signer les messages'],1,'Sans vérification, quelqu’un pourrait revendiquer votre domaine.'],
+['Peut-on renommer le domaine initial entreprise.onmicrosoft.com d’un tenant ?',['Oui, à tout moment','Non, il est définitif : on ajoute un domaine personnalisé','Oui, une fois par an','Seulement avec une licence E5'],1,'Choisissez-le avec soin à la création.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Messagerie Cloud · Cours 1</div>
+<h1>Les composantes du Cloud et de Microsoft 365</h1>
+<p class="lead">Les entreprises confient de plus en plus leur messagerie et leurs outils de travail au cloud, et Microsoft 365 en est l'offre la plus répandue. Ce cours pose les bases : ce qu'est le cloud, ses modèles de service et de déploiement, l'offre Microsoft 365 et ses licences. Il décrit aussi le fonctionnement d'une messagerie (agents, protocoles, enregistrements DNS) et la création d'un tenant avec un domaine personnalisé.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 50 min</span><span>Théorie</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>définir le cloud computing, ses avantages et ses risques ;</li>
+<li>distinguer IaaS, PaaS et SaaS, et cloud public, privé ou hybride ;</li>
+<li>présenter les services et les familles de licences Microsoft 365 ;</li>
+<li>expliquer le trajet d'un courriel (MUA, MSA, MTA, MDA) et le rôle des enregistrements MX, SPF, DKIM et DMARC ;</li>
+<li>créer un tenant et y associer un domaine personnalisé.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="cloud" data-toc="Qu’est-ce que le cloud ?">
+<h2>Qu'est-ce que le cloud ?</h2>
+<p>Le mot <b>cloud</b> (nuage) vient du symbole qui représente Internet sur les schémas de réseau. Le <b>cloud computing</b> consiste à utiliser, à travers Internet, des ressources informatiques hébergées par un fournisseur : puissance de calcul (processeurs, mémoire, GPU), stockage, réseau, logiciels. On les obtient à la demande, on en ajoute ou en retire en quelques minutes et on les paie selon la consommation.</p>
+<div class="cmp"><div><b>Avantages</b><p>Disponibilité élevée : datacenters redondés (liens Internet, électricité, climatisation, protection incendie). Facturation à l'usage, qui suit l'activité de l'entreprise. Plus de matériel à acheter, garantir et renouveler. Accès à des équipements très performants. Mise en service rapide.</p></div><div><b>Questions à se poser</b><p>Où sont stockées les données, et sont-elles répliquées ? Qui peut y accéder, avec quelles garanties ? Les données réglementées imposent des hébergeurs certifiés (<b>HDS</b> pour les données de santé, SecNumCloud pour les données sensibles de l'État). Que devient l'activité en cas de coupure d'Internet ? Que dit le contrat sur la disponibilité et la réversibilité ?</p></div></div>
+<div class="box note"><b>Un datacenter peut brûler</b>L'incendie d'un datacenter strasbourgeois d'un grand hébergeur français en mars 2021 a détruit les serveurs et parfois les sauvegardes de milliers de clients. Le cloud ne dispense pas de sauvegarder ses données ni de vérifier où sont stockées les copies.</div>
+</section>
+
+<section class="ch" id="spi" data-toc="IaaS, PaaS et SaaS">
+<h2>Les modèles de service : IaaS, PaaS, SaaS</h2>
+<p>Le modèle <b>SPI</b> classe les offres selon ce que le fournisseur prend en charge. Plus on monte, moins le client a de travail d'administration, mais moins il a de liberté. Le principe est celui de la <b>responsabilité partagée</b> : chaque couche relève soit du fournisseur, soit du client.</p>
+<figure class="fig"><svg viewBox="0 0 760 330" role="img" aria-label="Responsabilités du client et du fournisseur selon le modèle">
+<g text-anchor="middle">
+<text class="s-t" x="190" y="22">Sur site</text><text class="s-t" x="340" y="22">IaaS</text><text class="s-t" x="490" y="22">PaaS</text><text class="s-t" x="640" y="22">SaaS</text>
+<text class="s-m" x="55" y="52">Données, accès</text><text class="s-m" x="55" y="84">Applications</text><text class="s-m" x="55" y="116">Middleware, BDD</text><text class="s-m" x="55" y="148">Système</text><text class="s-m" x="55" y="180">Virtualisation</text><text class="s-m" x="55" y="212">Serveurs, stockage</text><text class="s-m" x="55" y="244">Réseau</text><text class="s-m" x="55" y="276">Datacenter</text>
+</g>
+<g>
+<rect x="125" y="36" width="130" height="256" rx="8" style="fill:color-mix(in srgb,var(--ac) 22%,transparent);stroke:var(--ac)"/>
+<rect x="275" y="36" width="130" height="128" rx="8" style="fill:color-mix(in srgb,var(--ac) 22%,transparent);stroke:var(--ac)"/>
+<rect x="275" y="164" width="130" height="128" rx="8" class="s-box"/>
+<rect x="425" y="36" width="130" height="64" rx="8" style="fill:color-mix(in srgb,var(--ac) 22%,transparent);stroke:var(--ac)"/>
+<rect x="425" y="100" width="130" height="192" rx="8" class="s-box"/>
+<rect x="575" y="36" width="130" height="32" rx="8" style="fill:color-mix(in srgb,var(--ac) 22%,transparent);stroke:var(--ac)"/>
+<rect x="575" y="68" width="130" height="224" rx="8" class="s-box"/>
+</g>
+<g text-anchor="middle"><text class="s-m" x="190" y="168">client</text><text class="s-m" x="340" y="104">client</text><text class="s-m" x="340" y="232">fournisseur</text><text class="s-m" x="490" y="72">client</text><text class="s-m" x="490" y="200">fournisseur</text><text class="s-m" x="640" y="56">client</text><text class="s-m" x="640" y="184">fournisseur</text>
+<rect x="250" y="304" width="16" height="12" rx="3" style="fill:color-mix(in srgb,var(--ac) 22%,transparent);stroke:var(--ac)"/><text class="s-m" x="320" y="314">à la charge du client</text>
+<rect x="420" y="304" width="16" height="12" rx="3" class="s-box"/><text class="s-m" x="505" y="314">à la charge du fournisseur</text></g>
+</svg><figcaption><b>Figure 2.1</b> — Plus on passe du sur site au SaaS, plus le fournisseur prend de couches en charge. Les données et la gestion des accès restent toujours sous la responsabilité du client.</figcaption></figure>
+<table class="stack"><thead><tr><th>Modèle</th><th>Ce qui est fourni</th><th>Exemples</th><th>Avantages</th><th>Inconvénients</th></tr></thead><tbody>
+<tr><td data-l="Modèle"><b>IaaS</b> (Infrastructure as a Service)</td><td data-l="Fourni">VM, stockage, réseaux ; le client installe et administre ses systèmes</td><td data-l="Exemples">Azure Virtual Machines, AWS EC2, OVHcloud Public Cloud, Scaleway</td><td data-l="Avantages">plus de salle serveur, matériel toujours récent, capacité à la demande</td><td data-l="Inconvénients">dépendance à l'hébergeur et au lien Internet ; l'administration des systèmes reste à faire</td></tr>
+<tr><td data-l="Modèle"><b>PaaS</b> (Platform as a Service)</td><td data-l="Fourni">une plateforme prête : base de données, serveur d'applications, environnement de développement</td><td data-l="Exemples">Azure SQL Database, Azure App Service, Google App Engine</td><td data-l="Avantages">pas de système à maintenir, mise en œuvre rapide, sécurité de la plateforme assurée</td><td data-l="Inconvénients">moins de liberté de configuration, dépendance à la plateforme</td></tr>
+<tr><td data-l="Modèle"><b>SaaS</b> (Software as a Service)</td><td data-l="Fourni">une application complète utilisée par navigateur ou client léger</td><td data-l="Exemples">Microsoft 365, Google Workspace, Salesforce, logiciels de paie et de comptabilité en ligne</td><td data-l="Avantages">aucune administration technique, mises à jour automatiques, coût par utilisateur</td><td data-l="Inconvénients">totalement tributaire de l'éditeur (versions, tarifs, pannes), confidentialité des données</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="types" data-toc="Public, privé ou hybride">
+<h2>Cloud public, privé ou hybride</h2>
+<table class="stack"><thead><tr><th>Type</th><th>Principe</th><th>Points forts</th><th>Points de vigilance</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Public</b></td><td data-l="Principe">matériel du fournisseur, mutualisé entre ses clients</td><td data-l="Forts">capacité presque illimitée, fiabilité, coûts faibles, aucune maintenance matérielle</td><td data-l="Vigilance">facturation à la consommation (trafic sortant, VM allumées) à surveiller</td></tr>
+<tr><td data-l="Type"><b>Privé</b></td><td data-l="Principe">matériel dédié à l'entreprise, dans son datacenter ou dans une baie louée chez un hébergeur</td><td data-l="Forts">pas de mutualisation, maîtrise de la sécurité et de la localisation</td><td data-l="Vigilance">fiabilité, évolutivité et sécurité à la charge de l'entreprise ; extensions coûteuses</td></tr>
+<tr><td data-l="Type"><b>Hybride</b></td><td data-l="Principe">combinaison d'un hébergement local ou privé et d'un cloud public</td><td data-l="Forts">chaque service au meilleur endroit, continuité d'activité (PRA), coûts optimisés</td><td data-l="Vigilance">deux environnements à administrer et à relier (synchronisation des identités, VPN)</td></tr>
+</tbody></table>
+
+<h3>Les niveaux de disponibilité des datacenters</h3>
+<p>Les datacenters sont classés en quatre niveaux (<b>Tier</b>) selon leur redondance :</p>
+<table class="stack"><thead><tr><th>Niveau</th><th>Disponibilité</th><th>Arrêt maximal par an</th><th>Redondance</th></tr></thead><tbody>
+<tr><td data-l="Niveau">Tier I</td><td data-l="Disponibilité">99,671 %</td><td data-l="Arrêt">28,8 h</td><td data-l="Redondance">aucune</td></tr>
+<tr><td data-l="Niveau">Tier II</td><td data-l="Disponibilité">99,741 %</td><td data-l="Arrêt">22 h</td><td data-l="Redondance">composants redondants</td></tr>
+<tr><td data-l="Niveau">Tier III</td><td data-l="Disponibilité">99,982 %</td><td data-l="Arrêt">1,6 h</td><td data-l="Redondance">maintenance possible sans arrêt</td></tr>
+<tr><td data-l="Niveau">Tier IV</td><td data-l="Disponibilité">99,995 %</td><td data-l="Arrêt">26,3 min</td><td data-l="Redondance">tolérant aux pannes, tout est doublé</td></tr>
+</tbody></table>
+
+<h3>Héberger en interne ou dans le cloud ?</h3>
+<p>Tout dépend du contexte. Un hébergement interne (<b>on-premise</b>) donne la maîtrise totale du matériel et des versions. Il exige en revanche une salle serveur fermée à clé, climatisée et protégée par un onduleur, ainsi que du matériel à renouveler et une équipe pour en assurer la sécurité physique et logique. Avant de choisir, posez-vous ces questions :</p>
+<ul>
+<li>Quelle est la criticité des services et la disponibilité exigée ? Quelles performances ?</li>
+<li>A-t-on une salle serveur et du matériel encore sous garantie ?</li>
+<li>Quels sont le débit et la fiabilité du lien Internet ? A-t-on une <b>GTR</b> (garantie de temps de rétablissement) et un lien de secours ?</li>
+<li>Est-on soumis à des règles sur la localisation et la confidentialité des données (RGPD, HDS) ?</li>
+<li>A-t-on les compétences en interne ?</li>
+</ul>
+</section>
+
+<section class="ch" id="m365" data-toc="Microsoft 365 et ses licences">
+<h2>Microsoft 365 et ses licences</h2>
+<p><b>Microsoft 365</b> (nommé Office 365 à son lancement en juin 2011) est une offre SaaS qui regroupe :</p>
+<table class="stack"><thead><tr><th>Service</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Service"><b>Microsoft Entra ID</b> (anciennement Azure AD)</td><td data-l="Rôle">l'annuaire des identités : comptes, groupes, authentification, MFA. Tous les autres services en dépendent.</td></tr>
+<tr><td data-l="Service"><b>Exchange Online</b></td><td data-l="Rôle">messagerie, calendriers, contacts</td></tr>
+<tr><td data-l="Service"><b>SharePoint Online</b></td><td data-l="Rôle">sites intranet et bibliothèques de documents partagés</td></tr>
+<tr><td data-l="Service"><b>OneDrive</b></td><td data-l="Rôle">espace de fichiers personnel de chaque utilisateur</td></tr>
+<tr><td data-l="Service"><b>Microsoft Teams</b></td><td data-l="Rôle">conversations, réunions, travail d'équipe</td></tr>
+<tr><td data-l="Service"><b>Microsoft 365 Apps</b></td><td data-l="Rôle">Word, Excel, PowerPoint, Outlook installables sur le poste (anciennement Office ProPlus)</td></tr>
+<tr><td data-l="Service">Services additionnels</td><td data-l="Rôle">Planner, Viva Engage (ex-Yammer), Forms, OneNote ; Visio et Project avec des licences en plus</td></tr>
+</tbody></table>
+
+<h3>Les familles de licences</h3>
+<p>Les licences s'achètent par utilisateur et par mois. Plus le niveau est élevé, plus il inclut de services et de sécurité.</p>
+<table class="stack"><thead><tr><th>Famille</th><th>Licences</th><th>Points clés</th></tr></thead><tbody>
+<tr><td data-l="Famille">Particuliers</td><td data-l="Licences">Personnel, Famille</td><td data-l="Points">usage privé, sans administration centralisée</td></tr>
+<tr><td data-l="Famille">PME (jusqu'à 300 utilisateurs)</td><td data-l="Licences">Business Basic, Business Standard, Business Premium, Apps for Business</td><td data-l="Points">Basic : applications web uniquement ; Standard : applications Office installables ; Premium : en plus Intune et Entra ID P1 (sécurité, gestion des appareils) ; boîtes de 50 Go</td></tr>
+<tr><td data-l="Famille">Grandes entreprises</td><td data-l="Licences">Office 365 E1, Microsoft 365 E3, E5, Apps for Enterprise</td><td data-l="Points">nombre d'utilisateurs illimité, boîtes de 100 Go avec archivage étendu ; E5 ajoute la sécurité avancée et la téléphonie</td></tr>
+<tr><td data-l="Famille">Personnel de terrain</td><td data-l="Licences">F1, F3</td><td data-l="Points">usage léger sur appareil partagé ou mobile</td></tr>
+<tr><td data-l="Famille">Éducation, associations, administrations</td><td data-l="Licences">A1, A3, A5 ; offres associatives ; G1, G3, G5</td><td data-l="Points">mêmes niveaux que les offres entreprises, à tarif adapté</td></tr>
+</tbody></table>
+<div class="box note"><b>Teams vendu à part</b>Depuis 2023 en Europe, les nouvelles souscriptions Microsoft 365 et Office 365 existent en version « sans Teams », et Teams s'achète séparément. Vérifiez ce point avant de commander.</div>
+<div class="box astuce"><b>Choisir la bonne licence</b>Partez des besoins de chaque profil : un commercial nomade a besoin des applications installées et de la gestion de son portable (Business Premium) ; un opérateur en atelier se contente d'un accès web à la messagerie (F3). On peut mélanger les licences dans un même tenant.</div>
+</section>
+
+<section class="ch" id="messagerie" data-toc="Le fonctionnement de la messagerie">
+<h2>Le fonctionnement de la messagerie</h2>
+<h3>Un peu d'histoire</h3>
+<p>Ray Tomlinson envoie le premier courriel en 1971 et choisit le caractère <b>@</b> pour séparer l'utilisateur de la machine. Chez Microsoft, MS Mail précède <b>Exchange 4.0</b> (1996), conçu autour de la norme X.400 mais déjà compatible SMTP. Les versions suivantes posent les bases de la messagerie actuelle :</p>
+<table class="stack"><thead><tr><th>Version</th><th>Apport</th></tr></thead><tbody>
+<tr><td data-l="Version">Exchange 5.0 (1997)</td><td data-l="Apport">premier webmail, Outlook Web Access</td></tr>
+<tr><td data-l="Version">Exchange 2000</td><td data-l="Apport">s'appuie sur <b>Active Directory</b> au lieu de son propre annuaire</td></tr>
+<tr><td data-l="Version">Exchange 2003</td><td data-l="Apport">RPC sur HTTPS et <b>ActiveSync</b> (synchronisation des mobiles)</td></tr>
+<tr><td data-l="Version">Exchange 2007</td><td data-l="Apport">haute disponibilité par réplication, administration en <b>PowerShell</b></td></tr>
+<tr><td data-l="Version">Exchange 2010</td><td data-l="Apport">64 bits uniquement, groupes de disponibilité (<b>DAG</b>), console web ECP</td></tr>
+<tr><td data-l="Version">Office 365 (2011), Exchange 2019, Exchange Server SE (2025)</td><td data-l="Apport">messagerie en ligne d'un côté, serveur sur site par abonnement de l'autre</td></tr>
+</tbody></table>
+
+<h3>Les agents de messagerie</h3>
+<table class="stack"><thead><tr><th>Agent</th><th>Rôle</th><th>Exemples</th></tr></thead><tbody>
+<tr><td data-l="Agent"><b>MUA</b> (Mail User Agent)</td><td data-l="Rôle">client de l'utilisateur : rédige, envoie, lit</td><td data-l="Exemples">Outlook, Thunderbird, webmail, application mobile</td></tr>
+<tr><td data-l="Agent"><b>MSA</b> (Mail Submission Agent)</td><td data-l="Rôle">reçoit le message du client, l'authentifie et le contrôle, puis le remet au MTA</td><td data-l="Exemples">service de soumission, port 587</td></tr>
+<tr><td data-l="Agent"><b>MTA</b> (Mail Transfer Agent)</td><td data-l="Rôle">achemine le message de serveur en serveur en SMTP</td><td data-l="Exemples">transport Exchange, Postfix</td></tr>
+<tr><td data-l="Agent"><b>MDA</b> (Mail Delivery Agent)</td><td data-l="Rôle">dépose le message dans la boîte aux lettres du destinataire</td><td data-l="Exemples">base de boîtes aux lettres Exchange, Dovecot</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Protocole</th><th>Port</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Protocole">SMTP</td><td data-l="Port">25</td><td data-l="Usage">transfert entre serveurs</td></tr>
+<tr><td data-l="Protocole">SMTP Submission (STARTTLS)</td><td data-l="Port">587</td><td data-l="Usage">envoi authentifié depuis un client</td></tr>
+<tr><td data-l="Protocole">IMAP / IMAPS</td><td data-l="Port">143 / 993</td><td data-l="Usage">consultation, messages conservés sur le serveur</td></tr>
+<tr><td data-l="Protocole">POP3 / POP3S</td><td data-l="Port">110 / 995</td><td data-l="Usage">téléchargement, messages en général supprimés du serveur</td></tr>
+<tr><td data-l="Protocole">MAPI sur HTTPS, EWS, ActiveSync</td><td data-l="Port">443</td><td data-l="Usage">Outlook et mobiles avec Exchange</td></tr>
+</tbody></table>
+
+<h3>Le trajet d'un courriel</h3>
+<figure class="fig"><svg viewBox="0 0 760 270" role="img" aria-label="Trajet d'un courriel entre deux domaines">
+<defs><marker id="ar127" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="15" y="30" width="120" height="50" rx="8"/><text class="s-t" x="75" y="52">MUA</text><text class="s-m" x="75" y="69">user01</text>
+<rect class="s-box" x="175" y="20" width="160" height="150" rx="10"/><text class="s-t" x="255" y="40">entreprise.fr</text>
+<rect class="s-box" x="195" y="52" width="120" height="30" rx="6"/><text class="s-m" x="255" y="72">MSA (587)</text>
+<rect class="s-box" x="195" y="96" width="120" height="30" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-m" x="255" y="116">MTA</text>
+<rect class="s-box s-dash" x="290" y="200" width="180" height="56" rx="8"/><text class="s-t" x="380" y="222">DNS public</text><text class="s-mono" x="380" y="242">partenaire.fr MX ?</text>
+<rect class="s-box" x="425" y="20" width="180" height="150" rx="10"/><text class="s-t" x="515" y="40">partenaire.fr</text>
+<rect class="s-box" x="445" y="52" width="140" height="30" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-m" x="515" y="72">MTA (SPF, antispam)</text>
+<rect class="s-box" x="445" y="96" width="140" height="30" rx="6"/><text class="s-m" x="515" y="116">MDA → boîte</text>
+<rect class="s-box" x="640" y="96" width="105" height="50" rx="8"/><text class="s-t" x="692" y="118">MUA</text><text class="s-m" x="692" y="135">IMAP, HTTPS</text>
+<text class="s-m" x="380" y="70">SMTP 25</text><text class="s-m" x="215" y="190">1. requête MX</text></g>
+<path class="s-ln" d="M135 58L193 66" marker-end="url(#ar127)"/><path class="s-ln" d="M255 82L255 94" marker-end="url(#ar127)"/>
+<path class="s-ln s-dash" d="M280 126L330 198" marker-end="url(#ar127)"/>
+<path class="s-ln" d="M315 108L443 70" marker-end="url(#ar127)"/><path class="s-ln" d="M515 82L515 94" marker-end="url(#ar127)"/><path class="s-ln" d="M640 120L587 112" marker-end="url(#ar127)"/>
+</svg><figcaption><b>Figure 5.1</b> — Le MTA de l'expéditeur cherche le MX du domaine destinataire, puis lui transmet le message en SMTP. Le serveur destinataire contrôle l'expéditeur et dépose le message, que le destinataire relève avec son client.</figcaption></figure>
+<ol class="steps">
+<li>user01 rédige un message pour un correspondant de <code>partenaire.fr</code> ; son client le soumet au serveur (MSA), qui l'authentifie et en garde une copie dans les éléments envoyés.</li>
+<li>Le MTA interroge le DNS public : quel est l'enregistrement <b>MX</b> de <code>partenaire.fr</code> ? Il obtient le nom du serveur de réception, puis son adresse.</li>
+<li>Il se connecte à ce serveur en <b>SMTP sur le port 25</b> et lui transmet le message.</li>
+<li>Le serveur destinataire, souvent une passerelle placée en DMZ, vérifie que l'expéditeur est autorisé (<b>SPF</b>, <b>DKIM</b>, <b>DMARC</b>) et filtre virus et spam.</li>
+<li>Le MTA interne cherche la boîte du destinataire dans l'annuaire (LDAP) et la remet au MDA, qui la dépose.</li>
+<li>Le client du destinataire est averti et récupère le message (IMAP, POP3, MAPI sur HTTPS ou webmail).</li>
+</ol>
+<p>Sur un serveur hébergé en interne, deux règles de NAT sur le pare-feu sont nécessaires. Le <b>DNAT</b> redirige le port 25 de l'adresse publique vers la passerelle de messagerie en DMZ. Le <b>SNAT</b> fait sortir le courrier avec l'adresse publique déclarée dans le SPF.</p>
+
+<h3>Les enregistrements DNS de la messagerie</h3>
+<table class="stack"><thead><tr><th>Enregistrement</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Enregistrement">SOA, NS</td><td data-l="Rôle">serveur maître de la zone et serveurs qui font autorité</td></tr>
+<tr><td data-l="Enregistrement">A / AAAA</td><td data-l="Rôle">nom → adresse IPv4 / IPv6 (le serveur désigné par le MX doit en avoir un)</td></tr>
+<tr><td data-l="Enregistrement"><b>MX</b></td><td data-l="Rôle">serveurs qui <b>reçoivent</b> le courrier du domaine, avec une priorité (plus petit = préféré)</td></tr>
+<tr><td data-l="Enregistrement"><b>SPF</b> (TXT)</td><td data-l="Rôle">serveurs autorisés à <b>envoyer</b> pour le domaine ; <code>-all</code> rejette les autres, <code>~all</code> les marque comme suspects</td></tr>
+<tr><td data-l="Enregistrement"><b>DKIM</b> (TXT ou CNAME)</td><td data-l="Rôle">clé publique qui permet de vérifier la <b>signature</b> ajoutée à chaque message sortant</td></tr>
+<tr><td data-l="Enregistrement"><b>DMARC</b> (TXT <code>_dmarc</code>)</td><td data-l="Rôle">politique à appliquer quand SPF ou DKIM échouent (<code>none</code>, <code>quarantine</code>, <code>reject</code>) et adresse des rapports</td></tr>
+<tr><td data-l="Enregistrement">CNAME <code>autodiscover</code></td><td data-l="Rôle">permet à Outlook de trouver seul les paramètres du serveur</td></tr>
+<tr><td data-l="Enregistrement">PTR</td><td data-l="Rôle">résolution inverse de l'adresse d'envoi, contrôlée par beaucoup de serveurs de réception</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#interroger les enregistrements de messagerie d’un domaine&#10;{PS C:\&gt;}Resolve-DnsName entreprise.fr -Type MX&#10;&gt;Name           Type  TTL   NameExchange                                  Preference&#10;&gt;entreprise.fr  MX    3600  entreprise-fr.mail.protection.outlook.com     0&#10;{PS C:\&gt;}Resolve-DnsName entreprise.fr -Type TXT | Where-Object Strings -like &quot;v=spf1*&quot;&#10;{PS C:\&gt;}Resolve-DnsName _dmarc.entreprise.fr -Type TXT"></div>
+<div class="cb" data-sh="bash" data-code="#même chose depuis Linux&#10;{$}dig +short MX entreprise.fr&#10;&gt;0 entreprise-fr.mail.protection.outlook.com.&#10;{$}dig +short TXT entreprise.fr&#10;&gt;&quot;v=spf1 include:spf.protection.outlook.com -all&quot;&#10;{$}dig +short CNAME selector1._domainkey.entreprise.fr"></div>
+</section>
+
+<section class="ch" id="tenant" data-toc="Créer un tenant">
+<h2>Créer un tenant Microsoft 365</h2>
+<p>Un <b>tenant</b> (locataire) est l'espace d'une organisation dans Microsoft 365 : son annuaire Entra ID, ses licences, ses services et ses données. On le crée en souscrivant un abonnement, souvent un essai gratuit d'un mois :</p>
+<ol class="steps">
+<li>Choisir l'offre (par exemple Microsoft 365 Business Premium ou E3 en essai).</li>
+<li>Fournir une adresse de contact valide et un numéro de téléphone pour la vérification.</li>
+<li>Renseigner les informations de l'entreprise.</li>
+<li>Choisir le <b>nom du domaine initial</b> : <code>entreprise.onmicrosoft.com</code>.</li>
+<li>Créer le premier compte, qui sera administrateur général.</li>
+</ol>
+<div class="box danger"><b>Un nom définitif</b>Le domaine <code>.onmicrosoft.com</code> ne peut être ni renommé ni supprimé. Il reste visible dans certaines adresses techniques (SharePoint, OneDrive). Choisissez un nom neutre et durable, qui ne dépend pas d'un projet ou d'une marque susceptible de changer.</div>
+
+<h3>Ajouter un domaine personnalisé</h3>
+<p>Pour utiliser des adresses en <code>@entreprise.fr</code>, louez le domaine auprès d'un <b>registraire</b> (OVHcloud, Gandi, GoDaddy…), puis ajoutez-le au tenant :</p>
+<ol class="steps">
+<li>Centre d'administration Microsoft 365 › Paramètres › <b>Domaines</b> › Ajouter un domaine.</li>
+<li><b>Prouver la propriété</b> du domaine en créant dans la zone DNS publique l'enregistrement TXT fourni (<code>MS=ms12345678</code>). Sans cette étape, n'importe qui pourrait revendiquer votre domaine.</li>
+<li>Créer les enregistrements des services : <b>MX</b> vers <code>entreprise-fr.mail.protection.outlook.com</code>, <b>CNAME</b> <code>autodiscover</code> vers <code>autodiscover.outlook.com</code>, <b>SPF</b> <code>v=spf1 include:spf.protection.outlook.com -all</code>.</li>
+<li>Activer <b>DKIM</b> (deux CNAME <code>selector1</code> et <code>selector2</code>) puis publier une politique <b>DMARC</b>.</li>
+<li>Supprimer de la zone les anciens enregistrements devenus inutiles (anciens MX notamment) et lancer la vérification depuis le centre d'administration.</li>
+</ol>
+<div class="cb" data-sh="bash" data-code="#extrait de la zone entreprise.fr après configuration&#10;&gt;@                     IN TXT    &quot;MS=ms12345678&quot;&#10;&gt;@                     IN MX  0  entreprise-fr.mail.protection.outlook.com.&#10;&gt;@                     IN TXT    &quot;v=spf1 include:spf.protection.outlook.com -all&quot;&#10;&gt;autodiscover          IN CNAME  autodiscover.outlook.com.&#10;&gt;selector1._domainkey  IN CNAME  selector1-entreprise-fr._domainkey.entreprise.onmicrosoft.com.&#10;&gt;_dmarc                IN TXT    &quot;v=DMARC1; p=quarantine; rua=mailto:dmarc@entreprise.fr&quot;"></div>
+<div class="box astuce"><b>Laisser le temps à la propagation</b>Un changement DNS peut mettre jusqu'à la durée du TTL de l'ancien enregistrement pour être vu partout. Baissez le TTL du MX quelques jours avant une migration de messagerie. Commencez DMARC en <code>p=none</code> pour recevoir des rapports sans bloquer, puis durcissez la politique.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>IaaS · PaaS · SaaS</code><p>infrastructure · plateforme · application</p></div><div><code>public · privé · hybride</code><p>mutualisé · dédié · combiné</p></div><div><code>Tier I à IV</code><p>de 99,671 % à 99,995 %</p></div><div><code>Entra ID</code><p>socle d'identité de Microsoft 365</p></div>
+<div><code>Business · E · F</code><p>PME · grandes entreprises · terrain</p></div><div><code>MUA · MSA · MTA · MDA</code><p>client · soumission · transfert · dépôt</p></div><div><code>SMTP 25 · 587</code><p>entre serveurs · depuis un client</p></div><div><code>MX</code><p>réception du courrier</p></div>
+<div><code>SPF · DKIM · DMARC</code><p>émetteurs autorisés · signature · politique</p></div><div><code>tenant</code><p>espace de l'organisation</p></div><div><code>.onmicrosoft.com</code><p>domaine initial définitif</p></div><div><code>TXT MS=</code><p>preuve de propriété du domaine</p></div>
+</div>
+<h3>Quiz : 11 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Le cours suivant présente l'administration du tenant : utilisateurs, groupes, licences et synchronisation avec Active Directory.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

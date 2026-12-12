@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows Deployment Services (WDS)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m17-c05',module:'Services transverses Microsoft (RDS/WDS)',chapter:'Cours 5',short:'Rôle WDS, prérequis DHCP et DNS, échange PXE et options 60, 66, 67, serveur de déploiement et de transport, configuration initiale, propriétés du serveur, images de démarrage et d’installation, groupes d’images, pilotes, images de capture, fichiers de réponses, wdsutil et PowerShell',quiz:[
+['Que fournit le service WDS ?',['Des adresses IP','Le démarrage des postes par le réseau (PXE et TFTP), l’hébergement des images de démarrage et d’installation, l’ajout de pilotes','La messagerie','Les licences RDS'],1,'C’est un rôle de Windows Server, avec sa console et un module PowerShell.'],
+['Quel service est indispensable pour que les postes démarrent par le réseau ?',['IIS','DHCP','RDS','SQL Server'],1,'DNS est aussi nécessaire ; Active Directory est recommandé mais pas obligatoire.'],
+['Quels services de rôle faut-il installer pour déployer avec WDS ?',['Serveur de transport seul','Serveur de déploiement et serveur de transport','Aucun','Serveur web'],1,'Le serveur de transport seul sert à des cas particuliers comme la multidiffusion de fichiers.'],
+['Que faut-il cocher dans l’onglet DHCP de WDS si le DHCP est sur le même serveur ?',['Rien','Ne pas écouter sur les ports DHCP, et configurer l’option 60 (PXEClient) du DHCP','Désactiver le DHCP','Changer de port TFTP'],1,'Les deux services ne peuvent pas écouter tous deux sur le port UDP 67.'],
+['Que contiennent les options DHCP 66 et 67 ?',['Le DNS et le domaine','Le nom du serveur de démarrage (TFTP) et le nom du fichier de démarrage','La passerelle','La durée du bail'],1,'Utiles quand le serveur WDS n’est pas sur le même réseau que les postes ; on préfère souvent un relais DHCP (ip helper-address).'],
+['Pourquoi placer le dossier RemoteInstall sur un volume dédié ?',['Pour la vitesse du réseau','Les images pèsent plusieurs gigaoctets : on évite de saturer le volume système','C’est obligatoire','Pour le chiffrement'],1,'Prévoir un volume NTFS dédié et de grande capacité.'],
+['Par défaut, à quels clients le serveur PXE répond-il après la configuration initiale ?',['À tous','À aucun ; il faut choisir les clients connus ou tous les clients','Aux serveurs uniquement','Aux clients Linux'],1,'Répondre uniquement aux clients connus (prédéfinis dans AD) est plus sûr.'],
+['Quel est le rôle de l’image de démarrage ?',['C’est le Windows installé','Elle contient WinPE, chargé en mémoire, qui lance l’installation et récupère l’image d’installation','Elle contient les pilotes','Elle sauvegarde le poste'],1,'Étape 1 : image de démarrage ; étape 2 : image d’installation.'],
+['À quoi doit être associée une image d’installation dans WDS ?',['À un utilisateur','À un groupe d’images','À un pilote','À une collection'],1,'L’assistant permet de créer le groupe s’il n’existe pas.'],
+['Que faut-il faire sur le poste modèle avant de démarrer sur une image de capture ?',['Le joindre au domaine','Lancer Sysprep pour le généraliser','Désinstaller les pilotes','Le formater'],1,'On démarre ensuite en PXE sur l’image de capture, qui capture le volume et l’envoie au serveur.'],
+['Où place-t-on un fichier de réponses qui automatise la phase WinPE (langue, identifiants, partitionnement) ?',['Dans l’image d’installation','Dans le dossier WDSClientUnattend, configuré dans l’onglet Client du serveur','Sur le poste','Dans le DNS'],1,'Les réponses des phases suivantes se lient à l’image d’installation (installation sans assistance).'],
+['Quelle limite pousse à compléter WDS par MDT ou Configuration Manager ?',['WDS ne démarre pas en PXE','WDS seul ne gère ni applications ni séquences de tâches, et ne lance plus l’installation depuis le boot.wim des médias récents de Windows 11','WDS est payant','WDS ne fonctionne qu’hors domaine'],1,'WDS reste le serveur PXE ; l’automatisation est confiée à un autre outil.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services transverses Microsoft (RDS/WDS) · Cours 5</div>
+<h1>Windows Deployment Services (WDS)</h1>
+<p class="lead">WDS est le rôle de Windows Server qui permet à un poste sans système de démarrer par le réseau et d'installer Windows depuis un serveur. Ce cours détaille ses prérequis, sa coopération avec le DHCP, sa configuration, la gestion des images de démarrage, d'installation et de capture, et l'automatisation par fichiers de réponses.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 50 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer ce que fournit WDS et ses prérequis ;</li>
+<li>décrire l'échange DHCP et PXE et les options 60, 66 et 67 ;</li>
+<li>installer et configurer le service ;</li>
+<li>ajouter des images de démarrage et d'installation ;</li>
+<li>capturer un poste modèle ;</li>
+<li>automatiser l'installation par fichiers de réponses.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="presentation" data-toc="Présentation et prérequis">
+<h2>Présentation et prérequis</h2>
+<p><b>WDS</b> (Services de déploiement Windows) est un rôle de Windows Server, géré par sa console <b>Services de déploiement Windows</b> ou par PowerShell (<code>Get-Command -Module WDS</code>) et <code>wdsutil</code>. Il sait :</p>
+<ul>
+<li>fournir aux postes les informations pour <b>démarrer par le réseau</b> (PXE, TFTP) ;</li>
+<li><b>héberger</b> des images de démarrage et d'installation et les transmettre aux clients ;</li>
+<li>intégrer des <b>pilotes</b> aux déploiements.</li>
+</ul>
+<table class="stack"><thead><tr><th>Prérequis</th><th>Pourquoi</th></tr></thead><tbody>
+<tr><td data-l="Prérequis"><b>DHCP</b> (obligatoire)</td><td data-l="Pourquoi">le poste sans système doit obtenir une adresse IP et découvrir le serveur de démarrage</td></tr>
+<tr><td data-l="Prérequis"><b>DNS</b></td><td data-l="Pourquoi">localiser le serveur WDS et le domaine</td></tr>
+<tr><td data-l="Prérequis">Active Directory (recommandé)</td><td data-l="Pourquoi">authentification des techniciens, clients connus, jonction au domaine ; WDS peut aussi fonctionner en mode autonome</td></tr>
+<tr><td data-l="Prérequis">Volume NTFS dédié</td><td data-l="Pourquoi">les images pèsent plusieurs gigaoctets : un volume séparé du système, de grande capacité</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="dhcp" data-toc="WDS et DHCP">
+<h2>WDS et DHCP</h2>
+<p>Le serveur DHCP et le serveur WDS répondent ensemble à la requête du poste : le DHCP fournit les paramètres IP, WDS les paramètres PXE.</p>
+<figure class="fig"><svg viewBox="0 0 760 280" role="img" aria-label="Échange DHCP et PXE">
+<defs><marker id="ar148" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="20" width="140" height="245" rx="10"/><text class="s-t" x="80" y="137">Poste PXE</text><text class="s-m" x="80" y="157">sans système</text>
+<rect class="s-box" x="610" y="20" width="140" height="105" rx="10"/><text class="s-t" x="680" y="64">DHCP</text><text class="s-m" x="680" y="84">IP, masque, 006, 015</text>
+<rect class="s-box" x="610" y="140" width="140" height="125" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="680" y="194">WDS</text><text class="s-m" x="680" y="214">60, 66, 67</text>
+<text class="s-m" x="380" y="40">1 · DISCOVER (diffusion)</text>
+<text class="s-m" x="380" y="76">2 · OFFER : adresse IP</text>
+<text class="s-m" x="380" y="108">3/4 · REQUEST / ACK</text>
+<text class="s-m" x="380" y="152">1 · DISCOVER (même diffusion)</text>
+<text class="s-m" x="380" y="186">2 · OFFER : service PXE disponible</text>
+<text class="s-m" x="380" y="218">5/6 · REQUEST / ACK (port 4011) : serveur et fichier</text>
+<text class="s-m" x="380" y="250">7 · TFTP : programme de démarrage, puis boot.wim</text></g>
+<path class="s-ln" d="M150 48L608 48" marker-end="url(#ar148)"/>
+<path class="s-ln s-dash" d="M610 84L152 84" marker-end="url(#ar148)"/>
+<path class="s-ln" d="M150 116L608 116" marker-end="url(#ar148)"/>
+<path class="s-ln" d="M150 160L608 160" marker-end="url(#ar148)"/>
+<path class="s-ln s-dash" d="M610 194L152 194" marker-end="url(#ar148)"/>
+<path class="s-ln" d="M150 226L608 226" marker-end="url(#ar148)"/>
+<path class="s-ln s-dash" d="M610 258L152 258" marker-end="url(#ar148)"/>
+</svg><figcaption><b>Figure 5.1</b> — Le poste diffuse sa demande ; il reçoit son adresse du DHCP et les paramètres de démarrage de WDS, puis télécharge en TFTP le programme de démarrage et l'image WinPE.</figcaption></figure>
+<table class="stack"><thead><tr><th>Option</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Option">006 / 015</td><td data-l="Contenu">serveur DNS et nom de domaine</td></tr>
+<tr><td data-l="Option">060 PXEClient</td><td data-l="Contenu">indique au client qu'un service PXE est disponible : nécessaire quand DHCP et WDS sont sur le même serveur</td></tr>
+<tr><td data-l="Option">066</td><td data-l="Contenu">nom ou adresse du serveur TFTP (srv-deploy01)</td></tr>
+<tr><td data-l="Option">067</td><td data-l="Contenu">nom du fichier de démarrage : <code>boot\x64\wdsmgfw.efi</code> en UEFI, <code>boot\x64\wdsnbp.com</code> en BIOS</td></tr>
+</tbody></table>
+<div class="cmp">
+<div><h4>DHCP et WDS sur des serveurs distincts</h4><p>Ne rien cocher dans l'onglet DHCP de WDS. Si les postes sont sur un autre réseau que les serveurs, configurer sur le routeur un <b>relais DHCP</b> vers le DHCP <b>et</b> vers le serveur WDS (plutôt que les options 66 et 67, mal adaptées aux parcs mixtes BIOS et UEFI).</p></div>
+<div><h4>DHCP et WDS sur le même serveur</h4><p>Cocher « Ne pas écouter sur les ports DHCP » (les deux services ne peuvent pas écouter tous deux sur UDP 67) et « Configurer les options DHCP pour PXE », qui ajoute l'option 60.</p></div>
+</div>
+<div class="cb" data-sh="ios" data-code="#routeur de la passerelle des postes : relayer vers le DHCP et vers WDS&#10;{R1(config)#}interface GigabitEthernet0/1.20&#10;{R1(config-subif)#}ip helper-address 172.20.9.10&#10;{R1(config-subif)#}ip helper-address 172.20.9.30"></div>
+</section>
+
+<section class="ch" id="installer" data-toc="Installer et configurer">
+<h2>Installer et configurer</h2>
+<h3>Installer le rôle</h3>
+<p>Gestionnaire de serveur &gt; Ajouter des rôles &gt; <b>Services de déploiement Windows</b>, avec ses deux services de rôle : <b>serveur de déploiement</b> et <b>serveur de transport</b>. Le serveur de transport seul est réservé à des cas particuliers, comme la multidiffusion (multicast) de données.</p>
+<h3>La configuration initiale</h3>
+<p>Dans la console, clic droit sur le serveur &gt; <b>Configurer le serveur</b>. L'assistant demande :</p>
+<ol class="steps">
+<li>le <b>contexte</b> : intégré à Active Directory ou autonome ;</li>
+<li>le <b>dossier</b> des données (<code>RemoteInstall</code>), à placer sur le volume dédié, par exemple <code>D:\RemoteInstall</code> ;</li>
+<li>la <b>réponse PXE</b> : par défaut le serveur ne répond à <b>aucun</b> client ; choisir « clients connus uniquement » (ordinateurs prédéfinis dans AD, le plus sûr) ou « tous les clients connus et inconnus », éventuellement avec approbation de l'administrateur ;</li>
+<li>l'ajout immédiat d'images (on peut le faire plus tard).</li>
+</ol>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Install-WindowsFeature WDS -IncludeManagementTools&#10;#configuration initiale, en contexte de domaine&#10;{PS C:\&gt;}wdsutil /Initialize-Server /RemInst:&quot;D:\RemoteInstall&quot;&#10;#répondre à tous les clients PXE&#10;{PS C:\&gt;}wdsutil /Set-Server /AnswerClients:All&#10;#configuration complète du serveur&#10;{PS C:\&gt;}wdsutil /Get-Server /Show:Config"></div>
+<h3>Les propriétés du serveur</h3>
+<table class="stack"><thead><tr><th>Onglet</th><th>Réglages utiles</th></tr></thead><tbody>
+<tr><td data-l="Onglet">Réponse PXE</td><td data-l="Réglages">quels clients servir, délai de réponse</td></tr>
+<tr><td data-l="Onglet">DHCP</td><td data-l="Réglages">cohabitation avec un DHCP local (voir plus haut)</td></tr>
+<tr><td data-l="Onglet">Démarrage</td><td data-l="Réglages">exiger ou non la touche F12 pour poursuivre le démarrage PXE ; image de démarrage par défaut par architecture</td></tr>
+<tr><td data-l="Onglet">Client</td><td data-l="Réglages">fichier de réponses de WinPE, jonction au domaine</td></tr>
+<tr><td data-l="Onglet">Multidiffusion</td><td data-l="Réglages">plages d'adresses multicast pour déployer de nombreux postes simultanément</td></tr>
+</tbody></table>
+<div class="box danger"><b>Démarrage automatique sans touche</b>Supprimer l'appui sur F12 accélère le déploiement en salle, mais un poste réglé pour démarrer d'abord sur le réseau risque alors d'être <b>réinstallé à chaque redémarrage</b>. Réservez ce réglage aux clients connus, ou laissez le disque en premier dans l'ordre de démarrage.</div>
+</section>
+
+<section class="ch" id="images" data-toc="Les images">
+<h2>Les images</h2>
+<p>Le partage WDS contient des <b>images de démarrage</b> et des <b>images d'installation</b>, utilisées en deux étapes : le poste télécharge d'abord l'image de démarrage (WinPE, quelques centaines de mégaoctets) et la charge en mémoire ; WinPE récupère ensuite l'image d'installation choisie et l'installe.</p>
+<table class="stack"><thead><tr><th>Image</th><th>Source</th><th>Ajout</th></tr></thead><tbody>
+<tr><td data-l="Image"><b>Démarrage</b></td><td data-l="Source"><code>sources\boot.wim</code> du média, ou image WinPE générée par MDT ou Configuration Manager</td><td data-l="Ajout">clic droit sur Images de démarrage &gt; Ajouter une image de démarrage</td></tr>
+<tr><td data-l="Image"><b>Installation</b></td><td data-l="Source"><code>sources\install.wim</code> (choisir les éditions voulues, par exemple Professionnel), ou image capturée</td><td data-l="Ajout">clic droit sur Images d'installation &gt; Ajouter : l'image doit appartenir à un <b>groupe d'images</b>, créé au besoin par l'assistant</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#image de démarrage&#10;{PS C:\&gt;}Import-WdsBootImage -Path E:\sources\boot.wim -NewImageName &quot;WinPE x64&quot;&#10;#groupe d'images puis édition Professionnel de l'image d'installation&#10;{PS C:\&gt;}New-WdsInstallImageGroup -Name &quot;Windows 11&quot;&#10;{PS C:\&gt;}Get-WindowsImage -ImagePath E:\sources\install.wim | Select-Object ImageIndex, ImageName&#10;{PS C:\&gt;}Import-WdsInstallImage -Path E:\sources\install.wim -ImageName &quot;Windows 11 Professionnel&quot; -ImageGroup &quot;Windows 11&quot;&#10;#contrôler&#10;{PS C:\&gt;}Get-WdsBootImage; Get-WdsInstallImage"></div>
+<h3>Le déploiement d'un poste</h3>
+<ol class="steps">
+<li>Démarrer le poste par le réseau (F12) : il obtient son adresse et télécharge WinPE.</li>
+<li>Choisir la langue, puis s'authentifier avec un compte du domaine autorisé à lire le partage WDS.</li>
+<li>Choisir l'image d'installation : l'installation de Windows se déroule, avec les questions habituelles si rien n'est automatisé.</li>
+</ol>
+<div class="box note"><b>Une limite à connaître</b>Les médias récents de Windows 11 et Windows Server 2025 ne permettent plus de lancer l'installation depuis leur <code>boot.wim</code> via WDS. WDS reste utilisable comme serveur PXE et pour les images d'installation, mais l'image de démarrage doit alors venir d'un WinPE de l'ADK, en pratique généré par MDT (cours suivant) ou Configuration Manager.</div>
+</section>
+
+<section class="ch" id="loin" data-toc="Capture, pilotes et réponses">
+<h2>Capture, pilotes et réponses</h2>
+<p>WDS seul fournit un déploiement <b>minimaliste</b> : démarrage réseau et installation interactive. Pour aller plus loin :</p>
+<h3>Les images de capture</h3>
+<ol class="steps">
+<li>Ajouter une seconde image de démarrage, puis clic droit dessus &gt; <b>Créer une image de capture</b> (nom, chemin de stockage) et l'ajouter aux images de démarrage.</li>
+<li>Préparer le poste modèle, puis le généraliser : <code>sysprep /generalize /oobe /shutdown</code>.</li>
+<li>Démarrer le modèle en PXE et choisir l'image de capture : l'assistant demande le <b>volume</b> à capturer (C:), un nom, un dossier local temporaire et le <b>groupe d'images</b> de destination sur le serveur.</li>
+<li>L'image capturée apparaît dans les images d'installation, prête à être déployée.</li>
+</ol>
+<div class="cb" data-sh="ps" data-code="#créer une image de capture à partir d'une image de démarrage existante&#10;{PS C:\&gt;}wdsutil /New-CaptureImage /Image:&quot;WinPE x64&quot; /Architecture:x64 /DestinationImage /FilePath:&quot;D:\Images\capture.wim&quot; /Name:&quot;Capture x64&quot;&#10;{PS C:\&gt;}Import-WdsBootImage -Path D:\Images\capture.wim -NewImageName &quot;Capture x64&quot;"></div>
+<h3>Les pilotes</h3>
+<p>Les paquets de pilotes (.inf) s'ajoutent au serveur, regroupés et filtrés par modèle ou fabricant, puis sont installés pendant le déploiement ; on peut aussi les injecter dans une image de démarrage (pilotes réseau et de stockage dont WinPE a besoin).</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Add-WdsDriverPackage -Path &quot;D:\Pilotes\Reseau\e1d.inf&quot;&#10;{PS C:\&gt;}Get-WdsDriverPackage | Select-Object Name, Version, Manufacturer"></div>
+<h3>Les fichiers de réponses</h3>
+<p>Un fichier <code>unattend.xml</code>, créé avec <b>Windows SIM</b> (assistant Gestion d'installation de l'ADK) ou adapté d'un exemple, répond automatiquement aux questions de l'installation :</p>
+<div class="cmp">
+<div><h4>Lié à l'image de démarrage</h4><p>Il contient les réponses de la phase <b>windowsPE</b> (langue, identifiants, choix de l'image, partitionnement). On le place dans <code>RemoteInstall\WDSClientUnattend</code> et on le désigne dans l'onglet <b>Client</b> des propriétés du serveur, par architecture.</p></div>
+<div><h4>Lié à l'image d'installation</h4><p>Il contient les réponses des phases suivantes (nom, fuseau horaire, compte, domaine). Dans les propriétés de l'image, onglet Général, cocher <b>Autoriser l'image à s'installer sans assistance</b> et choisir le fichier.</p></div>
+</div>
+<div class="box retiens"><b>À retenir</b>WDS repose sur le DHCP et le DNS, s'installe avec ses deux services de rôle et stocke ses données sur un volume dédié. Il distribue en PXE une image de démarrage (WinPE) puis une image d'installation rangée dans un groupe. Les captures, pilotes et fichiers de réponses complètent un service qui reste minimaliste : en entreprise, on lui associe MDT ou Configuration Manager.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>WDS</code><p>PXE, TFTP, images, pilotes</p></div><div><code>DHCP · DNS · AD</code><p>prérequis</p></div><div><code>déploiement + transport</code><p>deux services de rôle</p></div><div><code>RemoteInstall</code><p>sur un volume dédié</p></div>
+<div><code>60 · 66 · 67</code><p>PXEClient, serveur, fichier</p></div><div><code>ip helper-address</code><p>relais vers DHCP et WDS</p></div><div><code>réponse PXE</code><p>aucun, connus, tous</p></div><div><code>boot.wim → install.wim</code><p>deux étapes</p></div>
+<div><code>groupe d'images</code><p>obligatoire</p></div><div><code>image de capture</code><p>après Sysprep</p></div><div><code>WDSClientUnattend</code><p>réponses de WinPE</p></div><div><code>wdsutil · module WDS</code><p>en ligne de commande</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Prochain cours : Microsoft Deployment Toolkit (MDT).</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

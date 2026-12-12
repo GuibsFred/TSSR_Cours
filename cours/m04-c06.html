@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestion des paquets logiciels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m04-c06',module:'Administration GNU/Linux',chapter:'Cours 6',short:'Dépôts, apt, dpkg, compilation',quiz:[
+['Que fait apt update ?',['Installe les nouvelles versions','Télécharge la liste à jour des paquets disponibles dans les dépôts','Met à jour le noyau','Supprime les vieux paquets'],1,'update rafraîchit le catalogue local ; c’est upgrade qui installe les nouvelles versions.'],
+['Dans une ligne de sources.list, que désigne deb-src ?',['Un dépôt de sécurité','Un dépôt de paquets sources (code source)','Un CD-ROM','Un dépôt désactivé'],1,'deb désigne les paquets binaires, prêts à installer ; deb-src le code source des paquets.'],
+['Pourquoi écrire trixie plutôt que stable dans sources.list ?',['C’est plus court','Pour ne pas changer de version majeure sans le vouloir à la sortie de la suivante','stable n’existe pas','Pour avoir les paquets de testing'],1,'stable désigne toujours la dernière version : à sa sortie, le serveur basculerait vers la nouvelle version majeure.'],
+['Quelle section contient les microcodes non libres (Wi-Fi, GPU) ?',['main','contrib','non-free-firmware','security'],2,'Depuis Debian 12, les firmwares non libres sont dans non-free-firmware.'],
+['Différence entre apt upgrade et apt full-upgrade ?',['Aucune','full-upgrade peut ajouter ou supprimer des paquets si les nouvelles versions l’exigent','upgrade met aussi à jour la version majeure','full-upgrade ne fait que télécharger'],1,'upgrade n’ajoute ni ne retire rien ; full-upgrade (dist-upgrade avec apt-get) accepte ces changements.'],
+['Différence entre apt remove et apt purge ?',['Aucune','purge supprime aussi les fichiers de configuration','remove supprime aussi les dépendances','purge est réservé aux paquets sources'],1,'remove laisse la configuration en place, purge l’efface aussi.'],
+['Après apt remove, des bibliothèques installées avec le paquet restent. Comment les retirer ?',['apt clean','apt autoremove','dpkg -l','apt update'],1,'autoremove supprime les dépendances installées automatiquement et devenues inutiles.'],
+['Quelle commande indique quel paquet a installé le fichier /usr/bin/scp ?',['dpkg -L scp','dpkg -S /usr/bin/scp','apt show scp','apt search /usr/bin/scp'],1,'dpkg -S cherche le paquet propriétaire d’un fichier ; dpkg -L liste les fichiers d’un paquet.'],
+['Dans dpkg -l, que signifie ii au début d’une ligne ?',['Paquet inconnu','Paquet souhaité installé et correctement installé','Paquet supprimé mais configuration présente','Erreur d’installation'],1,'Premier i : état souhaité « installé » ; deuxième i : état réel « installé ». rc signale un paquet supprimé dont la configuration reste.'],
+['Pour installer depuis les sources, quel est l’ordre habituel ?',['make install, ./configure, make','./configure, make, puis make install en root','make, ./configure, make install','apt install ./configure'],1,'configure vérifie les dépendances, make compile en simple utilisateur, make install copie dans le système avec les droits root.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Administration GNU/Linux · Cours 6</div>
+<h1>Gestion des paquets logiciels</h1>
+<p class="lead">D'où viennent les logiciels d'un système Debian : les branches, les dépôts et leurs sections, le fichier des sources. Puis les commandes <code>apt</code> et <code>dpkg</code> pour mettre à jour, installer, supprimer, rechercher et inspecter, les outils graphiques, et enfin l'installation depuis le code source.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer le rôle des dépôts, des paquets et des dépendances ;</li>
+<li>lire et modifier la liste des dépôts ;</li>
+<li>mettre à jour tout le système en sécurité ;</li>
+<li>installer, supprimer, rechercher et inspecter un paquet ;</li>
+<li>retrouver l'historique des installations ;</li>
+<li>compiler et installer un logiciel depuis ses sources.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="depots" data-toc="Paquets et dépôts">
+<h2>Paquets, dépôts et dépendances</h2>
+<p>Un <b>paquet</b> (fichier <code>.deb</code>) contient un logiciel prêt à installer, ses fichiers de configuration par défaut, des scripts d'installation et la liste de ce dont il a besoin. Les paquets sont rangés dans des <b>dépôts</b> (<i>repositories</i>) : des serveurs qui publient un catalogue signé, comme une boutique d'applications. Ce mécanisme existe sous Linux depuis la fin des années 1990.</p>
+<p>Un logiciel a souvent besoin d'autres éléments pour fonctionner : bibliothèques, autres programmes. Ce sont ses <b>dépendances</b>, l'équivalent des fichiers DLL sous Windows. Le gestionnaire <code>apt</code> les calcule et les installe automatiquement.</p>
+<figure class="fig"><svg viewBox="0 0 760 180" role="img" aria-label="Fonctionnement d'apt et dpkg">
+<defs><marker id="ar57" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="40" width="200" height="90" rx="12"/><text class="s-t" x="110" y="70">Dépôts Debian</text><text class="s-m s-mono" x="110" y="92">deb.debian.org</text><text class="s-m s-mono" x="110" y="110">security.debian.org</text>
+<rect class="s-box" x="290" y="40" width="180" height="90" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="70">apt</text><text class="s-m" x="380" y="92">catalogue, téléchargement,</text><text class="s-m" x="380" y="110">dépendances</text>
+<rect class="s-box" x="550" y="40" width="200" height="90" rx="12"/><text class="s-t" x="650" y="70">dpkg</text><text class="s-m" x="650" y="92">installe les .deb,</text><text class="s-m" x="650" y="110">base des paquets installés</text>
+</g>
+<g marker-end="url(#ar57)"><path class="s-ln s-ac" d="M210 85H286"/><path class="s-ln s-ac" d="M470 85H546"/></g>
+<text class="s-m" x="248" y="76" text-anchor="middle">catalogue</text><text class="s-m" x="508" y="76" text-anchor="middle">.deb</text>
+<text class="s-m s-mono" x="380" y="160" text-anchor="middle">/etc/apt/sources.list → /var/lib/apt/lists/ → /var/cache/apt/archives/ → /var/lib/dpkg/</text>
+</svg><figcaption><b>Figure 1.1</b> — apt gère les dépôts et les dépendances ; dpkg installe réellement les paquets.</figcaption></figure>
+<table class="stack"><thead><tr><th>Avantage d'un dépôt</th><th>Explication</th></tr></thead><tbody>
+<tr><td data-l="Avantage">Mises à jour automatiques</td><td data-l="Explication">une nouvelle version publiée sur le dépôt est proposée à la prochaine mise à jour du système</td></tr>
+<tr><td data-l="Avantage">Dépendances résolues</td><td data-l="Explication">les bibliothèques nécessaires sont dans le dépôt et s'installent en même temps</td></tr>
+<tr><td data-l="Avantage">Sécurité</td><td data-l="Explication">les catalogues sont signés : apt refuse un paquet modifié en route</td></tr>
+<tr><td data-l="Avantage">Désinstallation propre</td><td data-l="Explication">dpkg sait exactement quels fichiers appartiennent au paquet</td></tr>
+</tbody></table>
+
+<h3>Rappel : les branches</h3>
+<p>Les paquets proviennent d'une <b>branche</b> (<i>release</i>), vue au cours 1. En production, on utilise toujours la <b>stable</b>, ou à défaut l'<b>oldstable</b>.</p>
+<table class="stack"><thead><tr><th>Branche</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Branche"><b>stable</b> (Debian 13 « trixie »)</td><td data-l="Contenu">la version officielle, figée ; seuls les correctifs de sécurité et de bugs graves y entrent</td></tr>
+<tr><td data-l="Branche"><b>oldstable</b>, <b>oldoldstable</b></td><td data-l="Contenu">les versions précédentes (R-1, R-2), encore suivies un temps</td></tr>
+<tr><td data-l="Branche"><b>testing</b> (« forky »)</td><td data-l="Contenu">la future stable : paquets arrivés d'unstable sans bug grave après une quarantaine</td></tr>
+<tr><td data-l="Branche"><b>unstable</b> (toujours « sid »)</td><td data-l="Contenu">en évolution permanente (<i>rolling release</i>), sans numéro</td></tr>
+<tr><td data-l="Branche"><b>experimental</b></td><td data-l="Contenu">pas une distribution complète : des paquets en développement, pour les testeurs avertis</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="sources" data-toc="Le fichier des sources">
+<h2>Le fichier des sources</h2>
+<p>La liste des dépôts se trouve dans <code>/etc/apt/sources.list</code>, complétée par les fichiers du dossier <code>/etc/apt/sources.list.d/</code>, où les éditeurs tiers déposent leurs propres fichiers. Le fichier est configuré automatiquement à l'installation ; on le modifie en root.</p>
+<div class="cb" data-sh="bash" data-code="cat /etc/apt/sources.list&#10;&gt;#deb cdrom:[Debian GNU/Linux 13.2.0 _Trixie_ - Official amd64 DVD Binary-1]/ trixie main&#10;&gt;&#10;&gt;deb http://deb.debian.org/debian/ trixie main non-free-firmware&#10;&gt;deb-src http://deb.debian.org/debian/ trixie main non-free-firmware&#10;&gt;&#10;&gt;deb http://security.debian.org/debian-security trixie-security main non-free-firmware&#10;&gt;deb-src http://security.debian.org/debian-security trixie-security main non-free-firmware&#10;&gt;&#10;&gt;deb http://deb.debian.org/debian/ trixie-updates main non-free-firmware&#10;&gt;deb-src http://deb.debian.org/debian/ trixie-updates main non-free-firmware"></div>
+
+<h3>Les quatre champs d'une ligne</h3>
+<div class="cb" data-sh="bash" data-code="&gt;deb  http://deb.debian.org/debian/  trixie  main contrib non-free non-free-firmware"></div>
+<table class="stack"><thead><tr><th>Champ</th><th>Valeurs possibles</th></tr></thead><tbody>
+<tr><td data-l="Champ">1. Type</td><td data-l="Valeurs"><code>deb</code> : paquets binaires, prêts à installer ; <code>deb-src</code> : code source des paquets</td></tr>
+<tr><td data-l="Champ">2. Adresse</td><td data-l="Valeurs"><code>http://</code>, <code>https://</code>, <code>ftp://</code>, <code>file://</code> (dossier local), <code>cdrom:[label]</code> ; <code>deb.debian.org</code> choisit automatiquement un miroir proche, <code>ftp.fr.debian.org</code> désigne le miroir français</td></tr>
+<tr><td data-l="Champ">3. Version</td><td data-l="Valeurs">un nom de code (<code>trixie</code>), ou une branche (<code>stable</code>, <code>testing</code>…), suivi éventuellement de <code>-security</code> ou <code>-updates</code></td></tr>
+<tr><td data-l="Champ">4. Sections</td><td data-l="Valeurs">une ou plusieurs, séparées par des espaces (détail ci-dessous)</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Section</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Section"><code>main</code></td><td data-l="Contenu">les paquets Debian officiels, tous libres</td></tr>
+<tr><td data-l="Section"><code>contrib</code></td><td data-l="Contenu">des paquets libres qui dépendent d'éléments non libres</td></tr>
+<tr><td data-l="Section"><code>non-free</code></td><td data-l="Contenu">des logiciels sous licence non libre (certains pilotes, outils propriétaires)</td></tr>
+<tr><td data-l="Section"><code>non-free-firmware</code></td><td data-l="Contenu">les microcodes non libres (Wi-Fi, cartes graphiques, processeurs), séparés depuis Debian 12</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Dépôt</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Dépôt"><code>trixie</code></td><td data-l="Contenu">les paquets de la version installée ; sert à installer de nouveaux logiciels</td></tr>
+<tr><td data-l="Dépôt"><code>trixie-security</code></td><td data-l="Contenu">les correctifs de sécurité : indispensable</td></tr>
+<tr><td data-l="Dépôt"><code>trixie-updates</code></td><td data-l="Contenu">les corrections importantes mais non urgentes, publiées avant la prochaine version mineure</td></tr>
+<tr><td data-l="Dépôt"><code>trixie-backports</code></td><td data-l="Contenu">facultatif : des versions plus récentes de certains logiciels, recompilées pour la stable</td></tr>
+</tbody></table>
+<div class="box danger"><b>Un nom de code, pas « stable »</b>Écrivez <code>trixie</code> plutôt que <code>stable</code> : <code>stable</code> désigne toujours la dernière version, et à la sortie de la suivante, votre serveur changerait de version majeure lors d'une simple mise à jour.</div>
+
+<h3>Modifier les dépôts</h3>
+<p>Les lignes qui commencent par <code>#</code> sont des commentaires, donc désactivées : c'est le cas de la ligne <code>cdrom</code> après une installation depuis un DVD, qu'il faut commenter si elle ne l'est pas, sinon <code>apt</code> réclame le disque. Les modifications courantes :</p>
+<div class="cb" data-sh="bash" data-code="cp /etc/apt/sources.list /etc/apt/sources.list.bak&#10;vi /etc/apt/sources.list&#10;#ajouter contrib et non-free sur toutes les lignes, pour rester cohérent&#10;&gt;deb http://deb.debian.org/debian/ trixie main contrib non-free non-free-firmware&#10;#désactiver d'un coup toutes les lignes deb-src (dans vi, en mode commande)&#10;:g/^deb-src/s/^/#&#10;#prendre en compte les modifications&#10;apt update"></div>
+<p>La commande de vi recherche les lignes qui commencent par <code>deb-src</code> et remplace le début de ligne <code>^</code> par <code>#</code>. Désactiver les sources accélère <code>apt update</code> quand on n'en a pas besoin.</p>
+<div class="box note"><b>Le nouveau format deb822</b>Debian 13 accepte aussi un format plus lisible, dans <code>/etc/apt/sources.list.d/debian.sources</code>, avec des champs nommés : <code>Types: deb</code>, <code>URIs: http://deb.debian.org/debian/</code>, <code>Suites: trixie trixie-updates</code>, <code>Components: main non-free-firmware</code>. La commande <code>apt modernize-sources</code> convertit l'ancien fichier.</div>
+<div class="box danger"><b>Attention aux dépôts tiers</b>Ajouter un dépôt, c'est faire confiance à son éditeur : il pourra installer ce qu'il veut sur la machine, avec les droits root. N'ajoutez que des dépôts officiels d'éditeurs reconnus, avec leur clé de signature, dans un fichier séparé de <code>sources.list.d/</code>.</div>
+</section>
+
+<section class="ch" id="maj" data-toc="Mettre à jour">
+<h2>Mettre à jour le système</h2>
+<p>Trois familles de commandes coexistent : <code>apt</code>, récente et la plus agréable (barre de progression, couleurs, meilleure gestion des dépendances à la désinstallation) ; <code>apt-get</code> et <code>apt-cache</code>, anciennes et stables, idéales dans les scripts ; <code>dpkg</code>, le bas niveau. Choisissez <code>apt</code> ou <code>apt-get</code> et tenez-vous-y : leurs résolveurs de dépendances ne sont pas identiques. <code>aptitude</code>, souvent citée, n'est plus installée par défaut depuis Debian 10.</p>
+<p>La recherche et la consultation fonctionnent avec un compte standard ; tout ce qui modifie le système demande root (ou <code>sudo</code>).</p>
+<table class="stack"><thead><tr><th>Avec apt</th><th>Avec apt-get</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="apt"><code>apt update</code></td><td data-l="apt-get"><code>apt-get update</code></td><td data-l="Effet">télécharge le catalogue à jour de chaque dépôt ; n'installe rien</td></tr>
+<tr><td data-l="apt"><code>apt list --upgradable</code></td><td data-l="apt-get">—</td><td data-l="Effet">liste les paquets qui ont une nouvelle version</td></tr>
+<tr><td data-l="apt"><code>apt upgrade</code></td><td data-l="apt-get"><code>apt-get upgrade</code></td><td data-l="Effet">installe les nouvelles versions sans ajouter ni supprimer de paquet</td></tr>
+<tr><td data-l="apt"><code>apt full-upgrade</code></td><td data-l="apt-get"><code>apt-get dist-upgrade</code></td><td data-l="Effet">même chose, en acceptant d'ajouter ou de retirer des paquets si les nouvelles versions l'exigent</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="apt update&#10;&gt;Atteint :1 http://deb.debian.org/debian trixie InRelease&#10;&gt;Réception de :2 http://security.debian.org/debian-security trixie-security InRelease [43,4 kB]&#10;&gt;Lecture des listes de paquets... Fait&#10;&gt;4 paquets peuvent être mis à jour. Exécutez « apt list --upgradable » pour les voir.&#10;apt list --upgradable&#10;&gt;libssl3t64/trixie-security 3.5.1-1+deb13u1 amd64 [pouvant être mis à jour depuis : 3.5.1-1]&#10;&gt;openssl/trixie-security 3.5.1-1+deb13u1 amd64 [pouvant être mis à jour depuis : 3.5.1-1]&#10;apt full-upgrade&#10;&gt;4 mis à jour, 0 nouvellement installés, 0 à enlever et 0 non mis à jour.&#10;&gt;Souhaitez-vous continuer ? [O/n]"></div>
+<div class="box astuce"><b>Peu de mises à jour juste après l'installation ?</b>C'est normal avec une image netinst : elle télécharge directement les paquets à jour pendant l'installation. Avec un DVD, le nombre dépend de l'écart entre la date du DVD et le jour de la mise à jour.</div>
+<div class="box retiens"><b>Après une mise à jour du noyau</b>Le nouveau noyau n'est utilisé qu'après un redémarrage. Si le fichier <code>/var/run/reboot-required</code> existe, un redémarrage est attendu ; planifiez-le sur un serveur de production.</div>
+</section>
+
+<section class="ch" id="installer" data-toc="Installer, supprimer">
+<h2>Installer, supprimer, rechercher</h2>
+<table class="stack"><thead><tr><th>Avec apt</th><th>Avec apt-get / apt-cache</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="apt"><code>apt install vim cifs-utils</code></td><td data-l="apt-get"><code>apt-get install …</code></td><td data-l="Effet">installe un ou plusieurs paquets et leurs dépendances</td></tr>
+<tr><td data-l="apt"><code>apt remove paquet</code></td><td data-l="apt-get"><code>apt-get remove …</code></td><td data-l="Effet">désinstalle en gardant les fichiers de configuration</td></tr>
+<tr><td data-l="apt"><code>apt purge paquet</code></td><td data-l="apt-get"><code>apt-get purge …</code></td><td data-l="Effet">désinstalle et supprime la configuration</td></tr>
+<tr><td data-l="apt"><code>apt autoremove</code></td><td data-l="apt-get"><code>apt-get autoremove</code></td><td data-l="Effet">retire les dépendances installées automatiquement et devenues inutiles</td></tr>
+<tr><td data-l="apt"><code>apt search regex</code></td><td data-l="apt-get"><code>apt-cache search regex</code></td><td data-l="Effet">cherche dans les noms et descriptions</td></tr>
+<tr><td data-l="apt"><code>apt show paquet</code></td><td data-l="apt-get"><code>apt-cache show paquet</code></td><td data-l="Effet">version, taille, dépendances, description</td></tr>
+<tr><td data-l="apt"><code>apt list --installed</code></td><td data-l="apt-get">—</td><td data-l="Effet">les paquets installés</td></tr>
+<tr><td data-l="apt"><code>apt clean</code></td><td data-l="apt-get"><code>apt-get clean</code></td><td data-l="Effet">vide le cache des <code>.deb</code> téléchargés (<code>/var/cache/apt/archives</code>)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#trouver le nom exact du paquet du serveur SSH&#10;apt search ssh-server&#10;&gt;openssh-server/trixie 1:10.0p1-7 amd64&#10;&gt;  secure shell (SSH) server, for secure access from remote machines&#10;apt show openssh-server&#10;&gt;Package: openssh-server&#10;&gt;Version: 1:10.0p1-7&#10;&gt;Depends: libc6, openssh-client (= 1:10.0p1-7), openssh-sftp-server, …&#10;#installer plusieurs paquets en une fois&#10;apt install vim openssh-server cifs-utils&#10;&gt;Les NOUVEAUX paquets suivants seront installés :&#10;&gt;  cifs-utils libtalloc2 vim vim-runtime openssh-server openssh-sftp-server&#10;&gt;Souhaitez-vous continuer ? [O/n]"></div>
+<div class="box note"><b>Les métapaquets</b>Certains paquets ne contiennent rien, mais en installent d'autres. Le paquet <code>ssh</code>, par exemple, installe <code>openssh-server</code> et <code>openssh-client</code>. Les tâches de <code>tasksel</code> (environnement de bureau, serveur web) sont aussi des métapaquets.</div>
+<div class="box astuce"><b>La complétion</b>Le paquet <code>bash-completion</code>, installé par défaut, complète avec <kbd>Tab</kbd> les sous-commandes d'<code>apt</code> et les noms de paquets : <code>apt install open</code> puis <kbd>Tab</kbd> <kbd>Tab</kbd>.</div>
+</section>
+
+<section class="ch" id="dpkg" data-toc="dpkg et les journaux">
+<h2>dpkg et les journaux</h2>
+<p><code>dpkg</code> est la base du système de paquets Debian, l'équivalent de <code>rpm</code> chez Red Hat. Il installe, supprime et décrit les paquets, mais ne gère ni les dépôts ni les dépendances. On l'utilise surtout pour <b>obtenir des informations</b> sur ce qui est installé.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>dpkg -l</code></td><td data-l="Effet">liste les paquets connus et leur état ; <code>dpkg -l "*ftp*"</code> filtre par motif</td></tr>
+<tr><td data-l="Commande"><code>dpkg -L paquet</code></td><td data-l="Effet">les fichiers installés par un paquet</td></tr>
+<tr><td data-l="Commande"><code>dpkg -S /chemin/fichier</code></td><td data-l="Effet">le paquet qui a installé ce fichier</td></tr>
+<tr><td data-l="Commande"><code>dpkg -s paquet</code></td><td data-l="Effet">l'état et la description d'un paquet installé</td></tr>
+<tr><td data-l="Commande"><code>dpkg -i fichier.deb</code></td><td data-l="Effet">installe un <code>.deb</code> téléchargé, sans ses dépendances ; préférer <code>apt install ./fichier.deb</code>, qui les résout</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="dpkg -l &quot;*ftp*&quot;&#10;&gt;Souhait=inconnU/Installé/suppRimé/Purgé/H=à garder&#10;&gt;| État=Non/Installé/fichier-Config/dépaqUeté/échec-conFig/H=semi-installé/W=attend…&#10;&gt;||/ Nom                 Version          Architecture Description&#10;&gt;+++-===================-================-============-==================================&#10;&gt;ii  openssh-sftp-server 1:10.0p1-7       amd64        secure shell (SSH) sftp server module&#10;&gt;un  sftp                &lt;aucune&gt;         &lt;aucune&gt;     (aucune description n'est disponible)&#10;dpkg -L vim | head -n 4&#10;&gt;/.&#10;&gt;/usr&#10;&gt;/usr/bin&#10;&gt;/usr/bin/vim.basic&#10;dpkg -S /usr/bin/scp&#10;&gt;openssh-client: /usr/bin/scp"></div>
+<table class="stack"><thead><tr><th>Code dpkg -l</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Code"><code>ii</code></td><td data-l="Signification">souhaité installé, réellement installé : le cas normal</td></tr>
+<tr><td data-l="Code"><code>rc</code></td><td data-l="Signification">supprimé, mais ses fichiers de configuration restent (après un <code>remove</code>)</td></tr>
+<tr><td data-l="Code"><code>un</code></td><td data-l="Signification">inconnu, non installé</td></tr>
+<tr><td data-l="Code"><code>iF</code>, <code>iU</code></td><td data-l="Signification">installation inachevée ou en échec : <code>dpkg --configure -a</code> tente de la terminer</td></tr>
+</tbody></table>
+
+<h3>L'historique des installations</h3>
+<p>Chaque outil tient son journal. <code>apt</code> s'appuyant sur <code>dpkg</code>, toute intervention apparaît aussi dans le journal de dpkg.</p>
+<table class="stack"><thead><tr><th>Fichier</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Fichier"><code>/var/log/apt/history.log</code></td><td data-l="Contenu">chaque commande apt ou apt-get : date, ligne de commande, paquets concernés, utilisateur</td></tr>
+<tr><td data-l="Fichier"><code>/var/log/dpkg.log</code></td><td data-l="Contenu">chaque étape de dpkg : décompression, configuration, suppression</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="tail -n 5 /var/log/apt/history.log&#10;&gt;Start-Date: 2026-12-10  10:42:11&#10;&gt;Commandline: apt install vim&#10;&gt;Requested-By: user01 (1000)&#10;&gt;Install: vim:amd64 (2:9.1.1230-2), vim-runtime:amd64 (2:9.1.1230-2, automatic)&#10;&gt;End-Date: 2026-12-10  10:42:15&#10;grep &quot; install &quot; /var/log/dpkg.log | tail -n 3"></div>
+</section>
+
+<section class="ch" id="graphique" data-toc="Outils graphiques">
+<h2>Les outils graphiques et la configuration de vim</h2>
+<h3>Sur un poste avec bureau</h3>
+<p>Le bureau GNOME propose deux outils, qui utilisent les mêmes dépôts qu'<code>apt</code> :</p>
+<table class="stack"><thead><tr><th>Outil</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Outil"><b>Logiciels</b> (GNOME Software)</td><td data-l="Usage">rechercher et installer une application, comme dans une boutique ; le mot de passe est demandé pour valider l'élévation de droits</td></tr>
+<tr><td data-l="Outil"><b>Logiciels et mises à jour</b> (<i>Software &amp; Updates</i>)</td><td data-l="Usage">cases à cocher pour les sections (<code>contrib</code>, <code>non-free</code>), les dépôts de mise à jour et le CD-ROM : une interface pour <code>sources.list</code></td></tr>
+</tbody></table>
+<p>Un logiciel installé ainsi, comme l'outil de partitionnement <code>gparted</code>, apparaît dans le menu des applications et dans <code>dpkg -l</code>, exactement comme s'il avait été installé avec <code>apt</code>.</p>
+
+<h3>Configurer vim après son installation</h3>
+<p>Debian installe <code>vim-tiny</code>, un vi minimal. Le paquet <code>vim</code> apporte la coloration syntaxique et un comportement plus confortable. Pour l'activer pour tous les utilisateurs, on crée <code>/etc/vim/vimrc.local</code>, lu après le fichier général :</p>
+<div class="cb" data-sh="bash" data-code="apt install vim&#10;#le dossier dépend de la version de vim : le vérifier&#10;ls /usr/share/vim&#10;&gt;addons  registry  vim91  vimfiles&#10;vi /etc/vim/vimrc.local&#10;&gt;source /usr/share/vim/vim91/defaults.vim&#10;&gt;let skip_defaults_vim = 1&#10;&gt;syntax on&#10;&gt;if has('mouse')&#10;&gt;  set mouse=r&#10;&gt;endif"></div>
+<p>La ligne <code>source</code> charge les réglages par défaut de vim ; <code>skip_defaults_vim</code> évite qu'ils soient chargés une seconde fois ; <code>mouse=r</code> garde le copier-coller à la souris dans un terminal ou une session SSH.</p>
+</section>
+
+<section class="ch" id="compiler" data-toc="Depuis les sources">
+<h2>Installer depuis les sources</h2>
+<p>L'installation depuis le code source est la méthode d'origine sur Unix et Linux. Elle reste utile quand un logiciel n'existe pas en paquet, ou pas dans la version voulue. Chaque projet a ses particularités, mais le chemin le plus répandu compte quatre étapes.</p>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="Les étapes de la compilation depuis les sources">
+<defs><marker id="ar58" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="30" width="165" height="70" rx="12"/><text class="s-t" x="92" y="58">README, INSTALL</text><text class="s-m" x="92" y="80">lire la documentation</text>
+<rect class="s-box" x="200" y="30" width="165" height="70" rx="12"/><text class="s-t s-mono" x="282" y="58">./configure</text><text class="s-m" x="282" y="80">dépendances, Makefile</text>
+<rect class="s-box" x="390" y="30" width="165" height="70" rx="12"/><text class="s-t s-mono" x="472" y="58">make</text><text class="s-m" x="472" y="80">compilation</text>
+<rect class="s-box" x="580" y="30" width="170" height="70" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t s-mono" x="665" y="58">make install</text><text class="s-m" x="665" y="80">copie dans le système</text>
+</g>
+<g marker-end="url(#ar58)"><path class="s-ln s-ac" d="M175 65H196"/><path class="s-ln s-ac" d="M365 65H386"/><path class="s-ln s-ac" d="M555 65H576"/></g>
+<text class="s-m" x="282" y="125" text-anchor="middle">utilisateur standard</text><text class="s-m" x="472" y="125" text-anchor="middle">utilisateur standard</text><text class="s-m" x="665" y="125" text-anchor="middle">root</text>
+</svg><figcaption><b>Figure 7.1</b> — Seule la dernière étape demande les droits root.</figcaption></figure>
+<table class="stack"><thead><tr><th>Étape</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Étape">Environnement</td><td data-l="Rôle">installer le compilateur et les outils (<code>build-essential</code>), puis travailler dans un dossier d'un compte <b>non root</b>, par sécurité</td></tr>
+<tr><td data-l="Étape">Documentation</td><td data-l="Rôle"><code>README</code> ou <code>INSTALL</code> : les étapes exactes et les dépendances de compilation</td></tr>
+<tr><td data-l="Étape"><code>./configure</code></td><td data-l="Rôle">vérifie que tout ce qui est nécessaire est présent, puis génère le fichier <code>Makefile</code> ; à chaque erreur, installer le composant signalé et relancer</td></tr>
+<tr><td data-l="Étape"><code>make</code></td><td data-l="Rôle">compile d'après le <code>Makefile</code> ; l'application est prête, mais pas encore installée</td></tr>
+<tr><td data-l="Étape"><code>make install</code></td><td data-l="Rôle">copie le résultat dans les dossiers système (<code>/usr/local</code>, <code>/opt</code>) : la seule étape en root</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="apt install build-essential&#10;#en utilisateur standard&#10;{user01@srv-deb01:~$}mkdir -p ~/sources &amp;&amp; cd ~/sources&#10;{user01@srv-deb01:~/sources$}tar xzf appli-2.4.tar.gz &amp;&amp; cd appli-2.4&#10;{user01@srv-deb01:~/sources/appli-2.4$}less INSTALL&#10;{user01@srv-deb01:~/sources/appli-2.4$}./configure&#10;&gt;checking for gcc... gcc&#10;&gt;configure: error: libssl not found&#10;#installer le paquet de développement manquant, puis relancer&#10;{user01@srv-deb01:~/sources/appli-2.4$}sudo apt install libssl-dev&#10;{user01@srv-deb01:~/sources/appli-2.4$}./configure&#10;{user01@srv-deb01:~/sources/appli-2.4$}make&#10;{user01@srv-deb01:~/sources/appli-2.4$}sudo make install"></div>
+<div class="box danger"><b>Inconvénient majeur</b>Un logiciel compilé à la main n'est <b>pas suivi par apt</b> : il ne reçoit aucune mise à jour de sécurité automatique, et sa désinstallation dépend de la présence d'une cible <code>make uninstall</code>. Préférez toujours un paquet officiel quand il existe, éventuellement depuis <code>trixie-backports</code>.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>/etc/apt/sources.list</code><p>liste des dépôts</p></div><div><code>deb · deb-src</code><p>binaires, sources</p></div><div><code>main contrib non-free</code><p>sections</p></div><div><code>trixie-security</code><p>correctifs de sécurité</p></div>
+<div><code>apt update</code><p>rafraîchir le catalogue</p></div><div><code>apt full-upgrade</code><p>tout mettre à jour</p></div><div><code>apt install · purge · autoremove</code><p>installer, supprimer</p></div><div><code>apt search · show</code><p>chercher, décrire</p></div>
+<div><code>dpkg -l · -L · -S</code><p>installés, fichiers, propriétaire</p></div><div><code>/var/log/apt/history.log</code><p>historique</p></div><div><code>/etc/vim/vimrc.local</code><p>configurer vim</p></div><div><code>./configure · make · make install</code><p>compiler depuis les sources</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les numéros de version des paquets affichés sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

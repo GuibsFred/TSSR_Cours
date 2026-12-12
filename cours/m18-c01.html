@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Découverte de Microsoft 365</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m18-c01',module:'Microsoft 365 – Outils collaboratifs',chapter:'Cours 1',short:'Le modèle SaaS, avantages et limites, Microsoft 365 et ses concurrents, services (Exchange Online, SharePoint, OneDrive, Teams, Entra ID, applications), familles de licences, tenant, administrateur global, domaine onmicrosoft.com et domaine personnalisé',quiz:[
+['Qu’est-ce qu’une offre SaaS ?',['Un logiciel acheté une fois et installé sur chaque poste','Un logiciel hébergé par le fournisseur, utilisé par Internet et payé par abonnement','Un serveur loué vide','Un réseau privé'],1,'Le fournisseur gère l’infrastructure, la maintenance et les mises à jour.'],
+['Quel est un inconvénient du SaaS ?',['Les mises à jour automatiques','La dépendance à la connexion Internet et le stockage des données chez le fournisseur','L’absence d’investissement initial','L’accès depuis tout appareil'],1,'Le coût cumulé de l’abonnement peut aussi dépasser celui d’une licence perpétuelle sur une longue période.'],
+['Quel service de Microsoft 365 assure la messagerie, les calendriers et les contacts ?',['SharePoint Online','Exchange Online','OneDrive','Teams'],1,'Outlook est le client ; Exchange Online le serveur.'],
+['Quel service gère les identités (comptes, groupes, authentification) de Microsoft 365 ?',['Exchange','Microsoft Entra ID (anciennement Azure AD)','Stream','Viva Engage'],1,'Il peut être synchronisé avec l’Active Directory local.'],
+['Quelle offre ne comprend que les applications Office en ligne, avec la messagerie et Teams ?',['Business Standard','Business Basic','Apps for business','E5'],1,'Business Standard ajoute les applications installables.'],
+['Quelle offre ne comprend que les applications installables, sans messagerie Exchange ?',['Business Basic','Microsoft 365 Apps for business','Business Premium','F3'],1,'Elle vise les organisations qui ont déjà leur messagerie.'],
+['Qu’ajoute Business Premium à Business Standard ?',['Rien','La sécurité avancée : Intune, Entra ID P1, Defender pour entreprises','Plus de stockage seulement','Le téléphone'],1,'Plafonné à 300 utilisateurs, comme les autres offres Business.'],
+['À quel public s’adressent les licences F (F1, F3) ?',['Aux dirigeants','Aux travailleurs de terrain (Frontline), avec des applications en ligne et des droits limités','Aux étudiants','Aux particuliers'],1,'Magasins, usines, soignants…'],
+['Qu’est-ce qu’un tenant Microsoft 365 ?',['Un serveur physique dédié','L’espace isolé d’une organisation dans le cloud Microsoft : ses abonnements, utilisateurs, domaines et services','Une licence','Un site SharePoint'],1,'Chaque organisation a son propre tenant, cloisonné des autres.'],
+['Quel domaine reçoit automatiquement un nouveau tenant ?',['entreprise.fr','un sous-domaine de onmicrosoft.com, par exemple entreprise.onmicrosoft.com','microsoft.com','office.com'],1,'Ce nom initial ne peut pas être simplement renommé ; les domaines personnalisés s’ajoutent et se retirent à volonté.'],
+['Comment prouver à Microsoft que l’on possède un domaine personnalisé ?',['Par courrier','En ajoutant dans sa zone DNS un enregistrement TXT fourni par Microsoft','En appelant le registraire','En envoyant une facture'],1,'On ajoute ensuite les enregistrements MX, CNAME autodiscover et TXT SPF.'],
+['Pourquoi limiter le nombre d’administrateurs globaux ?',['Pour économiser des licences','Parce que ce rôle a tous les privilèges sur le tenant : on en garde peu (2 à 4), protégés par MFA, et on délègue avec des rôles plus restreints','C’est imposé par la loi','Pour accélérer le portail'],1,'Principe du moindre privilège.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Microsoft 365 – Outils collaboratifs · Cours 1</div>
+<h1>Découverte de Microsoft 365</h1>
+<p class="lead">Messagerie, documents partagés, visioconférence, stockage : dans beaucoup d'entreprises, ces services ne tournent plus sur des serveurs internes mais dans Microsoft 365. Le technicien doit comprendre ce modèle pour accompagner les utilisateurs et administrer la plateforme. Ce cours présente le SaaS, les services de Microsoft 365, ses licences et la notion de tenant.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 35 min</span><span>Théorie</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer le modèle SaaS, ses atouts et ses limites ;</li>
+<li>citer les services de Microsoft 365 et leur rôle ;</li>
+<li>choisir une famille de licences selon les besoins ;</li>
+<li>définir un tenant et le rôle d'administrateur global ;</li>
+<li>associer un domaine personnalisé à un tenant.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="saas" data-toc="Le modèle SaaS">
+<h2>Le modèle SaaS</h2>
+<div class="box def"><b>SaaS</b>Le <i>Software as a Service</i> (logiciel en tant que service) est un modèle où le logiciel est installé sur les serveurs du fournisseur plutôt que sur la machine de l'utilisateur. Le client ne paie pas une licence pour une version donnée : il utilise le service en ligne et paie un <b>abonnement</b>, mensuel ou annuel, par utilisateur.</div>
+<table class="stack"><thead><tr><th>Modèle</th><th>Le client gère</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Modèle">Sur site</td><td data-l="Le client gère">tout : matériel, système, logiciel, données</td><td data-l="Exemple">serveur Exchange dans la salle serveur</td></tr>
+<tr><td data-l="Modèle">IaaS</td><td data-l="Le client gère">système, logiciel, données (le fournisseur fournit les machines virtuelles)</td><td data-l="Exemple">machine virtuelle dans Azure</td></tr>
+<tr><td data-l="Modèle">PaaS</td><td data-l="Le client gère">son application et ses données</td><td data-l="Exemple">base de données ou site web managé</td></tr>
+<tr><td data-l="Modèle"><b>SaaS</b></td><td data-l="Le client gère">ses utilisateurs, ses réglages et ses données</td><td data-l="Exemple">Microsoft 365, Google Workspace, Salesforce</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Avantages</th><th>Limites</th></tr></thead><tbody>
+<tr><td data-l="Avantage"><b>Pas d'investissement initial</b> : ni serveur ni licence perpétuelle, paiement à l'usage</td><td data-l="Limite"><b>Dépendance à Internet</b> : sans connexion fiable, plus de service</td></tr>
+<tr><td data-l="Avantage"><b>Mises à jour automatiques</b> : nouvelles fonctions et correctifs déployés par le fournisseur</td><td data-l="Limite"><b>Données chez un tiers</b> : questions de confidentialité, de localisation et de réversibilité</td></tr>
+<tr><td data-l="Avantage"><b>Accès universel</b> : depuis tout appareil connecté, navigateur ou application</td><td data-l="Limite"><b>Coût à long terme</b> : l'abonnement cumulé peut dépasser l'achat</td></tr>
+<tr><td data-l="Avantage"><b>Évolutivité</b> : ajouter un utilisateur prend quelques minutes</td><td data-l="Limite"><b>Personnalisation limitée</b> et évolutions imposées par l'éditeur</td></tr>
+</tbody></table>
+<div class="box note"><b>Responsabilité partagée</b>Microsoft garantit la disponibilité et la sécurité de sa plateforme, mais l'entreprise reste responsable de ses <b>comptes</b> (mots de passe, MFA), de ses <b>réglages</b> de partage et de ses <b>données</b> : une suppression par erreur ou un rançongiciel qui chiffre OneDrive restent son problème. D'où l'intérêt d'une sauvegarde de Microsoft 365 par un outil tiers.</div>
+</section>
+
+<section class="ch" id="services" data-toc="Les services de Microsoft 365">
+<h2>Les services de Microsoft 365</h2>
+<p>Microsoft 365 est une offre cloud multiplateforme (Windows, macOS, iOS, Android, navigateur), destinée aux particuliers comme aux entreprises, qui réduit le nombre de serveurs à gérer sur site. Microsoft l'héberge notamment dans des centres de données en France (régions Paris et Marseille).</p>
+<figure class="fig"><svg viewBox="0 0 760 230" role="img" aria-label="Services de Microsoft 365">
+<defs><marker id="ar150" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="280" y="10" width="200" height="56" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="34">Microsoft Entra ID</text><text class="s-m" x="380" y="53">identités, authentification</text>
+<rect class="s-box" x="10" y="110" width="170" height="56" rx="10"/><text class="s-t" x="95" y="134">Exchange Online</text><text class="s-m" x="95" y="153">courriel, agenda</text>
+<rect class="s-box" x="200" y="110" width="170" height="56" rx="10"/><text class="s-t" x="285" y="134">SharePoint</text><text class="s-m" x="285" y="153">sites, documents</text>
+<rect class="s-box" x="390" y="110" width="170" height="56" rx="10"/><text class="s-t" x="475" y="134">OneDrive</text><text class="s-m" x="475" y="153">fichiers personnels</text>
+<rect class="s-box" x="580" y="110" width="170" height="56" rx="10"/><text class="s-t" x="665" y="134">Teams</text><text class="s-m" x="665" y="153">conversation, réunions</text>
+<rect class="s-box s-dash" x="130" y="185" width="500" height="40" rx="10"/><text class="s-m" x="380" y="210">Applications : Word, Excel, PowerPoint, Outlook, OneNote — installables ou en ligne</text></g>
+<path class="s-ln" d="M330 66L120 108" marker-end="url(#ar150)"/><path class="s-ln" d="M360 66L295 108" marker-end="url(#ar150)"/><path class="s-ln" d="M400 66L465 108" marker-end="url(#ar150)"/><path class="s-ln" d="M430 66L640 108" marker-end="url(#ar150)"/>
+</svg><figcaption><b>Figure 1.1</b> — Tous les services s'appuient sur le même annuaire d'identités ; Teams s'appuie lui-même sur SharePoint, OneDrive et Exchange.</figcaption></figure>
+<table class="stack"><thead><tr><th>Service</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Service"><b>Exchange Online</b></td><td data-l="Rôle">messagerie, calendriers, contacts, accessibles par Outlook (installé, web ou mobile)</td></tr>
+<tr><td data-l="Service"><b>SharePoint</b></td><td data-l="Rôle">sites d'équipe et intranets, bibliothèques de documents, gestion documentaire (versions, métadonnées)</td></tr>
+<tr><td data-l="Service"><b>OneDrive</b></td><td data-l="Rôle">espace de stockage personnel de chaque utilisateur (1 To en général), synchronisé avec le poste</td></tr>
+<tr><td data-l="Service"><b>Microsoft Teams</b></td><td data-l="Rôle">conversations, réunions et visioconférences, équipes et canaux, coédition des fichiers</td></tr>
+<tr><td data-l="Service"><b>Microsoft Entra ID</b></td><td data-l="Rôle">annuaire cloud : comptes, groupes, MFA, accès conditionnel ; synchronisable avec l'AD local</td></tr>
+<tr><td data-l="Service"><b>Microsoft 365 Apps</b> (ex-Office ProPlus)</td><td data-l="Rôle">Word, Excel, PowerPoint, Outlook, OneNote… en version installable ou en ligne</td></tr>
+<tr><td data-l="Service">Autres</td><td data-l="Rôle">Viva Engage (ex-Yammer, réseau social d'entreprise), Stream (vidéo), Forms, Planner, Power Automate, Intune, Copilot</td></tr>
+</tbody></table>
+<p>Ses principaux concurrents sont <b>Google Workspace</b> (Gmail, Docs, Sheets, Drive, Meet) et, en France, des offres souveraines ou libres comme la suite basée sur Nextcloud et OnlyOffice.</p>
+</section>
+
+<section class="ch" id="licences" data-toc="Les licences">
+<h2>Les licences</h2>
+<p>Microsoft 365 se décline en <b>familles</b> (particuliers, entreprises, éducation, associations, secteur public) et, dans chaque famille, en <b>plans</b>. Les licences s'attribuent <b>par utilisateur</b> ; un utilisateur peut installer les applications sur plusieurs appareils (en général 5 PC ou Mac, 5 tablettes et 5 téléphones).</p>
+<table class="stack"><thead><tr><th>Plan</th><th>Applications installables</th><th>Services cloud</th><th>Cible</th></tr></thead><tbody>
+<tr><td data-l="Plan">Personnel / Famille</td><td data-l="Installables">oui</td><td data-l="Services">OneDrive (1 To par personne), Outlook.com</td><td data-l="Cible">1 personne / jusqu'à 6 personnes</td></tr>
+<tr><td data-l="Plan"><b>Business Basic</b></td><td data-l="Installables">non (applications web et mobiles)</td><td data-l="Services">Exchange, SharePoint, OneDrive, Teams</td><td data-l="Cible">PME, jusqu'à 300 utilisateurs</td></tr>
+<tr><td data-l="Plan">Apps for business</td><td data-l="Installables">oui</td><td data-l="Services">OneDrive seulement, pas d'Exchange</td><td data-l="Cible">PME ayant déjà une messagerie</td></tr>
+<tr><td data-l="Plan"><b>Business Standard</b></td><td data-l="Installables">oui</td><td data-l="Services">Exchange, SharePoint, OneDrive, Teams</td><td data-l="Cible">PME</td></tr>
+<tr><td data-l="Plan"><b>Business Premium</b></td><td data-l="Installables">oui</td><td data-l="Services">Business Standard + Intune, Entra ID P1, Defender</td><td data-l="Cible">PME exigeantes en sécurité</td></tr>
+<tr><td data-l="Plan">E3 / E5</td><td data-l="Installables">oui</td><td data-l="Services">tous les services, sécurité et conformité standard (E3) ou avancées (E5)</td><td data-l="Cible">grandes entreprises, sans limite d'utilisateurs</td></tr>
+<tr><td data-l="Plan">F1 / F3</td><td data-l="Installables">non</td><td data-l="Services">services limités, applications web et mobiles</td><td data-l="Cible">travailleurs de terrain</td></tr>
+<tr><td data-l="Plan">A1 / A3 / A5</td><td data-l="Installables">non (A1) / oui</td><td data-l="Services">équivalents éducation, A1 gratuit</td><td data-l="Cible">écoles, universités</td></tr>
+<tr><td data-l="Plan">G1 / G3 / G5</td><td data-l="Installables">non / oui</td><td data-l="Services">équivalents pour les administrations</td><td data-l="Cible">secteur public</td></tr>
+</tbody></table>
+<p>Critères de choix : <b>taille</b> de l'organisation, besoin d'applications <b>installables</b> ou web, exigences de <b>sécurité et conformité</b>, <b>budget</b>. On peut mélanger les plans dans un même tenant (E3 pour les bureaux, F3 pour le terrain).</p>
+<div class="box note"><b>Teams vendu à part</b>Pour se conformer aux règles européennes de concurrence, Microsoft propose aussi les plans entreprise sans Teams, Teams étant alors ajouté par une licence distincte. Vérifiez la composition exacte d'un plan avant de l'acheter : le contenu des offres évolue régulièrement.</div>
+</section>
+
+<section class="ch" id="tenant" data-toc="Le tenant">
+<h2>Le tenant</h2>
+<div class="box def"><b>Tenant</b>Le tenant (locataire) est l'espace isolé de l'organisation dans Microsoft 365 : l'ensemble de <b>ses</b> abonnements, de <b>ses</b> utilisateurs, de <b>ses</b> domaines et de <b>ses</b> services. Chaque tenant est cloisonné des autres, et il est administré depuis le centre d'administration <code>admin.microsoft.com</code>.</div>
+<ol class="steps">
+<li><b>Choisir un plan</b> (Business Standard, E3…), éventuellement en essai gratuit.</li>
+<li>Fournir une <b>adresse électronique</b> de contact valide.</li>
+<li>Saisir les <b>informations de l'entreprise</b> : nom, taille, pays (qui détermine la localisation des données).</li>
+<li>Choisir le <b>nom du tenant</b> : il donne le domaine initial <code>entreprise.onmicrosoft.com</code> et le premier compte, par exemple <code>admin01@entreprise.onmicrosoft.com</code>.</li>
+<li>Valider : ce premier compte est <b>administrateur global</b>.</li>
+</ol>
+<div class="box danger"><b>Le nom initial est durable</b>Le domaine <code>.onmicrosoft.com</code> choisi à la création ne se renomme pas simplement : il apparaît notamment dans les adresses SharePoint et OneDrive. Un changement de raison sociale ou une fusion se gère par l'ajout de domaines personnalisés, ou par une migration vers un nouveau tenant. Choisissez-le avec soin.</div>
+<h3>L'administrateur global</h3>
+<p>C'est le compte qui a souscrit l'abonnement : il a <b>tous les privilèges</b> sur le tenant (facturation, utilisateurs, sécurité, tous les services). Bonnes pratiques : n'en garder que <b>2 à 4</b>, dont un compte de secours (<i>break-glass</i>), tous protégés par <b>MFA</b>, et confier l'administration courante à des rôles restreints (administrateur des utilisateurs, du support technique, d'Exchange, de SharePoint…).</p>
+</section>
+
+<section class="ch" id="domaine" data-toc="Le domaine personnalisé">
+<h2>Le domaine personnalisé</h2>
+<p>Le domaine <code>onmicrosoft.com</code> permet d'envoyer et de recevoir des courriels, mais les adresses en <code>@entreprise.fr</code> sont plus professionnelles. Il faut pour cela <b>louer un nom de domaine</b> auprès d'un <b>registraire</b> (bureau d'enregistrement : OVHcloud, Gandi, IONOS, GoDaddy…), après avoir vérifié sa disponibilité et choisi l'extension (.fr, .com, .eu). Le registraire fournit une console pour gérer la <b>zone DNS</b> du domaine.</p>
+<ol class="steps">
+<li>Centre d'administration &gt; Paramètres &gt; <b>Domaines</b> &gt; Ajouter un domaine : <code>entreprise.fr</code>.</li>
+<li><b>Vérifier la propriété</b> : Microsoft fournit un enregistrement <b>TXT</b> (<code>MS=ms12345678</code>) à créer dans la zone DNS.</li>
+<li>Ajouter les enregistrements des services : <b>MX</b> (réception du courrier), <b>CNAME autodiscover</b> (configuration automatique d'Outlook), <b>TXT SPF</b> (serveurs autorisés à envoyer), puis DKIM et DMARC.</li>
+<li>Définir le domaine comme domaine par défaut et mettre à jour les adresses des utilisateurs.</li>
+</ol>
+<table class="stack"><thead><tr><th>Type</th><th>Nom</th><th>Valeur</th></tr></thead><tbody>
+<tr><td data-l="Type">TXT</td><td data-l="Nom">@</td><td data-l="Valeur"><code>MS=ms12345678</code> (vérification)</td></tr>
+<tr><td data-l="Type">MX</td><td data-l="Nom">@</td><td data-l="Valeur"><code>entreprise-fr.mail.protection.outlook.com</code>, priorité 0</td></tr>
+<tr><td data-l="Type">CNAME</td><td data-l="Nom">autodiscover</td><td data-l="Valeur"><code>autodiscover.outlook.com</code></td></tr>
+<tr><td data-l="Type">TXT</td><td data-l="Nom">@</td><td data-l="Valeur"><code>v=spf1 include:spf.protection.outlook.com -all</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#vérifier que les enregistrements sont bien publiés&#10;{PS C:\&gt;}Resolve-DnsName entreprise.fr -Type TXT&#10;{PS C:\&gt;}Resolve-DnsName entreprise.fr -Type MX&#10;{PS C:\&gt;}Resolve-DnsName autodiscover.entreprise.fr -Type CNAME"></div>
+<div class="cb" data-sh="cmd" data-code="#même contrôle avec nslookup, en interrogeant un résolveur public&#10;{C:\&gt;}nslookup -type=mx entreprise.fr 9.9.9.9"></div>
+<div class="box retiens"><b>À retenir</b>Microsoft 365 est une offre SaaS : on loue des services (Exchange, SharePoint, OneDrive, Teams, applications) par utilisateur, dans un tenant isolé administré par quelques administrateurs globaux. Le domaine <code>onmicrosoft.com</code> est fourni d'office ; un domaine personnalisé se loue chez un registraire et se rattache au tenant par des enregistrements DNS.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>SaaS</code><p>logiciel en ligne, abonnement</p></div><div><code>dépendance Internet</code><p>principale limite</p></div><div><code>responsabilité partagée</code><p>comptes et données restent à vous</p></div><div><code>Exchange Online</code><p>messagerie</p></div>
+<div><code>SharePoint · OneDrive</code><p>documents d'équipe · personnels</p></div><div><code>Teams</code><p>conversations, réunions</p></div><div><code>Entra ID</code><p>identités</p></div><div><code>Basic · Standard · Premium</code><p>web · installable · sécurité</p></div>
+<div><code>E3 · E5 · F3</code><p>grandes entreprises, terrain</p></div><div><code>tenant</code><p>espace isolé de l'organisation</p></div><div><code>admin global</code><p>2 à 4, avec MFA</p></div><div><code>TXT · MX · autodiscover · SPF</code><p>domaine personnalisé</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Prochain cours : Word.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

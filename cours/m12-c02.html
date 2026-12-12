@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PowerShell, un langage objet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m12-c02',module:'Initiation à PowerShell',chapter:'Cours 2',short:'Objets, propriétés et méthodes, Get-Member, types de valeurs, modifier un objet',quiz:[
+['Quelle différence fondamentale entre PowerShell et Bash ou CMD ?',['PowerShell est plus rapide','Les commandes PowerShell renvoient des objets, pas du texte','PowerShell ne fonctionne qu’en mode graphique','Aucune'],1,'On accède directement aux propriétés, sans découper du texte.'],
+['De quoi se compose un objet ?',['De lignes de texte','De propriétés (caractéristiques) et de méthodes (actions)','D’un nom uniquement','De fichiers'],1,'Comme un objet du quotidien : un feutre a une couleur et peut écrire.'],
+['Quelle commande révèle le type, les propriétés et les méthodes d’un objet ?',['Get-Help','Get-Member','Get-Command','Get-Object'],1,'Avec Get-Command et Get-Help, c’est l’une des trois commandes clés.'],
+['Comment utilise-t-on Get-Member ?',['Get-Member Get-Service','Get-Service | Get-Member','Get-Member -Service','Get-Service -Member'],1,'Elle reçoit par le pipeline les objets d’une commande.'],
+['Quel type accepte uniquement $true ou $false ?',['String','Int','Bool','DateTime'],2,'Le type est indiqué dans la colonne Definition de Get-Member.'],
+['Comment afficher seulement l’état du service Spooler ?',['Get-Service Spooler.Status','(Get-Service -Name Spooler).Status','Get-Service -Status Spooler','Status(Spooler)'],1,'Les parenthèses exécutent la commande, le point accède à la propriété.'],
+['Comment afficher toutes les propriétés d’un objet, et pas seulement celles affichées par défaut ?',['Get-LocalUser user01 -All','Get-LocalUser user01 | Select-Object *','Get-LocalUser user01 -Full','Get-LocalUser user01 | Get-Help'],1,'Format-List * fonctionne aussi.'],
+['Que fait (Get-Date).AddDays(2) ?',['Ajoute 2 jours à la date système','Renvoie la date dans 2 jours, sans modifier l’horloge','Affiche 2 dates','Erreur'],1,'Une méthode s’appelle avec un point et des parenthèses.'],
+['Quelle est la manière recommandée de modifier la description d’un compte local ?',['Modifier la propriété à la main','Set-LocalUser -Name user01 -Description "…"','Get-LocalUser -Description','New-LocalUser'],1,'Les verbes Set appliquent la modification au système.'],
+['Que fait [math]::Round(3.14159, 2) ?',['Erreur','Appelle la méthode statique Round de la classe Math : 3,14','Crée une variable math','Affiche pi'],1,'Les méthodes statiques s’appellent sur une classe avec ::.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Initiation à PowerShell · Cours 2</div>
+<h1>PowerShell, un langage objet</h1>
+<p class="lead">La grande force de PowerShell est que ses commandes ne renvoient pas du texte mais des objets : un service, un compte, un fichier, chacun avec ses caractéristiques et les actions qu'on peut lui appliquer. Ce cours explique ce qu'est un objet, comment l'examiner avec <code>Get-Member</code>, comment lire et modifier ses propriétés, et comment appeler ses méthodes.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 45 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer la différence entre un résultat texte et un objet ;</li>
+<li>examiner un objet avec <code>Get-Member</code> ;</li>
+<li>reconnaître les principaux types de valeurs ;</li>
+<li>lire et modifier une propriété ;</li>
+<li>appeler une méthode d'un objet.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="texte-objet" data-toc="Du texte aux objets">
+<h2>Du texte aux objets</h2>
+<p>Bash ou CMD renvoient du <b>texte</b> : pour en extraire une information, il faut découper les lignes avec <code>grep</code>, <code>cut</code> ou <code>findstr</code>. PowerShell renvoie des <b>objets</b> dont chaque information est rangée dans une propriété nommée.</p>
+<div class="cmp"><div><b>CMD : du texte</b><p><code>net user user01</code><br>Un bloc de lignes à lire ou à découper. Pour savoir si le compte est actif, il faut repérer la ligne « Compte : actif » et sa valeur, qui dépend de la langue du système.</p></div><div><b>PowerShell : un objet</b><p><code>(Get-LocalUser user01).Enabled</code><br>Renvoie directement <samp>True</samp> ou <samp>False</samp>, quelle que soit la langue, et la valeur s'utilise dans un test.</p></div></div>
+<div class="box def"><b>Objet</b>Représentation d'un élément du système (service, processus, compte, fichier, date…) regroupant des <b>propriétés</b>, ses caractéristiques, et des <b>méthodes</b>, les actions qu'on peut lui appliquer. Le <b>type</b> de l'objet (sa classe) détermine les propriétés et méthodes disponibles.</div>
+<p>On peut comparer un objet PowerShell à un objet du quotidien. Un feutre a des propriétés (marque, couleur, pointe, taille) et des méthodes (enlever le bouchon, écrire, remettre le bouchon). Un service Windows a des propriétés (nom, type de démarrage, état) et des méthodes (démarrer, arrêter).</p>
+<figure class="fig"><svg viewBox="0 0 760 220" role="img" aria-label="Structure d'un objet service">
+<defs><marker id="ar111" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="250" y="15" width="260" height="55" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="38">Objet service « Spooler »</text><text class="s-mono" x="380" y="58">ServiceController</text>
+<rect class="s-box" x="20" y="110" width="340" height="95" rx="10"/><text class="s-t" x="190" y="133">Propriétés</text>
+<text class="s-mono" x="190" y="157">Name = Spooler</text><text class="s-mono" x="190" y="175">Status = Running</text><text class="s-mono" x="190" y="193">StartType = Automatic</text>
+<rect class="s-box" x="400" y="110" width="340" height="95" rx="10"/><text class="s-t" x="570" y="133">Méthodes</text>
+<text class="s-mono" x="570" y="157">Start()</text><text class="s-mono" x="570" y="175">Stop()</text><text class="s-mono" x="570" y="193">Refresh()</text></g>
+<path class="s-ln" d="M330 70L220 108" marker-end="url(#ar111)"/><path class="s-ln" d="M430 70L540 108" marker-end="url(#ar111)"/>
+</svg><figcaption><b>Figure 1.1</b> — Un objet regroupe des valeurs (propriétés) et des actions (méthodes).</figcaption></figure>
+</section>
+
+<section class="ch" id="getmember" data-toc="Examiner un objet : Get-Member">
+<h2>Examiner un objet : Get-Member</h2>
+<p><code>Get-Member</code> reçoit par le <b>pipeline</b> (<code>|</code>, obtenu avec <kbd>AltGr</kbd>+<kbd>6</kbd>) les objets renvoyés par une commande. Elle affiche trois informations :</p>
+<ul>
+<li>le <b>type</b> de l'objet (<code>TypeName</code>) ;</li>
+<li>ses <b>propriétés</b> et ses <b>méthodes</b> (colonne <code>MemberType</code>) ;</li>
+<li>le type de valeur de chacune (colonne <code>Definition</code>).</li>
+</ul>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-Service | Get-Member&#10;&gt;   TypeName: System.ServiceProcess.ServiceController&#10;&gt;Name          MemberType    Definition&#10;&gt;----          ----------    ----------&#10;&gt;Refresh       Method        void Refresh()&#10;&gt;Start         Method        void Start(), void Start(string[] args)&#10;&gt;Stop          Method        void Stop()&#10;&gt;DisplayName   Property      string DisplayName {get;set;}&#10;&gt;MachineName   Property      string MachineName {get;set;}&#10;&gt;StartType     Property      System.ServiceProcess.ServiceStartMode StartType {get;}&#10;&gt;Status        Property      System.ServiceProcess.ServiceControllerStatus Status {get;}&#10;#seulement les propriétés, ou seulement les méthodes&#10;{PS C:\&gt;}Get-Service | Get-Member -MemberType Property&#10;{PS C:\&gt;}Get-LocalUser | Get-Member -MemberType Method"></div>
+<table class="stack"><thead><tr><th>MemberType</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="MemberType"><code>Property</code></td><td data-l="Signification">propriété de l'objet ; <code>{get;set;}</code> = lisible et modifiable, <code>{get;}</code> = lecture seule</td></tr>
+<tr><td data-l="MemberType"><code>Method</code></td><td data-l="Signification">action applicable à l'objet</td></tr>
+<tr><td data-l="MemberType"><code>AliasProperty</code></td><td data-l="Signification">autre nom d'une propriété (<code>Name</code> pour <code>ServiceName</code>)</td></tr>
+<tr><td data-l="MemberType"><code>ScriptProperty</code> / <code>NoteProperty</code></td><td data-l="Signification">propriété ajoutée par PowerShell (calculée ou fixe)</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Les trois commandes clés</b><code>Get-Command</code> pour trouver une commande, <code>Get-Help</code> pour apprendre à l'utiliser, <code>Get-Member</code> pour connaître les objets qu'elle renvoie. Avec ces trois commandes, on peut découvrir seul n'importe quel module.</div>
+</section>
+
+<section class="ch" id="types" data-toc="Les types de valeurs">
+<h2>Les types de valeurs</h2>
+<p>La valeur d'une propriété a toujours un <b>type</b>, qui détermine ce qu'elle peut contenir et ce qu'on peut en faire. Le connaître est indispensable pour la modifier ou la comparer.</p>
+<table class="stack"><thead><tr><th>Type</th><th>Contenu accepté</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Type"><code>String</code></td><td data-l="Contenu">chaîne de caractères Unicode, entre guillemets</td><td data-l="Exemple"><code>"Imprimante RH"</code></td></tr>
+<tr><td data-l="Type"><code>Int</code> (Int32)</td><td data-l="Contenu">entier de −2 147 483 648 à 2 147 483 647 (<code>Int64</code> au-delà)</td><td data-l="Exemple"><code>42</code></td></tr>
+<tr><td data-l="Type"><code>Bool</code></td><td data-l="Contenu">booléen : <code>$true</code> ou <code>$false</code></td><td data-l="Exemple"><code>Enabled</code></td></tr>
+<tr><td data-l="Type"><code>DateTime</code></td><td data-l="Contenu">date et heure</td><td data-l="Exemple"><code>LastLogon</code></td></tr>
+<tr><td data-l="Type"><code>Array</code></td><td data-l="Contenu">tableau de plusieurs valeurs, repérées par leur position</td><td data-l="Exemple"><code>@("a","b")</code></td></tr>
+<tr><td data-l="Type"><code>Object</code></td><td data-l="Contenu">un objet complet, avec ses propres propriétés</td><td data-l="Exemple"><code>ServicesDependedOn</code></td></tr>
+</tbody></table>
+<p>La propriété <code>Description</code> d'un compte local est de type <code>String</code> : elle n'accepte qu'une chaîne. <code>PasswordRequired</code> est de type <code>Bool</code> : elle n'accepte que <code>$true</code> ou <code>$false</code>. La valeur <code>$null</code> représente l'absence de valeur.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}(Get-LocalUser user01).Description.GetType().Name&#10;&gt;String&#10;{PS C:\&gt;}(Get-Date).GetType().FullName&#10;&gt;System.DateTime"></div>
+</section>
+
+<section class="ch" id="proprietes" data-toc="Lire et modifier les propriétés">
+<h2>Lire et modifier les propriétés</h2>
+<p>Par défaut, PowerShell n'affiche que quelques propriétés de chaque objet. Pour les voir toutes, on utilise <code>Select-Object *</code> ou <code>Format-List *</code>.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-Service -Name Spooler&#10;&gt;Status   Name     DisplayName&#10;&gt;------   ----     -----------&#10;&gt;Running  Spooler  Spouleur d'impression&#10;{PS C:\&gt;}Get-LocalUser -Name user01 | Select-Object *"></div>
+<p>Pour lire <b>une</b> propriété, on entoure la commande de <b>parenthèses</b> pour l'exécuter d'abord, puis on ajoute un <b>point</b> et le nom de la propriété.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}(Get-Service -Name Spooler).Status&#10;&gt;Running&#10;{PS C:\&gt;}(Get-Service -Name WSearch).DisplayName&#10;&gt;Windows Search&#10;#un objet dans une propriété : on enchaîne les points&#10;{PS C:\&gt;}(Get-Date).DayOfWeek&#10;&gt;Thursday"></div>
+<h3>Modifier une propriété</h3>
+<p>Pour modifier un objet du système, on utilise la cmdlet au verbe <b>Set</b> correspondante : on indique l'objet, la propriété (sous forme de paramètre) et la nouvelle valeur, du bon type. Il faut une console <b>administrateur</b>.</p>
+<div class="cb" data-sh="ps" data-code="#commande, objet, propriété, valeur de type String&#10;{PS C:\&gt;}Set-Service -Name WSearch -DisplayName &quot;Recherche Windows&quot;&#10;{PS C:\&gt;}Set-Service -Name WSearch -StartupType Manual&#10;{PS C:\&gt;}Set-LocalUser -Name user01 -Description &quot;Administrateur&quot;&#10;#vérifier&#10;{PS C:\&gt;}Get-LocalUser -Name user01 | Select-Object Name, Description"></div>
+<div class="box note"><b>Pourquoi Set plutôt que l'affectation directe ?</b>Une variable contenant un objet n'est qu'une <b>copie</b> à un instant donné : modifier sa propriété ne change rien sur le système. Les cmdlets <code>Set-…</code> appliquent réellement la modification.</div>
+</section>
+
+<section class="ch" id="methodes" data-toc="Les méthodes">
+<h2>Les méthodes</h2>
+<p>Les méthodes sont des <b>actions</b> : sur l'objet entier (démarrer un service) ou sur une valeur (convertir, calculer). On les appelle comme les propriétés, avec un point, suivi de parenthèses contenant les éventuels arguments, du type attendu.</p>
+<div class="cb" data-sh="ps" data-code="#objet, méthode, valeur&#10;{PS C:\&gt;}(Get-Date).AddDays(2)&#10;&gt;samedi 12 décembre 2026 10:15:32&#10;{PS C:\&gt;}(Get-Date).AddHours(-6).ToString(&quot;yyyy-MM-dd HH:mm&quot;)&#10;&gt;2026-12-10 04:15&#10;#arrêter un service par sa méthode (la cmdlet Stop-Service est préférable)&#10;{PS C:\&gt;}(Get-Service -Name Spooler).Stop()&#10;#méthodes des chaînes&#10;{PS C:\&gt;}&quot;srv-ad01&quot;.ToUpper()&#10;&gt;SRV-AD01&#10;{PS C:\&gt;}&quot;user01;user02;user03&quot;.Split(&quot;;&quot;)&#10;&gt;user01&#10;&gt;user02&#10;&gt;user03&#10;{PS C:\&gt;}&quot;  rapport.txt &quot;.Trim().Replace(&quot;.txt&quot;, &quot;.csv&quot;)&#10;&gt;rapport.csv"></div>
+<p>Le résultat d'une méthode peut servir d'argument à une cmdlet. Exemple : faire expirer un compte dans 48 heures.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Set-LocalUser -Name user01 -AccountExpires (Get-Date).AddDays(2)&#10;{PS C:\&gt;}Get-LocalUser -Name user01 | Select-Object Name, AccountExpires"></div>
+<h3>Méthodes statiques</h3>
+<p>Certaines méthodes s'appellent sur une <b>classe</b> .NET, sans objet : on écrit la classe entre crochets, suivie de <code>::</code>.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}[math]::Round(3.14159, 2)&#10;&gt;3,14&#10;{PS C:\&gt;}[datetime]::Now&#10;{PS C:\&gt;}[System.IO.Path]::GetExtension(&quot;C:\Rapports\bilan.xlsx&quot;)&#10;&gt;.xlsx"></div>
+<div class="box astuce"><b>Cmdlet ou méthode ?</b>Quand une cmdlet existe (<code>Stop-Service</code>, <code>Rename-Item</code>), préférez-la à la méthode : elle accepte <code>-WhatIf</code> et <code>-Confirm</code>, affiche des erreurs claires et fonctionne avec le pipeline. Les méthodes sont précieuses pour transformer des valeurs : dates, chaînes, calculs.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>objet</code><p>propriétés + méthodes</p></div><div><code>cmd | Get-Member</code><p>type, propriétés, méthodes</p></div><div><code>-MemberType Property</code><p>filtrer Get-Member</p></div><div><code>{get;set;}</code><p>propriété modifiable</p></div>
+<div><code>String · Int · Bool</code><p>chaîne, entier, $true/$false</p></div><div><code>DateTime · Array</code><p>date, tableau</p></div><div><code>(cmd).Propriété</code><p>lire une propriété</p></div><div><code>Select-Object *</code><p>toutes les propriétés</p></div>
+<div><code>Set-Service · Set-LocalUser</code><p>modifier l'objet système</p></div><div><code>(cmd).Méthode(arg)</code><p>appeler une méthode</p></div><div><code>(Get-Date).AddDays(2)</code><p>calcul sur une date</p></div><div><code>[math]::Round()</code><p>méthode statique</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Le format des dates et des nombres affichés dépend de la langue du système.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

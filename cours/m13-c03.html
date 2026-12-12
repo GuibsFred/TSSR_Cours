@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La virtualisation de serveurs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m13-c03',module:'Virtualisation de serveurs',chapter:'Cours 3',short:'Serveurs tour, rack, lame, hôte et SLAT, hyperviseurs, installation d’ESXi, gestion unitaire et centralisée',quiz:[
+['Quel format de serveur convient à une petite structure sans baie informatique ?',['Lame','Tour','Rack 1U','Châssis'],1,'Simple à installer, mais encombrant et bruyant.'],
+['Qu’apporte un châssis à lames ?',['Un écran intégré','Une forte densité : alimentation, ventilation et réseau mutualisés pour de nombreuses lames','Un hyperviseur gratuit','Rien de plus qu’un rack'],1,'Adapté aux grands datacenters.'],
+['À quoi sert le SLAT (EPT chez Intel, RVI chez AMD) ?',['À chiffrer les disques','À traduire matériellement les adresses mémoire des VM, sans double gestion logicielle','À accélérer le réseau','À démarrer en UEFI'],1,'Hyper-V l’exige ; tous les hyperviseurs récents en tirent parti.'],
+['Comment s’appelle le composant d’un hyperviseur qui crée et gère les VM ?',['Le BIOS','Le gestionnaire de machines virtuelles (VMM)','Le vSwitch','Le datastore'],1,'Il gère aussi le matériel, le réseau et le disque des VM.'],
+['Quelle mémoire minimale exige ESXi 8 ?',['2 Go','8 Go','64 Go','512 Mo'],1,'On en prévoit bien plus en production, pour les VM.'],
+['Quelle touche ouvre le menu de configuration de la console d’ESXi (DCUI) ?',['F1','F2','F11','Échap'],1,'F12 permet d’arrêter ou de redémarrer l’hôte.'],
+['Comment administre-t-on un ESXi seul ?',['En RDP','Avec un navigateur, via le Host Client : https://adresse-de-l-hote','Uniquement en ligne de commande','Avec Hyper-V Manager'],1,'Compte root et mot de passe définis à l’installation.'],
+['Quel produit centralise la gestion de plusieurs hôtes ESXi ?',['vCenter Server','Workstation','Host Client','esxcli'],0,'Il ajoute clusters, vMotion, haute disponibilité et modèles.'],
+['Comment regroupe-t-on des hôtes Hyper-V pour la haute disponibilité ?',['Avec vCenter','Dans un domaine AD et un cluster de basculement Windows, avec un stockage partagé','Avec Workstation','C’est impossible'],1,'SCVMM ou Windows Admin Center centralisent la gestion.'],
+['Quelle commande d’un shell ESXi liste les VM enregistrées sur l’hôte ?',['esxcli vm list','vim-cmd vmsvc/getallvms','Get-VM','virsh list'],1,'Get-VM est la commande Hyper-V (ou PowerCLI), virsh celle de KVM.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Virtualisation de serveurs · Cours 3</div>
+<h1>La virtualisation de serveurs</h1>
+<p class="lead">En production, la virtualisation repose sur des serveurs dédiés, équipés d'un hyperviseur de type 1 et administrés à distance. Ce cours décrit les éléments d'une telle infrastructure : le matériel hôte, les hyperviseurs du marché, les machines virtuelles, et les outils de gestion. Ces outils vont de la console d'un hôte isolé à la gestion centralisée d'un ensemble d'hôtes. Il détaille l'installation d'un hyperviseur VMware ESXi.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>choisir un format de serveur hôte ;</li>
+<li>vérifier les prérequis processeur et mémoire ;</li>
+<li>comparer les hyperviseurs de serveurs ;</li>
+<li>installer et administrer un hôte ESXi ;</li>
+<li>distinguer gestion d'un hôte unique et gestion globale.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="serveurs" data-toc="Les types de serveurs">
+<h2>Les types de serveurs</h2>
+<p>Les serveurs hôtes se répartissent en trois formats, de puissance, de densité et d'exigences d'installation croissantes.</p>
+<table class="stack"><thead><tr><th>Format</th><th>Caractéristiques</th><th>Contraintes</th><th>Pour qui</th></tr></thead><tbody>
+<tr><td data-l="Format"><b>Tour</b></td><td data-l="Caractéristiques">boîtier autonome, 1 ou 2 processeurs, jusqu'à plusieurs To de mémoire, se branche directement sur le réseau et un onduleur</td><td data-l="Contraintes">encombrant, bruyant, difficile à empiler</td><td data-l="Pour qui">petites structures sans salle serveur</td></tr>
+<tr><td data-l="Format"><b>Rack</b></td><td data-l="Caractéristiques">se fixe dans une baie 19 pouces ; hauteur en unités (1U = 4,45 cm) ; 1 à 4 processeurs</td><td data-l="Contraintes">baie, câblage organisé, alimentation et climatisation prévues</td><td data-l="Pour qui">PME, ETI, datacenters</td></tr>
+<tr><td data-l="Format"><b>Lame</b> (blade)</td><td data-l="Caractéristiques">serveurs compacts enfichés dans un <b>châssis</b> qui mutualise alimentation, ventilation, réseau et gestion</td><td data-l="Contraintes">investissement initial élevé, alimentation et refroidissement permanents et secourus</td><td data-l="Pour qui">grands datacenters à forte densité</td></tr>
+</tbody></table>
+<p>Les solutions <b>hyperconvergées</b> (HCI) vont plus loin : chaque nœud rack apporte à la fois calcul et stockage, et les disques de tous les nœuds forment un stockage partagé logiciel (vSAN, Storage Spaces Direct, Ceph dans Proxmox, Nutanix).</p>
+</section>
+
+<section class="ch" id="hote" data-toc="La machine hôte">
+<h2>La machine hôte</h2>
+<p>L'<b>hôte</b> est le serveur physique qui fournit les ressources. Les performances des VM dépendent directement de son matériel et de la façon dont l'hyperviseur l'exploite.</p>
+<table class="stack"><thead><tr><th>Fonction</th><th>Intel</th><th>AMD</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Fonction">Virtualisation du processeur</td><td data-l="Intel"><b>VT-x</b></td><td data-l="AMD"><b>AMD-V</b></td><td data-l="Rôle">exécuter les instructions des VM directement sur le processeur, sous contrôle de l'hyperviseur</td></tr>
+<tr><td data-l="Fonction">SLAT (traduction d'adresses de second niveau)</td><td data-l="Intel"><b>EPT</b></td><td data-l="AMD"><b>NPT / RVI</b></td><td data-l="Rôle">traduire en matériel les adresses mémoire des VM vers la mémoire physique, sans double gestion logicielle</td></tr>
+<tr><td data-l="Fonction">Virtualisation des entrées-sorties</td><td data-l="Intel"><b>VT-d</b></td><td data-l="AMD"><b>AMD-Vi</b> (IOMMU)</td><td data-l="Rôle">attribuer un périphérique PCIe (carte réseau, GPU) directement à une VM</td></tr>
+</tbody></table>
+<p>Sans SLAT, l'hyperviseur doit maintenir par logiciel des tables de correspondance entre la mémoire vue par chaque VM et la mémoire réelle (tables d'ombre), ce qui consomme mémoire et processeur. Avec SLAT, le processeur fait cette traduction lui-même.</p>
+<div class="box retiens"><b>Dimensionner un hôte</b>La <b>mémoire</b> est presque toujours la ressource qui limite le nombre de VM : additionnez la mémoire de toutes les VM, plus celle de l'hyperviseur, plus une marge. Les processeurs se partagent mieux : on dépasse couramment 4 vCPU par cœur physique pour des serveurs peu chargés. Vérifiez aussi que le serveur figure dans la <b>liste de compatibilité</b> de l'éditeur (VMware Compatibility Guide, catalogue Windows Server).</div>
+</section>
+
+<section class="ch" id="hyperviseurs" data-toc="Les hyperviseurs de serveurs">
+<h2>Les hyperviseurs de serveurs</h2>
+<table class="stack"><thead><tr><th>Solution</th><th>Hyperviseur</th><th>Points clés</th></tr></thead><tbody>
+<tr><td data-l="Solution"><b>VMware vSphere</b> (Broadcom)</td><td data-l="Hyperviseur">ESXi (ESX jusqu'à la version 4)</td><td data-l="Points clés">très répandu en entreprise, riche en fonctions ; vendu par abonnement dans VMware Cloud Foundation ou vSphere Foundation</td></tr>
+<tr><td data-l="Solution"><b>Microsoft Hyper-V</b></td><td data-l="Hyperviseur">Hyper-V, rôle de Windows Server (et fonctionnalité de Windows 10/11 Pro)</td><td data-l="Points clés">inclus dans la licence Windows Server ; l'édition Datacenter couvre un nombre illimité de VM Windows Server sur l'hôte</td></tr>
+<tr><td data-l="Solution"><b>Proxmox VE</b></td><td data-l="Hyperviseur">KVM (et conteneurs LXC), sur Debian</td><td data-l="Points clés">libre, interface web, clusters, Ceph intégré ; support payant optionnel</td></tr>
+<tr><td data-l="Solution"><b>XCP-ng</b> / Citrix Hypervisor</td><td data-l="Hyperviseur">Xen</td><td data-l="Points clés">XCP-ng est libre, géré par Xen Orchestra ; Citrix oriente le sien vers les bureaux virtuels</td></tr>
+<tr><td data-l="Solution"><b>KVM</b></td><td data-l="Hyperviseur">module du noyau Linux</td><td data-l="Points clés">intégré à toute distribution, piloté par <code>libvirt</code> (<code>virsh</code>, virt-manager) ; base de Proxmox, OpenStack, Nutanix AHV</td></tr>
+</tbody></table>
+<div class="box note"><b>Versions</b>Les générations d'ESXi en service vont de la 7 (fin de support en 2025) à la 8 et à la 9 (VMware Cloud Foundation 9). Microsoft ne publie plus d'Hyper-V Server gratuit depuis la version 2019 : Hyper-V s'utilise comme rôle de Windows Server 2022 ou 2025, de préférence en installation Core.</div>
+</section>
+
+<section class="ch" id="esxi" data-toc="Installer ESXi">
+<h2>Installer ESXi</h2>
+<p>Pour apprendre, ESXi s'installe aussi dans une VM de VMware Workstation : c'est la <b>virtualisation imbriquée</b>. Dans les réglages du processeur de la VM, cochez <b>Virtualize Intel VT-x/EPT or AMD-V/RVI</b>. L'image ISO se télécharge sur le portail de Broadcom, avec un compte.</p>
+<table class="stack"><thead><tr><th>Ressource</th><th>Minimum ESXi 8</th><th>Maquette conseillée</th></tr></thead><tbody>
+<tr><td data-l="Ressource">Processeur</td><td data-l="Minimum">2 cœurs, 64 bits, VT-x/AMD-V</td><td data-l="Maquette">2 processeurs de 2 cœurs</td></tr>
+<tr><td data-l="Ressource">Mémoire</td><td data-l="Minimum">8 Go</td><td data-l="Maquette">12 Go ou plus</td></tr>
+<tr><td data-l="Ressource">Disque de démarrage</td><td data-l="Minimum">32 Go (128 Go recommandés)</td><td data-l="Maquette">disque SCSI paravirtualisé, un seul fichier</td></tr>
+<tr><td data-l="Ressource">Réseau</td><td data-l="Minimum">une carte compatible</td><td data-l="Maquette">host-only ou pont, pour l'administration web</td></tr>
+</tbody></table>
+<ol class="steps">
+<li>Créez la VM en mode <b>Custom</b>, système invité <b>VMware ESXi</b> dans la version voulue, et associez l'ISO.</li>
+<li>Démarrez : l'installateur charge ses modules (<samp>Loading ESXi installer</samp>), puis affiche le processeur et la mémoire détectés. Validez avec <kbd>Entrée</kbd> et acceptez la licence avec <kbd>F11</kbd>.</li>
+<li>Choisissez le <b>disque</b> d'installation : il sera entièrement repartitionné.</li>
+<li>Sélectionnez la disposition du clavier, <b>French</b>, avant de saisir le mot de passe.</li>
+<li>Définissez le mot de passe <b>root</b> : au moins 7 caractères et trois types de caractères parmi majuscules, minuscules, chiffres et caractères spéciaux.</li>
+<li>Confirmez avec <kbd>F11</kbd> ; à la fin, retirez le média et redémarrez.</li>
+</ol>
+<p>Au démarrage, l'écran de la console (<b>DCUI</b>, interface utilisateur de la console directe) affiche l'adresse d'administration de l'hôte.</p>
+<table class="stack"><thead><tr><th>Touche</th><th>Action</th></tr></thead><tbody>
+<tr><td data-l="Touche"><kbd>F2</kbd></td><td data-l="Action">menu de configuration (après saisie du mot de passe root) : mot de passe, réseau de gestion (adresse IP fixe, VLAN, DNS, IPv6), test et redémarrage du réseau, disposition du clavier, <b>Troubleshooting Options</b> pour activer SSH ou le shell, réinitialisation de la configuration</td></tr>
+<tr><td data-l="Touche"><kbd>F12</kbd></td><td data-l="Action">arrêter ou redémarrer l'hôte (avec arrêt forcé des VM si besoin)</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Adresse fixe pour un hôte</b>Par défaut, le réseau de gestion est en DHCP. En production, fixez une adresse IP, un nom d'hôte et des serveurs DNS dans <b>Configure Management Network</b>, et créez l'enregistrement DNS de l'hôte (direct et inverse) : vCenter en a besoin.</div>
+<h3>Le Host Client</h3>
+<p>Un hôte ESXi seul s'administre avec un navigateur : <code>https://adresse-de-l-hote</code>, compte <code>root</code>. Le certificat est auto-signé par défaut, d'où l'avertissement du navigateur. Le volet gauche présente les trois éléments principaux : <b>Machines virtuelles</b>, <b>Stockage</b> et <b>Mise en réseau</b>. L'onglet <b>Gérer</b> regroupe le matériel, les licences, les paquets, les services, la sécurité et les utilisateurs ; l'onglet <b>Surveiller</b> affiche l'utilisation en temps réel.</p>
+<h3>La ligne de commande</h3>
+<p>Une fois SSH activé, le shell d'ESXi offre des commandes de diagnostic.</p>
+<div class="cb" data-sh="bash" data-code="{[root@esxi01:~]}esxcli system version get&#10;&gt;   Product: VMware ESXi&#10;&gt;   Version: 8.0.3&#10;{[root@esxi01:~]}esxcli network ip interface ipv4 get&#10;{[root@esxi01:~]}esxcli storage filesystem list&#10;#lister les VM, puis démarrer celle dont l'identifiant est 1&#10;{[root@esxi01:~]}vim-cmd vmsvc/getallvms&#10;{[root@esxi01:~]}vim-cmd vmsvc/power.on 1&#10;#passer l'hôte en mode maintenance&#10;{[root@esxi01:~]}esxcli system maintenanceMode set --enable true"></div>
+<div class="box danger"><b>SSH désactivé hors maintenance</b>Désactivez SSH et le shell une fois l'intervention terminée : un accès root à l'hyperviseur donne le contrôle de toutes les VM. Ne laissez jamais l'interface de gestion d'un hôte accessible depuis Internet.</div>
+</section>
+
+<section class="ch" id="vm" data-toc="Les machines virtuelles">
+<h2>Les machines virtuelles</h2>
+<p>Une VM est créée et hébergée par l'hyperviseur, dont elle dépend entièrement pour ses ressources. Elle se compose de :</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Sur ESXi</th><th>Sur Hyper-V</th></tr></thead><tbody>
+<tr><td data-l="Élément">Fichier de configuration matérielle</td><td data-l="ESXi"><code>.vmx</code></td><td data-l="Hyper-V"><code>.vmcx</code></td></tr>
+<tr><td data-l="Élément">Un fichier par disque virtuel</td><td data-l="ESXi"><code>.vmdk</code> (descripteur) + <code>-flat.vmdk</code> (données)</td><td data-l="Hyper-V"><code>.vhdx</code></td></tr>
+<tr><td data-l="Élément">Mémoire</td><td data-l="ESXi">mémoire de l'hôte + fichier d'échange <code>.vswp</code> créé au démarrage</td><td data-l="Hyper-V">mémoire de l'hôte, éventuellement dynamique</td></tr>
+<tr><td data-l="Élément">Processeurs virtuels</td><td data-l="ESXi">vCPU planifiés sur les cœurs physiques</td><td data-l="Hyper-V">processeurs virtuels</td></tr>
+<tr><td data-l="Élément">Cartes réseau virtuelles</td><td data-l="ESXi">vNIC (<code>vmxnet3</code>, <code>e1000e</code>) reliées à un vSwitch</td><td data-l="Hyper-V">cartes réseau reliées à un commutateur virtuel</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="gestion" data-toc="Gestion unique et gestion globale">
+<h2>Gestion unique et gestion globale</h2>
+<p>Chaque hyperviseur intègre un <b>gestionnaire de machines virtuelles</b> (VMM, <i>Virtual Machine Manager</i>). Il crée, modifie et supprime les VM, gère le matériel et les pilotes, les réseaux et l'espace disque des VM, et règle les fonctions de l'hyperviseur. On le pilote avec des outils graphiques, web ou en ligne de commande.</p>
+<div class="cmp"><div><b>Gestion unique : un hôte à la fois</b><p>VMware : <b>Host Client</b> (web) et <code>esxcli</code>.<br>Hyper-V : console <b>Gestionnaire Hyper-V</b> (MMC), PowerShell, Windows Admin Center.<br>Suffisant pour un ou deux hôtes indépendants.</p></div><div><b>Gestion globale : un ensemble d'hôtes</b><p>VMware : <b>vCenter Server</b> regroupe les hôtes en datacenters et en clusters.<br>Hyper-V : hôtes membres d'un <b>domaine AD</b> et d'un <b>cluster de basculement</b>, gérés par System Center VMM ou Windows Admin Center.<br>Proxmox : cluster de nœuds dans une même interface web.</p></div></div>
+<p>La gestion globale répartit la charge entre les hôtes et apporte la <b>tolérance aux pannes</b> : migration à chaud des VM d'un hôte à l'autre, redémarrage automatique des VM d'un hôte défaillant sur les autres. Elle suppose un <b>stockage partagé</b>, accessible par tous les hôtes (cours 7).</p>
+<figure class="fig"><svg viewBox="0 0 760 260" role="img" aria-label="Éléments d'une infrastructure de virtualisation">
+<defs><marker id="ar119" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="250" y="10" width="260" height="45" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="30">Gestion globale</text><text class="s-m" x="380" y="47">vCenter · cluster Hyper-V</text>
+<rect class="s-box" x="20" y="90" width="230" height="160" rx="10"/><text class="s-t" x="135" y="110">Hôte 1</text>
+<rect class="s-box s-dash" x="35" y="120" width="95" height="35" rx="6"/><text class="s-m" x="82" y="142">VM</text><rect class="s-box s-dash" x="140" y="120" width="95" height="35" rx="6"/><text class="s-m" x="187" y="142">VM</text>
+<rect class="s-box" x="35" y="165" width="200" height="35" rx="6"/><text class="s-m" x="135" y="187">Hyperviseur + VMM</text>
+<rect class="s-box" x="35" y="208" width="200" height="32" rx="6"/><text class="s-m" x="135" y="229">Matériel</text>
+<rect class="s-box" x="265" y="90" width="230" height="160" rx="10"/><text class="s-t" x="380" y="110">Hôte 2</text>
+<rect class="s-box s-dash" x="280" y="120" width="95" height="35" rx="6"/><text class="s-m" x="327" y="142">VM</text><rect class="s-box s-dash" x="385" y="120" width="95" height="35" rx="6"/><text class="s-m" x="432" y="142">VM</text>
+<rect class="s-box" x="280" y="165" width="200" height="35" rx="6"/><text class="s-m" x="380" y="187">Hyperviseur + VMM</text>
+<rect class="s-box" x="280" y="208" width="200" height="32" rx="6"/><text class="s-m" x="380" y="229">Matériel</text>
+<rect class="s-box" x="510" y="90" width="230" height="160" rx="10"/><text class="s-t" x="625" y="110">Hôte 3</text>
+<rect class="s-box s-dash" x="525" y="120" width="95" height="35" rx="6"/><text class="s-m" x="572" y="142">VM</text><rect class="s-box s-dash" x="630" y="120" width="95" height="35" rx="6"/><text class="s-m" x="677" y="142">VM</text>
+<rect class="s-box" x="525" y="165" width="200" height="35" rx="6"/><text class="s-m" x="625" y="187">Hyperviseur + VMM</text>
+<rect class="s-box" x="525" y="208" width="200" height="32" rx="6"/><text class="s-m" x="625" y="229">Matériel</text></g>
+<path class="s-ln" d="M300 55L150 88" marker-end="url(#ar119)"/><path class="s-ln" d="M380 55L380 88" marker-end="url(#ar119)"/><path class="s-ln" d="M460 55L610 88" marker-end="url(#ar119)"/>
+</svg><figcaption><b>Figure 6.1</b> — Chaque hôte a son hyperviseur et son VMM ; l'outil de gestion globale les pilote ensemble.</figcaption></figure>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>tour · rack · lame</code><p>formats de serveurs</p></div><div><code>HCI</code><p>calcul et stockage dans chaque nœud</p></div><div><code>VT-x · AMD-V</code><p>virtualisation du processeur</p></div><div><code>EPT · RVI (SLAT)</code><p>traduction mémoire matérielle</p></div>
+<div><code>ESXi · Hyper-V · KVM · Xen</code><p>hyperviseurs de serveurs</p></div><div><code>F2 · F12</code><p>DCUI : configurer, arrêter</p></div><div><code>https://hôte</code><p>Host Client ESXi</p></div><div><code>esxcli · vim-cmd</code><p>shell ESXi</p></div>
+<div><code>.vmx · .vmdk · .vswp</code><p>fichiers d'une VM ESXi</p></div><div><code>VMM</code><p>gestion des VM d'un hôte</p></div><div><code>vCenter</code><p>gestion globale VMware</p></div><div><code>cluster de basculement</code><p>gestion globale Hyper-V</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les prérequis indiqués sont ceux d'ESXi 8 ; consultez la documentation de la version installée.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

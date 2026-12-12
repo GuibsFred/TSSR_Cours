@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La gestion du réseau</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m13-c06',module:'Virtualisation de serveurs',chapter:'Cours 6',short:'VLAN 802.1Q, ports access et trunk, vSwitch standard et distribué, groupes de ports, VMkernel, vmnic, teaming, vNIC',quiz:[
+['Quelle norme définit le marquage des trames par un identifiant de VLAN ?',['802.3af','802.1Q','802.11ac','802.1X'],1,'Elle insère une étiquette de 4 octets dans l’en-tête Ethernet.'],
+['Combien d’identifiants de VLAN utilisables le champ VLAN ID de 12 bits permet-il ?',['255','1 à 4094','65535','1 à 1024'],1,'0 et 4095 sont réservés.'],
+['Quel type de port de commutateur transporte plusieurs VLAN étiquetés ?',['Access','Trunk','Console','Miroir'],1,'Un port access n’appartient qu’à un seul VLAN, sans étiquette.'],
+['Comment doit être configuré le port du commutateur physique relié à un ESXi qui étiquette lui-même les VLAN sur ses groupes de ports ?',['En access sur le VLAN 1','En trunk, avec tous les VLAN utilisés','Désactivé','En miroir'],1,'C’est le mode VST (Virtual Switch Tagging).'],
+['Quelle est la portée d’un vSphere Standard Switch (VSS) ?',['Tout le datacenter','Un seul hôte ESXi','Tout le cluster','Une seule VM'],1,'Il se configure hôte par hôte.'],
+['Où se gère un vSphere Distributed Switch (VDS) ?',['Sur chaque ESXi','Dans vCenter, pour tous les hôtes qui y sont rattachés','Dans le BIOS','Dans la VM'],1,'Sa configuration est identique sur tous les hôtes.'],
+['À quoi sert un port VMkernel ?',['À connecter les VM','Aux flux de l’hyperviseur : gestion, vMotion, stockage IP, FT, vSAN','À la console de la VM','À rien'],1,'Les VM se connectent à des groupes de ports « machine virtuelle ».'],
+['Comment s’appellent les cartes réseau physiques d’un ESXi dans vSphere ?',['vNIC','vmnic','vmk','eth'],1,'vmk désigne les interfaces VMkernel, vNIC les cartes des VM.'],
+['Que procure un teaming de deux vmnic en actif/passif ?',['Le double du débit','La tolérance à la panne d’une carte','Un VLAN supplémentaire','Le chiffrement'],1,'En actif/actif, la charge est en plus répartie.'],
+['Quel type de carte réseau virtuelle offre les meilleures performances à une VM sous vSphere ?',['E1000','VMXNET3 (paravirtualisée)','Flexible','Vlance'],1,'Elle demande les VMware Tools, inclus dans les systèmes récents.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Virtualisation de serveurs · Cours 6</div>
+<h1>La gestion du réseau</h1>
+<p class="lead">Un hôte ESXi transporte sur quelques câbles le trafic de dizaines de VM et ses propres flux : gestion, migration, stockage. Pour les séparer et les protéger, on combine les VLAN des commutateurs physiques et les commutateurs virtuels de vSphere. Ce cours rappelle le fonctionnement des VLAN, puis décrit les composants réseau de vSphere et la façon de les organiser.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 55 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer le marquage 802.1Q et les ports access et trunk ;</li>
+<li>distinguer vSwitch standard et distribué ;</li>
+<li>créer des groupes de ports pour les VM et pour le VMkernel ;</li>
+<li>regrouper des cartes physiques (teaming) ;</li>
+<li>planifier le câblage réseau d'un hôte.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="vlan" data-toc="Les VLAN">
+<h2>Les VLAN</h2>
+<div class="box def"><b>VLAN</b>Un VLAN (LAN virtuel) est un réseau logique indépendant, créé sur un ou plusieurs commutateurs. Seuls les équipements d'un même VLAN communiquent directement ; entre deux VLAN, il faut passer par un routeur ou un pare-feu.</div>
+<p>La segmentation en VLAN :</p>
+<ul>
+<li>accroît la <b>sécurité</b>, en isolant par exemple les postes, les serveurs et la téléphonie ;</li>
+<li>améliore les <b>performances</b> en réduisant la taille des domaines de diffusion ;</li>
+<li>permet de <b>prioriser</b> certains flux, comme la voix ;</li>
+<li>optimise l'usage du matériel, puisqu'un même commutateur sert plusieurs réseaux.</li>
+</ul>
+<p>Elle demande des commutateurs compatibles et une configuration rigoureuse. L'appartenance à un VLAN se fait le plus souvent par <b>port</b> du commutateur (VLAN de niveau 1). Elle peut aussi dépendre de l'adresse MAC (niveau 2) ou IP (niveau 3) de l'équipement.</p>
+
+<h3>Le marquage 802.1Q</h3>
+<p>Pour qu'une trame garde son VLAN en circulant entre équipements, la norme <b>IEEE 802.1Q</b> insère dans l'en-tête Ethernet une étiquette (tag) de 4 octets, entre l'adresse MAC source et le champ type.</p>
+<table class="stack"><thead><tr><th>Champ</th><th>Taille</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Champ">TPID</td><td data-l="Taille">16 bits</td><td data-l="Contenu">valeur <code>0x8100</code>, qui signale une trame étiquetée</td></tr>
+<tr><td data-l="Champ">Priorité (PCP)</td><td data-l="Taille">3 bits</td><td data-l="Contenu">0 à 7, pour la qualité de service 802.1p</td></tr>
+<tr><td data-l="Champ">DEI (ex-CFI)</td><td data-l="Taille">1 bit</td><td data-l="Contenu">trame éligible à l'abandon en cas de congestion</td></tr>
+<tr><td data-l="Champ">VLAN ID</td><td data-l="Taille">12 bits</td><td data-l="Contenu">numéro du VLAN, de <b>1 à 4094</b></td></tr>
+</tbody></table>
+
+<h3>Ports access et trunk</h3>
+<table class="stack"><thead><tr><th>Type de port</th><th>Usage</th><th>VLAN</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Access</b></td><td data-l="Usage">raccorde un équipement terminal (poste, imprimante)</td><td data-l="VLAN">un seul, trames <b>non étiquetées</b> : le commutateur retire l'étiquette avant de remettre la trame</td></tr>
+<tr><td data-l="Type"><b>Trunk</b></td><td data-l="Usage">relie deux commutateurs, ou un commutateur et un serveur compatible 802.1Q (comme un ESXi)</td><td data-l="VLAN">plusieurs, trames <b>étiquetées</b> ; un VLAN natif peut passer sans étiquette</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ios" data-code="#port vers un poste : access, VLAN 10&#10;{SW1(config)#}interface GigabitEthernet0/5&#10;{SW1(config-if)#}switchport mode access&#10;{SW1(config-if)#}switchport access vlan 10&#10;#port vers un ESXi : trunk avec les VLAN de l’infrastructure&#10;{SW1(config)#}interface GigabitEthernet0/24&#10;{SW1(config-if)#}switchport mode trunk&#10;{SW1(config-if)#}switchport trunk allowed vlan 10,20,30,40"></div>
+<p>Un équipement terminal compatible 802.1Q (pilote de carte réseau, système d'exploitation, téléphone IP, hyperviseur) choisit lui-même le VLAN de ses trames. Il doit alors être relié à un port en mode <b>trunk</b>.</p>
+</section>
+
+<section class="ch" id="composants" data-toc="Les composants réseau de vSphere">
+<h2>Les composants réseau de vSphere</h2>
+<table class="stack"><thead><tr><th>Composant</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Composant"><b>vmnic</b> (pNIC)</td><td data-l="Rôle">carte réseau <b>physique</b> de l'hôte (vmnic0, vmnic1…) ; elle sert de lien montant (uplink) à un seul vSwitch</td></tr>
+<tr><td data-l="Composant"><b>vSwitch</b></td><td data-l="Rôle">commutateur logiciel de l'hyperviseur, qui relie les ports virtuels aux vmnic</td></tr>
+<tr><td data-l="Composant"><b>Groupe de ports</b></td><td data-l="Rôle">ensemble de ports d'un vSwitch qui partagent une configuration : VLAN, sécurité, teaming</td></tr>
+<tr><td data-l="Composant"><b>Port VMkernel</b> (vmk0, vmk1…)</td><td data-l="Rôle">interface IP de l'<b>hyperviseur lui-même</b> : gestion, vMotion, stockage IP, FT, vSAN, réplication</td></tr>
+<tr><td data-l="Composant"><b>vNIC</b></td><td data-l="Rôle">carte réseau <b>virtuelle</b> d'une VM, connectée à un groupe de ports « machine virtuelle »</td></tr>
+</tbody></table>
+
+<h3>Le vSphere Standard Switch (VSS)</h3>
+<p>Le VSS est géré <b>indépendamment sur chaque hôte</b>. À l'installation, ESXi crée <code>vSwitch0</code>, relié à la carte réseau utilisée pendant l'installation. Il porte deux groupes de ports :</p>
+<ul>
+<li><b>Management Network</b> : le port VMkernel <code>vmk0</code>, qui porte l'adresse IP de gestion de l'hôte ;</li>
+<li><b>VM Network</b> : le groupe de ports des machines virtuelles.</li>
+</ul>
+<p>Un vSwitch peut avoir plusieurs vmnic et plusieurs groupes de ports, mais une vmnic n'appartient qu'à un seul vSwitch. Deux VM placées dans des groupes de ports de VLAN différents ne communiquent pas directement, même sur le même vSwitch.</p>
+
+<h3>Le vSphere Distributed Switch (VDS)</h3>
+<p>Le VDS est un objet <b>commun à plusieurs hôtes</b>, créé et géré dans <b>vCenter</b>. Sa configuration est définie une fois et appliquée à tous les hôtes rattachés. Une VM déplacée par vMotion retrouve donc exactement le même réseau, avec ses statistiques et ses réglages de port.</p>
+<div class="cmp"><div><b>Standard (VSS)</b><p>Un par hôte, configuré hôte par hôte. Disponible partout, même sans vCenter. Risque d'incohérence entre hôtes : un nom de groupe de ports mal saisi fait échouer vMotion.</p></div><div><b>Distribué (VDS)</b><p>Un pour tout le datacenter, géré par vCenter. Configuration homogène, contrôle de trafic (NIOC), LACP, NetFlow, mise en miroir de ports. Réservé aux éditions de licence supérieures.</p></div></div>
+
+<h3>Groupes de ports : machine virtuelle et VMkernel</h3>
+<table class="stack"><thead><tr><th>Type</th><th>Utilisation</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Machine virtuelle</b> (VM Network)</td><td data-l="Utilisation">réseaux auxquels se connectent les vNIC des VM : production, DMZ, invités…</td></tr>
+<tr><td data-l="Type"><b>VMkernel</b></td><td data-l="Utilisation">besoins de l'infrastructure : gestion, vMotion, iSCSI ou NFS, FT, vSAN ; chaque port porte une adresse IP et les services cochés</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#lister cartes physiques, vSwitches et interfaces VMkernel&#10;{[root@esxi01:~]}esxcli network nic list&#10;{[root@esxi01:~]}esxcli network vswitch standard list&#10;{[root@esxi01:~]}esxcli network ip interface ipv4 get&#10;#créer un vSwitch, lui ajouter une carte et un groupe de ports VLAN 20&#10;{[root@esxi01:~]}esxcli network vswitch standard add --vswitch-name=vSwitch1&#10;{[root@esxi01:~]}esxcli network vswitch standard uplink add --uplink-name=vmnic2 --vswitch-name=vSwitch1&#10;{[root@esxi01:~]}esxcli network vswitch standard portgroup add --portgroup-name=PROD --vswitch-name=vSwitch1&#10;{[root@esxi01:~]}esxcli network vswitch standard portgroup set --portgroup-name=PROD --vlan-id=20"></div>
+<div class="cb" data-sh="bash" data-code="#créer un port VMkernel pour vMotion avec une IP fixe&#10;{[root@esxi01:~]}esxcli network vswitch standard portgroup add --portgroup-name=vMotion --vswitch-name=vSwitch1&#10;{[root@esxi01:~]}esxcli network ip interface add --interface-name=vmk1 --portgroup-name=vMotion&#10;{[root@esxi01:~]}esxcli network ip interface ipv4 set --interface-name=vmk1 --type=static --ipv4=10.0.30.11 --netmask=255.255.255.0&#10;{[root@esxi01:~]}esxcli network ip interface tag add --interface-name=vmk1 --tagname=VMotion&#10;#tester la liaison depuis cette interface&#10;{[root@esxi01:~]}vmkping -I vmk1 10.0.30.12"></div>
+</section>
+
+<section class="ch" id="teaming" data-toc="Le regroupement de cartes">
+<h2>Le regroupement de cartes (teaming)</h2>
+<p>Relier <b>au moins deux vmnic</b> au même vSwitch, si possible branchées sur deux commutateurs physiques différents, apporte :</p>
+<ul>
+<li>la <b>tolérance aux pannes</b> : si une carte, un câble ou un commutateur tombe, le trafic bascule sur l'autre (mode actif/passif) ;</li>
+<li>la <b>répartition de charge</b> : en mode actif/actif, les flux se répartissent entre les cartes ;</li>
+<li>une adresse unique pour un port VMkernel, quelle que soit la carte utilisée.</li>
+</ul>
+<p>Le teaming se configure en ajoutant plusieurs cartes à la création d'un vSwitch, ou en ajoutant des cartes à un vSwitch existant. Il se règle ensuite au niveau du vSwitch ou de chaque groupe de ports, qui peut fixer son propre ordre des cartes actives et en attente.</p>
+<table class="stack"><thead><tr><th>Politique de répartition</th><th>Fonctionnement</th></tr></thead><tbody>
+<tr><td data-l="Politique"><b>Par port virtuel d'origine</b> (par défaut)</td><td data-l="Fonctionnement">chaque port du vSwitch, donc chaque vNIC, est attaché à une vmnic ; simple et sans configuration du commutateur</td></tr>
+<tr><td data-l="Politique"><b>Par hachage de l'adresse MAC source</b></td><td data-l="Fonctionnement">la vmnic est choisie d'après l'adresse MAC de la VM</td></tr>
+<tr><td data-l="Politique"><b>Par hachage IP</b></td><td data-l="Fonctionnement">la vmnic dépend des adresses IP source et destination de chaque flux ; exige un agrégat (EtherChannel ou LACP) côté commutateur</td></tr>
+<tr><td data-l="Politique"><b>Selon la charge réelle</b> (VDS seulement)</td><td data-l="Fonctionnement">déplace les ports d'une carte saturée vers une carte moins chargée</td></tr>
+<tr><td data-l="Politique"><b>Ordre de basculement explicite</b></td><td data-l="Fonctionnement">pas de répartition : la carte suivante n'est utilisée qu'en cas de panne de la précédente</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#ajouter une deuxième carte et définir actif/passif&#10;{[root@esxi01:~]}esxcli network vswitch standard uplink add --uplink-name=vmnic3 --vswitch-name=vSwitch1&#10;{[root@esxi01:~]}esxcli network vswitch standard policy failover set --vswitch-name=vSwitch1 --active-uplinks=vmnic2 --standby-uplinks=vmnic3&#10;{[root@esxi01:~]}esxcli network vswitch standard policy failover get --vswitch-name=vSwitch1"></div>
+</section>
+
+<section class="ch" id="vnic" data-toc="Les cartes des VM">
+<h2>Les cartes réseau des VM (vNIC)</h2>
+<p>Chaque VM reçoit une ou plusieurs vNIC, connectées ou non à un groupe de ports de type machine virtuelle. Le modèle de carte émulée compte :</p>
+<table class="stack"><thead><tr><th>Modèle</th><th>Caractéristiques</th></tr></thead><tbody>
+<tr><td data-l="Modèle"><b>VMXNET3</b></td><td data-l="Caractéristiques">carte <b>paravirtualisée</b>, la plus performante et la moins gourmande en processeur ; pilote fourni par les VMware Tools (ou intégré aux noyaux Linux récents) ; le choix à privilégier</td></tr>
+<tr><td data-l="Modèle"><b>E1000e</b></td><td data-l="Caractéristiques">émule une carte Intel connue de tous les systèmes ; utile pendant l'installation d'un système sans pilote VMXNET3</td></tr>
+<tr><td data-l="Modèle">E1000, Vlance, Flexible</td><td data-l="Caractéristiques">anciens modèles, pour des systèmes invités hérités</td></tr>
+</tbody></table>
+<p>Les groupes de ports offrent aussi des <b>règles de sécurité</b> :</p>
+<ul>
+<li><b>mode promiscuité</b> : la VM voit tout le trafic du groupe de ports, utile pour une sonde ;</li>
+<li><b>modifications d'adresse MAC</b> et <b>transmissions forgées</b> : la VM peut-elle changer son adresse MAC ?</li>
+</ul>
+<p>Ces règles sont à <b>refuser</b> par défaut, sauf besoin précis.</p>
+</section>
+
+<section class="ch" id="vlan-virtuel" data-toc="VLAN et planification">
+<h2>VLAN et planification du réseau</h2>
+<p>Dans vSphere, l'étiquette VLAN peut être posée à trois endroits.</p>
+<table class="stack"><thead><tr><th>Mode</th><th>Qui étiquette</th><th>Port du commutateur physique</th></tr></thead><tbody>
+<tr><td data-l="Mode"><b>EST</b> (External Switch Tagging)</td><td data-l="Qui">le commutateur physique ; le groupe de ports a le VLAN 0</td><td data-l="Port">access, un seul VLAN pour tout le trafic de la carte</td></tr>
+<tr><td data-l="Mode"><b>VST</b> (Virtual Switch Tagging), le plus courant</td><td data-l="Qui">le vSwitch, selon le VLAN de chaque <b>groupe de ports</b> (1 à 4094)</td><td data-l="Port"><b>trunk</b> avec tous les VLAN des groupes de ports</td></tr>
+<tr><td data-l="Mode"><b>VGT</b> (Virtual Guest Tagging)</td><td data-l="Qui">le système invité de la VM ; le groupe de ports a le VLAN 4095 (tous les VLAN)</td><td data-l="Port">trunk</td></tr>
+</tbody></table>
+<p>Un hôte dispose généralement de plusieurs cartes réseau. Recensez les besoins : réseau des VM, gestion, vMotion, stockage iSCSI ou NFS, FT. Décidez ensuite lesquels regrouper et lesquels isoler, physiquement ou par VLAN. Le stockage et vMotion, gourmands et sensibles, méritent leurs propres cartes ou au moins leurs propres VLAN.</p>
+<figure class="fig"><svg viewBox="0 0 760 330" role="img" aria-label="Exemple de câblage réseau d'un hôte ESXi">
+<defs><marker id="ar122" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box s-dash" x="15" y="10" width="730" height="215" rx="12"/><text class="s-m" x="60" y="30">ESXi</text>
+<rect class="s-box" x="40" y="45" width="95" height="40" rx="6"/><text class="s-m" x="87" y="70">VM 1</text>
+<rect class="s-box" x="145" y="45" width="95" height="40" rx="6"/><text class="s-m" x="192" y="70">VM 2</text>
+<rect class="s-box" x="40" y="100" width="200" height="34" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-m" x="140" y="122">PROD · VLAN 20 (VM)</text>
+<rect class="s-box" x="270" y="100" width="210" height="34" rx="6"/><text class="s-m" x="375" y="122">Gestion vmk0 · VLAN 10</text>
+<rect class="s-box" x="500" y="100" width="110" height="34" rx="6"/><text class="s-m" x="555" y="122">vMotion vmk1</text>
+<rect class="s-box" x="620" y="100" width="115" height="34" rx="6"/><text class="s-m" x="677" y="122">iSCSI vmk2</text>
+<rect class="s-box" x="40" y="150" width="440" height="30" rx="6"/><text class="s-t" x="260" y="170">vSwitch0</text>
+<rect class="s-box" x="500" y="150" width="235" height="30" rx="6"/><text class="s-t" x="617" y="170">vSwitch1</text>
+<rect class="s-box" x="120" y="190" width="80" height="26" rx="5"/><text class="s-mono" x="160" y="208">vmnic0</text>
+<rect class="s-box" x="320" y="190" width="80" height="26" rx="5"/><text class="s-mono" x="360" y="208">vmnic1</text>
+<rect class="s-box" x="515" y="190" width="80" height="26" rx="5"/><text class="s-mono" x="555" y="208">vmnic2</text>
+<rect class="s-box" x="640" y="190" width="80" height="26" rx="5"/><text class="s-mono" x="680" y="208">vmnic3</text>
+<rect class="s-box" x="80" y="265" width="160" height="40" rx="8"/><text class="s-t" x="160" y="290">Commutateur 1</text>
+<rect class="s-box" x="280" y="265" width="160" height="40" rx="8"/><text class="s-t" x="360" y="290">Commutateur 2</text>
+<rect class="s-box" x="520" y="265" width="200" height="40" rx="8"/><text class="s-t" x="620" y="290">Réseau de stockage</text>
+<text class="s-m" x="260" y="250">trunk VLAN 10, 20</text></g>
+<path class="s-ln" d="M87 85L87 98"/><path class="s-ln" d="M192 85L192 98"/>
+<path class="s-ln" d="M140 134L140 148"/><path class="s-ln" d="M375 134L375 148"/><path class="s-ln" d="M555 134L555 148"/><path class="s-ln" d="M677 134L677 148"/>
+<path class="s-ln" d="M160 180L160 188"/><path class="s-ln" d="M360 180L360 188"/><path class="s-ln" d="M555 180L555 188"/><path class="s-ln" d="M680 180L680 188"/>
+<path class="s-ln" d="M160 216L160 263" marker-end="url(#ar122)"/><path class="s-ln" d="M360 216L360 263" marker-end="url(#ar122)"/>
+<path class="s-ln" d="M555 216L590 263" marker-end="url(#ar122)"/><path class="s-ln" d="M680 216L650 263" marker-end="url(#ar122)"/>
+</svg><figcaption><b>Figure 5.1</b> — vSwitch0 regroupe deux cartes reliées à deux commutateurs (teaming), en trunk pour les VLAN de gestion et de production ; vSwitch1 isole vMotion et le stockage.</figcaption></figure>
+<div class="box astuce"><b>Ne vous coupez pas la branche</b>Modifier le VLAN ou les cartes du groupe de ports de gestion depuis le Host Client peut couper votre propre accès. Prévoyez l'accès à la console DCUI (écran ou carte de gestion à distance du serveur), qui permet de restaurer la configuration réseau de gestion.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>802.1Q</code><p>étiquette VLAN de 4 octets</p></div><div><code>VLAN 1–4094</code><p>identifiants utilisables</p></div><div><code>access · trunk</code><p>un VLAN · plusieurs VLAN étiquetés</p></div><div><code>vmnic</code><p>carte physique de l'hôte</p></div>
+<div><code>VSS</code><p>vSwitch standard, par hôte</p></div><div><code>VDS</code><p>vSwitch distribué, géré par vCenter</p></div><div><code>VM Network</code><p>groupe de ports des VM</p></div><div><code>vmk0, vmk1…</code><p>ports VMkernel de l'hyperviseur</p></div>
+<div><code>teaming</code><p>tolérance de panne et répartition</p></div><div><code>VMXNET3</code><p>vNIC paravirtualisée</p></div><div><code>EST · VST · VGT</code><p>où se pose l'étiquette VLAN</p></div><div><code>vmkping -I vmk1</code><p>tester un réseau VMkernel</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Le cours suivant traite du stockage, qui s'appuie sur les ports VMkernel vus ici.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

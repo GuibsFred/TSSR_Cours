@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installation de Windows</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m02-c02',module:'Système client Microsoft',chapter:'Cours 2',short:'Installation de Windows',quiz:[
+['Quel fichier du support d’installation contient le système à déployer sur le disque ?',['boot.wim','install.wim (ou install.esd)','setup.exe','bootmgr'],1,'install.wim contient une ou plusieurs éditions de Windows ; boot.wim contient le mini-système (Windows PE) qui lance l’installation.'],
+['Quelle puce Windows 11 exige-t-il ?',['TPM 1.2','TPM 2.0','Une puce Wi-Fi 6','Aucune'],1,'TPM 2.0, avec un micrologiciel UEFI et le démarrage sécurisé.'],
+['Combien de mémoire vive faut-il au minimum pour Windows 11 ?',['1 Go','2 Go','4 Go','8 Go'],2,'4 Go au minimum, 64 Go de stockage, processeur 64 bits de 2 cœurs à 1 GHz figurant dans la liste de compatibilité.'],
+['Pourquoi un système 64 bits est-il préféré ?',['Il occupe moins de place','Il gère plus de 4 Go de mémoire et impose des pilotes signés','Il ne demande pas de licence','Il démarre sans micrologiciel'],1,'Un système 32 bits est limité à environ 4 Go de mémoire ; le 64 bits apporte aussi le démarrage sécurisé UEFI et des pilotes signés.'],
+['Quel type d’installation choisit-on pour une installation propre ?',['Mise à niveau','Personnalisée','Réparer l’ordinateur','Réinitialiser'],1,'« Personnalisée : installer uniquement Windows » efface et recrée le système.'],
+['Sur un disque GPT, quelle partition contient le chargeur de démarrage ?',['La partition Windows (C:)','La partition système EFI (FAT32)','La partition de récupération','La partition MSR'],1,'La partition système EFI, d’environ 100 Mo, formatée en FAT32, contient le gestionnaire de démarrage lu par l’UEFI.'],
+['Comment s’appelle l’assistant de configuration au premier démarrage ?',['WinPE','OOBE','BIOS','DISM'],1,'OOBE (Out-Of-Box Experience) : région, clavier, réseau, compte, confidentialité.'],
+['Quels outils USMT capturent puis restaurent l’état utilisateur ?',['backup / restore','scanstate / loadstate','robocopy / xcopy','sysprep / dism'],1,'scanstate capture profils, fichiers et paramètres sur l’ancien poste ; loadstate les restaure sur le nouveau.'],
+['Que fait l’Enregistreur d’actions utilisateur (psr) ?',['Il sauvegarde le disque','Il enregistre chaque clic avec une capture d’écran pour documenter une procédure','Il installe les pilotes','Il active Windows'],1,'psr produit une archive avec les captures et la description de chaque action : utile pour rédiger une procédure ou montrer un problème.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Système client Microsoft · Cours 2</div>
+<h1>Installation de Windows</h1>
+<p class="lead">Vérifier que le matériel convient, comprendre le contenu du support, choisir entre installation propre et mise à niveau, dérouler l'installation, configurer le poste au premier démarrage, puis transférer l'environnement de l'utilisateur depuis son ancien poste. C'est le déroulé complet d'une installation de poste client.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Théorie et procédure</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>vérifier les prérequis matériels de Windows 11 et de Windows 10 ;</li>
+<li>expliquer le contenu d'un support d'installation (boot.wim, install.wim) ;</li>
+<li>choisir entre installation propre et mise à niveau ;</li>
+<li>dérouler une installation et reconnaître les partitions créées ;</li>
+<li>réaliser la configuration initiale et la configuration de base d'un poste ;</li>
+<li>préparer la migration des données et paramètres d'un utilisateur.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="prerequis" data-toc="Les prérequis matériels">
+<h2>Les prérequis matériels</h2>
+
+<h3>Windows 11 et Windows 10</h3>
+<p>Avant tout, on vérifie que la machine peut accueillir le système. Ces chiffres sont des <b>minimums</b> : avec les mises à jour et les logiciels de travail, il faut prévoir plus, en particulier de mémoire vive et d'espace disque pour les données. Les exigences de Windows 11 sont nettement plus strictes que celles de Windows 10, surtout pour la sécurité.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Windows 11 (minimum)</th><th>Windows 10 (pour mémoire)</th></tr></thead><tbody>
+<tr><td data-l="Élément">Processeur</td><td data-l="Windows 11">64 bits, 2 cœurs, 1 GHz, présent dans la liste de compatibilité (en pratique Intel 8<sup>e</sup> génération, AMD Ryzen 2000 et suivants)</td><td data-l="Windows 10">1 GHz, 32 ou 64 bits</td></tr>
+<tr><td data-l="Élément">Mémoire vive</td><td data-l="Windows 11">4 Go (8 Go conseillés)</td><td data-l="Windows 10">1 Go (32 bits) · 2 Go (64 bits)</td></tr>
+<tr><td data-l="Élément">Stockage</td><td data-l="Windows 11">64 Go</td><td data-l="Windows 10">16 Go (32 bits) · 32 Go (64 bits)</td></tr>
+<tr><td data-l="Élément">Micrologiciel</td><td data-l="Windows 11">UEFI avec démarrage sécurisé (<i>Secure Boot</i>)</td><td data-l="Windows 10">BIOS ou UEFI</td></tr>
+<tr><td data-l="Élément">Sécurité</td><td data-l="Windows 11"><b>TPM 2.0</b></td><td data-l="Windows 10">non exigé</td></tr>
+<tr><td data-l="Élément">Affichage</td><td data-l="Windows 11">carte compatible DirectX 12, écran 720p de plus de 9 pouces</td><td data-l="Windows 10">800 × 600</td></tr>
+<tr><td data-l="Élément">Compte</td><td data-l="Windows 11">Internet et compte Microsoft pour l'édition Famille</td><td data-l="Windows 10">compte local possible</td></tr>
+</tbody></table>
+
+<h3>32 ou 64 bits ?</h3>
+<p>L'architecture 64 bits est l'aboutissement de l'évolution du matériel : les composants échangent plus de données, plus vite. Pour en profiter, le système doit lui aussi être en 64 bits.</p>
+<div class="cmp">
+<div><h4>32 bits (x86)</h4><p>Ne peut adresser qu'environ <b>4 Go</b> de mémoire. Encore possible avec Windows 10, mais réservé à du matériel ancien.</p></div>
+<div><h4>64 bits (x64, ARM64)</h4><p>Gère bien plus de 4 Go de mémoire, permet le <b>démarrage sécurisé UEFI</b> et n'accepte que des <b>pilotes signés</b> et approuvés par Microsoft, ce qui réduit les écrans bleus. Windows 11 n'existe qu'en 64 bits.</p></div>
+</div>
+
+<h3>BIOS, UEFI et TPM</h3>
+<div class="box def"><b>UEFI</b>Micrologiciel moderne de la carte mère, successeur du BIOS. Il démarre sur des disques partitionnés en <b>GPT</b> et propose le <b>démarrage sécurisé</b> (<i>Secure Boot</i>), qui refuse de lancer un chargeur de démarrage non signé : un logiciel malveillant ne peut pas se glisser avant Windows.</div>
+<div class="box def"><b>TPM</b>Le <i>Trusted Platform Module</i> est une puce (ou une fonction du processeur) qui stocke des clés de chiffrement de façon sûre. Il sert à BitLocker, à Windows Hello et au démarrage mesuré. Sur une machine virtuelle, on ajoute un <b>TPM virtuel</b> ; dans VMware Workstation, cela impose de chiffrer la VM.</div>
+
+<h3>Vérifier un poste</h3>
+<p>L'application <b>Contrôle d'intégrité du PC</b> indique si un poste peut passer à Windows 11. On peut aussi vérifier chaque point :</p>
+<div class="cb" data-sh="cmd" data-code="#informations système : « Mode BIOS : UEFI », « État du démarrage sécurisé »&#10;{C:\&gt;}msinfo32&#10;#console de gestion du TPM&#10;{C:\&gt;}tpm.msc"></div>
+<div class="cb" data-sh="ps" data-code="#état de la puce TPM (console administrateur)&#10;Get-Tpm&#10;&gt;TpmPresent : True&#10;&gt;TpmReady   : True&#10;#le démarrage sécurisé est-il actif ?&#10;Confirm-SecureBootUEFI&#10;&gt;True"></div>
+</section>
+
+<section class="ch" id="support" data-toc="Le support d'installation">
+<h2>Le support d'installation</h2>
+
+<h3>Deux images WIM</h3>
+<p>Installer Windows, c'est copier sur le disque un ensemble de <b>fichiers système</b>. Ils sont rangés dans une archive appelée <b>image</b>, au format <b>WIM</b> (<i>Windows Imaging Format</i>). Le support d'installation, dans son dossier <code>sources</code>, en contient deux :</p>
+<div class="cmp">
+<div><h4>boot.wim</h4><p>Un mini-système très léger, <b>Windows PE</b> (<i>Preinstallation Environment</i>), chargé en mémoire au démarrage. C'est lui qui affiche l'assistant d'installation et qui sait partitionner, formater et copier les fichiers, avant même que Windows soit présent sur le disque.</p></div>
+<div><h4>install.wim (ou install.esd)</h4><p>Le système à déployer, plusieurs gigaoctets. Une seule image contient plusieurs <b>éditions</b> (Famille, Pro, Éducation…), repérées par un <b>index</b>. Le format ESD est une variante plus compressée.</p></div>
+</div>
+<div class="cb" data-sh="cmd" data-code="#lister les éditions contenues dans l'image (support monté en D:)&#10;{C:\&gt;}dism /Get-WimInfo /WimFile:D:\sources\install.wim&#10;&gt;Index : 1   Nom : Windows 11 Famille&#10;&gt;Index : 5   Nom : Windows 11 Professionnel&#10;&gt;Index : 6   Nom : Windows 11 Professionnel N"></div>
+
+<h3>Les supports possibles</h3>
+<table class="stack"><thead><tr><th>Support</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Support"><b>Fichier ISO</b></td><td data-l="Usage">image d'un DVD, téléchargée sur le site de Microsoft. On la monte dans une machine virtuelle, ou par double-clic dans Windows pour explorer son contenu comme un DVD</td></tr>
+<tr><td data-l="Support"><b>Clé USB amorçable</b></td><td data-l="Usage">8 Go minimum ; créée avec l'outil de création de support de Microsoft, ou avec un utilitaire libre comme Rufus à partir d'un ISO</td></tr>
+<tr><td data-l="Support"><b>Le réseau</b></td><td data-l="Usage">en entreprise, les postes démarrent sur le réseau (PXE) et un serveur de déploiement leur fournit les images ; vu plus loin dans la formation</td></tr>
+<tr><td data-l="Support"><b>DVD</b></td><td data-l="Usage">la méthode historique, pratiquement disparue</td></tr>
+</tbody></table>
+<div class="box danger"><b>L'édition N</b>Les éditions « N » (pour l'Europe) sont livrées sans certains composants multimédias, à la suite d'une décision de la Commission européenne. On peut les ajouter ensuite (« Media Feature Pack »), mais autant choisir la bonne édition dès le départ.</div>
+</section>
+
+<section class="ch" id="types" data-toc="Installation propre ou mise à niveau ?">
+<h2>Installation propre ou mise à niveau ?</h2>
+<h3>Les deux méthodes</h3>
+<div class="cmp">
+<div><h4>Installation propre (personnalisée)</h4><p>Sur un disque neuf, ou après effacement de l'ancien système. Résultat sain et maîtrisé. C'est le choix par défaut du technicien, en particulier en renouvellement de parc. Les données de l'utilisateur sont sauvegardées avant, puis restaurées.</p></div>
+<div><h4>Mise à niveau (sur place)</h4><p>Windows est installé par-dessus l'existant, en gardant applications, paramètres et fichiers. Pratique pour passer de Windows 10 à Windows 11 sur un poste compatible, ou quand une application ne peut pas être réinstallée faute de sources. Mais un système instable le restera.</p></div>
+</div>
+<h3>Les limites de la mise à niveau</h3>
+<ul>
+<li>Pas de passage direct de XP ou Vista vers une version récente.</li>
+<li>Pas de passage de 32 à 64 bits.</li>
+<li>Le passage vers une édition « inférieure » (de Pro à Famille) impose une réinstallation.</li>
+</ul>
+<div class="box retiens"><b>Toujours sauvegarder d'abord</b>Quelle que soit la méthode, on sauvegarde les données de l'utilisateur avant de commencer. Une installation propre efface le disque ; une mise à niveau peut échouer.</div>
+</section>
+
+<section class="ch" id="installation" data-toc="Le déroulement de l'installation">
+<h2>Le déroulement de l'installation</h2>
+
+<h3>Les étapes</h3>
+<ol class="steps">
+<li><b>Démarrer sur le support.</b> On choisit le support dans le menu de démarrage du micrologiciel (touche F12, F11 ou Échap selon le constructeur), ou on modifie l'ordre de démarrage. Le message « Press any key to boot from CD or DVD » demande d'appuyer sur une touche : Windows PE se charge depuis boot.wim.</li>
+<li><b>Langue et clavier.</b> Langue, format de l'heure, disposition du clavier (Français, AZERTY), puis « Installer maintenant » (et non « Réparer l'ordinateur »). Erreur fréquente : un clavier QWERTY qui fausse le mot de passe.</li>
+<li><b>Clé de produit et édition.</b> Saisir la clé, ou « Je n'ai pas de clé de produit » pour activer plus tard, pendant le délai de grâce. Si la machine contient une licence OEM dans son micrologiciel, l'édition est choisie automatiquement ; sinon, on la choisit dans la liste.</li>
+<li><b>Contrat de licence.</b> Lire et accepter le CLUF.</li>
+<li><b>Type d'installation.</b> « Personnalisé : installer uniquement Windows (avancé) » pour une installation propre ; « Mise à niveau » seulement si l'installation a été lancée depuis un Windows existant.</li>
+<li><b>Choix du disque.</b> On sélectionne l'espace non alloué : l'assistant crée les partitions nécessaires et formate le volume système en NTFS. On peut supprimer d'anciennes partitions ici, en connaissance de cause. Si aucun disque n'apparaît, il manque un pilote de stockage : « Charger un pilote ».</li>
+<li><b>Copie et redémarrages.</b> Copie et décompression de l'image, installation des fonctionnalités et des mises à jour, puis plusieurs redémarrages automatiques. Le support peut être retiré : tout est maintenant sur le disque.</li>
+<li><b>Premier démarrage.</b> L'ordinateur démarre sur le disque et lance l'assistant de configuration initiale (OOBE).</li>
+</ol>
+
+<h3>Les partitions créées sur un disque GPT</h3>
+<figure class="fig"><svg viewBox="0 0 640 140" role="img" aria-label="Partitions créées par l'installation de Windows sur un disque GPT">
+<rect class="s-box" x="20" y="30" width="90" height="60" rx="6" style="stroke:var(--ac)"/><text class="s-t" x="65" y="55" text-anchor="middle">EFI</text><text class="s-m" x="65" y="73" text-anchor="middle">100 Mo · FAT32</text>
+<rect class="s-box" x="115" y="30" width="60" height="60" rx="6"/><text class="s-t" x="145" y="55" text-anchor="middle">MSR</text><text class="s-m" x="145" y="73" text-anchor="middle">16 Mo</text>
+<rect class="s-box" x="180" y="30" width="330" height="60" rx="6"/><text class="s-t" x="345" y="55" text-anchor="middle">Windows (C:)</text><text class="s-m" x="345" y="73" text-anchor="middle">NTFS · système, programmes, profils</text>
+<rect class="s-box" x="515" y="30" width="105" height="60" rx="6"/><text class="s-t" x="567" y="55" text-anchor="middle">Récupération</text><text class="s-m" x="567" y="73" text-anchor="middle">≈ 700 Mo · WinRE</text>
+<text class="s-m" x="20" y="118">EFI : chargeur de démarrage lu par l'UEFI · MSR : réservée à Windows · Récupération : outils de réparation</text>
+</svg><figcaption><b>Figure 4.1</b> — Installation UEFI sur un disque GPT : quatre partitions, dont une seule visible (C:).</figcaption></figure>
+<p>Sur un ancien poste en BIOS, le disque est partitionné en <b>MBR</b> : une partition « Réservé au système » d'environ 500 Mo, puis C:. Le partitionnement est détaillé dans le cours sur la gestion du stockage.</p>
+</section>
+
+<section class="ch" id="oobe" data-toc="La configuration initiale">
+<h2>La configuration initiale</h2>
+
+<h3>L'assistant OOBE</h3>
+<p>Au premier démarrage, l'assistant <b>OOBE</b> (<i>Out-Of-Box Experience</i>) personnalise le système :</p>
+<table class="stack"><thead><tr><th>Écran</th><th>Choix recommandé</th></tr></thead><tbody>
+<tr><td data-l="Écran">Région et clavier</td><td data-l="Choix">France, Français ; une seconde disposition seulement si besoin</td></tr>
+<tr><td data-l="Écran">Réseau</td><td data-l="Choix">l'édition Famille exige une connexion. Sur Pro, sans Internet : « Je n'ai pas Internet », puis « Continuer avec l'installation limitée »</td></tr>
+<tr><td data-l="Écran">Type de configuration</td><td data-l="Choix">« pour une organisation » (domaine, Microsoft Entra ID) ou « pour un usage personnel »</td></tr>
+<tr><td data-l="Écran">Nom de l'appareil</td><td data-l="Choix">selon la convention de nommage de l'entreprise, par exemple <code>PC-COMPTA-012</code></td></tr>
+<tr><td data-l="Écran">Compte</td><td data-l="Choix">compte Microsoft, compte professionnel, ou compte local (mot de passe et trois questions de sécurité). Convention fréquente : initiale du prénom suivie du nom</td></tr>
+<tr><td data-l="Écran">Confidentialité</td><td data-l="Choix">désactiver ce qui n'est pas nécessaire : historique des activités, localisation, reconnaissance vocale en ligne, identifiant de publicité, expériences personnalisées ; données de diagnostic au niveau de base</td></tr>
+</tbody></table>
+
+<h3>La configuration de base du poste</h3>
+<table class="stack"><thead><tr><th>Étape</th><th>Ce qu'on fait</th></tr></thead><tbody>
+<tr><td data-l="Étape"><b>Mises à jour</b></td><td data-l="Action">Windows Update jusqu'à ce qu'il n'y ait plus rien à installer, y compris les mises à jour facultatives de pilotes ; plusieurs redémarrages possibles</td></tr>
+<tr><td data-l="Étape"><b>Pilotes</b></td><td data-l="Action">Gestionnaire de périphériques (<code>devmgmt.msc</code>) : aucun point d'exclamation jaune ; sinon, pilotes du constructeur. En machine virtuelle : installer les <b>VMware Tools</b> (pilotes graphique, réseau, souris), puis redémarrer et éjecter le lecteur</td></tr>
+<tr><td data-l="Étape"><b>Activation</b></td><td data-l="Action">Paramètres › Système › Activation, ou <code>slmgr /xpr</code></td></tr>
+<tr><td data-l="Étape"><b>Sécurité</b></td><td data-l="Action">Microsoft Defender actif, pare-feu activé, BitLocker selon la politique de l'entreprise, compte administrateur distinct du compte de travail</td></tr>
+<tr><td data-l="Étape"><b>Réseau et nom</b></td><td data-l="Action">vérifier l'adresse IP (<code>ipconfig</code>), renommer le poste si besoin, joindre le domaine ; redémarrage après le renommage</td></tr>
+<tr><td data-l="Étape"><b>Applications</b></td><td data-l="Action">suite bureautique, navigateur, logiciels métier, selon le catalogue de l'entreprise, idéalement par un outil de déploiement</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#renommer le poste puis redémarrer (console administrateur)&#10;Rename-Computer -NewName PC-COMPTA-012 -Restart"></div>
+<div class="box astuce"><b>Machine virtuelle : prendre un instantané</b>Une fois la configuration de base terminée, un <b>instantané</b> (<i>snapshot</i>) de la VM permet d'y revenir à tout moment. On peut le prendre VM éteinte (à froid) ou allumée (à chaud).</div>
+
+<h3>Documenter avec l'Enregistreur d'actions</h3>
+<p>L'<b>Enregistreur d'actions utilisateur</b> (<code>psr</code>, tapé dans la recherche Windows) enregistre chaque clic avec une capture d'écran et une description. Il produit une archive ZIP qu'on peut joindre à un ticket ou utiliser pour rédiger une procédure. Microsoft l'a annoncé comme obsolète au profit de l'Outil Capture d'écran, mais il reste présent sur de nombreux postes.</p>
+
+<h3>Automatiser</h3>
+<p>Répondre aux mêmes questions sur cent postes n'a pas de sens. En entreprise, on utilise un fichier de réponses (<code>autounattend.xml</code>), des images préparées avec Sysprep, ou un déploiement piloté par le cloud (Windows Autopilot). Ces techniques sont l'objet du cours sur la capture et le déploiement d'images.</p>
+</section>
+
+<section class="ch" id="migration" data-toc="La migration vers un nouveau poste">
+<h2>La migration vers un nouveau poste</h2>
+
+<h3>Ce qu'il faut transférer</h3>
+<p>Lors d'un renouvellement de parc, l'utilisateur doit retrouver son environnement de travail pour ne pas perdre en productivité. On fait l'inventaire de ce qu'il faut transférer :</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Comment le transférer</th></tr></thead><tbody>
+<tr><td data-l="Élément">Fichiers et dossiers</td><td data-l="Comment">idéalement déjà sur un serveur ou dans OneDrive ; sinon solution de sauvegarde de l'entreprise, outil « Sauvegarde et restauration (Windows 7) » toujours présent, Historique des fichiers, ou copie avec <code>robocopy</code></td></tr>
+<tr><td data-l="Élément">Comptes et profils</td><td data-l="Comment">fond d'écran, favoris, signatures de messagerie, configuration des logiciels : USMT</td></tr>
+<tr><td data-l="Élément">Applications</td><td data-l="Comment">réinstallées proprement sur le nouveau poste (pas copiées), avec leurs licences</td></tr>
+<tr><td data-l="Élément">Pilotes, imprimantes, polices</td><td data-l="Comment">pilotes du nouveau matériel ; imprimantes et polices spécifiques à réinstaller</td></tr>
+</tbody></table>
+
+<h3>USMT : scanstate et loadstate</h3>
+<p><b>USMT</b> (<i>User State Migration Tool</i>), fourni avec le kit de déploiement Windows (ADK), s'utilise en deux temps : <code>scanstate</code> capture l'état sur l'ancien poste, <code>loadstate</code> le restaure sur le nouveau. Des fichiers XML décrivent ce qu'il faut migrer.</p>
+<table class="stack"><thead><tr><th>Option</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>\\srv-fic\migration\PC-COMPTA-012</code></td><td data-l="Rôle">le magasin de migration, ici un partage réseau, un dossier par poste</td></tr>
+<tr><td data-l="Option"><code>/i:migdocs.xml</code></td><td data-l="Rôle">règles : les documents de l'utilisateur</td></tr>
+<tr><td data-l="Option"><code>/i:migapp.xml</code></td><td data-l="Rôle">règles : les paramètres des applications courantes</td></tr>
+<tr><td data-l="Option"><code>/o</code></td><td data-l="Rôle">écrase un magasin existant du même nom</td></tr>
+<tr><td data-l="Option"><code>/c</code></td><td data-l="Rôle">continue malgré les erreurs non bloquantes (fichier verrouillé…)</td></tr>
+<tr><td data-l="Option"><code>/l:scan.log</code></td><td data-l="Rôle">journal à consulter en cas de problème</td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="#sur l'ancien poste : capture&#10;{C:\&gt;}scanstate \\srv-fic\migration\PC-COMPTA-012 /i:migdocs.xml /i:migapp.xml /o /c /l:scan.log&#10;#sur le nouveau poste, une fois les applications installées : restauration&#10;{C:\&gt;}loadstate \\srv-fic\migration\PC-COMPTA-012 /i:migdocs.xml /i:migapp.xml /c /l:load.log"></div>
+<div class="box retiens"><b>L'ordre compte</b>USMT migre les réglages, pas les programmes. On installe donc les applications sur le nouveau poste <b>avant</b> d'exécuter <code>loadstate</code> : les paramètres restaurés s'appliquent alors à des applications présentes, qui ne les écraseront pas.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>TPM 2.0 · UEFI</code><p>exigés par Windows 11</p></div><div><code>4 Go · 64 Go</code><p>mémoire et stockage minimum</p></div><div><code>boot.wim</code><p>Windows PE, l'installateur</p></div><div><code>install.wim</code><p>le système, plusieurs éditions</p></div>
+<div><code>Personnalisée</code><p>installation propre</p></div><div><code>EFI · MSR · C: · WinRE</code><p>partitions GPT</p></div><div><code>OOBE</code><p>configuration initiale</p></div><div><code>scanstate · loadstate</code><p>migration USMT</p></div>
+</div>
+<h3>Quiz : 9 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de postes et de serveurs de ce cours sont des exemples. Prérequis selon la documentation publiée par Microsoft à la date de rédaction.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

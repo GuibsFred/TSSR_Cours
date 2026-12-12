@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La gestion du stockage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m02-c05',module:'Système client Microsoft',chapter:'Cours 5',short:'La gestion du stockage',quiz:[
+['Dans quel ordre prépare-t-on un disque neuf ?',['Formater, partitionner, initialiser, monter','Initialiser, partitionner, formater, monter','Monter, formater, initialiser, partitionner','Partitionner, initialiser, monter, formater'],1,'On choisit la table de partitionnement, on crée les partitions, on installe un système de fichiers, puis on attribue une lettre ou un dossier.'],
+['Combien de partitions principales un disque MBR peut-il référencer ?',['2','4 (ou 3 principales + 1 étendue)','128','Illimité'],1,'Le MBR ne prévoit que 4 entrées. Pour aller au-delà, une partition étendue contient des lecteurs logiques.'],
+['Quelle limite de taille de disque impose le MBR ?',['32 Go','2 To environ','256 To','Aucune'],1,'Au-delà d’environ 2,2 To, il faut GPT.'],
+['Quel micrologiciel lit une table GPT pour démarrer ?',['BIOS','UEFI','POST','CMOS'],1,'GPT est lié à l’UEFI ; MBR au BIOS.'],
+['Vous étendez un volume avec l’espace d’un second disque. Que fait Windows ?',['Il refuse','Il convertit les disques en disques dynamiques et crée un volume fractionné','Il crée un RAID 1','Il formate le second disque en FAT32'],1,'Seul un disque dynamique permet à un volume de s’étendre sur plusieurs disques.'],
+['Quel système de fichiers choisir pour une clé USB qui doit transporter un fichier de 6 Go et être lue sur Windows et macOS ?',['FAT32','exFAT','NTFS','ReFS'],1,'FAT32 limite les fichiers à 4 Go ; exFAT lève cette limite et reste lisible par la plupart des systèmes.'],
+['Quelle fonction NTFS n’existe pas en FAT32 ?',['Les noms longs','Les permissions (ACL)','Les dossiers','Les lettres de lecteur'],1,'NTFS gère les ACL, le chiffrement EFS, la compression, la journalisation ; FAT32 n’a aucune sécurité.'],
+['Que fait la commande diskpart clean ?',['Défragmente le disque','Efface la table de partitionnement du disque sélectionné : toutes ses partitions disparaissent','Vide la corbeille','Supprime les fichiers temporaires'],1,'clean agit sur le disque sélectionné : vérifiez toujours avec list disk et detail disk avant de l’utiliser.'],
+['Quelle cmdlet renomme le volume C: en « System » ?',['Rename-Item C:','Set-Volume -DriveLetter C -NewFileSystemLabel System','Format-Volume C','Set-Partition -NewDriveLetter System'],1,'Set-Volume modifie le nom de volume sans toucher aux données.'],
+['Quel est l’avantage du format VHDX sur VHD ?',['Il est lisible sous DOS','Il gère des disques jusqu’à 64 To et résiste mieux aux coupures de courant','Il ne nécessite pas de système de fichiers','Il est toujours plus petit'],1,'VHD est limité à 2 To ; VHDX va jusqu’à 64 To et journalise ses métadonnées.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Système client Microsoft · Cours 5</div>
+<h1>La gestion du stockage</h1>
+<p class="lead">Ajouter un disque, le partitionner, le formater, lui attribuer une lettre : des gestes quotidiens du technicien. Ce cours présente les supports de stockage, les tables de partitionnement MBR et GPT, les disques de base et dynamiques, les systèmes de fichiers, les disques durs virtuels, puis les trois outils de Windows pour tout cela : la console graphique, diskpart et PowerShell.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>décrire les étapes de préparation d'un disque ;</li>
+<li>distinguer MBR et GPT, disque de base et disque dynamique ;</li>
+<li>reconnaître les partitions créées par l'installation de Windows ;</li>
+<li>choisir entre FAT32, exFAT, NTFS et ReFS ;</li>
+<li>créer et monter un disque dur virtuel ;</li>
+<li>gérer disques et volumes avec la Gestion des disques, diskpart et PowerShell.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="supports" data-toc="Les supports de stockage">
+<h2>Les supports de stockage</h2>
+
+<h3>Les familles de supports</h3>
+<p>La mémoire vive (RAM) s'efface à l'extinction : pour conserver le système, les logiciels et les données, il faut un stockage <b>persistant</b>.</p>
+<table class="stack"><thead><tr><th>Support</th><th>Principe</th><th>À retenir</th></tr></thead><tbody>
+<tr><td data-l="Support"><b>Disque dur (HDD)</b></td><td data-l="Principe">plateaux magnétiques en rotation et tête de lecture</td><td data-l="À retenir">grande capacité à bas prix, lent, sensible aux chocs ; archivage, NAS</td></tr>
+<tr><td data-l="Support"><b>SSD SATA</b></td><td data-l="Principe">mémoire flash, sans pièce mobile</td><td data-l="À retenir">beaucoup plus rapide qu'un HDD, limité par l'interface SATA (≈ 550 Mo/s)</td></tr>
+<tr><td data-l="Support"><b>SSD NVMe</b></td><td data-l="Principe">mémoire flash reliée en PCI Express (format M.2)</td><td data-l="À retenir">plusieurs Go/s ; le standard des postes actuels</td></tr>
+<tr><td data-l="Support"><b>Amovibles</b></td><td data-l="Principe">clés USB, cartes SD, disques externes</td><td data-l="À retenir">pratiques, faciles à perdre : à chiffrer (BitLocker To Go)</td></tr>
+<tr><td data-l="Support"><b>Réseau et cloud</b></td><td data-l="Principe">partages SMB, NAS, OneDrive</td><td data-l="À retenir">centralisés et sauvegardés ; voir le cours sur le partage de ressources</td></tr>
+</tbody></table>
+
+<h3>La recette : quatre étapes</h3>
+<ol class="steps">
+<li><b>Initialiser</b> : choisir la table de partitionnement du disque (MBR ou GPT).</li>
+<li><b>Partitionner</b> : découper le disque en une ou plusieurs partitions.</li>
+<li><b>Formater</b> : installer un système de fichiers dans chaque partition.</li>
+<li><b>Monter</b> : attribuer une lettre de lecteur (E:) ou un point de montage (un dossier vide d'un volume NTFS).</li>
+</ol>
+<p>Une fois formatée et montée, une partition devient un <b>volume</b> utilisable dans l'Explorateur.</p>
+</section>
+
+<section class="ch" id="partitions" data-toc="Le partitionnement">
+<h2>Le partitionnement</h2>
+
+<h3>Partition et table de partitionnement</h3>
+<div class="box def"><b>Partitionner</b>Séparer un disque en plusieurs portions logiques, étanches et indépendantes. Le système voit chaque partition comme un disque à part : on peut en formater une sans toucher aux autres.</div>
+<p>La <b>table de partitionnement</b> est le sommaire du disque : elle indique où commence et où finit chaque partition, et son type. Deux formats existent.</p>
+
+<h3>MBR et GPT</h3>
+<table class="stack"><thead><tr><th>Critère</th><th>MBR (<i>Master Boot Record</i>)</th><th>GPT (<i>GUID Partition Table</i>)</th></tr></thead><tbody>
+<tr><td data-l="Critère">Âge</td><td data-l="MBR">format historique (1983)</td><td data-l="GPT">format actuel</td></tr>
+<tr><td data-l="Critère">Emplacement</td><td data-l="MBR">premier secteur du disque (512 octets), une seule copie : fragile</td><td data-l="GPT">début du disque, avec une <b>copie de secours</b> à la fin et un contrôle d'intégrité</td></tr>
+<tr><td data-l="Critère">Lu par</td><td data-l="MBR">le <b>BIOS</b></td><td data-l="GPT">l'<b>UEFI</b></td></tr>
+<tr><td data-l="Critère">Partitions</td><td data-l="MBR">4 principales, ou 3 principales et 1 étendue</td><td data-l="GPT">128 sous Windows</td></tr>
+<tr><td data-l="Critère">Taille de disque</td><td data-l="MBR">environ 2,2 To au maximum</td><td data-l="GPT">sans limite pratique</td></tr>
+<tr><td data-l="Critère">Démarrage de Windows</td><td data-l="MBR">32 et 64 bits, BIOS</td><td data-l="GPT">64 bits et UEFI ; <b>obligatoire pour Windows 11</b></td></tr>
+</tbody></table>
+<p>Un disque GPT commence par un « MBR de protection » : un vieil outil qui ne connaît que MBR voit ainsi un disque occupé, et non vide.</p>
+
+<h3>Partitions principales, étendue et lecteurs logiques</h3>
+<p>Avec MBR, la table n'a que 4 entrées. Pour dépasser quatre zones, on transforme la quatrième en <b>partition étendue</b> : une enveloppe qui ne contient pas de données elle-même, mais autant de <b>lecteurs logiques</b> que nécessaire.</p>
+<figure class="fig"><svg viewBox="0 0 640 130" role="img" aria-label="Disque MBR avec trois partitions principales et une partition étendue contenant trois lecteurs logiques">
+<rect class="s-box" x="20" y="30" width="110" height="56" rx="6"/><text class="s-t" x="75" y="55" text-anchor="middle">Principale 1</text><text class="s-m" x="75" y="73" text-anchor="middle">C:</text>
+<rect class="s-box" x="136" y="30" width="110" height="56" rx="6"/><text class="s-t" x="191" y="55" text-anchor="middle">Principale 2</text><text class="s-m" x="191" y="73" text-anchor="middle">D:</text>
+<rect class="s-box" x="252" y="30" width="110" height="56" rx="6"/><text class="s-t" x="307" y="55" text-anchor="middle">Principale 3</text><text class="s-m" x="307" y="73" text-anchor="middle">E:</text>
+<rect class="s-box" x="368" y="20" width="252" height="76" rx="8" style="stroke:var(--ac)"/><text class="s-m" x="494" y="34" text-anchor="middle">Partition étendue</text>
+<rect class="s-box" x="378" y="42" width="74" height="44" rx="5"/><text class="s-m" x="415" y="68" text-anchor="middle">Logique 1</text>
+<rect class="s-box" x="457" y="42" width="74" height="44" rx="5"/><text class="s-m" x="494" y="68" text-anchor="middle">Logique 2</text>
+<rect class="s-box" x="536" y="42" width="74" height="44" rx="5"/><text class="s-m" x="573" y="68" text-anchor="middle">Logique 3</text>
+<text class="s-m" x="320" y="120" text-anchor="middle">La 4ᵉ entrée de la table devient une enveloppe pour autant de lecteurs logiques que nécessaire.</text>
+</svg><figcaption><b>Figure 2.1</b> — Disque MBR : trois partitions principales et une partition étendue.</figcaption></figure>
+<p>Avec GPT, cette distinction n'existe pas : toutes les partitions sont du même type.</p>
+
+<h3>Les partitions d'un Windows installé</h3>
+<figure class="fig"><svg viewBox="0 0 760 120" role="img" aria-label="Disque GPT avec partitions EFI, MSR, Windows et récupération">
+<rect class="s-box" x="10" y="20" width="90" height="60" rx="6"/><text class="s-t" x="55" y="46" text-anchor="middle">EFI</text><text class="s-m" x="55" y="66" text-anchor="middle">100 Mo · FAT32</text>
+<rect class="s-box" x="105" y="20" width="70" height="60" rx="6"/><text class="s-t" x="140" y="46" text-anchor="middle">MSR</text><text class="s-m" x="140" y="66" text-anchor="middle">16 Mo</text>
+<rect class="s-box" x="180" y="20" width="460" height="60" rx="6"/><text class="s-t" x="410" y="46" text-anchor="middle">Windows (C:)</text><text class="s-m" x="410" y="66" text-anchor="middle">NTFS · système, programmes, profils</text>
+<rect class="s-box" x="645" y="20" width="105" height="60" rx="6"/><text class="s-t" x="697" y="46" text-anchor="middle">Récupération</text><text class="s-m" x="697" y="66" text-anchor="middle">≈ 1 Go · WinRE</text>
+<text class="s-m" x="380" y="108" text-anchor="middle">Seule C: reçoit une lettre : les autres partitions sont masquées dans l'Explorateur.</text>
+</svg><figcaption><b>Figure 2.2</b> — Disposition créée par l'installation de Windows 11 sur un disque GPT.</figcaption></figure>
+<ul>
+<li><b>Partition système EFI (ESP)</b> : le chargeur de démarrage, lu par le micrologiciel.</li>
+<li><b>MSR</b> (<i>Microsoft Reserved</i>) : petite zone réservée à Windows, sans données utiles.</li>
+<li><b>Windows</b> : la partition de démarrage, C:.</li>
+<li><b>Récupération</b> : l'environnement de récupération WinRE, vu dans le cours sur la maintenance.</li>
+</ul>
+</section>
+
+<section class="ch" id="dynamique" data-toc="Disque de base et disque dynamique">
+<h2>Disque de base et disque dynamique</h2>
+
+<h3>Deux modes de gestion</h3>
+<div class="cmp">
+<div><h4>Disque de base</h4><p>Contient des <b>partitions</b>, sur un seul disque. Une partition ne peut s'étendre que sur l'espace libre <b>contigu</b> qui la suit immédiatement. C'est le mode par défaut et celui à utiliser sur un poste client.</p></div>
+<div><h4>Disque dynamique</h4><p>Contient des <b>volumes</b> (c'est le nom que Microsoft leur donne sur un disque dynamique). Un volume peut s'étendre sur un espace libre non contigu, ou sur <b>un autre disque</b> : les disques travaillent « en équipe ».</p></div>
+</div>
+<p>La conversion d'un disque de base en disque dynamique se fait <b>sans perte de données</b>. L'inverse impose de supprimer tous les volumes du disque.</p>
+
+<h3>Les types de volumes dynamiques</h3>
+<table class="stack"><thead><tr><th>Volume</th><th>Principe</th><th>Tolérance de panne</th></tr></thead><tbody>
+<tr><td data-l="Volume"><b>Simple</b></td><td data-l="Principe">sur un seul disque, éventuellement en plusieurs morceaux</td><td data-l="Tolérance">aucune</td></tr>
+<tr><td data-l="Volume"><b>Fractionné</b> (<i>spanned</i>)</td><td data-l="Principe">un volume réparti sur plusieurs disques, remplis l'un après l'autre</td><td data-l="Tolérance">aucune : un disque perdu, tout le volume est perdu</td></tr>
+<tr><td data-l="Volume"><b>Agrégé par bandes</b> (<i>striped</i>, RAID 0)</td><td data-l="Principe">données écrites en alternance sur plusieurs disques</td><td data-l="Tolérance">aucune, mais plus rapide</td></tr>
+<tr><td data-l="Volume"><b>En miroir</b> (RAID 1)</td><td data-l="Principe">données écrites à l'identique sur deux disques</td><td data-l="Tolérance">oui : un disque peut tomber en panne</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Exemple</b>Un volume DATA de 15 Go se trouve sur le disque 1, qui n'a plus d'espace libre. On l'étend de 15 Go en utilisant l'espace du disque 2 : Windows prévient qu'il va convertir les disques de base en disques dynamiques. Après validation, DATA devient un <b>volume fractionné</b> de 30 Go, réparti sur les deux disques, et les autres partitions deviennent des volumes simples.</div>
+<div class="box note"><b>Windows 11</b>Microsoft déconseille désormais les disques dynamiques au profit des <b>espaces de stockage</b> (Paramètres › Système › Stockage › Paramètres de stockage avancés › Espaces de stockage), qui regroupent plusieurs disques en un pool, avec ou sans redondance. Le RAID est détaillé dans le module sur la sauvegarde.</div>
+</section>
+
+<section class="ch" id="fs" data-toc="Les systèmes de fichiers">
+<h2>Les systèmes de fichiers</h2>
+
+<h3>Le formatage</h3>
+<p>Après le partitionnement vient le <b>formatage</b> : il installe dans la partition un <b>système de fichiers</b>, la structure qui range les fichiers, leurs noms, leurs dates et leurs droits. Les données sont stockées par <b>clusters</b> (unités d'allocation, 4 Ko par défaut en NTFS) et un index permet de les retrouver.</p>
+
+<h3>Comparatif</h3>
+<table class="stack"><thead><tr><th>Système</th><th>Points forts</th><th>Limites</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Système"><b>FAT32</b></td><td data-l="Points forts">historique, standard, compris par tous les appareils</td><td data-l="Limites">fichiers de 4 Go au maximum, Windows ne formate pas au-delà de 32 Go, ni sécurité ni journal</td><td data-l="Usage">partition EFI, petits supports</td></tr>
+<tr><td data-l="Système"><b>exFAT</b></td><td data-l="Points forts">pas de limite pratique de taille de fichier, lisible par macOS et Linux</td><td data-l="Limites">ni droits ni journal</td><td data-l="Usage">clés USB, cartes SD, disques externes</td></tr>
+<tr><td data-l="Système"><b>NTFS</b></td><td data-l="Points forts">système par défaut de Microsoft : permissions (ACL), chiffrement EFS, compression, journalisation, BitLocker, quotas, très grands volumes</td><td data-l="Limites">lecture seule par défaut sur macOS</td><td data-l="Usage">disque système et disques internes</td></tr>
+<tr><td data-l="Système"><b>ReFS</b></td><td data-l="Points forts">évolution de NTFS : détection et correction proactive de la corruption, volumes quasi illimités</td><td data-l="Limites">ne peut pas contenir Windows ; certaines fonctions NTFS absentes</td><td data-l="Usage">serveurs, espaces de stockage, lecteur de développement (Dev Drive) de Windows 11</td></tr>
+</tbody></table>
+<p>D'autres systèmes existent : ext4 (Linux), VMFS (VMware ESXi), UDF (DVD et Blu-ray), APFS (Apple)…</p>
+<div class="box retiens"><b>Formatage rapide ou complet</b>Le formatage <b>rapide</b> réécrit seulement la structure : les anciennes données restent récupérables avec des outils spécialisés. Le formatage <b>complet</b> vérifie aussi les secteurs défectueux et, depuis Windows Vista, écrit des zéros sur tout le volume. Pour un disque qui quitte l'entreprise, on utilise un effacement sécurisé.</div>
+</section>
+
+<section class="ch" id="vhd" data-toc="Les disques durs virtuels">
+<h2>Les disques durs virtuels</h2>
+
+<h3>Un disque dans un fichier</h3>
+<p>Un <b>disque dur virtuel</b> est un fichier <code>.vhd</code> ou <code>.vhdx</code> (<i>Virtual Hard Disk</i>) que Windows présente comme un vrai disque : on l'initialise, le partitionne et le formate de la même façon. Comme c'est un fichier, on peut le copier, le déplacer, le compresser, le versionner.</p>
+<ul>
+<li>disque par défaut des machines virtuelles <b>Hyper-V</b> ;</li>
+<li>conteneur de données facile à déplacer, utilisable sur une machine physique ;</li>
+<li>montable par double-clic, comme un ISO ;</li>
+<li><b>amorçable</b> : on peut démarrer un second Windows installé dans un VHDX (démarrage natif).</li>
+</ul>
+<div class="cmp">
+<div><h4>Taille fixe</h4><p>Le fichier occupe d'emblée toute la taille prévue. Un peu plus performant, pas de mauvaise surprise de place.</p></div>
+<div><h4>Expansion dynamique</h4><p>Le fichier grossit au fur et à mesure qu'on y écrit. Économe en place, mais le disque physique peut se retrouver plein sans prévenir.</p></div>
+</div>
+<p>Le format <b>VHDX</b> (depuis Windows 8) est à préférer : jusqu'à 64 To (2 To pour VHD) et une meilleure résistance aux coupures de courant.</p>
+
+<h3>Créer et monter un VHDX</h3>
+<p>Graphiquement : Gestion des disques › Action › <b>Créer un disque dur virtuel</b>, puis Attacher. En PowerShell, avec le module Hyper-V :</p>
+<div class="cb" data-sh="ps" data-code="#créer un VHDX dynamique de 20 Go, le monter, puis le démonter&#10;New-VHD -Path D:\VHD\donnees.vhdx -SizeBytes 20GB -Dynamic&#10;Mount-VHD -Path D:\VHD\donnees.vhdx&#10;Dismount-VHD -Path D:\VHD\donnees.vhdx&#10;#sans le module Hyper-V&#10;Mount-DiskImage -ImagePath D:\VHD\donnees.vhdx"></div>
+</section>
+
+<section class="ch" id="gui" data-toc="La Gestion des disques">
+<h2>La Gestion des disques</h2>
+
+<h3>Ouvrir la console</h3>
+<p>La console <b>Gestion des disques</b> s'ouvre avec <code>diskmgmt.msc</code>, par clic droit sur Démarrer, ou depuis la Gestion de l'ordinateur. L'application Paramètres propose les opérations courantes dans Système › Stockage › Paramètres de stockage avancés › Disques et volumes.</p>
+
+<h3>Les opérations courantes</h3>
+<table class="stack"><thead><tr><th>Opération</th><th>Procédure</th></tr></thead><tbody>
+<tr><td data-l="Opération">Initialiser un disque neuf</td><td data-l="Procédure">un disque neuf apparaît « Non initialisé » ; Windows propose de l'initialiser : choisir <b>GPT</b></td></tr>
+<tr><td data-l="Opération">Créer un volume</td><td data-l="Procédure">clic droit sur l'espace <b>non alloué</b> › Nouveau volume simple : taille en Mo (15 Go = 15 360 Mo), lettre ou chemin d'accès, système de fichiers, nom de volume, formatage rapide</td></tr>
+<tr><td data-l="Opération">Formater</td><td data-l="Procédure">clic droit sur le volume › Formater</td></tr>
+<tr><td data-l="Opération">Changer la lettre</td><td data-l="Procédure">clic droit › Modifier la lettre de lecteur et les chemins d'accès ; pour réutiliser une lettre prise (par exemple D: du lecteur DVD), la supprimer d'abord de son volume</td></tr>
+<tr><td data-l="Opération">Étendre</td><td data-l="Procédure">clic droit › Étendre le volume ; choisir le disque et la quantité d'espace</td></tr>
+<tr><td data-l="Opération">Réduire</td><td data-l="Procédure">clic droit › Réduire le volume ; libère de l'espace à la fin du volume</td></tr>
+<tr><td data-l="Opération">Supprimer</td><td data-l="Procédure">clic droit › Supprimer le volume : l'espace redevient non alloué, <b>les données sont perdues</b></td></tr>
+</tbody></table>
+<div class="box astuce"><b>Une console personnalisée</b>Avec <code>mmc</code>, on peut réunir dans une seule console les composants « Gestion des disques », « Utilisateurs et groupes locaux » et « Dossiers partagés », puis l'enregistrer sur le bureau (Fichier › Enregistrer sous, extension <code>.msc</code>).</div>
+</section>
+
+<section class="ch" id="diskpart" data-toc="diskpart">
+<h2>diskpart</h2>
+
+<h3>Le principe de sélection</h3>
+<p><code>diskpart</code> est un outil en ligne de commande, interactif, très utilisé en production. Il est aussi disponible depuis le support d'installation et l'environnement de récupération, quand Windows ne démarre pas. Il agit toujours sur l'objet <b>sélectionné</b> : on liste, on sélectionne, puis on agit.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>list disk</code> / <code>list volume</code> / <code>list partition</code></td><td data-l="Effet">liste les disques (une étoile dans la colonne GPT), les volumes ou les partitions du disque sélectionné</td></tr>
+<tr><td data-l="Commande"><code>select disk 1</code> / <code>select volume 3</code></td><td data-l="Effet">sélectionne un objet : les commandes suivantes s'y appliquent</td></tr>
+<tr><td data-l="Commande"><code>detail disk</code></td><td data-l="Effet">détail du disque sélectionné et de ses volumes</td></tr>
+<tr><td data-l="Commande"><code>clean</code></td><td data-l="Effet">efface la table de partitionnement du disque sélectionné</td></tr>
+<tr><td data-l="Commande"><code>convert gpt</code> / <code>convert mbr</code> / <code>convert dynamic</code></td><td data-l="Effet">initialise un disque vide en GPT ou MBR, ou convertit en disque dynamique</td></tr>
+<tr><td data-l="Commande"><code>create partition primary size=20480</code></td><td data-l="Effet">crée une partition de 20 Go (taille en Mo ; sans <code>size</code>, tout l'espace)</td></tr>
+<tr><td data-l="Commande"><code>create partition extended</code> / <code>logical</code></td><td data-l="Effet">sur un disque MBR, crée la partition étendue puis des lecteurs logiques</td></tr>
+<tr><td data-l="Commande"><code>format fs=ntfs label=COMMUN quick</code></td><td data-l="Effet">formate en NTFS, nom de volume COMMUN, formatage rapide</td></tr>
+<tr><td data-l="Commande"><code>assign letter=K</code> / <code>remove letter=K</code></td><td data-l="Effet">attribue ou retire une lettre</td></tr>
+<tr><td data-l="Commande"><code>extend</code> / <code>extend size=15360 disk=2</code></td><td data-l="Effet">étend le volume sélectionné avec l'espace libre qui suit, ou avec l'espace d'un autre disque (disque dynamique)</td></tr>
+<tr><td data-l="Commande"><code>shrink desired=5120</code></td><td data-l="Effet">réduit le volume de 5 Go</td></tr>
+<tr><td data-l="Commande"><code>delete volume</code> / <code>delete partition</code></td><td data-l="Effet">supprime l'objet sélectionné</td></tr>
+<tr><td data-l="Commande"><code>exit</code></td><td data-l="Effet">quitte diskpart</td></tr>
+</tbody></table>
+
+<h3>Exemple : formater et monter un volume</h3>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}diskpart&#10;{DISKPART&gt;}list disk&#10;&gt;  N° disque  Statut      Taille   Libre    Dyn  GPT&#10;&gt;  Disque 0   En ligne      64 G octets      0 octets        *&#10;&gt;  Disque 1   En ligne      60 G octets     23 G octets        *&#10;{DISKPART&gt;}select disk 1&#10;{DISKPART&gt;}list volume&#10;{DISKPART&gt;}select volume 4&#10;{DISKPART&gt;}format fs=ntfs label=COMMUN quick&#10;{DISKPART&gt;}assign letter=K&#10;#étendre COMMUN avec l'espace libre restant du disque&#10;{DISKPART&gt;}extend&#10;{DISKPART&gt;}list volume&#10;{DISKPART&gt;}exit"></div>
+<div class="box danger"><b>Le bon disque</b>Une erreur de numéro avec <code>clean</code> ou <code>delete</code> efface le mauvais disque, sans confirmation ni corbeille. Avant chaque commande destructrice, relisez <code>list disk</code> et <code>detail disk</code>.</div>
+</section>
+
+<section class="ch" id="powershell" data-toc="PowerShell">
+<h2>PowerShell</h2>
+
+<h3>Préparer un disque neuf</h3>
+<p>Le module <b>Storage</b> de PowerShell fait tout ce que font la console et diskpart, et se prête aux scripts.</p>
+<ol class="steps">
+<li><code>Get-Disk</code> : relever le numéro du nouveau disque (style de partition <code>RAW</code> = non initialisé).</li>
+<li><code>Initialize-Disk</code> : initialiser, en GPT par défaut ; préciser <code>-PartitionStyle MBR</code> pour la compatibilité avec un ancien système.</li>
+<li><code>New-Partition</code> : créer la partition, avec <code>-UseMaximumSize</code> pour tout l'espace et <code>-AssignDriveLetter</code> (lettre automatique) ou <code>-DriveLetter E</code>.</li>
+<li><code>Format-Volume</code> : formater, en NTFS par défaut.</li>
+</ol>
+<div class="cb" data-sh="ps" data-code="Get-Disk | Where-Object PartitionStyle -eq RAW&#10;Initialize-Disk -Number 1 -PartitionStyle GPT&#10;New-Partition -DiskNumber 1 -UseMaximumSize -AssignDriveLetter&#10;Format-Volume -DriveLetter E -FileSystem NTFS -NewFileSystemLabel Donnees&#10;#changer la lettre ensuite&#10;Set-Partition -DiskNumber 1 -PartitionNumber 2 -NewDriveLetter F"></div>
+
+<h3>Consulter et modifier</h3>
+<div class="cb" data-sh="ps" data-code="#numéro, taille et style de partition des disques&#10;Get-Disk | Select-Object Number, Size, PartitionStyle&#10;#les volumes : lettre, système de fichiers, nom, taille&#10;Get-Volume | Select-Object DriveLetter, FileSystem, FileSystemLabel, Size&#10;#les partitions d'un disque&#10;Get-Partition -DiskNumber 0&#10;#renommer le volume C:&#10;Set-Volume -DriveLetter C -NewFileSystemLabel System&#10;#agrandir C: avec l'espace libre qui la suit&#10;Resize-Partition -DriveLetter C -Size (Get-PartitionSupportedSize -DriveLetter C).SizeMax"></div>
+
+<h3>Entretenir</h3>
+<table class="stack"><thead><tr><th>Outil</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Outil"><code>chkdsk C: /scan</code></td><td data-l="Rôle">vérifie le système de fichiers en ligne ; <code>/f</code> corrige (au redémarrage pour C:)</td></tr>
+<tr><td data-l="Outil"><code>Repair-Volume -DriveLetter E -Scan</code></td><td data-l="Rôle">équivalent PowerShell</td></tr>
+<tr><td data-l="Outil">Optimiser les lecteurs (<code>dfrgui</code>)</td><td data-l="Rôle">défragmentation des disques durs, commande TRIM pour les SSD, planifiées automatiquement</td></tr>
+<tr><td data-l="Outil">Assistant Stockage</td><td data-l="Rôle">Paramètres › Système › Stockage : supprime automatiquement fichiers temporaires et contenu ancien de la corbeille</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>initialiser › partitionner › formater › monter</code><p>préparer un disque</p></div><div><code>MBR · GPT</code><p>4 partitions, 2 To, BIOS · 128 partitions, UEFI</p></div><div><code>EFI · MSR · C: · WinRE</code><p>partitions de Windows</p></div><div><code>base · dynamique</code><p>partitions · volumes</p></div>
+<div><code>FAT32 · exFAT · NTFS · ReFS</code><p>systèmes de fichiers</p></div><div><code>.vhdx</code><p>disque dur virtuel</p></div><div><code>diskmgmt.msc · diskpart</code><p>outils graphique et texte</p></div><div><code>Get-Disk · Format-Volume</code><p>module Storage</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les tailles de disques, noms de volumes et sorties de commandes de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

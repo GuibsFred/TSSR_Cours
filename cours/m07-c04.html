@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les réseaux sans fil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m07-c04',module:'Infrastructures réseau',chapter:'Cours 4',short:'Normes 802.11, BSS/ESS, SSID, CSMA/CA, WPA2/WPA3, 802.1X',quiz:[
+['Quelle norme correspond au Wi-Fi 6 ?',['802.11n','802.11ac','802.11ax','802.11g'],2,'Wi-Fi 4 = 802.11n, Wi-Fi 5 = 802.11ac, Wi-Fi 6 = 802.11ax, Wi-Fi 7 = 802.11be.'],
+['Quels canaux ne se chevauchent pas dans la bande des 2,4 GHz ?',['1, 2 et 3','1, 6 et 11','5, 10 et 15','Tous'],1,'Chaque canal fait 20 MHz de large pour un espacement de 5 MHz : seuls 1, 6 et 11 sont indépendants.'],
+['Comment appelle-t-on l’ensemble formé par un point d’accès et ses clients ?',['ESS','BSS','IBSS','WLC'],1,'Plusieurs BSS reliés et portant le même SSID forment un ESS.'],
+['Qu’est-ce que le BSSID ?',['Le nom du réseau','L’adresse MAC de l’interface radio du point d’accès','Le mot de passe','Le numéro de canal'],1,'Le SSID est le nom ; le BSSID identifie la cellule radio d’un point d’accès.'],
+['Quel mode met deux appareils en relation sans point d’accès ?',['Infrastructure','Ad hoc (IBSS)','ESS','Trunk'],1,'Pratique ponctuellement, déconseillé en entreprise.'],
+['Pourquoi le Wi-Fi utilise-t-il CSMA/CA plutôt que CSMA/CD ?',['Parce qu’il est plus rapide','Parce qu’une station radio ne peut pas détecter une collision pendant qu’elle émet','Parce que le Wi-Fi est en full-duplex','Pour chiffrer les trames'],1,'On évite donc les collisions (attente aléatoire, accusés de réception) au lieu de les détecter.'],
+['Quelle suite de sécurité ne doit plus jamais être utilisée ?',['WPA3','WPA2-Entreprise','WEP','WPA2 avec AES'],2,'WEP se casse en quelques minutes ; WPA (TKIP) est également obsolète.'],
+['Quelle différence entre WPA2-Personnel et WPA2-Entreprise ?',['Aucune','Personnel : une clé partagée par tous ; Entreprise : authentification individuelle 802.1X auprès d’un serveur RADIUS','Entreprise est moins sûr','Personnel utilise un certificat'],1,'En entreprise, chaque utilisateur s’authentifie avec son compte : on peut le révoquer seul.'],
+['Qu’apporte WPA3-Personnel par rapport à WPA2-Personnel ?',['Il supprime le mot de passe','L’échange SAE, qui résiste aux attaques hors ligne par dictionnaire','Il fonctionne sans chiffrement','Il impose le WEP'],1,'SAE protège même une clé partagée imparfaite contre le cassage hors ligne.'],
+['Le masquage du SSID et le filtrage par adresse MAC sont-ils des protections suffisantes ?',['Oui, les deux ensemble','Non : un SSID masqué se découvre et une adresse MAC s’usurpe facilement','Oui, le filtrage MAC suffit','Oui, le masquage suffit'],1,'Ils ne remplacent pas un chiffrement et une authentification solides.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Infrastructures réseau · Cours 4</div>
+<h1>Les réseaux sans fil</h1>
+<p class="lead">Le Wi-Fi est devenu le premier moyen de connexion des portables et des smartphones en entreprise. Mais la radio traverse les murs et se partage entre tous : il faut la planifier et la protéger. Ce cours présente les normes 802.11, l'architecture d'un réseau sans fil, l'accès au média et la sécurisation.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h</span><span>Théorie</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>situer les normes 802.11, leurs bandes et leurs débits ;</li>
+<li>choisir les canaux pour limiter les interférences ;</li>
+<li>décrire les équipements et les topologies (BSS, ESS) ;</li>
+<li>expliquer l'association d'un client et le principe de CSMA/CA ;</li>
+<li>choisir une suite de sécurité adaptée ;</li>
+<li>appliquer les bonnes pratiques de sécurisation.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="normes" data-toc="Les normes 802.11">
+<h2>Les normes 802.11</h2>
+<p>Le Wi-Fi repose sur les normes <b>IEEE 802.11</b>. L'association <b>Wi-Fi Alliance</b> certifie la compatibilité des produits et a introduit des noms commerciaux simples (Wi-Fi 4, 5, 6, 7).</p>
+<table class="stack"><thead><tr><th>Norme</th><th>Nom</th><th>Année</th><th>Bandes</th><th>Débit théorique max.</th></tr></thead><tbody>
+<tr><td data-l="Norme">802.11b</td><td data-l="Nom">—</td><td data-l="Année">1999</td><td data-l="Bandes">2,4 GHz</td><td data-l="Débit">11 Mbit/s</td></tr>
+<tr><td data-l="Norme">802.11a</td><td data-l="Nom">—</td><td data-l="Année">1999</td><td data-l="Bandes">5 GHz</td><td data-l="Débit">54 Mbit/s</td></tr>
+<tr><td data-l="Norme">802.11g</td><td data-l="Nom">—</td><td data-l="Année">2003</td><td data-l="Bandes">2,4 GHz</td><td data-l="Débit">54 Mbit/s</td></tr>
+<tr><td data-l="Norme">802.11n</td><td data-l="Nom">Wi-Fi 4</td><td data-l="Année">2009</td><td data-l="Bandes">2,4 et 5 GHz</td><td data-l="Débit">600 Mbit/s (MIMO)</td></tr>
+<tr><td data-l="Norme">802.11ac</td><td data-l="Nom">Wi-Fi 5</td><td data-l="Année">2013</td><td data-l="Bandes">5 GHz</td><td data-l="Débit">6,9 Gbit/s</td></tr>
+<tr><td data-l="Norme">802.11ax</td><td data-l="Nom">Wi-Fi 6 / 6E</td><td data-l="Année">2019-2021</td><td data-l="Bandes">2,4, 5 et 6 GHz (6E)</td><td data-l="Débit">9,6 Gbit/s ; efficace avec beaucoup de clients (OFDMA)</td></tr>
+<tr><td data-l="Norme">802.11be</td><td data-l="Nom">Wi-Fi 7</td><td data-l="Année">2024</td><td data-l="Bandes">2,4, 5 et 6 GHz</td><td data-l="Débit">plus de 40 Gbit/s ; plusieurs bandes à la fois (MLO)</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Débit théorique, débit réel</b>Le débit annoncé suppose des conditions idéales et le cumul de plusieurs flux. Le débit réel d'un client est souvent deux à trois fois plus faible, et il est <b>partagé</b> entre tous les clients du même point d'accès.</div>
+<h3>Bandes et canaux</h3>
+<div class="cmp"><div><h4>2,4 GHz</h4><p>Bonne portée, traverse mieux les murs ; mais seulement trois canaux indépendants (<b>1, 6 et 11</b> en Europe) et beaucoup d'interférences (Bluetooth, micro-ondes, voisins).</p></div><div><h4>5 GHz et 6 GHz</h4><p>Portée plus faible, mais de nombreux canaux indépendants, plus larges (40, 80, 160 MHz) et moins encombrés : la bande à privilégier en entreprise.</p></div></div>
+<p>Deux points d'accès voisins doivent utiliser des canaux qui ne se chevauchent pas. Une <b>étude de couverture radio</b> (<i>site survey</i>) détermine l'emplacement des bornes, leurs canaux et leur puissance.</p>
+</section>
+
+<section class="ch" id="architecture" data-toc="Équipements et topologies">
+<h2>Équipements et topologies</h2>
+<table class="stack"><thead><tr><th>Équipement</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Équipement">Carte réseau sans fil</td><td data-l="Rôle">intégrée au poste ou en clé USB : le client</td></tr>
+<tr><td data-l="Équipement">Point d'accès (AP)</td><td data-l="Rôle">fait le pont entre la radio et le réseau filaire ; souvent alimenté par le câble Ethernet (<b>PoE</b>)</td></tr>
+<tr><td data-l="Équipement">Contrôleur Wi-Fi (WLC)</td><td data-l="Rôle">gère de façon centralisée des dizaines de points d'accès « légers » : configuration, canaux, puissance, itinérance ; matériel, virtuel ou dans le cloud</td></tr>
+<tr><td data-l="Équipement">Routeur sans fil</td><td data-l="Rôle">box ou petit routeur qui combine point d'accès, commutateur, routeur, DHCP et NAT : maison, petit bureau</td></tr>
+<tr><td data-l="Équipement">Antennes</td><td data-l="Rôle">omnidirectionnelles (couverture d'une pièce) ou directionnelles (liaison entre bâtiments)</td></tr>
+</tbody></table>
+<h3>Les topologies</h3>
+<table class="stack"><thead><tr><th>Mode</th><th>Description</th></tr></thead><tbody>
+<tr><td data-l="Mode"><b>Ad hoc</b> (IBSS)</td><td data-l="Description">les appareils communiquent directement entre eux, sans point d'accès ; ponctuel, déconseillé en entreprise</td></tr>
+<tr><td data-l="Mode"><b>Infrastructure</b> : BSS</td><td data-l="Description">un point d'accès et ses clients ; la zone couverte est la <b>BSA</b> (cellule)</td></tr>
+<tr><td data-l="Mode"><b>ESS</b></td><td data-l="Description">plusieurs BSS reliés par le réseau filaire et portant le même nom : le client passe d'une borne à l'autre sans coupure (<b>itinérance</b>, <i>roaming</i>)</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="ESS composé de deux BSS">
+<defs><marker id="ar77" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<ellipse class="s-box s-dash" cx="230" cy="125" rx="190" ry="70"/><ellipse class="s-box s-dash" cx="530" cy="125" rx="190" ry="70"/>
+<rect class="s-box" x="190" y="100" width="80" height="40" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="230" y="125">AP-1</text>
+<rect class="s-box" x="490" y="100" width="80" height="40" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="530" y="125">AP-2</text>
+<text class="s-m" x="230" y="170">BSS 1 · canal 36 · BSSID …:a1</text><text class="s-m" x="530" y="170">BSS 2 · canal 44 · BSSID …:b2</text>
+<rect class="s-box" x="320" y="15" width="120" height="36" rx="8"/><text class="s-t" x="380" y="38">commutateur</text>
+<text class="s-m" x="380" y="205">ESS : même SSID « ENTREPRISE »</text>
+</g>
+<path class="s-ln" d="M340 51L250 98" marker-end="url(#ar77)"/><path class="s-ln" d="M420 51L510 98" marker-end="url(#ar77)"/>
+</svg><figcaption><b>Figure 2.1</b> — Deux cellules qui se recouvrent légèrement, sur des canaux différents, forment un même réseau.</figcaption></figure>
+<table class="stack"><thead><tr><th>Identifiant</th><th>Définition</th></tr></thead><tbody>
+<tr><td data-l="Identifiant"><b>SSID</b></td><td data-l="Définition">nom du réseau, jusqu'à 32 caractères ; un point d'accès peut en diffuser plusieurs (salariés, invités), chacun relié à un VLAN</td></tr>
+<tr><td data-l="Identifiant"><b>BSSID</b></td><td data-l="Définition">adresse MAC de l'interface radio du point d'accès pour ce SSID : identifie la cellule</td></tr>
+<tr><td data-l="Identifiant"><b>ESSID</b></td><td data-l="Définition">le SSID commun à toutes les cellules d'un ESS</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="acces" data-toc="Association et accès au média">
+<h2>Association et accès au média</h2>
+<h3>Se connecter à un réseau</h3>
+<ol class="steps">
+<li><b>Découverte</b> : le point d'accès diffuse régulièrement des <b>balises</b> (<i>beacons</i>) avec son SSID et ses capacités (écoute passive) ; le client peut aussi interroger les réseaux par des requêtes de sonde (<i>probe request</i>, écoute active).</li>
+<li><b>Authentification</b> : étape ouverte en 802.11 ; la vraie vérification de l'identité vient ensuite avec WPA2/WPA3.</li>
+<li><b>Association</b> : le point d'accès enregistre le client et lui attribue un identifiant.</li>
+<li><b>Échange des clés</b> (<i>4-way handshake</i>) et, en mode entreprise, authentification 802.1X : le trafic est alors chiffré, et le client obtient son adresse par DHCP.</li>
+</ol>
+<div class="cb" data-sh="ps" data-code="#Windows : connexion en cours (SSID, BSSID, canal, signal, débit)&#10;netsh wlan show interfaces&#10;#réseaux visibles, avec chaque point d'accès&#10;netsh wlan show networks mode=bssid"></div>
+<div class="cb" data-sh="bash" data-code="#Linux avec NetworkManager&#10;nmcli device wifi list&#10;&gt;IN-USE  BSSID              SSID         MODE   CHAN  RATE        SIGNAL  SECURITY&#10;&gt;*       00:1A:2B:3C:4D:A1  ENTREPRISE   Infra  36    540 Mbit/s  82      WPA2 802.1X"></div>
+<h3>CSMA/CA</h3>
+<p>La radio est un média <b>partagé</b> et <b>half-duplex</b> : à un instant donné, un seul appareil peut émettre sur un canal. Une station ne peut pas écouter pendant qu'elle émet, et donc pas détecter une collision : le Wi-Fi utilise <b>CSMA/CA</b> (<i>Collision Avoidance</i>), qui cherche à les <b>éviter</b>.</p>
+<ul>
+<li>Avant d'émettre, la station écoute le canal ; s'il est libre, elle attend encore un délai aléatoire.</li>
+<li>Chaque trame reçue est confirmée par un <b>accusé de réception</b> (ACK) ; sans ACK, elle est réémise.</li>
+<li>En option, un échange <b>RTS / CTS</b> (demande, puis autorisation d'émettre) réserve le canal, utile quand deux clients éloignés ne s'entendent pas mutuellement.</li>
+</ul>
+<p>Plus les clients sont nombreux sur un canal, plus ils attendent : c'est pourquoi on multiplie les points d'accès de faible puissance plutôt qu'un seul très puissant.</p>
+</section>
+
+<section class="ch" id="securite" data-toc="Sécuriser le Wi-Fi">
+<h2>Sécuriser un réseau sans fil</h2>
+<p>Les ondes dépassent les murs : n'importe qui à proximité peut capter le trafic ou tenter de se connecter. Chiffrement et authentification sont indispensables.</p>
+<table class="stack"><thead><tr><th>Suite</th><th>Chiffrement</th><th>Statut</th></tr></thead><tbody>
+<tr><td data-l="Suite"><b>WEP</b></td><td data-l="Chiffrement">RC4</td><td data-l="Statut">cassé en quelques minutes : interdit</td></tr>
+<tr><td data-l="Suite"><b>WPA</b></td><td data-l="Chiffrement">TKIP</td><td data-l="Statut">obsolète : à proscrire</td></tr>
+<tr><td data-l="Suite"><b>WPA2</b></td><td data-l="Chiffrement">AES-CCMP</td><td data-l="Statut">acceptable avec AES seul (jamais TKIP) et une clé robuste</td></tr>
+<tr><td data-l="Suite"><b>WPA3</b></td><td data-l="Chiffrement">AES-CCMP ou GCMP, échange <b>SAE</b></td><td data-l="Statut">recommandé : résiste au cassage hors ligne de la clé, trames de gestion protégées</td></tr>
+</tbody></table>
+<div class="cmp"><div><h4>Mode Personnel (PSK, SAE)</h4><p>Une <b>clé partagée</b> par tous les utilisateurs. Simple, mais la clé circule, et changer de clé oblige à reconfigurer tous les appareils. Adapté à la maison ou à un réseau invités.</p></div><div><h4>Mode Entreprise (802.1X)</h4><p>Chaque utilisateur ou machine s'authentifie <b>individuellement</b> (compte du domaine, certificat) auprès d'un serveur <b>RADIUS</b> (NPS sous Windows Server, FreeRADIUS), via EAP. Un départ se gère en désactivant un compte.</p></div></div>
+<h3>Bonnes pratiques</h3>
+<p>Les recommandations de l'ANSSI pour les réseaux Wi-Fi d'entreprise se résument ainsi :</p>
+<ul>
+<li>utiliser <b>WPA3</b>, ou à défaut <b>WPA2 avec AES</b>, en mode <b>Entreprise</b> pour les salariés, avec des méthodes EAP qui vérifient le certificat du serveur (EAP-TLS de préférence) ;</li>
+<li>en mode Personnel, une clé longue et aléatoire, changée régulièrement, et désactiver <b>WPS</b> ;</li>
+<li><b>séparer les réseaux</b> : SSID invités dans un VLAN isolé qui ne donne accès qu'à Internet, isolation des clients entre eux ;</li>
+<li>considérer le Wi-Fi comme un réseau moins sûr que le filaire, et filtrer ce qui en sort vers les serveurs (pare-feu, ACL du cours 5) ;</li>
+<li>administrer les points d'accès par un réseau de gestion dédié, avec des mots de passe changés et un micrologiciel à jour ;</li>
+<li>régler la puissance au plus juste pour limiter la couverture hors des locaux, et surveiller les points d'accès pirates.</li>
+</ul>
+<div class="box danger"><b>De fausses protections</b>Masquer le SSID ne cache rien : il apparaît dans les échanges des clients. Le filtrage par adresse MAC se contourne en usurpant l'adresse d'un appareil autorisé. Ces mesures peuvent s'ajouter, jamais remplacer le chiffrement et l'authentification.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>802.11ax = Wi-Fi 6</code><p>noms des normes</p></div><div><code>2,4 · 5 · 6 GHz</code><p>portée contre capacité</p></div><div><code>Canaux 1 · 6 · 11</code><p>indépendants en 2,4 GHz</p></div><div><code>AP · WLC · PoE</code><p>équipements</p></div>
+<div><code>IBSS</code><p>mode ad hoc</p></div><div><code>BSS · ESS</code><p>cellule, ensemble de cellules</p></div><div><code>SSID · BSSID</code><p>nom, MAC de la cellule</p></div><div><code>CSMA/CA · ACK</code><p>éviter les collisions</p></div>
+<div><code>WEP · WPA</code><p>à proscrire</p></div><div><code>WPA2-AES · WPA3-SAE</code><p>chiffrement recommandé</p></div><div><code>802.1X · RADIUS</code><p>mode Entreprise</p></div><div><code>netsh wlan show interfaces</code><p>diagnostic Windows</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de réseaux, adresses et valeurs affichées dans ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

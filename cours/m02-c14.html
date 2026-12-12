@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les stratégies de groupe locales</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m02-c14',module:'Système client Microsoft',chapter:'Cours 14',short:'Les stratégies de groupe locales',quiz:[
+['Qu’est-ce que la base de registre ?',['Un journal d’événements','Une base de données hiérarchique et centrale qui stocke la configuration du système, des utilisateurs, des programmes et du matériel','Un dossier de sauvegarde','La liste des comptes du domaine'],1,'Windows la consulte en permanence pendant son exécution ; elle contient des milliers de paramètres.'],
+['Quelle ruche contient la configuration propre à l’ordinateur, pour n’importe quel utilisateur ?',['HKEY_CURRENT_USER','HKEY_LOCAL_MACHINE','HKEY_CLASSES_ROOT','HKEY_CURRENT_CONFIG'],1,'HKLM = la machine ; HKCU = l’utilisateur qui a ouvert la session.'],
+['À quoi correspond HKEY_CURRENT_USER ?',['À tous les profils','À HKEY_USERS\\SID de l’utilisateur connecté','Au profil matériel','Aux extensions de fichiers'],1,'HKCU est un raccourci vers la branche de HKEY_USERS qui porte le SID de l’utilisateur en session.'],
+['Que contient une clé de registre ?',['Uniquement des fichiers','Des sous-clés et des valeurs ; chaque valeur correspond à un paramètre du système','Des comptes utilisateurs','Des pilotes .sys'],1,'Les valeurs peuvent être binaires, hexadécimales (nombres) ou des chaînes de caractères.'],
+['Quelle console ne contient que la branche Paramètres de sécurité de la stratégie locale ?',['gpedit.msc','secpol.msc','regedit','devmgmt.msc'],1,'secpol.msc : stratégies de comptes (mots de passe, verrouillage), stratégies locales (audit, droits, options de sécurité).'],
+['Un paramètre de stratégie « Non configuré »…',['est interdit','laisse le comportement par défaut du système','est activé','supprime la clé de registre'],1,'Chaque paramètre peut être Non configuré, Activé ou Désactivé ; il peut aussi être commenté.'],
+['Le paramètre « Interdire l’accès au Panneau de configuration » est réglé sur Désactivé pour Romain. Que se passe-t-il ?',['Romain n’a plus accès au Panneau de configuration','Romain a accès au Panneau de configuration : désactiver une interdiction l’autorise','Le paramètre est ignoré','Romain ne peut plus ouvrir de session'],1,'Pour les paramètres rédigés négativement, Désactivé autorise. Lisez toujours l’intitulé et l’aide.'],
+['Que garantit « Le mot de passe doit respecter les exigences de complexité » ?',['Au moins 20 caractères','Au moins 6 caractères, de 3 catégories sur 4, sans reprendre le nom du compte','Un mot de passe différent chaque jour','Un mot de passe uniquement numérique'],1,'Les catégories : majuscules, minuscules, chiffres, caractères spéciaux. L’onglet Expliquer du paramètre le détaille.'],
+['Comment appliquer une stratégie locale uniquement aux utilisateurs non administrateurs du poste ?',['C’est impossible','mmc › Éditeur d’objets de stratégie de groupe › Parcourir › Utilisateurs › Non-administrateurs','En modifiant HKLM','Avec lusrmgr.msc'],1,'Les stratégies locales multiples ajoutent une couche Administrateurs, Non-administrateurs, ou par utilisateur.'],
+['Quelle commande applique immédiatement les stratégies modifiées ?',['gpresult /r','gpupdate /force','regedit /apply','secpol /refresh'],1,'gpresult /r affiche ensuite les stratégies effectivement appliquées.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Système client Microsoft · Cours 14</div>
+<h1>Les stratégies de groupe locales</h1>
+<p class="lead">Imposer une politique de mots de passe, interdire le Panneau de configuration aux comptes standard, verrouiller la barre des tâches, uniformiser le fond d'écran : les stratégies de groupe locales personnalisent l'environnement des utilisateurs, configurent Windows et sécurisent le système, sans domaine. Ce cours commence par la base de registre, où ces réglages sont écrits, et prépare aux stratégies de groupe de domaine.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>décrire la structure du registre : ruches, clés, valeurs ;</li>
+<li>consulter et modifier le registre avec prudence ;</li>
+<li>expliquer le rôle des LGPO et leurs consoles ;</li>
+<li>régler un paramètre en connaissant ses trois états ;</li>
+<li>configurer la stratégie de mots de passe ;</li>
+<li>cibler des utilisateurs avec les stratégies locales multiples, puis vérifier.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="registre" data-toc="La base de registre">
+<h2>La base de registre</h2>
+
+<h3>Définition</h3>
+<div class="box def"><b>Base de registre</b>Base de données <b>hiérarchique et centrale</b> qui stocke toutes les informations de configuration du système pour un ou plusieurs utilisateurs, programmes et périphériques matériels. Elle contient des milliers de paramètres, et Windows la consulte en permanence pendant son exécution.</div>
+<p>La plupart des réglages faits dans Paramètres, le Panneau de configuration ou par stratégie de groupe finissent écrits dans le registre. On le consulte et on le modifie avec la commande <code>regedit</code>, <b>avec la plus grande précaution</b>.</p>
+
+<h3>Les cinq ruches</h3>
+<p>Les paramètres sont regroupés sous cinq catégories, appelées <b>ruches</b> (ou clés racines) :</p>
+<table class="stack"><thead><tr><th>Ruche</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Ruche"><code>HKEY_CLASSES_ROOT</code> (HKCR)</td><td data-l="Contenu">informations sur les applications : extensions de fichiers et associations, objets OLE/COM</td></tr>
+<tr><td data-l="Ruche"><code>HKEY_CURRENT_USER</code> (HKCU)</td><td data-l="Contenu">configuration de l'<b>utilisateur qui a ouvert la session</b> ; c'est un raccourci vers <code>HKEY_USERS\SID</code></td></tr>
+<tr><td data-l="Ruche"><code>HKEY_LOCAL_MACHINE</code> (HKLM)</td><td data-l="Contenu">configuration spécifique à l'<b>ordinateur</b>, pour n'importe quel utilisateur : matériel, pilotes, services, logiciels, sécurité</td></tr>
+<tr><td data-l="Ruche"><code>HKEY_USERS</code> (HKU)</td><td data-l="Contenu">tous les profils utilisateurs chargés activement sur l'ordinateur, sous forme de SID</td></tr>
+<tr><td data-l="Ruche"><code>HKEY_CURRENT_CONFIG</code> (HKCC)</td><td data-l="Contenu">profil matériel utilisé par l'ordinateur</td></tr>
+</tbody></table>
+<p>Physiquement, le registre est enregistré dans des fichiers : <code>SAM</code>, <code>SECURITY</code>, <code>SOFTWARE</code>, <code>SYSTEM</code> et <code>DEFAULT</code> dans <code>C:\Windows\System32\config</code>, et <code>NTUSER.DAT</code> à la racine de chaque profil utilisateur.</p>
+
+<h3>Clés et valeurs</h3>
+<p>Les ruches contiennent des <b>clés</b>, qui peuvent elles-mêmes contenir des clés, comme des dossiers. Les clés contiennent des <b>valeurs</b> : chaque valeur correspond à un paramètre du système.</p>
+<figure class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="Arborescence : ruche, clés, sous-clé, valeur">
+<rect class="s-box" x="20" y="20" width="200" height="38" rx="9"/><text class="s-mono" x="120" y="44" text-anchor="middle">HKEY_CURRENT_USER</text>
+<rect class="s-box" x="70" y="72" width="150" height="34" rx="9"/><text class="s-mono" x="145" y="94" text-anchor="middle">Software</text>
+<rect class="s-box" x="120" y="120" width="150" height="34" rx="9"/><text class="s-mono" x="195" y="142" text-anchor="middle">…\Policies</text>
+<rect class="s-box" x="170" y="168" width="150" height="34" rx="9"/><text class="s-mono" x="245" y="190" text-anchor="middle">Explorer</text>
+<path class="s-ln" fill="none" d="M45 58V89H70"/><path class="s-ln" fill="none" d="M95 106V137H120"/><path class="s-ln" fill="none" d="M145 154V185H170"/>
+<rect class="s-box" x="410" y="160" width="330" height="48" rx="9"/><text class="s-mono" x="575" y="190" text-anchor="middle">NoControlPanel · REG_DWORD · 1</text>
+<line class="s-ln s-dash" x1="320" y1="185" x2="410" y2="185"/>
+<text class="s-t" x="575" y="40" text-anchor="middle">ruche</text><text class="s-m" x="575" y="62" text-anchor="middle">puis clés et sous-clés (comme des dossiers)</text>
+<text class="s-m" x="575" y="140" text-anchor="middle">valeur : nom · type · donnée</text>
+</svg><figcaption><b>Figure 1.1</b> — Une valeur est rangée dans une clé, elle-même dans une ruche.</figcaption></figure>
+<table class="stack"><thead><tr><th>Type</th><th>Contenu</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Type"><code>REG_SZ</code></td><td data-l="Contenu">chaîne de caractères</td><td data-l="Exemple">Wallpaper = C:\Fonds\entreprise.jpg</td></tr>
+<tr><td data-l="Type"><code>REG_EXPAND_SZ</code></td><td data-l="Contenu">texte contenant des variables développées</td><td data-l="Exemple">%SystemRoot%\System32</td></tr>
+<tr><td data-l="Type"><code>REG_MULTI_SZ</code></td><td data-l="Contenu">liste de chaînes</td><td data-l="Exemple">dépendances d'un service</td></tr>
+<tr><td data-l="Type"><code>REG_DWORD</code> / <code>REG_QWORD</code></td><td data-l="Contenu">nombre sur 32 / 64 bits, affiché en hexadécimal et en décimal</td><td data-l="Exemple">NoControlPanel = 1</td></tr>
+<tr><td data-l="Type"><code>REG_BINARY</code></td><td data-l="Contenu">données binaires brutes</td><td data-l="Exemple">configurations matérielles</td></tr>
+</tbody></table>
+
+<h3>Consulter et modifier</h3>
+<div class="cb" data-sh="cmd" data-code="#l'Éditeur du Registre : regedit (barre d'adresse en haut, Fichier › Exporter)&#10;regedit&#10;reg query &quot;HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion&quot; /v DisplayVersion&#10;&gt;    DisplayVersion    REG_SZ    24H2&#10;reg export HKCU\Software\MonAppli C:\Sauvegarde\monappli.reg&#10;reg add HKCU\Software\MonAppli /v Theme /t REG_SZ /d Sombre /f&#10;reg import C:\Sauvegarde\monappli.reg"></div>
+<div class="cb" data-sh="ps" data-code="#PowerShell voit le registre comme un lecteur (HKLM: et HKCU:)&#10;Get-ItemProperty &quot;HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion&quot; | Select-Object ProductName, DisplayVersion&#10;Set-ItemProperty HKCU:\Software\MonAppli -Name Theme -Value Clair"></div>
+<div class="box danger"><b>Exporter avant de modifier</b>Le registre n'a ni corbeille ni bouton Annuler : une valeur supprimée par erreur peut empêcher Windows de démarrer. Exportez la clé (fichier <code>.reg</code>) ou créez un point de restauration avant toute modification, et ne suivez que des procédures de sources fiables.</div>
+</section>
+
+<section class="ch" id="lgpo" data-toc="Les LGPO">
+<h2>Les LGPO</h2>
+
+<h3>Principe</h3>
+<div class="box def"><b>LGPO (Local Group Policy Object)</b>Objet de stratégie de groupe local : un ensemble de paramètres qui gère le comportement du poste de travail et des utilisateurs depuis une seule et même console. Les LGPO agissent sur la base de registre de façon plus conviviale et réduisent le temps consacré à la gestion du poste.</div>
+<p>Deux consoles donnent accès aux LGPO :</p>
+<table class="stack"><thead><tr><th>Console</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Console"><b>Éditeur de stratégie de groupe locale</b> (<code>gpedit.msc</code>), ou <code>mmc</code> avec le composant logiciel enfichable <b>Éditeur d'objets de stratégie de groupe</b></td><td data-l="Contenu">toute la stratégie locale ; la console mmc personnalisée permet aussi de cibler des utilisateurs et d'agir sur un poste distant</td></tr>
+<tr><td data-l="Console"><b>Stratégie de sécurité locale</b> (<code>secpol.msc</code>)</td><td data-l="Contenu">la seule branche Paramètres de sécurité : mots de passe, verrouillage des comptes, audit, droits utilisateur, options de sécurité</td></tr>
+</tbody></table>
+<div class="box note"><b>Windows 11</b>L'Éditeur de stratégie de groupe locale est disponible dans les éditions <b>Professionnel, Entreprise et Éducation</b>, pas dans l'édition Famille.</div>
+
+<h3>Ce que l'on peut faire</h3>
+<ul>
+<li>modifier les <b>stratégies de mots de passe</b> ;</li>
+<li>agir sur les <b>privilèges d'administration</b> du système ;</li>
+<li><b>uniformiser l'aspect</b> du poste de travail (bureau, barre des tâches, fond d'écran) ;</li>
+<li><b>restreindre l'accès</b> à certains paramètres (Panneau de configuration, ligne de commande, Gestionnaire des tâches) ;</li>
+<li>démarrer des <b>scripts</b> au démarrage et à l'arrêt de l'ordinateur, à l'ouverture et à la fermeture de session ;</li>
+<li>agir sur le poste local ou sur un poste distant, et sur différents objets de la base SAM (groupes Administrateurs, Non-administrateurs, utilisateurs précis).</li>
+</ul>
+
+<h3>La structure de l'éditeur</h3>
+<table class="stack"><thead><tr><th>Partie</th><th>S'applique</th><th>Écrit dans</th></tr></thead><tbody>
+<tr><td data-l="Partie"><b>Configuration ordinateur</b></td><td data-l="S'applique">au poste, quel que soit l'utilisateur, au démarrage</td><td data-l="Écrit dans">HKLM (souvent <code>HKLM\SOFTWARE\Policies</code>)</td></tr>
+<tr><td data-l="Partie"><b>Configuration utilisateur</b></td><td data-l="S'applique">aux utilisateurs du poste, à l'ouverture de session</td><td data-l="Écrit dans">HKCU (souvent <code>HKCU\Software\Policies</code>)</td></tr>
+</tbody></table>
+<p>Chacune contient trois dossiers :</p>
+<ul>
+<li><b>Paramètres du logiciel</b> ;</li>
+<li><b>Paramètres Windows</b> : scripts, paramètres de sécurité ;</li>
+<li><b>Modèles d'administration</b> : les milliers de réglages décrits par les fichiers ADMX de <code>C:\Windows\PolicyDefinitions</code>, rangés par thème (Bureau, Panneau de configuration, Menu Démarrer et barre des tâches, Système, Composants Windows…).</li>
+</ul>
+</section>
+
+<section class="ch" id="parametres" data-toc="Régler un paramètre">
+<h2>Régler un paramètre</h2>
+
+<h3>Les trois états</h3>
+<table class="stack"><thead><tr><th>État</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="État"><b>Non configuré</b></td><td data-l="Effet">la stratégie n'impose rien : le système garde son <b>comportement par défaut</b> ; c'est l'état de départ de tous les paramètres</td></tr>
+<tr><td data-l="État"><b>Activé</b></td><td data-l="Effet">le réglage décrit par l'intitulé est imposé ; certains demandent une valeur (chemin, durée, liste)</td></tr>
+<tr><td data-l="État"><b>Désactivé</b></td><td data-l="Effet">le réglage est explicitement refusé</td></tr>
+</tbody></table>
+<div class="box danger"><b>Les intitulés négatifs</b>Beaucoup de paramètres sont rédigés comme des interdictions : « Interdire l'accès au Panneau de configuration… », « Supprimer le Gestionnaire des tâches ». Pour eux, <b>Activé interdit</b> et <b>Désactivé autorise</b>. Lisez toujours l'intitulé avant de choisir.</div>
+
+<h3>La fenêtre d'un paramètre</h3>
+<p>Un double clic sur un paramètre ouvre sa fenêtre. Chaque paramètre :</p>
+<ul>
+<li>peut être activé, désactivé ou non configuré ;</li>
+<li>peut être <b>commenté</b> (zone Commentaire), pour documenter pourquoi il a été réglé ;</li>
+<li>possède des <b>conditions</b> (zone « Pris en charge sur ») : les versions de Windows concernées ;</li>
+<li>peut posséder des <b>options</b> supplémentaires ;</li>
+<li>possède surtout une <b>aide</b> précieuse : lisez-la !</li>
+</ul>
+
+<h3>Exemples utiles</h3>
+<table class="stack"><thead><tr><th>Objectif</th><th>Emplacement</th></tr></thead><tbody>
+<tr><td data-l="Objectif">Interdire le Panneau de configuration et Paramètres</td><td data-l="Emplacement">Configuration utilisateur › Modèles d'administration › <b>Panneau de configuration</b> › Interdire l'accès au Panneau de configuration et à l'application Paramètres du PC</td></tr>
+<tr><td data-l="Objectif">Verrouiller la barre des tâches</td><td data-l="Emplacement">Configuration utilisateur › Modèles d'administration › <b>Menu Démarrer et barre des tâches</b> › Verrouiller la barre des tâches</td></tr>
+<tr><td data-l="Objectif">Imposer un fond d'écran</td><td data-l="Emplacement">Configuration utilisateur › Modèles d'administration › <b>Bureau</b> › Bureau › Papier peint du Bureau</td></tr>
+<tr><td data-l="Objectif">Supprimer le Gestionnaire des tâches</td><td data-l="Emplacement">Configuration utilisateur › Modèles d'administration › <b>Système</b> › Options Ctrl+Alt+Suppr › Supprimer le Gestionnaire des tâches</td></tr>
+<tr><td data-l="Objectif">Empêcher l'invite de commandes et l'édition du registre</td><td data-l="Emplacement">Configuration utilisateur › Modèles d'administration › <b>Système</b></td></tr>
+<tr><td data-l="Objectif">Interdire les clés USB</td><td data-l="Emplacement">Configuration ordinateur › Modèles d'administration › Système › <b>Accès au stockage amovible</b></td></tr>
+<tr><td data-l="Objectif">Planifier les mises à jour</td><td data-l="Emplacement">Configuration ordinateur › Modèles d'administration › Composants Windows › <b>Windows Update</b></td></tr>
+</tbody></table>
+<div class="box astuce"><b>Le fond d'écran imposé</b>L'image doit être au format <b>BMP ou JPG</b>, et son chemin (local ou partage réseau) doit être accessible en <b>Lecture</b> par tous les utilisateurs concernés.</div>
+</section>
+
+<section class="ch" id="securite" data-toc="La stratégie de mots de passe">
+<h2>La stratégie de mots de passe</h2>
+<p><code>secpol.msc</code> › Stratégies de comptes › <b>Stratégie de mot de passe</b>. Ces réglages s'appliquent à tous les comptes locaux du poste.</p>
+<table class="stack"><thead><tr><th>Paramètre</th><th>Effet</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Paramètre"><b>Longueur minimale du mot de passe</b></td><td data-l="Effet">nombre minimal de caractères</td><td data-l="Exemple">7 caractères</td></tr>
+<tr><td data-l="Paramètre"><b>Conserver l'historique des mots de passe</b></td><td data-l="Effet">nombre d'anciens mots de passe interdits à la réutilisation</td><td data-l="Exemple">3 mots de passe mémorisés</td></tr>
+<tr><td data-l="Paramètre"><b>Le mot de passe doit respecter les exigences de complexité</b></td><td data-l="Effet">impose des règles de composition (voir ci-dessous)</td><td data-l="Exemple">Activé</td></tr>
+<tr><td data-l="Paramètre"><b>Durée de vie maximale / minimale</b></td><td data-l="Effet">au bout de combien de jours changer ; délai avant de pouvoir changer à nouveau</td><td data-l="Exemple">90 jours / 1 jour</td></tr>
+</tbody></table>
+<div class="box def"><b>Exigences de complexité</b>Le mot de passe ne contient pas le nom du compte ni plus de deux caractères consécutifs du nom complet, compte au moins <b>6 caractères</b>, et comprend des caractères d'au moins <b>3 des 4 catégories</b> : majuscules, minuscules, chiffres, caractères spéciaux. L'onglet <b>Expliquer</b> du paramètre le détaille.</div>
+<p>À côté, la <b>Stratégie de verrouillage du compte</b> bloque un compte après un nombre de tentatives échouées (par exemple 5), pendant une durée donnée.</p>
+<div class="cb" data-sh="cmd" data-code="#voir la stratégie de comptes en vigueur&#10;net accounts&#10;#mêmes réglages en ligne de commande&#10;net accounts /minpwlen:7 /uniquepw:3"></div>
+<div class="box exemple"><b>Tester en grandeur réelle</b>Une fois la stratégie réglée, on ferme la session et on ouvre celle d'un utilisateur standard : <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Suppr</kbd> › <b>Modifier un mot de passe</b>. Un mot de passe trop court, trop simple ou déjà utilisé doit être refusé.</div>
+</section>
+
+<section class="ch" id="mlgpo" data-toc="Les stratégies locales multiples">
+<h2>Les stratégies locales multiples</h2>
+
+<h3>Principe</h3>
+<p>La stratégie locale de l'ordinateur s'applique à tous les utilisateurs, administrateurs compris : un administrateur qui interdit le Panneau de configuration se l'interdit à lui-même. Les <b>stratégies locales multiples</b> (MLGPO) ajoutent des couches de configuration <b>utilisateur</b> :</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Trois couches appliquées dans l'ordre : stratégie locale, Administrateurs ou Non-administrateurs, utilisateur précis">
+<defs><marker id="ar38" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="20" width="520" height="44" rx="10"/><text class="s-t" x="280" y="47" text-anchor="middle">1 · Stratégie de groupe locale (tout le monde)</text>
+<rect class="s-box" x="70" y="78" width="470" height="44" rx="10"/><text class="s-t" x="305" y="105" text-anchor="middle">2 · Administrateurs ou Non-administrateurs</text>
+<rect class="s-box" x="120" y="136" width="420" height="44" rx="10"/><text class="s-t" x="330" y="163" text-anchor="middle">3 · Un utilisateur précis (ex. romain)</text>
+<line class="s-ln s-ac" x1="610" y1="30" x2="610" y2="170" marker-end="url(#ar38)"/>
+<text class="s-m" x="625" y="95">ordre</text><text class="s-m" x="625" y="113">d'application :</text><text class="s-m" x="625" y="131">la plus spécifique</text><text class="s-m" x="625" y="149">l'emporte</text>
+</svg><figcaption><b>Figure 5.1</b> — Les couches des stratégies locales multiples.</figcaption></figure>
+
+<h3>Créer une MLGPO</h3>
+<ol class="steps">
+<li>Lancer <code>mmc</code> › Fichier › <b>Ajouter/Supprimer un composant logiciel enfichable</b>.</li>
+<li>Choisir <b>Éditeur d'objets de stratégie de groupe</b> › Ajouter › <b>Parcourir</b>.</li>
+<li>Onglet <b>Utilisateurs</b> › double clic sur <b>Non-administrateurs</b> (ou sur un compte précis) › Terminer › OK.</li>
+<li>Répéter pour chaque cible, puis <b>enregistrer la console</b> (.msc) pour la retrouver.</li>
+<li>Régler les paramètres sous le nœud <b>Stratégie Ordinateur local\Non-administrateurs</b> › Configuration utilisateur.</li>
+</ol>
+
+<h3>Exemple</h3>
+<div class="box exemple"><b>Une salle de formation</b><b>Non-administrateurs</b> : Interdire l'accès au Panneau de configuration et à Paramètres <b>Activé</b>, Verrouiller la barre des tâches <b>Activé</b>, Papier peint du Bureau <b>Activé</b> avec le chemin de l'image. <b>Utilisateur romain</b> (compte standard) : Interdire l'accès au Panneau de configuration <b>Désactivé</b> (il y a accès, car sa couche est plus spécifique), Supprimer le Gestionnaire des tâches <b>Activé</b>. Les administrateurs ne sont touchés par aucune de ces restrictions. On teste en ouvrant une session avec chaque type de compte.</div>
+</section>
+
+<section class="ch" id="verifier" data-toc="Appliquer et vérifier">
+<h2>Appliquer et vérifier</h2>
+<p>Les paramètres ordinateur s'appliquent au démarrage, les paramètres utilisateur à l'ouverture de session, puis ils sont actualisés périodiquement. Pour forcer et contrôler l'application :</p>
+<div class="cb" data-sh="cmd" data-code="#appliquer immédiatement&#10;gpupdate /force&#10;#stratégies appliquées à l'ordinateur et à l'utilisateur&#10;gpresult /r&#10;gpresult /r /scope user&#10;#rapport détaillé&#10;gpresult /h C:\Temp\strategies.html&#10;#jeu de stratégies résultant en graphique&#10;rsop.msc"></div>
+<div class="cb" data-sh="cmd" data-code="#retrouver la valeur écrite par la stratégie dans le registre&#10;reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer&#10;&gt;    NoControlPanel    REG_DWORD    0x1"></div>
+<div class="box retiens"><b>Locale puis domaine</b>Sur un poste membre d'un domaine Active Directory, la stratégie locale est appliquée en <b>premier</b>, puis celles du site, du domaine et des unités d'organisation : les GPO de domaine l'emportent en cas de conflit. La stratégie locale reste utile pour les postes hors domaine (kiosques, laboratoires, postes isolés) et comme socle. Bien la connaître prépare aux stratégies de groupe de domaine.</div>
+<div class="box astuce"><b>Reproduire une stratégie locale</b>Pour appliquer la même stratégie locale sur plusieurs postes hors domaine, Microsoft fournit l'outil <code>LGPO.exe</code> (dans le Security Compliance Toolkit), qui l'exporte et l'importe.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>regedit</code><p>base hiérarchique et centrale</p></div><div><code>HKLM · HKCU · HKU · HKCR · HKCC</code><p>les cinq ruches</p></div><div><code>clés › valeurs</code><p>une valeur = un paramètre</p></div><div><code>reg export</code><p>sauvegarder avant</p></div>
+<div><code>gpedit.msc · mmc</code><p>éditeur de stratégie</p></div><div><code>secpol.msc</code><p>paramètres de sécurité</p></div><div><code>ordinateur · utilisateur</code><p>HKLM · HKCU</p></div><div><code>Non configuré · Activé · Désactivé</code><p>trois états</p></div>
+<div><code>longueur · historique · complexité</code><p>mots de passe</p></div><div><code>MLGPO</code><p>Admins · Non-admins · utilisateur</p></div><div><code>gpupdate · gpresult</code><p>appliquer, vérifier</p></div><div><code>local puis domaine</code><p>le domaine l'emporte</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les clés, valeurs, noms de comptes et sorties de commandes de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

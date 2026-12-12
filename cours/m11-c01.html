@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyser avant d'écrire un script</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m11-c01',module:'Scripting Bash',chapter:'Cours 1',short:'Besoin, cahier des charges, algorithme, pseudo-code, organigramme',quiz:[
+['Qu’est-ce qu’un script shell ?',['Un programme compilé','Un fichier texte contenant une suite de commandes interprétées par le shell','Une interface graphique','Un service réseau'],1,'Le shell lit et exécute les commandes une à une.'],
+['Quelle est la bonne succession des étapes ?',['Script, algorithme, besoin','Énoncé du besoin, cahier des charges, algorithme, écriture du script','Algorithme, script, cahier des charges','Script puis tests seulement'],1,'L’analyse précède toujours l’écriture.'],
+['Qui exprime le besoin ?',['Le technicien qui écrit le script','Le porteur du besoin, sans se soucier des contraintes techniques','Le shell','Personne'],1,'Le réalisateur complète ensuite avec les contraintes dans le cahier des charges.'],
+['Que contient un cahier des charges ?',['Le code du script','Le besoin formalisé et toutes les contraintes (système, langage, dépendances, valeurs par défaut…)','La liste des utilisateurs','Les mots de passe'],1,'C’est le cadre du projet, validé avec le porteur du besoin.'],
+['Qu’est-ce qu’un algorithme ?',['Un langage de programmation','Une description complète et ordonnée des instructions qui mènent au résultat','Un fichier journal','Un type de variable'],1,'Il est indépendant du langage dans lequel on l’écrira.'],
+['Quels sont les éléments de base d’un algorithme ?',['Fenêtres et menus','Instructions, variables, tests et boucles','Fichiers et dossiers','Réseaux et routes'],1,'On les retrouve dans tous les langages.'],
+['Dans un organigramme, quel symbole représente une décision ?',['Le rectangle','Le losange','L’ovale','Le parallélogramme'],1,'L’ovale marque le début et la fin, le rectangle une action, le parallélogramme une entrée ou une sortie.'],
+['Comment s’appelle la représentation textuelle d’un algorithme ?',['Le code source','Le pseudo-code','Le shebang','Le journal'],1,'Écrit en français structuré : Si… Alors… Sinon… FinSi, TantQue…'],
+['Pourquoi prévoir une valeur par défaut dans le cahier des charges ?',['Pour faire joli','Pour que le script fonctionne même si l’utilisateur ne donne pas de valeur','Parce que Bash l’exige','Pour ralentir le script'],1,'Le script doit gérer les cas où un argument manque ou est invalide.'],
+['Pourquoi échanger avec le porteur du besoin pendant toute l’analyse ?',['Ce n’est pas utile','Pour vérifier que la solution répond bien au besoin et lever les ambiguïtés avant d’écrire','Pour qu’il écrive le script','Pour obtenir les droits root'],1,'Corriger un malentendu est bien plus coûteux une fois le script écrit.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Scripting Bash · Cours 1</div>
+<h1>Analyser avant d'écrire un script</h1>
+<p class="lead">Un script shell est un fichier texte qui enchaîne des commandes pour automatiser une tâche : sauvegarder, surveiller, créer des comptes, produire un rapport. Un script mal pensé fait vite des dégâts sur un serveur. Avant d'écrire la moindre ligne, on analyse donc le besoin, on fixe ses contraintes dans un cahier des charges et on décrit la solution par un algorithme. Ce premier cours présente cette démarche.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 45 min</span><span>Méthode</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>situer l'analyse dans la création d'un script ;</li>
+<li>formaliser un besoin et rédiger un cahier des charges ;</li>
+<li>écrire un algorithme en pseudo-code ;</li>
+<li>le représenter par un organigramme ;</li>
+<li>faire le lien entre l'algorithme et le futur script.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="demarche" data-toc="La démarche">
+<h2>La démarche</h2>
+<p>Un <b>script shell</b> est un fichier texte contenant un ensemble de commandes, que le shell lit et exécute dans l'ordre. Il répond à un besoin d'<b>administration</b> (sauvegardes, comptes, surveillance) ou d'un <b>utilisateur</b> (un outil qui simplifie une tâche répétitive).</p>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="Étapes de création d'un script">
+<defs><marker id="ar103" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box s-dash" x="10" y="10" width="520" height="130" rx="12"/>
+<g text-anchor="middle">
+<text class="s-m" x="270" y="30">analyse</text>
+<rect class="s-box" x="25" y="45" width="150" height="70" rx="8"/><text class="s-t" x="100" y="75">Énoncé</text><text class="s-m" x="100" y="95">situation, objectif</text>
+<rect class="s-box" x="195" y="45" width="150" height="70" rx="8"/><text class="s-t" x="270" y="75">Cahier des charges</text><text class="s-m" x="270" y="95">besoin + contraintes</text>
+<rect class="s-box" x="365" y="45" width="150" height="70" rx="8"/><text class="s-t" x="440" y="75">Algorithme</text><text class="s-m" x="440" y="95">actions ordonnées</text>
+<rect class="s-box" x="580" y="45" width="170" height="70" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="665" y="75">Script</text><text class="s-m" x="665" y="95">écriture, tests</text>
+</g>
+<path class="s-ln" d="M175 80L193 80" marker-end="url(#ar103)"/><path class="s-ln" d="M345 80L363 80" marker-end="url(#ar103)"/><path class="s-ln" d="M515 80L578 80" marker-end="url(#ar103)"/>
+</svg><figcaption><b>Figure 1.1</b> — L'analyse précède l'écriture du script.</figcaption></figure>
+<table class="stack"><thead><tr><th>Étape</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Étape"><b>Énoncé du problème</b></td><td data-l="Contenu">la situation de départ et l'objectif visé</td></tr>
+<tr><td data-l="Étape"><b>Cahier des charges</b></td><td data-l="Contenu">le détail des contraintes et de tout ce qu'il faut prendre en compte</td></tr>
+<tr><td data-l="Étape"><b>Algorithme</b></td><td data-l="Contenu">la traduction détaillée de toutes les actions menant à l'objectif</td></tr>
+<tr><td data-l="Étape"><b>Écriture du script</b></td><td data-l="Contenu">le code dans le langage du shell qui l'interprétera, puis les tests</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="besoin" data-toc="Le besoin et le cahier des charges">
+<h2>Le besoin et le cahier des charges</h2>
+<h3>Identifier le besoin</h3>
+<p>Le <b>porteur du besoin</b> (un responsable, un collègue, un utilisateur) décrit sa problématique sans se soucier des contraintes techniques. Le technicien l'aide à <b>cibler, détailler et formaliser</b> ses attentes.</p>
+<div class="box exemple"><b>Un besoin exprimé</b>« Nous voulons être prévenus avant qu'un disque de nos serveurs ne soit plein. »</div>
+<h3>Établir le cadre</h3>
+<p>Une fois le besoin compris, le technicien établit le <b>cahier des charges</b> : il reprend le besoin et le complète par la liste des contraintes qui s'appliquent à la solution.</p>
+<div class="box exemple"><b>Cahier des charges de l'outil</b><ul>
+<li>Il fonctionnera sur des serveurs Debian 12 et 13.</li>
+<li>Il sera écrit en Bash, sans dépendance à installer.</li>
+<li>Le seuil d'alerte (en pourcentage) pourra être donné au lancement.</li>
+<li>Sans seuil indiqué, ou si la valeur n'est pas un entier entre 1 et 99, le seuil sera de 90 %.</li>
+<li>Il affichera chaque système de fichiers qui dépasse le seuil.</li>
+<li>Il pourra être lancé à la main ou automatiquement (cron).</li>
+<li>Chaque exécution sera tracée dans le journal système.</li>
+</ul></div>
+<div class="box retiens"><b>Dialoguer tout au long de l'analyse</b>De l'expression du besoin jusqu'à l'algorithme, les échanges entre le porteur du besoin et le réalisateur sont essentiels. Une ambiguïté levée à ce stade coûte quelques minutes ; découverte après la mise en production, elle coûte une réécriture.</div>
+</section>
+
+<section class="ch" id="algorithme" data-toc="L'algorithme">
+<h2>L'algorithme</h2>
+<p>Pour qu'un ordinateur réalise une tâche, il faut lui indiquer <b>toutes</b> les actions, dans le bon ordre, sans rien laisser d'implicite. Un <b>algorithme</b> est une description complète et détaillée des instructions ordonnées dont l'exécution conduit au résultat attendu. On en suit tous les jours : une recette de cuisine, une procédure de mise en service.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Rôle</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Élément"><b>Instruction</b></td><td data-l="Rôle">une action à réaliser</td><td data-l="Exemple">afficher un message</td></tr>
+<tr><td data-l="Élément"><b>Variable</b></td><td data-l="Rôle">une valeur nommée, qui peut changer</td><td data-l="Exemple"><code>seuil ← 90</code></td></tr>
+<tr><td data-l="Élément"><b>Test</b></td><td data-l="Rôle">un choix selon une condition</td><td data-l="Exemple">Si l'occupation dépasse le seuil…</td></tr>
+<tr><td data-l="Élément"><b>Boucle</b></td><td data-l="Rôle">une répétition</td><td data-l="Exemple">Pour chaque système de fichiers…</td></tr>
+</tbody></table>
+<p>L'algorithme est <b>indépendant du langage</b> : le même pourrait être écrit en Bash, en PowerShell ou en Python.</p>
+</section>
+
+<section class="ch" id="pseudocode" data-toc="Le pseudo-code">
+<h2>Le pseudo-code</h2>
+<p>Le <b>pseudo-code</b> représente l'algorithme sous forme de texte structuré, en français. Il utilise quelques mots-clés : <code>Si … Alors … Sinon … FinSi</code>, <code>TantQue … FinTantQue</code>, <code>Pour chaque … FinPour</code>, et la flèche <code>←</code> pour l'affectation.</p>
+<div class="cb" data-sh="bash" data-code="#pseudo-code de l'outil de surveillance du disque&#10;&gt;Début&#10;&gt;  seuil_defaut ← 90&#10;&gt;  seuil ← seuil_defaut&#10;&gt;  Si (un argument est donné) Alors&#10;&gt;    seuil ← argument&#10;&gt;  FinSi&#10;&gt;  Si (seuil n'est pas un entier) OU (seuil &lt; 1) OU (seuil &gt; 99) Alors&#10;&gt;    Afficher « seuil invalide, utilisation de 90 % »&#10;&gt;    seuil ← seuil_defaut&#10;&gt;  FinSi&#10;&gt;  Pour chaque système de fichiers monté&#10;&gt;    Si (taux d'occupation &gt; seuil) Alors&#10;&gt;      Afficher « ALERTE : point de montage, taux d'occupation »&#10;&gt;    FinSi&#10;&gt;  FinPour&#10;&gt;  Journaliser « exécution de verifier-disque.sh, seuil = seuil »&#10;&gt;Fin"></div>
+<div class="box astuce"><b>Un niveau de détail suffisant</b>Chaque ligne du pseudo-code doit pouvoir se traduire en une ou quelques commandes. Si une ligne reste floue (« vérifier le disque »), c'est qu'il faut la détailler davantage.</div>
+</section>
+
+<section class="ch" id="organigramme" data-toc="L'organigramme">
+<h2>L'organigramme</h2>
+<p>L'<b>organigramme</b> représente le même algorithme sous forme de schéma, avec des symboles normalisés.</p>
+<table class="stack"><thead><tr><th>Symbole</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Symbole">Ovale</td><td data-l="Signification">début ou fin du programme</td></tr>
+<tr><td data-l="Symbole">Rectangle</td><td data-l="Signification">action, traitement</td></tr>
+<tr><td data-l="Symbole">Losange</td><td data-l="Signification">décision : vérification d'une condition, avec une sortie Oui et une sortie Non</td></tr>
+<tr><td data-l="Symbole">Parallélogramme</td><td data-l="Signification">entrée ou sortie (saisie, affichage)</td></tr>
+<tr><td data-l="Symbole">Flèche</td><td data-l="Signification">sens du déroulement</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 440" role="img" aria-label="Organigramme de l'outil">
+<defs><marker id="ar104" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="300" y="10" width="160" height="40" rx="20"/><text class="s-t" x="380" y="35">Début</text>
+<rect class="s-box" x="290" y="70" width="180" height="40" rx="4"/><text class="s-m" x="380" y="95">seuil ← 90</text>
+<path class="s-box" d="M380 130L470 165L380 200L290 165Z"/><text class="s-m" x="380" y="169">argument donné ?</text>
+<rect class="s-box" x="530" y="145" width="170" height="40" rx="4"/><text class="s-m" x="615" y="170">seuil ← argument</text>
+<path class="s-box" d="M380 220L480 255L380 290L280 255Z"/><text class="s-m" x="380" y="259">seuil invalide ?</text>
+<rect class="s-box" x="530" y="235" width="170" height="40" rx="4"/><text class="s-m" x="615" y="260">seuil ← 90</text>
+<path class="s-box" d="M300 310L480 310L460 350L280 350Z"/><text class="s-m" x="380" y="335">afficher les FS &gt; seuil</text>
+<rect class="s-box" x="300" y="380" width="160" height="40" rx="20"/><text class="s-t" x="380" y="405">Fin</text>
+<text class="s-m" x="500" y="158">oui</text><text class="s-m" x="395" y="214">non</text><text class="s-m" x="505" y="248">oui</text><text class="s-m" x="395" y="304">non</text>
+</g>
+<path class="s-ln" d="M380 50L380 68" marker-end="url(#ar104)"/><path class="s-ln" d="M380 110L380 128" marker-end="url(#ar104)"/>
+<path class="s-ln" d="M470 165L528 165" marker-end="url(#ar104)"/><path class="s-ln" d="M380 200L380 218" marker-end="url(#ar104)"/><path class="s-ln" d="M615 185L615 210L382 210"/>
+<path class="s-ln" d="M480 255L528 255" marker-end="url(#ar104)"/><path class="s-ln" d="M380 290L380 308" marker-end="url(#ar104)"/><path class="s-ln" d="M615 275L615 300L382 300"/>
+<path class="s-ln" d="M380 350L380 378" marker-end="url(#ar104)"/>
+</svg><figcaption><b>Figure 5.1</b> — Organigramme simplifié de l'outil de surveillance (la journalisation est omise).</figcaption></figure>
+<div class="box note"><b>Pseudo-code ou organigramme ?</b>Les deux décrivent le même algorithme. L'organigramme rend la logique visible d'un coup d'œil et convient pour expliquer ; le pseudo-code est plus rapide à écrire et plus proche du futur script. Des outils comme draw.io (diagrams.net) facilitent le dessin.</div>
+</section>
+
+<section class="ch" id="script" data-toc="Vers le script">
+<h2>De l'algorithme au script</h2>
+<p>Chaque élément de l'algorithme a son équivalent en Bash, que les cours suivants détailleront :</p>
+<table class="stack"><thead><tr><th>Algorithme</th><th>Bash</th><th>Cours</th></tr></thead><tbody>
+<tr><td data-l="Algorithme">Afficher</td><td data-l="Bash"><code>echo</code>, <code>printf</code></td><td data-l="Cours">3</td></tr>
+<tr><td data-l="Algorithme"><code>seuil ← 90</code></td><td data-l="Bash"><code>seuil=90</code></td><td data-l="Cours">4</td></tr>
+<tr><td data-l="Algorithme">argument donné</td><td data-l="Bash"><code>$#</code>, <code>$1</code></td><td data-l="Cours">4</td></tr>
+<tr><td data-l="Algorithme">Si … Alors … FinSi</td><td data-l="Bash"><code>if … then … fi</code></td><td data-l="Cours">6</td></tr>
+<tr><td data-l="Algorithme">Pour chaque / TantQue</td><td data-l="Bash"><code>for</code>, <code>while</code></td><td data-l="Cours">7</td></tr>
+<tr><td data-l="Algorithme">Journaliser</td><td data-l="Bash"><code>logger</code></td><td data-l="Cours">—</td></tr>
+</tbody></table>
+<p>À titre d'aperçu, voici le script final ; chaque notion sera expliquée au fil du module.</p>
+<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;# verifier-disque.sh : signale les systèmes de fichiers trop remplis&#10;&gt;seuil_defaut=90&#10;&gt;seuil=${1:-$seuil_defaut}&#10;&gt;if ! [[ $seuil =~ ^[0-9]+$ ]] || (( seuil &lt; 1 || seuil &gt; 99 )); then&#10;&gt;    echo &quot;Seuil invalide, utilisation de ${seuil_defaut} %&quot;&#10;&gt;    seuil=$seuil_defaut&#10;&gt;fi&#10;&gt;df --output=pcent,target -x tmpfs -x devtmpfs | tail -n +2 | while read -r pcent cible; do&#10;&gt;    if (( ${pcent%\%} &gt; seuil )); then&#10;&gt;        echo &quot;ALERTE : $cible est rempli à $pcent&quot;&#10;&gt;    fi&#10;&gt;done&#10;&gt;logger -t verifier-disque &quot;exécution, seuil = ${seuil} %&quot;"></div>
+<div class="box retiens"><b>Tester avec les cas limites</b>L'analyse fournit aussi la liste des tests à faire : sans argument, avec <code>85</code>, avec <code>abc</code>, avec <code>0</code>, avec <code>150</code>. Un script n'est terminé que lorsqu'il se comporte comme prévu dans tous ces cas.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>Script shell</code><p>fichier texte de commandes</p></div><div><code>Énoncé</code><p>situation et objectif</p></div><div><code>Porteur du besoin</code><p>exprime sans technique</p></div><div><code>Cahier des charges</code><p>besoin + contraintes</p></div>
+<div><code>Valeur par défaut</code><p>prévoir les cas manquants</p></div><div><code>Algorithme</code><p>actions complètes et ordonnées</p></div><div><code>Instruction · variable</code><p>éléments de base</p></div><div><code>Test · boucle</code><p>choisir, répéter</p></div>
+<div><code>Pseudo-code</code><p>Si · TantQue · ←</p></div><div><code>Organigramme</code><p>ovale, rectangle, losange</p></div><div><code>Dialogue</code><p>tout au long de l'analyse</p></div><div><code>Cas limites</code><p>liste des tests</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Le script d'aperçu utilise des notions détaillées dans les cours suivants du module.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

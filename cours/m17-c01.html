@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mise en place de l'infrastructure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m17-c01',module:'Services transverses Microsoft (RDS/WDS)',chapter:'Cours 1',short:'Le socle des services RDS, WDS et MDT : domaine Active Directory, contrôleur de domaine, DNS résolveur et hébergeur, DHCP (bail, étendue, exclusions, options, autorisation), architecture de l’infrastructure et outils de gestion graphiques et PowerShell',quiz:[
+['Pourquoi RDS et WDS exigent-ils un domaine Active Directory ?',['Pour la messagerie','Pour authentifier les utilisateurs et les ordinateurs, appliquer des stratégies et autoriser les services de façon centralisée','Pour stocker les fichiers','Ce n’est pas nécessaire'],1,'RDS s’appuie sur les comptes et groupes du domaine ; WDS et DHCP doivent y être autorisés.'],
+['Qu’est-ce qu’un contrôleur de domaine ?',['Un poste client','Un serveur qui héberge la base Active Directory et authentifie utilisateurs et ordinateurs','Un routeur','Un serveur DHCP'],1,'On en prévoit au moins deux en production.'],
+['Quelle différence entre un DNS résolveur et un DNS hébergeur ?',['Aucune','Le résolveur interroge d’autres serveurs pour ses clients sans gérer de zone ; l’hébergeur gère des zones et fait autorité pour elles','Le résolveur est plus rapide','L’hébergeur est réservé à Internet'],1,'Le DNS d’un contrôleur de domaine joue souvent les deux rôles : il héberge la zone entreprise.lan et redirige le reste.'],
+['Quel serveur DNS doivent utiliser les postes et serveurs membres d’un domaine ?',['Le DNS de la box','Le ou les DNS internes (contrôleurs de domaine)','8.8.8.8','Aucun'],1,'Sinon ils ne trouvent pas les enregistrements SRV du domaine et échouent à la jonction ou à l’ouverture de session.'],
+['Que contient un bail DHCP ?',['Seulement une adresse IP','Une adresse IP, un masque, une durée et des options (passerelle, DNS, suffixe…)','Un mot de passe','Un certificat'],1,'Le client renouvelle son bail à mi-durée.'],
+['À quoi sert une exclusion dans une étendue DHCP ?',['À bannir un client','À empêcher la distribution de certaines adresses de la plage, réservées à des équipements en adressage fixe','À réserver une adresse à un poste','À accélérer le DHCP'],1,'Une réservation, elle, associe une adresse à une adresse MAC précise.'],
+['Pourquoi faut-il autoriser un serveur DHCP dans Active Directory ?',['Pour l’activer sur Internet','Pour qu’un serveur DHCP Windows membre du domaine accepte de distribuer des baux, ce qui évite les serveurs non maîtrisés','Pour la licence','Pour le DNS'],1,'Commande Add-DhcpServerInDC.'],
+['Quelle option DHCP indique le serveur DNS ?',['003','006','015','066'],1,'003 : routeur (passerelle), 015 : suffixe DNS, 066/067 : serveur et fichier de démarrage PXE.'],
+['Quelle commande PowerShell crée une nouvelle forêt Active Directory ?',['New-ADForest','Install-ADDSForest','Add-ADDomain','dcpromo'],1,'Après avoir installé la fonctionnalité AD-Domain-Services.'],
+['Quelle commande joint un ordinateur au domaine ?',['Join-Domain','Add-Computer -DomainName','Set-ADComputer','netdom /new'],1,'Suivie d’un redémarrage.'],
+['Pourquoi créer une arborescence d’unités d’organisation dédiée ?',['Pour faire joli','Pour déléguer l’administration et appliquer des stratégies de groupe ciblées aux utilisateurs, groupes et ordinateurs','Pour économiser de la place','C’est obligatoire pour DHCP'],1,'Les conteneurs par défaut (Users, Computers) ne peuvent pas recevoir de GPO.'],
+['Quel outil permet d’administrer les rôles depuis un poste Windows 11 ?',['Le Panneau de configuration','Les outils RSAT (et Windows Admin Center)','Le Bloc-notes','Rien, il faut ouvrir une session sur le serveur'],1,'On évite d’administrer en ouvrant une session sur chaque serveur.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services transverses Microsoft (RDS/WDS) · Cours 1</div>
+<h1>Mise en place de l'infrastructure</h1>
+<p class="lead">Les services de bureau à distance (RDS) et les outils de déploiement (WDS, MDT) ne fonctionnent pas seuls : ils reposent sur un domaine Active Directory, un DNS correct et un DHCP. Ce cours rappelle le rôle de ces trois briques, ce que chacune doit fournir aux services du module, et la façon de les mettre en place en graphique comme en PowerShell.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 40 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>décrire l'architecture qui sert de socle à RDS, WDS et MDT ;</li>
+<li>expliquer le rôle du domaine et du contrôleur de domaine ;</li>
+<li>distinguer DNS résolveur et DNS hébergeur ;</li>
+<li>configurer une étendue DHCP et ses options ;</li>
+<li>installer ces rôles et joindre les machines au domaine en PowerShell.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="archi" data-toc="L'infrastructure du module">
+<h2>L'infrastructure du module</h2>
+<p>Trois composants forment le socle commun :</p>
+<table class="stack"><thead><tr><th>Composant</th><th>Rôle</th><th>Vocabulaire</th></tr></thead><tbody>
+<tr><td data-l="Composant"><b>Active Directory</b> (AD DS)</td><td data-l="Rôle">gestion centralisée des utilisateurs, groupes, ordinateurs et stratégies ; authentification</td><td data-l="Vocabulaire">forêt, domaine, site, unité d'organisation, utilisateur, groupe, GPO</td></tr>
+<tr><td data-l="Composant"><b>DNS</b></td><td data-l="Rôle">résolution des noms en adresses IP, localisation des contrôleurs de domaine</td><td data-l="Vocabulaire">zone, résolution directe et inverse, enregistrement A, CNAME, SRV, redirecteur</td></tr>
+<tr><td data-l="Composant"><b>DHCP</b></td><td data-l="Rôle">fourniture automatique de la configuration IP ; indispensable au démarrage réseau (PXE) de WDS</td><td data-l="Vocabulaire">bail, étendue, exclusion, réservation, option</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 230" role="img" aria-label="Infrastructure du module">
+<defs><marker id="ar144" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="20" width="220" height="80" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="130" y="48">srv-ad01</text><text class="s-m" x="130" y="68">AD DS · DNS · DHCP</text><text class="s-mono" x="130" y="88">172.20.9.10</text>
+<rect class="s-box" x="270" y="20" width="220" height="80" rx="10"/><text class="s-t" x="380" y="48">srv-rds01</text><text class="s-m" x="380" y="68">bureau à distance (RDS)</text><text class="s-mono" x="380" y="88">172.20.9.20</text>
+<rect class="s-box" x="520" y="20" width="220" height="80" rx="10"/><text class="s-t" x="630" y="48">srv-deploy01</text><text class="s-m" x="630" y="68">WDS · MDT</text><text class="s-mono" x="630" y="88">172.20.9.30</text>
+<rect class="s-box" x="145" y="150" width="220" height="64" rx="10"/><text class="s-t" x="255" y="176">pc-01 (Windows 11)</text><text class="s-m" x="255" y="196">client DHCP, membre du domaine</text>
+<rect class="s-box s-dash" x="395" y="150" width="220" height="64" rx="10"/><text class="s-t" x="505" y="176">pc-neuf</text><text class="s-m" x="505" y="196">sans système, démarrage PXE</text></g>
+<path class="s-ln" d="M130 100L240 148" marker-end="url(#ar144)"/><path class="s-ln" d="M200 100L470 148" marker-end="url(#ar144)"/><path class="s-ln" d="M600 100L530 148" marker-end="url(#ar144)"/><path class="s-ln" d="M380 100L280 148" marker-end="url(#ar144)"/>
+</svg><figcaption><b>Figure 1.1</b> — Le contrôleur de domaine fournit identité, noms et adresses ; les serveurs RDS et de déploiement sont membres du domaine.</figcaption></figure>
+<div class="box note"><b>Adressage fixe pour les serveurs</b>Les serveurs reçoivent une adresse IP fixe et utilisent le contrôleur de domaine comme serveur DNS. Seuls les postes clients sont en DHCP. En production, on prévoit au moins deux contrôleurs de domaine, et donc deux DNS.</div>
+</section>
+
+<section class="ch" id="ad" data-toc="Le domaine Active Directory">
+<h2>Le domaine Active Directory</h2>
+<p>Un <b>domaine Active Directory</b> est un ensemble d'ordinateurs en réseau qui partagent une base de données commune et sont administrés comme un tout, avec des règles communes. Un poste resté en <b>groupe de travail</b> (workgroup) est autonome : il n'accède pas aux ressources du domaine et n'en reçoit pas les stratégies.</p>
+<div class="cmp">
+<div><h4>Contrôleur de domaine</h4><p>Serveur qui héberge et réplique la base Active Directory (NTDS.dit) et <b>authentifie</b> les utilisateurs et les ordinateurs (Kerberos). C'est l'élément central : sans lui, plus d'ouverture de session de domaine.</p></div>
+<div><h4>Serveur membre et poste client</h4><p>Joints au domaine, ils font confiance au contrôleur pour l'authentification et reçoivent les stratégies de groupe. Les serveurs RDS et de déploiement sont des <b>serveurs membres</b>.</p></div>
+</div>
+<div class="cb" data-sh="ps" data-code="#installer le rôle puis créer une nouvelle forêt (le serveur redémarre)&#10;{PS C:\&gt;}Install-WindowsFeature AD-Domain-Services -IncludeManagementTools&#10;{PS C:\&gt;}Install-ADDSForest -DomainName entreprise.lan -DomainNetbiosName ENTREPRISE -InstallDns -SafeModeAdministratorPassword (Read-Host -AsSecureString &quot;Mot de passe DSRM&quot;)&#10;#vérifier après redémarrage&#10;{PS C:\&gt;}Get-ADDomain | Select-Object DNSRoot, NetBIOSName, DomainMode"></div>
+<h3>Organiser les objets</h3>
+<p>On crée une arborescence d'<b>unités d'organisation</b> (UO) propre à l'entreprise, plutôt que d'utiliser les conteneurs par défaut <code>Users</code> et <code>Computers</code>, auxquels on ne peut pas lier de stratégie de groupe. Les utilisateurs sont placés dans des <b>groupes globaux</b> par service (GG_Direction, GG_Informatique…), et ce sont ces groupes qui recevront les droits d'accès aux bureaux distants et aux applications publiées.</p>
+<div class="cb" data-sh="ps" data-code="#arborescence d'UO&#10;{PS C:\&gt;}New-ADOrganizationalUnit -Name _Entreprise -Path &quot;DC=entreprise,DC=lan&quot;&#10;{PS C:\&gt;}$base = &quot;OU=_Entreprise,DC=entreprise,DC=lan&quot;&#10;{PS C:\&gt;}&quot;Utilisateurs&quot;,&quot;Groupes&quot;,&quot;Ordinateurs&quot;,&quot;Serveurs&quot; | ForEach-Object { New-ADOrganizationalUnit -Name $_ -Path $base }&#10;#un groupe global et un utilisateur&#10;{PS C:\&gt;}New-ADGroup -Name GG_Direction -GroupScope Global -Path &quot;OU=Groupes,$base&quot;&#10;{PS C:\&gt;}New-ADUser -Name &quot;Julie Martin&quot; -SamAccountName jmartin -UserPrincipalName jmartin@entreprise.lan -Path &quot;OU=Utilisateurs,$base&quot; -AccountPassword (Read-Host -AsSecureString) -Enabled $true&#10;{PS C:\&gt;}Add-ADGroupMember -Identity GG_Direction -Members jmartin&#10;#contrôler&#10;{PS C:\&gt;}Get-ADOrganizationalUnit -Filter * -SearchBase $base | Format-Table Name, DistinguishedName"></div>
+</section>
+
+<section class="ch" id="dns" data-toc="Le DNS">
+<h2>Le DNS</h2>
+<p>Un serveur DNS peut tenir deux rôles, souvent cumulés sur un contrôleur de domaine :</p>
+<div class="cmp">
+<div><h4>DNS résolveur</h4><p>Partenaire désigné des clients pour la résolution de noms (comme la box d'un particulier). Il interroge d'autres serveurs pour leur compte et garde les réponses en cache, mais <b>ne gère pas d'espace de noms</b> : il ne fait pas autorité.</p></div>
+<div><h4>DNS hébergeur</h4><p>Il gère une ou plusieurs <b>zones</b> (espaces de noms) et répond aux requêtes qui les concernent. Il <b>fait autorité</b> : sa réponse est la référence. Le DNS du contrôleur héberge la zone <code>entreprise.lan</code>, intégrée à Active Directory.</p></div>
+</div>
+<p>Le DNS est vital pour le domaine : les postes trouvent les contrôleurs grâce aux enregistrements <b>SRV</b> (<code>_ldap._tcp.dc._msdcs.entreprise.lan</code>). Un poste configuré avec un DNS public ne peut ni joindre le domaine ni ouvrir de session. Pour Internet, le DNS interne utilise des <b>redirecteurs</b> ou les serveurs racine.</p>
+<div class="cb" data-sh="ps" data-code="#le domaine est-il localisable ?&#10;{PS C:\&gt;}Resolve-DnsName -Type SRV _ldap._tcp.dc._msdcs.entreprise.lan&#10;#créer la zone de recherche inversée du réseau&#10;{PS C:\&gt;}Add-DnsServerPrimaryZone -NetworkId 172.20.9.0/24 -ReplicationScope Domain&#10;#redirecteur vers le DNS de l'opérateur ou un résolveur public&#10;{PS C:\&gt;}Add-DnsServerForwarder -IPAddress 9.9.9.9"></div>
+</section>
+
+<section class="ch" id="dhcp" data-toc="Le DHCP">
+<h2>Le DHCP</h2>
+<p>Le <b>bail DHCP</b> est l'ensemble des informations que le serveur transmet à son client : une <b>adresse IP</b> et son <b>masque</b>, une <b>durée</b>, et des <b>options</b>. Le client renouvelle son bail à mi-durée. Le serveur distribue les adresses depuis une <b>étendue</b> :</p>
+<table class="stack"><thead><tr><th>Élément de l'étendue</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Élément">Nom (descriptif)</td><td data-l="Exemple">LAN_Postes</td></tr>
+<tr><td data-l="Élément">Plage d'adresses</td><td data-l="Exemple">172.20.9.100 à 172.20.9.199 /24</td></tr>
+<tr><td data-l="Élément">Durée du bail</td><td data-l="Exemple">8 jours par défaut ; plus court pour un réseau invité</td></tr>
+<tr><td data-l="Élément">Exclusions</td><td data-l="Exemple">172.20.9.150 à 172.20.9.159 (imprimantes en adresse fixe)</td></tr>
+<tr><td data-l="Élément">Réservations</td><td data-l="Exemple">une adresse toujours attribuée à la même adresse MAC</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Option</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Option">003</td><td data-l="Contenu">routeur (passerelle par défaut)</td></tr>
+<tr><td data-l="Option">006</td><td data-l="Contenu">serveurs DNS</td></tr>
+<tr><td data-l="Option">015</td><td data-l="Contenu">suffixe DNS (entreprise.lan)</td></tr>
+<tr><td data-l="Option">066 / 067</td><td data-l="Contenu">serveur et fichier de démarrage réseau : utiles au déploiement par PXE quand le serveur WDS n'est pas sur le même réseau (cours 5)</td></tr>
+</tbody></table>
+<div class="box danger"><b>Autorisation dans Active Directory</b>Un serveur DHCP Windows membre d'un domaine ne distribue aucun bail tant qu'il n'est pas <b>autorisé</b> dans Active Directory. Cette protection évite qu'un serveur installé par erreur perturbe le réseau.</div>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Install-WindowsFeature DHCP -IncludeManagementTools&#10;#autoriser le serveur dans AD&#10;{PS C:\&gt;}Add-DhcpServerInDC -DnsName srv-ad01.entreprise.lan -IPAddress 172.20.9.10&#10;#étendue, exclusion et options&#10;{PS C:\&gt;}Add-DhcpServerv4Scope -Name LAN_Postes -StartRange 172.20.9.100 -EndRange 172.20.9.199 -SubnetMask 255.255.255.0 -LeaseDuration 8.00:00:00&#10;{PS C:\&gt;}Add-DhcpServerv4ExclusionRange -ScopeId 172.20.9.0 -StartRange 172.20.9.150 -EndRange 172.20.9.159&#10;{PS C:\&gt;}Set-DhcpServerv4OptionValue -ScopeId 172.20.9.0 -Router 172.20.9.254 -DnsServer 172.20.9.10 -DnsDomain entreprise.lan&#10;#baux distribués&#10;{PS C:\&gt;}Get-DhcpServerv4Lease -ScopeId 172.20.9.0"></div>
+<div class="cb" data-sh="cmd" data-code="#côté client : vérifier le bail obtenu (serveur DHCP, DNS, suffixe)&#10;{C:\&gt;}ipconfig /all&#10;{C:\&gt;}ipconfig /renew"></div>
+</section>
+
+<section class="ch" id="membres" data-toc="Préparer les serveurs membres">
+<h2>Préparer les serveurs membres</h2>
+<ol class="steps">
+<li><b>Nommer</b> chaque machine selon la convention (srv-rds01, srv-deploy01…) avant de la joindre au domaine.</li>
+<li>Configurer l'<b>adresse IP fixe</b> et le <b>DNS</b> du contrôleur de domaine.</li>
+<li>Autoriser la réponse au <b>ping</b> dans le pare-feu pour faciliter les tests (règle prédéfinie).</li>
+<li><b>Joindre</b> la machine au domaine, redémarrer, puis la déplacer dans l'UO Serveurs.</li>
+</ol>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Rename-Computer -NewName srv-rds01 -Restart&#10;{PS C:\&gt;}New-NetIPAddress -InterfaceAlias Ethernet0 -IPAddress 172.20.9.20 -PrefixLength 24 -DefaultGateway 172.20.9.254&#10;{PS C:\&gt;}Set-DnsClientServerAddress -InterfaceAlias Ethernet0 -ServerAddresses 172.20.9.10&#10;#règle prédéfinie : réponse aux requêtes d'écho ICMPv4&#10;{PS C:\&gt;}Enable-NetFirewallRule -Name FPS-ICMP4-ERQ-In&#10;{PS C:\&gt;}Add-Computer -DomainName entreprise.lan -Credential ENTREPRISE\admin01 -OUPath &quot;OU=Serveurs,OU=_Entreprise,DC=entreprise,DC=lan&quot; -Restart"></div>
+<div class="box astuce"><b>Instantané de référence</b>En laboratoire, une fois le socle validé (domaine, DNS, DHCP, jonctions), prenez un instantané de toutes les machines virtuelles : il servira de point de retour avant l'installation de RDS et de WDS.</div>
+</section>
+
+<section class="ch" id="outils" data-toc="Les outils de gestion">
+<h2>Les outils de gestion</h2>
+<table class="stack"><thead><tr><th>Outil</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Outil"><b>Gestionnaire de serveur</b></td><td data-l="Usage">ajout de rôles et fonctionnalités, gestion de plusieurs serveurs regroupés ; c'est aussi la console de gestion de RDS</td></tr>
+<tr><td data-l="Outil">Consoles MMC</td><td data-l="Usage">Utilisateurs et ordinateurs Active Directory, DNS, DHCP, Gestion des stratégies de groupe, Services de déploiement Windows…</td></tr>
+<tr><td data-l="Outil"><b>RSAT</b></td><td data-l="Usage">les mêmes consoles installées sur un poste d'administration Windows 11 (fonctionnalités facultatives)</td></tr>
+<tr><td data-l="Outil">Windows Admin Center</td><td data-l="Usage">console web d'administration des serveurs</td></tr>
+<tr><td data-l="Outil"><b>PowerShell</b></td><td data-l="Usage">automatisation et administration à distance de tous les rôles (modules ActiveDirectory, DnsServer, DhcpServer, RemoteDesktop, WDS)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#installer les outils RSAT sur un poste Windows 11&#10;{PS C:\&gt;}Get-WindowsCapability -Online -Name Rsat* | Where-Object State -ne Installed | Add-WindowsCapability -Online&#10;#services en cours d'exécution d'un serveur distant&#10;{PS C:\&gt;}Get-Service -ComputerName srv-ad01 | Where-Object Status -eq Running&#10;#rôles installés sur un serveur&#10;{PS C:\&gt;}Get-WindowsFeature -ComputerName srv-rds01 | Where-Object Installed"></div>
+<div class="box retiens"><b>À retenir</b>Avant d'installer RDS ou WDS, vérifiez trois points : le domaine répond (ouverture de session, <code>Get-ADDomain</code>), le DNS résout les noms internes et les enregistrements SRV, et le DHCP distribue des baux complets (adresse, passerelle, DNS, suffixe). La plupart des pannes de ces services viennent d'un socle défaillant.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>AD DS · DNS · DHCP</code><p>le socle de RDS et WDS</p></div><div><code>contrôleur de domaine</code><p>base AD, authentification</p></div><div><code>serveur membre</code><p>joint au domaine</p></div><div><code>UO et groupes globaux</code><p>organiser, déléguer, cibler</p></div>
+<div><code>DNS résolveur</code><p>interroge pour ses clients</p></div><div><code>DNS hébergeur</code><p>fait autorité sur ses zones</p></div><div><code>enregistrements SRV</code><p>localiser les contrôleurs</p></div><div><code>bail · étendue</code><p>adresse, masque, durée, options</p></div>
+<div><code>exclusion · réservation</code><p>adresses fixes ou dédiées</p></div><div><code>003 · 006 · 015</code><p>passerelle, DNS, suffixe</p></div><div><code>Add-DhcpServerInDC</code><p>autoriser le DHCP</p></div><div><code>Add-Computer</code><p>joindre le domaine</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Prochain cours : les services Bureau à distance (RDS).</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

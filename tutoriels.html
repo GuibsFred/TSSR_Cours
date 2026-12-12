@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121315"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/img/icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/img/icone-180.png">
+<title>TSSR.lab — Tutoriels techniques</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('tssr-theme')||'dark'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/cours.css">
+<style>
+.tu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.tu{position:relative;display:flex;flex-direction:column;gap:12px;padding:22px 22px 18px;border-radius:20px;background:var(--s1);border:1px solid var(--bd);color:var(--tx);overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
+.tu::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--tc)}
+.tu:hover{transform:translateY(-3px);border-color:var(--tc);box-shadow:var(--sh)}
+.tu-h{display:flex;align-items:center;gap:12px}
+.tu-i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--tg)}
+.tu-i svg{width:22px;height:22px;fill:none;stroke:#FFFFFF;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tu-c{font:700 12px 'Plus Jakarta Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--tc)}
+.tu h2{margin:0;font:600 21px/1.25 'Outfit',sans-serif}
+.tu p{margin:0;font-size:14.5px;line-height:1.55;color:var(--mu);flex:1}
+.tu-m{display:flex;flex-wrap:wrap;gap:6px}
+.tu-m span{padding:3px 10px;border-radius:999px;background:var(--s2);border:1px solid var(--bd);font-size:12.5px;font-weight:600;color:var(--mu)}
+.tu-f{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--bd);font-size:13px;font-weight:700}
+.tu-f .go{color:var(--tc)}
+.tu-open::after{content:"";position:absolute;inset:0;z-index:0}
+.tu-act{display:flex;align-items:center;gap:8px}
+.tu-dl{position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--tc);background:none;color:var(--tc);font:700 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+.tu-dl:hover{background:var(--tc);color:#FFFFFF}.tu-dl svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tu-dl[disabled]{opacity:.6;cursor:wait}
+.tu-0{padding:30px;text-align:center;color:var(--mu)}
+.tu-note{font-size:13.5px;color:var(--mu);margin:0}
+</style>
+</head>
+<body class="root" data-page="tutoriels">
+<div class="layout">
+<main id="main">
+
+<section class="c-head up" data-bloc="En-tête" aria-labelledby="tu-titre">
+<div class="c-top">
+<div>
+<div class="c-sur">Procédures pas à pas</div>
+<h1 id="tu-titre">Tutoriels techniques</h1>
+<p class="c-lead">Des procédures courtes et vérifiées, une tâche chacune : les commandes, les pièges à éviter et une synthèse pour s'y retrouver. Chaque tutoriel se lit en ligne ou se télécharge en PDF.</p>
+</div>
+<div class="c-kpi" id="kpi"></div>
+</div>
+</section>
+
+<div class="c-tools up" style="animation-delay:.15s"><label class="c-find">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+<input id="find" type="search" placeholder="Filtrer : fdisk, GPO, VMware…" aria-label="Filtrer les tutoriels" autocomplete="off">
+</label>
+<div class="chips" id="chips" role="group" aria-label="Filtrer par catégorie"></div>
+</div>
+
+<div class="tu-grid up" id="grid" style="animation-delay:.25s" aria-live="polite"></div>
+<p class="tu-note up" style="animation-delay:.3s">Les noms de machines, de comptes et les tailles de disques des tutoriels sont des exemples génériques.</p>
+
+</main>
+</div>
+<script src="assets/data/donnees.js"></script>
+<script>
+(function(){
+var D=window.TSSR||{},T=D.tutoriels||[],$=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var CAT={
+ Linux:['#B08A12','linear-gradient(135deg,#F0C64E,#8A6410)','M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9l3 3-3 3M13 15h4'],
+ Windows:['#3F7FB5','linear-gradient(135deg,#6EA3CF,#264F73)','M3 5l8-1v8H3zM13 4l8-1v9h-8zM3 13h8v8l-8-1zM13 13h8v8l-8-1z'],
+ Virtualisation:['#7B55E0','linear-gradient(135deg,#A88BE6,#4A2F90)','M4 4h16v7H4zM4 13h16v7H4zM7 7.5h.01M7 16.5h.01']};
+var DEF=['#C38A12','linear-gradient(135deg,#FFD976,#C38A12)','M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z'];
+var cats=[];T.forEach(function(t){if(cats.indexOf(t.cat)<0)cats.push(t.cat)});
+$('kpi').innerHTML=[[T.length,'tutoriels'],[cats.length,'catégories'],[T.length,'PDF à télécharger']].map(function(k){return '<div class="kpi"><b>'+k[0]+'</b><span>'+k[1]+'</span></div>'}).join('');
+var filtre='tout';
+$('chips').innerHTML=['tout'].concat(cats).map(function(c){var n=c==='tout'?T.length:T.filter(function(t){return t.cat===c}).length;return '<button type="button" data-f="'+esc(c)+'" aria-pressed="'+(c===filtre)+'">'+(c==='tout'?'Tous':esc(c))+' · '+n+'</button>'}).join('');
+var norm=function(s){return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')};
+function draw(){
+ var q=norm($('find').value.trim());
+ var L=T.filter(function(t){return (filtre==='tout'||t.cat===filtre)&&(!q||norm(t.titre+' '+t.desc+' '+t.cat).indexOf(q)>-1)});
+ $('grid').innerHTML=L.length?L.map(function(t){var c=CAT[t.cat]||DEF;return '<article class="tu" style="--tc:'+c[0]+';--tg:'+c[1]+'">'
+  +'<div class="tu-h"><span class="tu-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+c[2]+'"/></svg></span><span class="tu-c">'+esc(t.cat)+'</span></div>'
+  +'<h2><a class="tu-open" href="tutoriel.html?t='+encodeURIComponent(t.id)+'" style="color:inherit">'+esc(t.titre)+'</a></h2><p>'+esc(t.desc)+'</p>'
+  +'<div class="tu-m"><span>'+esc(t.niveau)+'</span><span>≈ '+esc(t.duree)+'</span><span>PDF '+esc(t.pdf||'')+'</span></div>'
+  +'<div class="tu-f"><span style="color:var(--mu);font-weight:600">Mis à jour '+esc(t.maj)+'</span><span class="tu-act"><button type="button" class="tu-dl" data-id="'+esc(t.id)+'" aria-label="Télécharger le PDF : '+esc(t.titre)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button><span class="go">Ouvrir →</span></span></div></article>'}).join('')
+  :'<p class="tu-0">Aucun tutoriel ne correspond à ce filtre.</p>';
+}
+$('chips').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;filtre=b.dataset.f;$('chips').querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});draw()});
+$('find').addEventListener('input',draw);
+$('grid').addEventListener('click',function(e){var b=e.target.closest('.tu-dl');if(!b)return;var t=T.filter(function(x){return x.id===b.dataset.id})[0];if(!t||!window.TSSR_pdf)return;b.disabled=true;window.TSSR_pdf('tutoriels/'+t.id+'.pdf','Tutoriel TSSR - '+t.titre.replace(/[\\/:*?"<>|]/g,'')+'.pdf').then(function(){b.disabled=false})});
+draw();
+})();
+</script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>

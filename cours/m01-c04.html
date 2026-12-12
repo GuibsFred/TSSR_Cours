@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La communication</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m01-c04',module:'Bases des réseaux',chapter:'Cours 4',short:'La communication',quiz:[
+['Quel équipement délimite un domaine de diffusion ?',['Le hub','Le commutateur','Le routeur','Le répéteur'],2,'Un routeur ne relaie pas les diffusions : chacune de ses interfaces est un domaine de diffusion distinct.'],
+['Quelle adresse MAC de destination porte une trame de diffusion ?',['00:00:00:00:00:00','FF:FF:FF:FF:FF:FF','01:00:5E:00:00:01','L’adresse MAC du routeur'],1,'Tous les bits à 1 : FF:FF:FF:FF:FF:FF.'],
+['Quel protocole retrouve l’adresse MAC correspondant à une adresse IP du réseau local ?',['DNS','DHCP','ARP','ICMP'],2,'ARP envoie une requête en diffusion « qui a cette IP ? » ; le propriétaire répond avec sa MAC.'],
+['Un PC veut joindre une machine d’un autre réseau. Quelle adresse MAC met-il dans la trame ?',['Celle de la machine distante','Celle de sa passerelle par défaut','L’adresse de diffusion','Aucune'],1,'La trame ne voyage que jusqu’au prochain routeur : c’est la MAC de la passerelle. L’IP de destination reste celle de la machine distante.'],
+['Que fait un commutateur d’une trame destinée à une adresse MAC absente de sa table ?',['Il la détruit','Il l’envoie sur tous les ports sauf celui d’arrivée','Il l’envoie au routeur','Il attend une réponse ARP'],1,'C’est l’inondation : la trame est envoyée partout, puis le commutateur apprend le port du destinataire quand celui-ci répond.'],
+['Comment un routeur choisit-il entre plusieurs routes qui correspondent à la destination ?',['La plus ancienne','La plus précise (préfixe le plus long)','La route par défaut d’abord','Au hasard'],1,'Le préfixe le plus long gagne ; la route par défaut 0.0.0.0/0 ne sert qu’en dernier recours.'],
+['Quel sur-réseau regroupe 10.1.4.0/24, 10.1.5.0/24, 10.1.6.0/24 et 10.1.7.0/24 ?',['10.1.4.0/22','10.1.0.0/22','10.1.4.0/23','10.1.4.0/21'],0,'4, 5, 6 et 7 partagent les 6 premiers bits du 3e octet (000001xx) : 16 + 6 = /22, à partir de 10.1.4.0.'],
+['A (172.16.10.10/16) et F (172.16.10.200/24) sont sur le même câble, sans routeur. Peuvent-ils dialoguer ?',['Non, les masques diffèrent','Oui : chacun voit l’autre dans son propre réseau','Seulement A vers F','Seulement F vers A'],1,'A calcule 172.16.0.0/16 et y trouve F ; F calcule 172.16.10.0/24 et y trouve A. Chacun envoie en direct : l’échange fonctionne.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Bases des réseaux · Cours 4</div>
+<h1>La communication</h1>
+<p class="lead">Comment une machine trouve-t-elle son interlocuteur ? Sur le même réseau, grâce à ARP et au commutateur. Vers un autre réseau, grâce à la passerelle et au routage. Ce cours suit pas à pas le trajet d'un paquet et explique les règles qui décident si deux machines peuvent dialoguer.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 30</span><span>Théorie</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>définir un domaine de diffusion et ce qui le limite ;</li>
+<li>décrire une communication entre deux machines du même réseau (ARP, table MAC) ;</li>
+<li>suivre un paquet à travers un routeur, en distinguant adresses MAC et IP ;</li>
+<li>déterminer si deux machines peuvent communiquer, d'après leurs adresses, masques et passerelles ;</li>
+<li>lire une table de routage et distinguer routage statique et dynamique ;</li>
+<li>regrouper des réseaux en un sur-réseau.</li></ul></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="diffusion" data-toc="Le domaine de diffusion">
+<h2>Le domaine de diffusion</h2>
+
+<h3>La diffusion</h3>
+<p>Une <b>diffusion</b> (<i>broadcast</i>) est un message adressé à <b>toutes</b> les machines d'un réseau. Elle existe à deux niveaux :</p>
+<table class="stack"><thead><tr><th>Couche</th><th>Adresse de diffusion</th></tr></thead><tbody>
+<tr><td data-l="Couche">2 · Liaison</td><td data-l="Adresse">adresse MAC <code>FF:FF:FF:FF:FF:FF</code> (tous les bits à 1)</td></tr>
+<tr><td data-l="Couche">3 · Réseau</td><td data-l="Adresse">adresse de diffusion du réseau, par exemple <code>192.168.1.255</code> en /24, ou diffusion limitée <code>255.255.255.255</code></td></tr>
+</tbody></table>
+<p>Chaque machine qui reçoit une diffusion doit la lire, même si elle ne la concerne pas. La diffusion sert quand on ne connaît pas encore son interlocuteur :</p>
+<ul>
+<li><b>ARP</b> : « qui possède l'adresse IP 192.168.1.20 ? » ;</li>
+<li><b>DHCP</b> : « y a-t-il un serveur pour me donner une adresse ? ».</li>
+</ul>
+
+<h3>Ce qui limite un domaine de diffusion</h3>
+<div class="box def"><b>Définition</b>Le <b>domaine de diffusion</b> est l'ensemble des machines atteintes par une diffusion. En pratique, il correspond à un réseau IP, ou à un VLAN.</div>
+<figure class="fig"><svg viewBox="0 0 680 200" role="img" aria-label="Deux domaines de diffusion séparés par un routeur">
+<rect class="s-box s-dash" x="12" y="12" width="290" height="176" rx="12"/><text class="s-m" x="24" y="32">Domaine 1 · 192.168.1.0/24</text>
+<rect class="s-box s-dash" x="378" y="12" width="290" height="176" rx="12"/><text class="s-m" x="390" y="32">Domaine 2 · 192.168.2.0/24</text>
+<rect class="s-box" x="110" y="60" width="96" height="36" rx="6"/><text class="s-t" x="158" y="83" text-anchor="middle">Switch 1</text>
+<rect class="s-box" x="474" y="60" width="96" height="36" rx="6"/><text class="s-t" x="522" y="83" text-anchor="middle">Switch 2</text>
+<rect class="s-box" x="292" y="60" width="96" height="36" rx="18" style="stroke:var(--ac)"/><text class="s-t" x="340" y="83" text-anchor="middle">Routeur</text>
+<path class="s-ln" d="M206 78H292M388 78H474"/>
+<rect class="s-box" x="30" y="136" width="70" height="30" rx="6"/><text class="s-m" x="65" y="156" text-anchor="middle">PC A</text>
+<rect class="s-box" x="123" y="136" width="70" height="30" rx="6"/><text class="s-m" x="158" y="156" text-anchor="middle">PC B</text>
+<rect class="s-box" x="216" y="136" width="70" height="30" rx="6"/><text class="s-m" x="251" y="156" text-anchor="middle">Impr.</text>
+<path class="s-ln" d="M65 136L140 96M158 136V96M251 136L176 96"/>
+<rect class="s-box" x="394" y="136" width="70" height="30" rx="6"/><text class="s-m" x="429" y="156" text-anchor="middle">PC C</text>
+<rect class="s-box" x="487" y="136" width="70" height="30" rx="6"/><text class="s-m" x="522" y="156" text-anchor="middle">PC D</text>
+<rect class="s-box" x="580" y="136" width="70" height="30" rx="6"/><text class="s-m" x="615" y="156" text-anchor="middle">Serveur</text>
+<path class="s-ln" d="M429 136L504 96M522 136V96M615 136L540 96"/>
+<text class="s-m" x="340" y="122" text-anchor="middle">frontière :</text><text class="s-m" x="340" y="138" text-anchor="middle">pas de diffusion</text>
+</svg><figcaption><b>Figure 1.1</b> — Le commutateur relaie les diffusions sur tous ses ports ; le routeur les arrête.</figcaption></figure>
+<table class="stack"><thead><tr><th>Équipement</th><th>Couche</th><th>Effet sur la diffusion</th></tr></thead><tbody>
+<tr><td data-l="Équipement"><b>Concentrateur (hub)</b></td><td data-l="Couche">1</td><td data-l="Effet">répète tout sur tous les ports ; un seul domaine de collision et de diffusion</td></tr>
+<tr><td data-l="Équipement"><b>Commutateur (switch)</b></td><td data-l="Couche">2</td><td data-l="Effet">relaie les diffusions sur tous les ports du même VLAN ; chaque port est son propre domaine de collision</td></tr>
+<tr><td data-l="Équipement"><b>VLAN</b></td><td data-l="Couche">2</td><td data-l="Effet">découpe un commutateur en plusieurs réseaux logiques : un domaine de diffusion par VLAN</td></tr>
+<tr><td data-l="Équipement"><b>Routeur</b></td><td data-l="Couche">3</td><td data-l="Effet">ne relaie pas les diffusions : un domaine par interface</td></tr>
+</tbody></table>
+
+<h3>Pourquoi segmenter</h3>
+<p>Dans un grand domaine de diffusion, chaque machine traite les diffusions de toutes les autres : trafic inutile et charge processeur. Pire, un incident (une boucle de câblage, une machine défaillante qui inonde le réseau) touche tout le monde. On découpe donc avec des sous-réseaux, des <b>VLAN</b> et des <b>routeurs</b>, pour trois bénéfices : moins de trafic inutile, de meilleures performances et la possibilité de filtrer les échanges entre segments.</p>
+</section>
+
+<section class="ch" id="local" data-toc="Entre deux machines du même réseau">
+<h2>Entre deux machines du même réseau</h2>
+
+<h3>La décision : direct ou passerelle ?</h3>
+<p>Avant tout envoi, une machine se pose une question : la destination est-elle sur mon réseau ? Elle applique <b>son propre masque</b> à son adresse et à celle de la destination, puis compare les deux résultats.</p>
+<div class="cmp">
+<div><h4>Résultats identiques</h4><p>La destination est sur le même réseau : envoi <b>direct</b>, en cherchant sa MAC.</p></div>
+<div><h4>Résultats différents</h4><p>La destination est ailleurs : envoi à la <b>passerelle par défaut</b>, en cherchant la MAC de celle-ci.</p></div>
+</div>
+
+<h3>ARP : de l'adresse IP à l'adresse MAC</h3>
+<p>PC A (<code>192.168.1.10/24</code>) veut envoyer un <code>ping</code> à PC B (<code>192.168.1.20</code>). Il connaît l'adresse IP de B, mais pour construire la trame il lui faut son <b>adresse MAC</b>.</p>
+<ol class="steps">
+<li><b>Même réseau ?</b> A applique son masque : 192.168.1.0 dans les deux cas. B est sur le même réseau, l'envoi sera direct.</li>
+<li><b>Cache ARP</b> : A consulte sa table de correspondance IP → MAC. S'il connaît déjà la MAC de B, il passe directement à l'étape 5.</li>
+<li><b>Requête ARP en diffusion</b> : A envoie une trame à <code>FF:FF:FF:FF:FF:FF</code> : « Qui a 192.168.1.20 ? Répondez à 192.168.1.10. » Toutes les machines du domaine la lisent.</li>
+<li><b>Réponse ARP directe</b> : seul B se reconnaît. Il répond à A seul (unicast) avec sa MAC, et note au passage celle de A dans son propre cache.</li>
+<li><b>Envoi de la trame</b> : MAC source = A, MAC destination = B, puis le paquet IP (192.168.1.10 → 192.168.1.20) qui contient le message ICMP.</li>
+</ol>
+<p>Le cache ARP se consulte ainsi :</p>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}arp -a&#10;&gt;Interface : 192.168.1.10 --- 0x6&#10;&gt;  Adresse Internet      Adresse physique      Type&#10;&gt;  192.168.1.1           3c-52-82-11-9e-01     dynamique&#10;&gt;  192.168.1.20          00-0c-29-a1-04-7f     dynamique&#10;&gt;  192.168.1.255         ff-ff-ff-ff-ff-ff     statique"></div>
+<div class="cb" data-sh="bash" data-code="ip neigh&#10;&gt;192.168.1.1 dev ens33 lladdr 3c:52:82:11:9e:01 REACHABLE&#10;&gt;192.168.1.20 dev ens33 lladdr 00:0c:29:a1:04:7f STALE"></div>
+
+<h3>Le commutateur aiguille les trames</h3>
+<p>Le commutateur tient une <b>table d'adresses MAC</b> (table CAM) qui associe chaque adresse MAC au port derrière lequel elle se trouve.</p>
+<ul>
+<li><b>Apprentissage</b> : à chaque trame reçue, il note l'adresse MAC <b>source</b> et le port d'arrivée.</li>
+<li><b>Acheminement</b> : si la MAC de destination est connue, la trame part uniquement sur le bon port.</li>
+<li><b>Inondation</b> : si elle est inconnue (ou s'il s'agit d'une diffusion), la trame part sur tous les ports sauf celui d'arrivée.</li>
+<li><b>Vieillissement</b> : une entrée inutilisée disparaît au bout d'environ 5 minutes.</li>
+</ul>
+</section>
+
+<section class="ch" id="distant" data-toc="Vers un autre réseau : la passerelle">
+<h2>Vers un autre réseau : la passerelle</h2>
+
+<h3>Le trajet d'un paquet à travers un routeur</h3>
+<p>Si la destination est sur un <b>autre réseau</b>, la machine ne peut pas la joindre directement. Elle confie le paquet à sa <b>passerelle par défaut</b>, le routeur de son réseau. Elle utilise donc ARP pour trouver la MAC… de la passerelle.</p>
+<figure class="fig"><svg viewBox="0 0 680 220" role="img" aria-label="Les adresses MAC changent à chaque saut, les adresses IP restent les mêmes">
+<defs><marker id="ar26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="20" width="140" height="50" rx="8"/><text class="s-t" x="90" y="42" text-anchor="middle">PC A</text><text class="s-mono" x="90" y="60" text-anchor="middle">192.168.1.10</text>
+<rect class="s-box" x="270" y="20" width="140" height="50" rx="25" style="stroke:var(--ac)"/><text class="s-t" x="340" y="42" text-anchor="middle">Routeur</text><text class="s-m" x="340" y="60" text-anchor="middle">.1.1 | .2.1</text>
+<rect class="s-box" x="520" y="20" width="140" height="50" rx="8"/><text class="s-t" x="590" y="42" text-anchor="middle">Serveur S</text><text class="s-mono" x="590" y="60" text-anchor="middle">192.168.2.50</text>
+<g class="s-ac" marker-end="url(#ar26)"><path class="s-ln" d="M160 45H268"/></g><g class="s-ac" marker-end="url(#ar26)"><path class="s-ln" d="M410 45H518"/></g>
+<text class="s-m" x="20" y="102">Trame 1 (réseau 1)</text>
+<rect class="s-box" x="20" y="110" width="310" height="44" rx="6"/><text class="s-mono" x="32" y="128">MAC  A → routeur (.1.1)</text><text class="s-mono" x="32" y="146" style="fill:var(--ac)">IP   192.168.1.10 → 192.168.2.50</text>
+<text class="s-m" x="350" y="102">Trame 2 (réseau 2)</text>
+<rect class="s-box" x="350" y="110" width="310" height="44" rx="6"/><text class="s-mono" x="362" y="128">MAC  routeur (.2.1) → S</text><text class="s-mono" x="362" y="146" style="fill:var(--ac)">IP   192.168.1.10 → 192.168.2.50</text>
+<text class="s-m" x="340" y="188" text-anchor="middle">Les adresses MAC changent à chaque saut · les adresses IP restent de bout en bout</text>
+<text class="s-m" x="340" y="206" text-anchor="middle">(sauf traduction NAT)</text>
+</svg><figcaption><b>Figure 3.1</b> — Le routeur désencapsule jusqu'à la couche 3, choisit la sortie, puis réencapsule dans une nouvelle trame.</figcaption></figure>
+<ol class="steps">
+<li><b>Autre réseau</b> : A calcule que 192.168.2.50 n'est pas dans 192.168.1.0/24. Il faut passer par la passerelle 192.168.1.1.</li>
+<li><b>ARP vers la passerelle</b> : A cherche la MAC de 192.168.1.1, et non celle du serveur, qu'il ne pourrait pas joindre (la diffusion ARP ne franchit pas le routeur).</li>
+<li><b>Trame vers le routeur</b> : MAC destination = routeur ; IP destination = serveur S. Le routeur retire l'en-tête de couche 2 et lit l'IP de destination.</li>
+<li><b>Décision de routage</b> : le routeur consulte sa table : 192.168.2.0/24 est directement connecté à son interface 2. Il diminue de 1 la durée de vie (<b>TTL</b>) du paquet ; à 0, le paquet serait détruit, ce qui évite qu'il tourne en boucle indéfiniment.</li>
+<li><b>Nouvelle trame</b> : le routeur fait un ARP sur le réseau 2 pour trouver la MAC de S, puis réencapsule : MAC source = routeur (interface 2), MAC destination = S.</li>
+<li><b>La réponse</b> : S répond à 192.168.1.10. Ce n'est pas son réseau : il passe par sa propre passerelle, 192.168.2.1.</li>
+</ol>
+<div class="box danger"><b>Panne classique</b>Pour qu'un échange fonctionne, l'<b>aller et le retour</b> doivent être possibles. Un serveur sans passerelle (ou avec une passerelle fausse) reçoit bien le ping, mais ne sait pas renvoyer la réponse.</div>
+
+<h3>Observer le trajet</h3>
+<div class="cb" data-sh="bash" data-code="#quelle route pour joindre le serveur ?&#10;ip route get 192.168.2.50&#10;&gt;192.168.2.50 via 192.168.1.1 dev ens33 src 192.168.1.10&#10;#les routeurs traversés&#10;traceroute -n 192.168.2.50&#10;&gt; 1  192.168.1.1   0.512 ms&#10;&gt; 2  192.168.2.50  1.104 ms"></div>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}tracert -d 192.168.2.50&#10;&gt;  1    &lt;1 ms    &lt;1 ms    &lt;1 ms  192.168.1.1&#10;&gt;  2     1 ms     1 ms     1 ms  192.168.2.50&#10;{C:\&gt;}ping 192.168.2.50&#10;&gt;Réponse de 192.168.2.50 : octets=32 temps=1 ms TTL=127"></div>
+<p>Le TTL de la réponse renseigne sur le nombre de routeurs traversés : Windows envoie avec un TTL de 128, Linux avec 64. Une réponse avec un TTL de 127 a donc traversé un routeur.</p>
+<div data-kit="verif"><script type="application/json">{"q":"Un ping vers un serveur Linux revient avec TTL=62. Combien de routeurs le paquet a-t-il traversés ?","o":["1","2","62"],"a":1,"e":"Linux part de 64 ; chaque routeur retire 1. 64 − 62 = 2 routeurs."}</script></div>
+</section>
+
+<section class="ch" id="qui-parle" data-toc="Qui peut communiquer avec qui ?">
+<h2>Qui peut communiquer avec qui ?</h2>
+
+<h3>La règle</h3>
+<p>Deux machines dialoguent si <b>chacune</b> sait atteindre l'autre. L'émetteur décide avec <b>son</b> masque si l'envoi est direct ou par la passerelle ; le destinataire fait de même pour la réponse, avec <b>son</b> masque. Il faut donc examiner les deux sens.</p>
+<table class="stack"><thead><tr><th>Situation</th><th>Résultat</th></tr></thead><tbody>
+<tr><td data-l="Situation">Même réseau logique vu des deux côtés</td><td data-l="Résultat">communication directe</td></tr>
+<tr><td data-l="Situation">Réseaux différents, passerelles correctes et routeur entre les deux</td><td data-l="Résultat">communication par la passerelle</td></tr>
+<tr><td data-l="Situation">L'émetteur croit la destination ailleurs, mais sa passerelle n'est pas joignable (hors de son réseau)</td><td data-l="Résultat">échec</td></tr>
+<tr><td data-l="Situation">L'aller fonctionne mais le destinataire ne sait pas répondre</td><td data-l="Résultat">échec : pas de réponse</td></tr>
+</tbody></table>
+
+<h3>Exemple : des masques différents sur un même segment</h3>
+<p>Plusieurs postes sont branchés sur le même commutateur, sans routeur, avec des masques incohérents :</p>
+<table class="stack"><thead><tr><th>Poste</th><th>Adresse / masque</th><th>Réseau calculé par le poste</th></tr></thead><tbody>
+<tr><td data-l="Poste">A</td><td data-l="Adresse">172.16.10.10/16</td><td data-l="Réseau">172.16.0.0/16</td></tr>
+<tr><td data-l="Poste">B</td><td data-l="Adresse">172.16.11.20/16</td><td data-l="Réseau">172.16.0.0/16</td></tr>
+<tr><td data-l="Poste">D</td><td data-l="Adresse">172.16.11.100/24</td><td data-l="Réseau">172.16.11.0/24</td></tr>
+<tr><td data-l="Poste">F</td><td data-l="Adresse">172.16.10.200/24</td><td data-l="Réseau">172.16.10.0/24</td></tr>
+</tbody></table>
+<ul>
+<li><b>A ↔ B</b> : tous deux en 172.16.0.0/16 : dialogue direct.</li>
+<li><b>A ↔ F</b> : A voit F dans 172.16.0.0/16 ; F voit A dans 172.16.10.0/24. Chacun se croit sur le même réseau que l'autre : <b>le dialogue fonctionne</b>.</li>
+<li><b>B ↔ F</b> : B voit F dans 172.16.0.0/16 et lui envoie le paquet ; mais F calcule que B (172.16.11.20) n'est pas dans 172.16.10.0/24 et, sans routeur, ne peut pas lui répondre : <b>échec</b>.</li>
+<li><b>D ↔ F</b> : chacun voit l'autre dans un réseau différent du sien : <b>échec</b>.</li>
+</ul>
+<div class="box retiens"><b>À retenir</b>Sur un même réseau physique, tous les postes doivent avoir le <b>même masque</b>. Des masques incohérents produisent des pannes partielles, difficiles à diagnostiquer : certains postes se voient, d'autres non.</div>
+
+<h3>Exemple : une passerelle hors du réseau</h3>
+<p>Un poste configuré en <code>192.168.5.35/24</code> avec la passerelle <code>172.20.0.254</code> ne pourra jamais sortir de son réseau : la passerelle doit obligatoirement appartenir au <b>même réseau</b> que le poste, sinon il ne peut pas lui envoyer de trame. Windows affiche d'ailleurs un avertissement à la saisie.</p>
+</section>
+
+<section class="ch" id="routage" data-toc="Le routage">
+<h2>Le routage</h2>
+
+<h3>Le rôle du routeur</h3>
+<p>Le <b>routage</b> consiste à choisir, pour chaque paquet, par où l'envoyer pour qu'il atteigne sa destination. Il se fait en couche 3. Pour chaque paquet, le routeur :</p>
+<ol class="steps">
+<li>lit l'adresse IP de destination ;</li>
+<li>consulte sa <b>table de routage</b> ;</li>
+<li>transmet le paquet au <b>prochain saut</b> (un autre routeur) ou directement à la destination si elle est sur un réseau qui lui est connecté ;</li>
+<li>à défaut de route, utilise la <b>route par défaut</b> ; sans elle, il détruit le paquet et renvoie un message ICMP « réseau inaccessible ».</li>
+</ol>
+<p>Le routage sépare aussi les domaines de diffusion et permet de bâtir des réseaux de toute taille, jusqu'à Internet.</p>
+
+<h3>La table de routage</h3>
+<table class="stack"><thead><tr><th>Destination</th><th>Masque</th><th>Passerelle (prochain saut)</th><th>Interface</th><th>Métrique</th></tr></thead><tbody>
+<tr><td data-l="Destination">192.168.1.0</td><td data-l="Masque">255.255.255.0</td><td data-l="Passerelle">directement connecté</td><td data-l="Interface">Gi0/0</td><td data-l="Métrique">0</td></tr>
+<tr><td data-l="Destination">192.168.2.0</td><td data-l="Masque">255.255.255.0</td><td data-l="Passerelle">directement connecté</td><td data-l="Interface">Gi0/1</td><td data-l="Métrique">0</td></tr>
+<tr><td data-l="Destination">10.0.0.0</td><td data-l="Masque">255.0.0.0</td><td data-l="Passerelle">192.168.2.254</td><td data-l="Interface">Gi0/1</td><td data-l="Métrique">1</td></tr>
+<tr><td data-l="Destination">0.0.0.0</td><td data-l="Masque">0.0.0.0</td><td data-l="Passerelle">203.0.113.1</td><td data-l="Interface">Gi0/2</td><td data-l="Métrique">1</td></tr>
+</tbody></table>
+<p>La <b>métrique</b> mesure le « coût » d'une route (nombre de sauts, débit…) : entre deux routes équivalentes vers la même destination, la plus faible l'emporte.</p>
+<div class="box retiens"><b>Comment le routeur choisit</b>Parmi les routes qui correspondent à la destination, il retient la <b>plus précise</b> (le plus long préfixe). La route <b>0.0.0.0/0</b>, la route par défaut, correspond à tout : elle ne sert que si aucune autre ne convient.</div>
+<p>Un poste de travail possède lui aussi une table de routage, très simple : son réseau local et la route par défaut vers sa passerelle.</p>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}route print -4&#10;&gt;Destination réseau    Masque réseau    Adr. passerelle   Adr. interface Métrique&#10;&gt;          0.0.0.0          0.0.0.0      192.168.1.1     192.168.1.10     25&#10;&gt;      192.168.1.0    255.255.255.0         On-link      192.168.1.10    281"></div>
+<div class="cb" data-sh="bash" data-code="ip route&#10;&gt;default via 192.168.1.1 dev ens33 proto dhcp metric 100&#10;&gt;192.168.1.0/24 dev ens33 proto kernel scope link src 192.168.1.10"></div>
+<div data-kit="verif"><script type="application/json">{"q":"Avec la table du routeur ci-dessus, par où part un paquet destiné à 8.8.8.8 ?","o":["Il est détruit","Par la route par défaut, vers 203.0.113.1","Vers 192.168.2.254"],"a":1,"e":"8.8.8.8 ne correspond à aucun réseau précis de la table : la route par défaut 0.0.0.0/0 s'applique."}</script></div>
+
+<h3>Routage statique et dynamique</h3>
+<div class="cmp">
+<div><h4>Routage statique</h4><p>Routes saisies à la main par l'administrateur. Simple, prévisible, sans trafic supplémentaire, contrôle précis. Mais rien ne bouge si un lien tombe, et la maintenance devient lourde quand le réseau grandit. Idéal pour les petits réseaux et la route par défaut.</p></div>
+<div><h4>Routage dynamique</h4><p>Les routeurs échangent leurs routes avec un protocole : <b>RIP</b> (nombre de sauts), <b>OSPF</b> (coût selon le débit, en entreprise), <b>BGP</b> (entre opérateurs, sur Internet). Ils s'adaptent aux pannes, au prix d'une configuration plus complexe et de ressources consommées.</p></div>
+</div>
+<div class="box exemple"><b>Exemple : un paquet vers un réseau distant</b>Un poste 192.168.1.100/24 envoie des données à 10.0.0.1. Il constate que 10.0.0.1 n'est pas dans 192.168.1.0/24 et envoie le paquet à sa passerelle 192.168.1.1. Le routeur trouve dans sa table une route vers 10.0.0.0/8 via 192.168.2.254 et lui transmet le paquet, qui poursuit sa route jusqu'à la destination.</div>
+</section>
+
+<section class="ch" id="surreseau" data-toc="Le sur-réseau">
+<h2>Le sur-réseau</h2>
+
+<h3>Principe</h3>
+<p>Le <b>sur-réseau</b> (<i>supernetting</i>, ou agrégation de routes, ou résumé de routes) est l'inverse du découpage en sous-réseaux : on <b>regroupe</b> plusieurs réseaux contigus sous un préfixe plus court. Une seule ligne dans la table de routage remplace plusieurs routes. C'est ce que font les opérateurs pour garder des tables de routage Internet raisonnables : au lieu d'annoncer un réseau par client, ils annoncent un bloc qui les couvre tous.</p>
+
+<h3>Méthode</h3>
+<p>Exemple : un site possède 192.168.0.0/24, 192.168.1.0/24, 192.168.2.0/24 et 192.168.3.0/24, tous derrière le même routeur. On écrit les adresses en binaire et on cherche les bits communs :</p>
+<div class="cb" data-code="&gt;192.168.0.0  11000000.10101000.000000|00.00000000&#10;&gt;192.168.1.0  11000000.10101000.000000|01.00000000&#10;&gt;192.168.2.0  11000000.10101000.000000|10.00000000&#10;&gt;192.168.3.0  11000000.10101000.000000|11.00000000&#10;#22 bits communs : sur-réseau 192.168.0.0/22 (masque 255.255.252.0)&#10;#il couvre 192.168.0.0 à 192.168.3.255, soit 1 024 adresses"></div>
+<ol class="steps">
+<li><b>Vérifier la contiguïté</b> : les réseaux se suivent sans trou et forment un bloc de 2, 4, 8… réseaux.</li>
+<li><b>Vérifier l'alignement</b> : le premier réseau est un multiple de la taille du bloc. Quatre /24 doivent commencer à un multiple de 4 dans le 3e octet (192.168.4.0 à 7.0 : oui ; 192.168.2.0 à 5.0 : non).</li>
+<li><b>Compter les bits communs</b>. Raccourci : regrouper 2ⁿ réseaux retire n bits au préfixe ; 4 réseaux /24 donnent un /22.</li>
+<li><b>Écrire le sur-réseau</b> : adresse du premier réseau + nouveau préfixe.</li>
+</ol>
+
+<h3>Quand les réseaux ne sont pas alignés</h3>
+<div class="box exemple"><b>Exemple : 212.56.146.0/24 à 212.56.149.0/24</b>En binaire, le 3e octet vaut 146 = <code>10010010</code> et 149 = <code>10010101</code> : seuls les 5 premiers bits sont communs (<code>10010</code>). Le plus petit résumé est donc <b>212.56.144.0/21</b>, qui couvre 144 à 151 : huit réseaux pour quatre utilisés. Il annonce aussi 144, 145, 150 et 151, qui ne sont peut-être pas derrière ce routeur.</div>
+<p>Par extension, toutes les adresses de l'ancienne classe A se résument en <code>0.0.0.0/1</code>, celles de la classe B en <code>128.0.0.0/2</code>, celles de la classe C en <code>192.0.0.0/3</code> : ce sont les bits de tête vus au cours 3.</p>
+<div class="box danger"><b>Attention aux regroupements abusifs</b>Si l'un des réseaux couverts par le sur-réseau n'existe pas derrière ce routeur, ses paquets y seront envoyés quand même. Un sur-réseau mal calculé peut aussi chevaucher des réseaux utilisés ailleurs. On perd enfin en finesse : on ne peut plus traiter un des réseaux à part.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>FF:FF:FF:FF:FF:FF</code><p>diffusion en couche 2</p></div>
+<div><code>routeur · VLAN</code><p>limitent la diffusion</p></div>
+<div><code>ARP</code><p>IP → MAC sur le réseau local</p></div>
+<div><code>table MAC</code><p>le switch apprend et aiguille par port</p></div>
+<div><code>passerelle</code><p>sortie vers les autres réseaux</p></div>
+<div><code>MAC par saut · IP de bout en bout</code><p>traversée d'un routeur</p></div>
+<div><code>préfixe le plus long · 0.0.0.0/0</code><p>choix de route, route par défaut</p></div>
+<div><code>4 × /24 → /22</code><p>sur-réseau</p></div>
+</div>
+<h3>Quiz : 8 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les adresses, noms de machines et sorties de commandes de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

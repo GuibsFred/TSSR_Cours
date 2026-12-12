@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concepts, enjeux et définitions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m15-c01',module:'Sauvegarde et restauration',chapter:'Cours 1',short:'Objectifs et enjeux de la sauvegarde, sauvegarde, archivage et réplication, restauration, RPO et RTO, règle 3-2-1, PCA, PRA, plan de sauvegarde, bonnes pratiques, solutions du marché (Backup Exec, Veeam)',quiz:[
+['Quel est le premier objectif d’une sauvegarde ?',['Accélérer les serveurs','Pouvoir récupérer les données après une perte, une panne ou un sinistre','Libérer de la place sur les disques','Remplacer l’antivirus'],1,'Une sauvegarde n’a de valeur que si la restauration fonctionne.'],
+['Quelle est la différence entre sauvegarde et archivage ?',['Aucune','La sauvegarde copie des données vivantes pour les restaurer ; l’archivage déplace des données figées pour les conserver longtemps','L’archivage est plus rapide','La sauvegarde est réservée aux bases de données'],1,'Une archive est souvent l’unique exemplaire : elle doit elle-même être protégée.'],
+['Pourquoi une réplication ne remplace-t-elle pas une sauvegarde ?',['Elle est trop lente','Elle recopie aussi immédiatement les suppressions, corruptions et fichiers chiffrés par un rançongiciel','Elle est interdite par le RGPD','Elle ne fonctionne qu’entre deux sites'],1,'Il faut des points de restauration dans le passé.'],
+['Que mesure le RPO ?',['La durée maximale d’interruption admissible','La perte de données maximale admissible, exprimée en temps','Le nombre de sauvegardes conservées','La vitesse du réseau'],1,'Un RPO de 24 h impose au moins une sauvegarde par jour.'],
+['Que mesure le RTO ?',['La durée maximale admissible pour remettre le service en route','La taille des sauvegardes','La durée de conservation','Le délai de livraison des bandes'],0,'Il dépend de la méthode de restauration : une réplique démarre en minutes, une restauration complète en heures.'],
+['Que signifie la règle 3-2-1 ?',['3 serveurs, 2 sites, 1 administrateur','3 copies des données, sur 2 types de supports, dont 1 hors site','3 sauvegardes par jour, 2 par semaine, 1 par mois','3 disques, 2 contrôleurs RAID, 1 NAS'],1,'La version moderne 3-2-1-1-0 ajoute une copie hors ligne ou immuable et zéro erreur aux tests.'],
+['Pourquoi au moins une copie doit-elle être hors ligne ou immuable ?',['Pour gagner de la place','Parce qu’un rançongiciel chiffre aussi les sauvegardes qu’il peut atteindre par le réseau','Pour respecter la règle des 3 copies','Pour accélérer la restauration'],1,'Bande éjectée, disque débranché ou stockage objet verrouillé.'],
+['Quelle est la relation entre PCA et PRA ?',['Ce sont deux noms de la même chose','Le PRA, centré sur le système d’information, est une composante du PCA qui concerne toute l’entreprise','Le PCA est une partie du PRA','Le PRA ne concerne que les postes de travail'],1,'Le PCA couvre aussi la communication, le repli des équipes et la gouvernance de crise.'],
+['Lequel de ces éléments fait partie d’un plan de sauvegarde ?',['La liste des fournisseurs de café','Le périmètre, la fréquence, la rétention, le stockage et les tests de restauration','Le schéma de câblage électrique','Le planning des congés'],1,'Il précise aussi la destruction des supports en fin de vie.'],
+['Pourquoi utiliser un compte de service dédié à la sauvegarde ?',['Pour éviter d’acheter une licence','Pour limiter ses droits au strict nécessaire et tracer ses actions dans les journaux','Parce que le compte Administrateur ne peut pas sauvegarder','Pour accélérer les sauvegardes'],1,'Il ne doit jamais servir à ouvrir une session interactive.'],
+['Lors d’une coupure électrique prolongée, quel serveur s’éteint en premier ?',['Le contrôleur de domaine','Le routeur','Les serveurs les moins critiques, comme le serveur de sauvegarde','Le serveur DNS'],2,'Au redémarrage, l’ordre est inversé : réseau, annuaire, stockage, puis applications.'],
+['Qu’est-ce qu’une restauration granulaire ?',['La restauration d’une VM complète','La récupération d’un élément précis (fichier, boîte aux lettres, objet AD) depuis une sauvegarde d’image','Une restauration très lente','Une restauration sur bande'],1,'On évite de restaurer toute une VM pour un seul fichier.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Sauvegarde et restauration · Cours 1</div>
+<h1>Concepts, enjeux et définitions</h1>
+<p class="lead">Une panne de disque, une suppression maladroite, un incendie ou un rançongiciel : tôt ou tard, des données sont perdues. La sauvegarde est la seule protection qui fonctionne dans tous ces cas, à condition d'être pensée à l'avance. Ce cours pose le vocabulaire et les règles qui serviront à construire une politique de sauvegarde : objectifs de reprise, règle 3-2-1, PCA, PRA et plan de sauvegarde.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 45 min</span><span>Théorie</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>distinguer sauvegarde, archivage, réplication et synchronisation ;</li>
+<li>exprimer un besoin de protection avec le RPO et le RTO ;</li>
+<li>appliquer la règle 3-2-1 et la protéger contre les rançongiciels ;</li>
+<li>situer le plan de sauvegarde dans le PRA et le PCA ;</li>
+<li>citer les principales solutions du marché.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="enjeux" data-toc="Pourquoi sauvegarder ?">
+<h2>Pourquoi sauvegarder ?</h2>
+<p>Les données sont le bien le plus précieux d'une entreprise : fichiers clients, comptabilité, messagerie, bases applicatives. Le matériel se remplace en quelques jours, pas des années de données. Les sauvegardes ont trois objectifs :</p>
+<ul>
+<li><b>garantir la pérennité</b> des données dans le temps ;</li>
+<li><b>récupérer les informations indispensables</b> au fonctionnement du système d'information après un incident ou un sinistre ;</li>
+<li><b>répondre aux besoins de disponibilité</b> : remettre rapidement à disposition une donnée effacée ou un serveur en panne.</li>
+</ul>
+
+<h3>Les risques couverts</h3>
+<table class="stack"><thead><tr><th>Risque</th><th>Exemple</th><th>Ce que la sauvegarde apporte</th></tr></thead><tbody>
+<tr><td data-l="Risque">Erreur humaine</td><td data-l="Exemple">dossier supprimé, fichier écrasé par une ancienne version</td><td data-l="Apport">restaurer la version d'hier, sans toucher au reste</td></tr>
+<tr><td data-l="Risque">Panne matérielle ou logicielle</td><td data-l="Exemple">contrôleur RAID défaillant, mise à jour qui corrompt une base</td><td data-l="Apport">reconstruire le serveur et ses données</td></tr>
+<tr><td data-l="Risque">Cyberattaque</td><td data-l="Exemple">rançongiciel qui chiffre les partages et les serveurs</td><td data-l="Apport">repartir d'une copie saine, à condition qu'elle ait été hors d'atteinte</td></tr>
+<tr><td data-l="Risque">Sinistre physique</td><td data-l="Exemple">incendie, inondation, vol, intrusion dans la salle serveur</td><td data-l="Apport">une copie conservée ailleurs permet de tout reconstruire</td></tr>
+<tr><td data-l="Risque">Obligation légale</td><td data-l="Exemple">pièces comptables à conserver 10 ans, contrôle fiscal</td><td data-l="Apport">prouver et retrouver des données anciennes (rôle surtout de l'archivage)</td></tr>
+</tbody></table>
+<div class="box retiens"><b>À retenir</b>Une sauvegarde qui n'a jamais été restaurée est une hypothèse, pas une protection. Les tests de restauration font partie de la sauvegarde.</div>
+</section>
+
+<section class="ch" id="definitions" data-toc="Sauvegarde, archivage, réplication">
+<h2>Sauvegarde, archivage, réplication</h2>
+<p>Ces termes sont souvent confondus. Ils répondent pourtant à des besoins différents et ne se remplacent pas.</p>
+<table class="stack"><thead><tr><th>Notion</th><th>Principe</th><th>Durée</th><th>Protège contre</th></tr></thead><tbody>
+<tr><td data-l="Notion"><b>Sauvegarde</b></td><td data-l="Principe">copie régulière de données vivantes, avec plusieurs points de restauration dans le passé</td><td data-l="Durée">jours à mois (rétention)</td><td data-l="Protège contre">pertes, pannes, corruption, rançongiciel</td></tr>
+<tr><td data-l="Notion"><b>Archivage</b></td><td data-l="Principe">déplacement de données figées, qui ne changent plus, vers un stockage économique</td><td data-l="Durée">années (durée légale)</td><td data-l="Protège contre">saturation du stockage de production, exigences légales</td></tr>
+<tr><td data-l="Notion"><b>Réplication</b></td><td data-l="Principe">copie quasi continue d'un serveur ou d'un volume vers un autre</td><td data-l="Durée">état actuel (quelques points au mieux)</td><td data-l="Protège contre">panne d'un serveur ou d'un site : reprise très rapide</td></tr>
+<tr><td data-l="Notion"><b>Synchronisation</b></td><td data-l="Principe">deux emplacements maintenus identiques (OneDrive, DFS-R)</td><td data-l="Durée">état actuel</td><td data-l="Protège contre">indisponibilité d'un emplacement, pas contre les erreurs</td></tr>
+</tbody></table>
+<div class="box danger"><b>Attention</b>La réplication et la synchronisation recopient <b>tout</b>, y compris une suppression ou des fichiers chiffrés par un rançongiciel, en quelques secondes. Elles améliorent la disponibilité mais ne dispensent jamais d'une vraie sauvegarde avec historique.</div>
+<div class="cmp">
+<div><h4>Archive</h4><p>Souvent <b>l'unique exemplaire</b> de la donnée, puisqu'elle a quitté la production. Elle doit donc être sauvegardée elle aussi, sur un support durable (bande, stockage objet).</p></div>
+<div><h4>Sauvegarde</h4><p>Une <b>copie</b> : l'original reste en production. On la garde le temps de la <b>rétention</b> définie, puis on la recycle.</p></div>
+</div>
+</section>
+
+<section class="ch" id="restauration" data-toc="La restauration">
+<h2>La restauration</h2>
+<p>La restauration récupère des fichiers, des données ou des systèmes perdus, endommagés ou inaccessibles. Elle les ramène à un <b>état utilisable</b> pour limiter la perte d'informations et la durée d'interruption.</p>
+<ol class="steps">
+<li><b>Identifier</b> le problème et son origine : erreur, panne, attaque. Après une attaque, on s'assure d'abord que la menace est éliminée, sinon on restaure sur un système encore compromis.</li>
+<li><b>Évaluer</b> les dommages : quels serveurs, quelles données, depuis quand.</li>
+<li><b>Choisir le point de restauration</b> : le plus récent qui soit sain.</li>
+<li><b>Restaurer</b>, à l'emplacement d'origine ou ailleurs (restauration « hors place » pour comparer ou ne rien écraser).</li>
+<li><b>Vérifier</b> avec les utilisateurs que les données et l'application fonctionnent, puis documenter l'incident.</li>
+</ol>
+<div class="cmp">
+<div><h4>Restauration complète</h4><p>Tout un serveur ou une VM, éventuellement sur un matériel neuf (« bare metal »). Nécessaire après une panne totale ou une attaque.</p></div>
+<div><h4>Restauration granulaire</h4><p>Un élément précis extrait d'une sauvegarde d'image : un fichier, un dossier, un courriel, un objet Active Directory. C'est la demande la plus fréquente au quotidien.</p></div>
+</div>
+
+<h3>RPO et RTO : exprimer le besoin</h3>
+<p>Deux indicateurs traduisent les attentes des métiers en contraintes techniques. Ils se définissent <b>pour chaque application</b>, avec ses responsables.</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="RPO avant l'incident, RTO après l'incident">
+<defs><marker id="ar131" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<path class="s-ln" d="M20 100L740 100" marker-end="url(#ar131)"/>
+<g text-anchor="middle">
+<rect class="s-box" x="150" y="84" width="14" height="32" rx="3"/><text class="s-m" x="157" y="138">dernière</text><text class="s-m" x="157" y="154">sauvegarde</text>
+<rect class="s-box" x="372" y="74" width="16" height="52" rx="3" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="148">incident</text>
+<rect class="s-box" x="600" y="84" width="14" height="32" rx="3"/><text class="s-m" x="607" y="138">service</text><text class="s-m" x="607" y="154">rétabli</text>
+<text class="s-t" x="268" y="36">RPO</text><text class="s-m" x="268" y="56">données perdues</text>
+<text class="s-t" x="494" y="36">RTO</text><text class="s-m" x="494" y="56">durée d'interruption</text>
+<text class="s-m" x="380" y="186">temps →</text></g>
+<path class="s-ln s-dash" d="M160 66L370 66"/><path class="s-ln s-dash" d="M390 66L600 66"/>
+</svg><figcaption><b>Figure 1.1</b> — Le RPO regarde en arrière (combien de données peut-on perdre ?), le RTO en avant (combien de temps peut-on rester arrêté ?).</figcaption></figure>
+<div class="cmp">
+<div><h4>RPO — Recovery Point Objective</h4><p><b>Perte de données maximale admissible</b>, exprimée en temps. Un RPO de 24 h tolère de perdre une journée de travail et impose au moins une sauvegarde par jour. Un RPO de 15 min impose une réplication ou des sauvegardes de journaux très fréquentes.</p></div>
+<div><h4>RTO — Recovery Time Objective</h4><p><b>Durée maximale d'interruption admissible</b> avant que le service soit rétabli. Il dépend de la méthode : démarrer une réplique prend quelques minutes, restaurer 2 To depuis une bande prend des heures.</p></div>
+</div>
+<div class="box exemple"><b>Exemple</b>Pour la paie, la direction accepte de ressaisir une demi-journée (RPO 4 h) mais pas d'être arrêtée plus d'une journée (RTO 8 h). Pour l'intranet, RPO 24 h et RTO 3 jours suffisent. La paie mérite des sauvegardes plus fréquentes et une méthode de reprise plus rapide, donc plus coûteuse.</div>
+</section>
+
+<section class="ch" id="regle321" data-toc="La règle 3-2-1">
+<h2>La règle 3-2-1</h2>
+<p>C'est la règle de base de toute stratégie de sauvegarde. Elle garantit qu'un seul événement ne peut pas détruire toutes les copies.</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Règle 3-2-1">
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="25" width="220" height="150" rx="12"/><text class="s-t" x="130" y="70" style="font-size:40px">3</text><text class="s-t" x="130" y="105">copies des données</text><text class="s-m" x="130" y="130">l'original</text><text class="s-m" x="130" y="148">+ 2 sauvegardes</text>
+<rect class="s-box" x="270" y="25" width="220" height="150" rx="12"/><text class="s-t" x="380" y="70" style="font-size:40px">2</text><text class="s-t" x="380" y="105">types de supports</text><text class="s-m" x="380" y="130">ex. NAS local</text><text class="s-m" x="380" y="148">+ bande ou cloud</text>
+<rect class="s-box" x="520" y="25" width="220" height="150" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="630" y="70" style="font-size:40px">1</text><text class="s-t" x="630" y="105">copie hors site</text><text class="s-m" x="630" y="130">autre bâtiment,</text><text class="s-m" x="630" y="148">coffre, cloud</text></g>
+</svg><figcaption><b>Figure 1.2</b> — Trois copies, deux supports, une copie hors site.</figcaption></figure>
+<ul>
+<li><b>3 copies</b> : les données originales et au moins deux sauvegardes. Si une copie est corrompue, il en reste une autre.</li>
+<li><b>2 types de supports</b> différents (disques d'un NAS, bandes LTO, stockage cloud), pour qu'un même défaut ne touche pas toutes les copies.</li>
+<li><b>1 copie hors site</b>, en dehors des locaux : protection contre l'incendie, l'inondation, le vol et une partie des cyberattaques.</li>
+</ul>
+<h3>La version moderne : 3-2-1-1-0</h3>
+<p>Les rançongiciels actuels cherchent et détruisent les sauvegardes avant de chiffrer la production. La règle a donc été complétée :</p>
+<ul>
+<li><b>+1 copie hors ligne ou immuable</b> : déconnectée du réseau (bande éjectée, disque USB débranché et rangé) ou non modifiable pendant sa durée de rétention (stockage objet avec verrouillage, dépôt Linux « durci »). Même un administrateur dont le compte est volé ne peut pas l'effacer.</li>
+<li><b>0 erreur</b> : les sauvegardes sont vérifiées et les restaurations testées régulièrement.</li>
+</ul>
+<div class="box note"><b>Coffre ignifugé</b>Pour les supports amovibles conservés sur place, un coffre ignifugé « données » protège quelque temps du feu. Il ne remplace pas une copie dans un autre bâtiment.</div>
+</section>
+
+<section class="ch" id="pca" data-toc="PCA, PRA et plan de sauvegarde">
+<h2>PCA, PRA et plan de sauvegarde</h2>
+<div class="cmp">
+<div><h4>PCA — Plan de Continuité d'Activité</h4><p>Concerne <b>toute l'entreprise</b> : les processus prévus avant, pendant et après une crise pour continuer à travailler, éventuellement en mode dégradé. Il couvre :</p><ul><li>le rétablissement du système d'information ;</li><li>la communication interne et externe ;</li><li>le repli physique des utilisateurs (autre site, télétravail) ;</li><li>la sécurité et les risques sanitaires ;</li><li>la gouvernance de la cellule de crise.</li></ul></div>
+<div><h4>PRA — Plan de Reprise d'Activité</h4><p>Concerne le <b>système d'information</b> : procédures et moyens pour le redémarrer après un sinistre. Il comprend :</p><ul><li>le plan de sauvegarde ;</li><li>le stockage de tout ce qui sert à restaurer (supports, médias d'installation, clés de chiffrement) ;</li><li>les procédures de restauration des systèmes et des données ;</li><li>les licences des applications et les contacts des fournisseurs.</li></ul></div>
+</div>
+<div class="box retiens"><b>À retenir</b>Le PRA est une composante du PCA. Le plan de sauvegarde est une composante du PRA.</div>
+
+<h3>Le plan de sauvegarde</h3>
+<p>C'est la procédure écrite qui décrit quoi sauvegarder, comment, quand, où, et comment restaurer. Il comprend au minimum :</p>
+<table class="stack"><thead><tr><th>Rubrique</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Rubrique">Périmètre</td><td data-l="Contenu">liste des serveurs, VM, bases, partages et services cloud à sauvegarder</td></tr>
+<tr><td data-l="Rubrique">Contraintes</td><td data-l="Contenu">RPO et RTO par application, fenêtre de sauvegarde (la nuit), volume, bande passante, obligations légales</td></tr>
+<tr><td data-l="Rubrique">Types de sauvegarde</td><td data-l="Contenu">complète, incrémentielle, différentielle (cours suivant)</td></tr>
+<tr><td data-l="Rubrique">Fréquence et rétention</td><td data-l="Contenu">ex. incrémentielle chaque nuit, complète le vendredi, conservée 4 semaines ; mensuelle conservée 12 mois</td></tr>
+<tr><td data-l="Rubrique">Stockage</td><td data-l="Contenu">supports utilisés, emplacement des copies, rotation, chiffrement</td></tr>
+<tr><td data-l="Rubrique">Tests de restauration</td><td data-l="Contenu">quoi, à quelle fréquence, par qui, et où sont consignés les résultats</td></tr>
+<tr><td data-l="Rubrique">Fin de vie</td><td data-l="Contenu">destruction sécurisée des supports ayant contenu des sauvegardes</td></tr>
+</tbody></table>
+<p>Ce document doit être compréhensible par un collègue ou un prestataire qui interviendrait en votre absence, et rangé à un endroit accessible même si le SI est hors service (copie papier ou hors site).</p>
+
+<h3>L'ordre d'arrêt et de redémarrage</h3>
+<p>Le PRA prévoit aussi les situations courantes, comme une coupure de courant. L'onduleur tient un temps limité : au-delà, il faut arrêter les serveurs proprement, dans un ordre précis.</p>
+<div class="cmp">
+<div><h4>Arrêt : du moins critique au plus critique</h4><ol><li>serveur de sauvegarde</li><li>serveurs applicatifs</li><li>NAS et serveur de fichiers</li><li>contrôleurs de domaine (AD, DNS)</li><li>équipements réseau, routeur</li></ol></div>
+<div><h4>Redémarrage : ordre inverse</h4><ol><li>équipements réseau, routeur</li><li>contrôleurs de domaine (AD, DNS)</li><li>stockage : NAS, serveur de fichiers</li><li>serveurs applicatifs</li><li>serveur de sauvegarde</li></ol></div>
+</div>
+<p>Cet ordre peut être scripté. Le script est lancé depuis un poste qui reste allumé jusqu'au bout, ou par le logiciel de l'onduleur :</p>
+<div class="cb" data-sh="ps" data-code="#arrêt ordonné : les moins critiques d'abord, les contrôleurs de domaine en dernier&#10;{PS C:\&gt;}Stop-Computer -ComputerName srv-sauv01 -Force&#10;{PS C:\&gt;}Stop-Computer -ComputerName srv-app01, srv-fic01 -Force&#10;{PS C:\&gt;}Start-Sleep -Seconds 120&#10;{PS C:\&gt;}Stop-Computer -ComputerName srv-ad01 -Force&#10;#équivalent en invite de commandes, avec un délai de 60 secondes et un commentaire&#10;{C:\&gt;}shutdown /s /m \\srv-sauv01 /t 60 /c &quot;Coupure secteur : arrêt planifié&quot;"></div>
+</section>
+
+<section class="ch" id="pratiques" data-toc="Les bonnes pratiques">
+<h2>Les bonnes pratiques</h2>
+<ul>
+<li><b>Un compte de service dédié</b> à la sauvegarde dans l'Active Directory, avec un mot de passe long, jamais utilisé pour ouvrir une session interactive. En cas de problème, ses actions sont faciles à retrouver dans les journaux.</li>
+<li><b>Le droit de sauvegarder sans les droits NTFS</b> : le groupe <b>Opérateurs de sauvegarde</b> (Backup Operators) possède le privilège de lire et restaurer tous les fichiers, quelles que soient les autorisations NTFS. Le compte n'a donc pas à être ajouté sur chaque dossier.</li>
+<li><b>Séparer la sauvegarde du domaine de production</b> : console et dépôts hors du domaine, ou dans un domaine dédié, avec MFA. Si un attaquant prend le contrôle de l'AD, il ne doit pas pouvoir supprimer les sauvegardes.</li>
+<li><b>Chiffrer</b> les sauvegardes qui quittent le site (bandes, cloud) et conserver les clés en lieu sûr, en dehors du système sauvegardé.</li>
+<li><b>Surveiller</b> : lire chaque matin le rapport des travaux, traiter les échecs le jour même.</li>
+<li><b>Tester</b> régulièrement une restauration réelle et tenir à jour le plan de sauvegarde.</li>
+</ul>
+<div class="box danger"><b>Attention</b>Sur un contrôleur de domaine, le groupe Opérateurs de sauvegarde permet aussi d'ouvrir une session locale et d'arrêter le serveur. C'est un groupe <b>privilégié</b> : n'y placez que le compte de service, et surveillez ses membres.</div>
+<div class="cb" data-sh="ps" data-code="#compte de service dédié à la sauvegarde&#10;{PS C:\&gt;}New-ADUser -Name &quot;svc-sauvegarde&quot; -SamAccountName svc-sauvegarde -UserPrincipalName svc-sauvegarde@entreprise.lan -Path &quot;OU=Comptes de service,DC=entreprise,DC=lan&quot; -AccountPassword (Read-Host -AsSecureString &quot;Mot de passe&quot;) -PasswordNeverExpires $true -CannotChangePassword $true -Enabled $true -Description &quot;Compte du logiciel de sauvegarde&quot;&#10;#lui donner le droit de lire et restaurer tous les fichiers&#10;{PS C:\&gt;}Add-ADGroupMember -Identity &quot;Opérateurs de sauvegarde&quot; -Members svc-sauvegarde&#10;#contrôler régulièrement qui est membre du groupe&#10;{PS C:\&gt;}Get-ADGroupMember -Identity &quot;Opérateurs de sauvegarde&quot; | Select-Object Name, SamAccountName"></div>
+<div class="box astuce"><b>Astuce</b>Le nom du groupe dépend de la langue d'installation du contrôleur de domaine : <code>Opérateurs de sauvegarde</code> en français, <code>Backup Operators</code> en anglais. Son SID est toujours <code>S-1-5-32-551</code> : <code>Get-ADGroup -Identity S-1-5-32-551</code> le retrouve quelle que soit la langue.</div>
+</section>
+
+<section class="ch" id="solutions" data-toc="Les solutions du marché">
+<h2>Les solutions du marché</h2>
+<p>Les éditeurs sont nombreux, avec des offres gratuites (souvent limitées en nombre de machines) et payantes :</p>
+<table class="stack"><thead><tr><th>Éditeur</th><th>Produits</th></tr></thead><tbody>
+<tr><td data-l="Éditeur">Veeam</td><td data-l="Produits">Veeam Backup &amp; Replication, Veeam Agent (postes et serveurs physiques), Veeam Backup for Microsoft 365</td></tr>
+<tr><td data-l="Éditeur">Arctera (ex-Veritas)</td><td data-l="Produits">Backup Exec, pour les PME</td></tr>
+<tr><td data-l="Éditeur">Cohesity (avec l'ancienne activité NetBackup de Veritas)</td><td data-l="Produits">DataProtect, NetBackup, pour les grands comptes</td></tr>
+<tr><td data-l="Éditeur">Atempo (français)</td><td data-l="Produits">Tina (Time Navigator), Lina</td></tr>
+<tr><td data-l="Éditeur">Autres</td><td data-l="Produits">Arcserve UDP, Commvault, Dell Data Protection Suite, IBM Storage Protect, Rubrik, HYCU, Acronis</td></tr>
+<tr><td data-l="Éditeur">Libres</td><td data-l="Produits">Proxmox Backup Server, Bareos, Bacula, UrBackup, restic, BorgBackup</td></tr>
+</tbody></table>
+<p>Windows Server intègre aussi un outil de base, <b>Sauvegarde Windows Server</b> (<code>wbadmin</code>), présenté au cours suivant.</p>
+
+<h3>Backup Exec</h3>
+<p>Logiciel de sauvegarde et de restauration très répandu dans les PME, avec un agent installé sur chaque serveur à protéger (physique ou virtuel) et la prise en charge des bandes. Son interface s'organise ainsi :</p>
+<ul>
+<li>le <b>bouton Backup Exec</b> (menu général : configuration, paramètres, licences) ;</li>
+<li>des <b>onglets</b> : Accueil (tableau de bord configurable : état des travaux, stockage, alertes, rapports), Sauvegarde et restauration, Stockage, Rapports ;</li>
+<li>un <b>ruban</b> de commandes propre à chaque onglet, un <b>volet de sélection</b>, un <b>volet d'informations</b> et une <b>barre d'état</b>.</li>
+</ul>
+<p>La démarche est toujours la même : déclarer le <b>stockage</b> (disque, NAS, bande, cloud), ajouter les <b>serveurs</b> à protéger (installation de l'agent), puis créer les <b>travaux</b> de sauvegarde et leur planification.</p>
+
+<h3>Veeam Backup &amp; Replication</h3>
+<p>Solution de référence pour les <b>machines virtuelles</b> VMware vSphere et Hyper-V (et aussi Proxmox VE, Nutanix AHV, les machines physiques et le cloud). Elle sauvegarde la VM entière sans agent, via l'hyperviseur, et utilise <b>VSS</b> dans les VM Windows pour obtenir des sauvegardes cohérentes des applications (SQL Server, Exchange, Active Directory).</p>
+<figure class="fig"><svg viewBox="0 0 760 180" role="img" aria-label="Architecture Veeam">
+<defs><marker id="ar132" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="55" width="200" height="70" rx="10"/><text class="s-t" x="120" y="84">srv-veeam01</text><text class="s-m" x="120" y="104">console, planification</text>
+<rect class="s-box" x="290" y="55" width="200" height="70" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="390" y="84">esxi01</text><text class="s-m" x="390" y="104">VM à protéger</text>
+<rect class="s-box" x="560" y="15" width="180" height="62" rx="10"/><text class="s-t" x="650" y="42">Dépôt</text><text class="s-m" x="650" y="60">NAS : srv-nas01</text>
+<rect class="s-box" x="560" y="103" width="180" height="62" rx="10"/><text class="s-t" x="650" y="130">Réplique</text><text class="s-m" x="650" y="148">esxi02 (datastore)</text>
+<text class="s-m" x="255" y="48">pilote</text><text class="s-m" x="525" y="36">sauvegarde</text><text class="s-m" x="525" y="160">réplication</text></g>
+<path class="s-ln" d="M220 90L288 90" marker-end="url(#ar132)"/>
+<path class="s-ln" d="M490 78L558 50" marker-end="url(#ar132)"/><path class="s-ln" d="M490 102L558 130" marker-end="url(#ar132)"/>
+</svg><figcaption><b>Figure 1.3</b> — Le serveur Veeam pilote les travaux ; les VM sont copiées vers un dépôt de sauvegarde ou répliquées vers un autre hôte.</figcaption></figure>
+<ul>
+<li><b>Dépôts de sauvegarde</b> (Backup Repositories) : à déclarer avant tout. Disques locaux, partages SMB ou NFS, disques externes, stockage objet, dépôt Linux durci (immuable).</li>
+<li><b>Travaux</b> (jobs) : quelles VM (éventuellement sans certains disques), vers quel dépôt, selon quel mode (incrémentiel, incrémentiel inversé) et quelle planification.</li>
+<li><b>Restauration complète ou granulaire</b> : la VM entière, ou un fichier, un objet AD, un courriel extrait de la sauvegarde de la VM.</li>
+<li><b>Notifications par courriel</b> : un rapport par travail, à lire chaque matin. On choisit les alertes utiles pour ne pas être noyé.</li>
+</ul>
+<h3>La réplication avec Veeam</h3>
+<p>La réplication maintient une <b>copie prête à démarrer</b> d'une VM sur un autre hôte (datastore ESXi ou volume Hyper-V). En cas de panne, on bascule (« failover ») sur la réplique en quelques minutes : c'est un levier essentiel pour tenir un RTO court.</p>
+<ul>
+<li>la réplique occupe la <b>même taille</b> que la VM source, plus quelques points de restauration ;</li>
+<li>elle se démarre <b>uniquement depuis la console Veeam</b> (failover), jamais à la main depuis l'hyperviseur, sous peine de casser la chaîne de réplication ;</li>
+<li>une fois la VM d'origine réparée, on revient en arrière (« failback ») : les modifications faites sur la réplique pendant la panne sont reportées sur la VM d'origine, sans perte de données.</li>
+</ul>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>sauvegarde</code><p>copies avec historique, pour restaurer</p></div><div><code>archivage</code><p>données figées, conservées des années</p></div><div><code>réplication</code><p>copie à jour, reprise rapide, pas d'historique</p></div><div><code>restauration granulaire</code><p>un fichier, un courriel, un objet AD</p></div>
+<div><code>RPO</code><p>perte de données admissible</p></div><div><code>RTO</code><p>durée d'interruption admissible</p></div><div><code>3-2-1</code><p>3 copies, 2 supports, 1 hors site</p></div><div><code>3-2-1-1-0</code><p>+1 hors ligne ou immuable, 0 erreur</p></div>
+<div><code>PCA ⊃ PRA</code><p>entreprise ⊃ système d'information</p></div><div><code>plan de sauvegarde</code><p>périmètre, fréquence, rétention, tests</p></div><div><code>Opérateurs de sauvegarde</code><p>lire et restaurer sans droits NTFS</p></div><div><code>Veeam · Backup Exec</code><p>VM sans agent · serveurs avec agent</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Cours suivant : les types de sauvegarde (complète, incrémentielle, différentielle) et les rotations.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

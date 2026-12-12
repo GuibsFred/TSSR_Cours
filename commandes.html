@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121315"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/img/icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/img/icone-180.png">
+<title>TSSR.lab — Commandes</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('tssr-theme')||'dark'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/commandes.css">
+</head>
+<body class="root" data-page="commandes">
+<div class="layout">
+<main id="main" class="cm-main">
+
+<section class="cm-head up" data-bloc="En-tête">
+  <div>
+    <p class="cm-kick">Base de commandes</p>
+    <h1>Commandes</h1>
+    <p class="cm-lead">Toutes les commandes vues dans les cours. Chaque fiche détaille toutes les options : ce que fait chacune et un exemple prêt à copier.</p>
+  </div>
+  <p class="cm-lgd" aria-label="Code couleur"><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></p>
+</section>
+
+<section class="cm-bar up" style="animation-delay:.06s" aria-label="Recherche et filtres">
+  <label class="cm-q">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="cq" type="search" placeholder="Rechercher une commande, une option (-R), une tâche (« copier », « pare-feu »)…" aria-label="Rechercher dans la base de commandes" autocomplete="off">
+    <span class="cm-cnt" id="cn" aria-live="polite"></span>
+    <kbd>/</kbd>
+  </label>
+  <div class="cm-chips" id="tiles" role="group" aria-label="Terminal"></div>
+  <div class="cm-f">
+    <select id="fm" aria-label="Filtrer par module"><option value="">Tous les modules</option></select>
+    <select id="ft" aria-label="Filtrer par thème"><option value="">Tous les thèmes</option></select>
+    <button type="button" class="cm-tg" id="ffav" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Mes commandes</button>
+    <button type="button" class="cm-tg dg" id="fdg" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg>Dangereuses</button>
+    <span class="cm-sp"></span>
+    <div class="cm-seg" role="tablist" aria-label="Vue">
+      <button type="button" role="tab" id="v-f" aria-selected="true">Fiches</button>
+      <button type="button" role="tab" id="v-e" aria-selected="false">Équivalences</button>
+    </div>
+    <button type="button" class="cm-tg" id="pr"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6h-3M7 14h10v7H7z"/></svg>Aide-mémoire</button>
+  </div>
+</section>
+
+<div class="cm-body up" style="animation-delay:.12s" id="body">
+  <nav class="cm-side" id="list" aria-label="Liste des commandes"></nav>
+  <article class="cm-card" id="card" aria-live="polite" tabindex="-1"></article>
+</div>
+<div id="eqv" class="cm-eqv" hidden></div>
+
+<dialog class="cm-dlg" id="dlg" aria-labelledby="dlg-t">
+  <form method="dialog">
+    <h2 id="dlg-t">Aide-mémoire imprimable</h2>
+    <p>L'aide-mémoire reprend les commandes de la sélection en cours (terminal, module, thème, recherche).</p>
+    <fieldset><legend>Regrouper par</legend>
+      <label><input type="radio" name="pg" value="sh" checked> terminal</label>
+      <label><input type="radio" name="pg" value="m"> module</label>
+    </fieldset>
+    <fieldset><legend>Détail</legend>
+      <label><input type="radio" name="pd" value="c" checked> compact : options, sans exemples</label>
+      <label><input type="radio" name="pd" value="t"> complet : options et exemples</label>
+    </fieldset>
+    <div class="cm-dlg-b"><button class="btn" value="annuler">Annuler</button><button class="btn cm-pri" value="ok">Imprimer</button></div>
+  </form>
+</dialog>
+<div id="print" class="cm-print" aria-hidden="true"></div>
+
+</main>
+</div>
+<script src="assets/data/donnees.js"></script>
+<script src="assets/data/commandes-index.js"></script>
+<script src="assets/data/cmd-bash.js"></script>
+<script src="assets/data/cmd-bash2.js"></script>
+<script src="assets/data/cmd-bash3.js"></script>
+<script src="assets/data/cmd-ps.js"></script>
+<script src="assets/data/cmd-ps2.js"></script>
+<script src="assets/data/cmd-ps3.js"></script>
+<script src="assets/data/cmd-cmd.js"></script>
+<script src="assets/data/cmd-ios.js"></script>
+<script src="assets/data/cmd-lot4.js"></script>
+<script src="assets/data/cmd-eq.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/commandes.js"></script>
+</body>
+</html>

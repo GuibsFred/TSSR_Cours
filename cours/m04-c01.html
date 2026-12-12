@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Présentation de Debian GNU/Linux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m04-c01',module:'Administration GNU/Linux',chapter:'Cours 1',short:'Histoire, principes, branches et versions',quiz:[
+['Dans la syntaxe « ls [options] <dossier> », que faut-il taper ?',['Les crochets et les chevrons','Seulement les crochets','Ni les crochets ni les chevrons : ils indiquent ce qui est facultatif ou à remplacer','Seulement les chevrons'],2,'Crochets et chevrons sont des conventions d’écriture : on tape par exemple ls -l /home/user01.'],
+['En quelle année le projet Debian a-t-il été créé ?',['1983','1991','1993','2004'],2,'Août 1993, par Ian Murdock, deux ans après le premier noyau Linux.'],
+['Pour quel usage Debian a-t-elle été pensée dès l’origine ?',['Les jeux vidéo','Les serveurs, avec une priorité à la stabilité','Les smartphones','Les postes grand public uniquement'],1,'Debian privilégie la stabilité et des cycles de sortie longs : c’est une distribution de référence pour les serveurs.'],
+['Que garantit le contrat social de Debian ?',['Un support commercial payant','Que Debian restera entièrement libre et ne dissimulera pas ses problèmes','Une nouvelle version chaque année','La compatibilité avec Windows'],1,'Il comporte aussi l’engagement de rendre les travaux à la communauté et de placer les utilisateurs en priorité.'],
+['Où se trouve un microcode propriétaire de carte Wi-Fi ?',['Dans main','Dans la section non-free-firmware','Il n’existe pas sous Debian','Dans testing'],1,'Les logiciels non libres sont isolés dans des sections à part : contrib, non-free et non-free-firmware.'],
+['Dans quelle branche arrivent les nouveaux paquets en premier ?',['stable','testing','unstable (Sid)','oldstable'],2,'Les paquets entrent dans unstable, passent dans testing quand ils sont jugés mûrs, puis deviennent la prochaine stable.'],
+['Quelle branche utilise-t-on en production ?',['unstable','testing','stable','experimental'],2,'stable ne reçoit plus que des correctifs de sécurité et de bugs graves : c’est la branche des serveurs.'],
+['Comment s’appelle toujours la branche unstable ?',['Buzz','Sid','Woody','Forky'],1,'Sid, l’enfant qui casse les jouets dans Toy Story : un nom permanent pour une branche en mouvement.'],
+['Combien de temps environ une version stable est-elle suivie, LTS compris ?',['6 mois','1 an','Environ 5 ans','20 ans'],2,'Environ 3 ans de support de sécurité par l’équipe Debian, puis 2 ans de LTS.'],
+['Quelle commande affiche la version du noyau, et non celle de Debian ?',['cat /etc/debian_version','cat /etc/os-release','uname -r','lsb_release -a'],2,'uname -r donne le noyau ; /etc/debian_version et /etc/os-release donnent la version de la distribution.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Administration GNU/Linux · Cours 1</div>
+<h1>Présentation de Debian GNU/Linux</h1>
+<p class="lead">Debian est la distribution qui sert de fil rouge à l'administration Linux. Ce cours retrace son histoire, explique les principes qui la gouvernent, détaille l'organisation de ses branches et de ses versions, et montre comment identifier le système installé. Il rappelle aussi comment lire la syntaxe des commandes utilisée dans tout le module.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 45 min</span><span>Théorie</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>lire la syntaxe d'une commande : options, arguments, crochets et chevrons ;</li>
+<li>situer Debian dans l'histoire de Linux ;</li>
+<li>expliquer le contrat social, les principes du logiciel libre et les sections du dépôt ;</li>
+<li>distinguer les branches stable, testing et unstable ;</li>
+<li>connaître les versions récentes et leur durée de support ;</li>
+<li>identifier la version de Debian et du noyau d'une machine.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="syntaxe" data-toc="Lire une commande">
+<h2>Lire la syntaxe d'une commande</h2>
+
+<h3>La forme générale</h3>
+<p>Dans la documentation et dans tout ce module, une commande est décrite sous la forme <code>commande [options] &lt;arguments&gt;</code>. Sur ce site, la commande, les options et les arguments ont chacun leur couleur, rappelée dans la légende en haut de page.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Rôle</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Élément"><b>Commande</b></td><td data-l="Rôle">le programme à lancer</td><td data-l="Exemple"><code>ls</code></td></tr>
+<tr><td data-l="Élément"><b>Option</b></td><td data-l="Rôle">modifie le comportement ; commence par un tiret (<code>-l</code>) ou deux (<code>--all</code>)</td><td data-l="Exemple"><code>-l</code> : affichage détaillé</td></tr>
+<tr><td data-l="Élément"><b>Argument</b></td><td data-l="Rôle">ce sur quoi la commande agit : un fichier, un dossier, un nom</td><td data-l="Exemple"><code>/home/user01</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{user01@deb:~$}ls -l /home/user01&#10;&gt;total 8&#10;&gt;-rw-r--r-- 1 user01 user01  36 26 juin 12:08 aFaire.txt&#10;&gt;-rw------- 1 user01 user01 586 16 avril 17:26 Edition"></div>
+
+<h3>Les conventions d'écriture</h3>
+<table class="stack"><thead><tr><th>Notation</th><th>Signification</th><th>À taper ?</th></tr></thead><tbody>
+<tr><td data-l="Notation"><code>[ ]</code> crochets</td><td data-l="Signification">élément facultatif, souvent une option</td><td data-l="À taper ?">non</td></tr>
+<tr><td data-l="Notation"><code>&lt; &gt;</code> chevrons</td><td data-l="Signification">valeur à remplacer par la vôtre : un nom, un chemin</td><td data-l="À taper ?">non</td></tr>
+<tr><td data-l="Notation"><code>a | b</code></td><td data-l="Signification">dans une syntaxe : l'un ou l'autre</td><td data-l="À taper ?">non (dans une commande, <code>|</code> est le tube)</td></tr>
+<tr><td data-l="Notation"><code>…</code></td><td data-l="Signification">l'élément précédent peut être répété</td><td data-l="À taper ?">non</td></tr>
+<tr><td data-l="Notation"><code>" "</code> guillemets</td><td data-l="Signification">un argument qui contient des espaces</td><td data-l="À taper ?">oui</td></tr>
+</tbody></table>
+<div class="box retiens"><b>L'espace est un séparateur</b>Il sépare la commande, les options et les arguments. Un argument qui contient des espaces, comme une phrase ou un nom de dossier, doit donc être placé entre guillemets : <code>mkdir "Mes documents"</code>, sinon le shell y voit deux arguments.</div>
+</section>
+
+<section class="ch" id="histoire" data-toc="Une distribution née en 1993">
+<h2>Une distribution née en 1993</h2>
+
+<h3>Les origines</h3>
+<p>Debian est créée en <b>août 1993</b> par Ian Murdock, deux ans à peine après le premier noyau Linux publié par Linus Torvalds. Son nom associe le prénom de sa compagne de l'époque, Debra, et le sien, Ian. C'est l'une des plus anciennes distributions encore actives, et l'une des rares à n'appartenir à aucune entreprise : elle est développée par une communauté de milliers de bénévoles à travers le monde.</p>
+<p>Le projet poursuit dès le départ deux objectifs : la <b>qualité</b> et un caractère <b>non commercial</b>. Depuis 1993, une quinzaine de versions majeures ont vu le jour.</p>
+
+<h3>Une distribution pour les serveurs</h3>
+<p>Debian a été conçue pour les <b>serveurs</b>, et elle est parfaitement adaptée à ce rôle : chaque version est longuement testée et maintenue plusieurs années. Cette exigence a un prix : des sorties espacées, des logiciels moins récents que dans d'autres distributions, et une ergonomie longtemps peu tournée vers l'utilisateur final.</p>
+<p>Pour combler ce manque, des <b>distributions dérivées</b> orientées poste de travail se sont construites sur la base Debian, ses outils et ses paquets <code>.deb</code>.</p>
+<figure class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Debian et ses distributions dérivées">
+<rect class="s-box" x="300" y="14" width="160" height="46" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="42" text-anchor="middle">Debian</text>
+<g class="s-ln"><path d="M380 60V84H100V104"/><path d="M380 84H290V104"/><path d="M380 84H470V104"/><path d="M380 84H660V104"/><path d="M100 144V160"/></g>
+<g class="s-t" text-anchor="middle">
+<rect class="s-box" x="30" y="104" width="140" height="40" rx="10"/><text x="100" y="129">Ubuntu</text>
+<rect class="s-box" x="220" y="104" width="140" height="40" rx="10"/><text x="290" y="129">Kali Linux</text>
+<rect class="s-box" x="400" y="104" width="140" height="40" rx="10"/><text x="470" y="129">Raspberry Pi OS</text>
+<rect class="s-box" x="590" y="104" width="140" height="40" rx="10"/><text x="660" y="129">Proxmox VE</text>
+</g>
+<text class="s-m" x="100" y="178" text-anchor="middle">Linux Mint, Pop!_OS…</text>
+<text class="s-m" x="470" y="178" text-anchor="middle">tous utilisent les paquets .deb et apt</text>
+</svg><figcaption><b>Figure 2.1</b> — Debian sert de base à de nombreuses distributions ; Ubuntu a lui-même ses dérivées.</figcaption></figure>
+<div class="box note"><b>Une base familière</b>Ce que vous apprenez sur Debian (apt, les fichiers de configuration, systemd) s'applique presque tel quel à Ubuntu Server, très répandu en entreprise et dans le cloud, ou à Proxmox VE, plateforme de virtualisation construite sur Debian.</div>
+</section>
+
+<section class="ch" id="principes" data-toc="Contrat social et logiciel libre">
+<h2>Contrat social et logiciel libre</h2>
+
+<h3>Le contrat social</h3>
+<p>Le projet Debian s'engage publiquement envers ses utilisateurs par un <b>contrat social</b>, publié sur son site officiel. Ses points principaux :</p>
+<ol class="steps">
+<li>Debian demeurera totalement <b>libre</b>.</li>
+<li>Les travaux du projet sont <b>rendus à la communauté</b> du logiciel libre.</li>
+<li>Les problèmes ne sont <b>pas dissimulés</b> : la base de suivi des bugs est publique.</li>
+<li>Les <b>priorités</b> sont les utilisateurs et le logiciel libre.</li>
+<li>Les travaux non conformes aux principes du logiciel libre peuvent être proposés dans des <b>sections séparées</b>, qui ne font pas partie du système Debian.</li>
+</ol>
+
+<h3>Les principes du logiciel libre selon Debian</h3>
+<p>Les <b>DFSG</b> (<i>Debian Free Software Guidelines</i>) définissent ce qu'est un logiciel acceptable dans Debian. Les principaux critères :</p>
+<table class="stack"><thead><tr><th>Critère</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Critère"><b>Redistribution libre</b></td><td data-l="Signification">chacun peut distribuer le logiciel, gratuitement ou non, à qui il veut</td></tr>
+<tr><td data-l="Critère"><b>Code source disponible</b></td><td data-l="Signification">le code doit être fourni, pour être lu, étudié et amélioré</td></tr>
+<tr><td data-l="Critère"><b>Modifications autorisées</b></td><td data-l="Signification">on peut créer des versions modifiées et les diffuser</td></tr>
+<tr><td data-l="Critère"><b>Aucune discrimination</b></td><td data-l="Signification">ni envers des personnes, ni envers des domaines d'utilisation</td></tr>
+<tr><td data-l="Critère"><b>Licence neutre</b></td><td data-l="Signification">la licence ne doit pas imposer de restriction aux autres logiciels distribués avec</td></tr>
+</tbody></table>
+
+<h3>Les sections du dépôt</h3>
+<p>Ces principes se traduisent concrètement dans l'organisation des dépôts de paquets, que vous configurerez dans le cours sur la gestion des paquets.</p>
+<table class="stack"><thead><tr><th>Section</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Section"><code>main</code></td><td data-l="Contenu">les logiciels conformes aux DFSG : le système Debian proprement dit</td></tr>
+<tr><td data-l="Section"><code>contrib</code></td><td data-l="Contenu">des logiciels libres qui dépendent de logiciels non libres</td></tr>
+<tr><td data-l="Section"><code>non-free</code></td><td data-l="Contenu">des logiciels non libres, redistribuables</td></tr>
+<tr><td data-l="Section"><code>non-free-firmware</code></td><td data-l="Contenu">les microcodes propriétaires de matériel (cartes Wi-Fi, processeurs, cartes graphiques), séparés depuis Debian 12</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Un pilote Wi-Fi</b>Une carte Wi-Fi qui ne fonctionne pas après l'installation a souvent besoin d'un microcode propriétaire. Il se trouve dans <code>non-free-firmware</code>, une section que l'installateur de Debian 12 et 13 propose désormais d'activer automatiquement si le matériel le demande.</div>
+</section>
+
+<section class="ch" id="branches" data-toc="Les branches">
+<h2>Les branches : stable, testing, unstable</h2>
+<p>Debian ne publie pas une seule version : elle fait vivre en permanence <b>plusieurs branches</b>, chacune avec un rôle précis. Un paquet nouveau entre par <i>unstable</i>, mûrit dans <i>testing</i>, puis devient la prochaine <i>stable</i>.</p>
+<figure class="fig"><svg viewBox="0 0 760 180" role="img" aria-label="Le cheminement d'un paquet dans les branches Debian">
+<defs><marker id="ar51" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="50" width="190" height="64" rx="12"/><text class="s-t" x="115" y="77" text-anchor="middle">unstable (Sid)</text><text class="s-m" x="115" y="98" text-anchor="middle">nouveaux paquets</text>
+<rect class="s-box" x="285" y="50" width="190" height="64" rx="12"/><text class="s-t" x="380" y="77" text-anchor="middle">testing</text><text class="s-m" x="380" y="98" text-anchor="middle">future stable</text>
+<rect class="s-box" x="550" y="50" width="190" height="64" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="645" y="77" text-anchor="middle">stable</text><text class="s-m" x="645" y="98" text-anchor="middle">production</text>
+<path class="s-ln s-ac" d="M210 82H281" marker-end="url(#ar51)"/><path class="s-ln s-ac" d="M475 82H546" marker-end="url(#ar51)"/>
+<text class="s-m" x="246" y="72" text-anchor="middle">mûr</text><text class="s-m" x="511" y="72" text-anchor="middle">gel</text>
+<path class="s-ln s-dash" d="M645 114V150H560" fill="none" marker-end="url(#ar51)"/>
+<text class="s-m" x="430" y="155" text-anchor="middle">à la sortie suivante : stable devient oldstable</text>
+<text class="s-m" x="380" y="30" text-anchor="middle">experimental : un bac à sable en amont, hors du circuit</text>
+</svg><figcaption><b>Figure 4.1</b> — Le chemin d'un paquet, de unstable jusqu'à la version stable.</figcaption></figure>
+<table class="stack"><thead><tr><th>Branche</th><th>Rôle</th><th>Pour qui ?</th></tr></thead><tbody>
+<tr><td data-l="Branche"><b>stable</b></td><td data-l="Rôle">version <b>figée</b> : elle ne reçoit plus que des correctifs de sécurité et de bugs graves, jamais de nouvelles fonctions</td><td data-l="Pour qui ?">les serveurs et la production</td></tr>
+<tr><td data-l="Branche"><b>testing</b></td><td data-l="Rôle">l'atelier de la future stable : seuls y entrent les paquets restés plusieurs jours dans unstable sans bug grave</td><td data-l="Pour qui ?">les testeurs, pour prévisualiser la prochaine version</td></tr>
+<tr><td data-l="Branche"><b>unstable</b></td><td data-l="Rôle">alimentée sans fin par les nouveaux paquets et leurs mises à jour ; porte toujours le nom de <b>Sid</b></td><td data-l="Pour qui ?">les développeurs Debian et les curieux</td></tr>
+<tr><td data-l="Branche"><b>experimental</b></td><td data-l="Rôle">versions très récentes, en essai, hors du circuit normal</td><td data-l="Pour qui ?">les développeurs</td></tr>
+</tbody></table>
+<p>Quelques mois avant une sortie, testing est <b>gelée</b> (<i>freeze</i>) : plus aucune nouveauté n'y entre, on n'y corrige plus que des bugs. Quand la qualité est jugée suffisante, testing devient la nouvelle stable, l'ancienne stable devient <b>oldstable</b> (N-1) et la précédente <b>oldoldstable</b> (N-2).</p>
+<div class="box def"><b>Release</b>Une <i>release</i> (publication) est une version numérotée, stable, prête à l'emploi et publiée pour le public. Les mises à jour intermédiaires (13.1, 13.2…), les <i>point releases</i>, regroupent les correctifs parus depuis la sortie, sans changer de version majeure.</div>
+<div class="box danger"><b>Ne pas mélanger les branches</b>Ajouter les dépôts de testing ou d'unstable à un serveur stable « pour avoir une version plus récente » d'un logiciel peut casser le système lors d'une mise à jour. En production, on reste sur la branche stable, ou à la rigueur sur oldstable.</div>
+</section>
+
+<section class="ch" id="versions" data-toc="Numéros et noms">
+<h2>Numéros et noms des versions</h2>
+<p>Chaque version porte un <b>numéro</b> et un <b>nom de code</b> tiré d'un personnage des films d'animation <i>Toy Story</i>. Le nom de code est très utilisé : on le retrouve dans la configuration des dépôts. Depuis la version 7, la numérotation n'utilise plus que le numéro majeur pour désigner une version.</p>
+<table class="stack"><thead><tr><th>Version</th><th>Nom</th><th>Personnage</th><th>Sortie</th></tr></thead><tbody>
+<tr><td data-l="Version">1.1</td><td data-l="Nom">Buzz</td><td data-l="Personnage">le ranger de l'espace</td><td data-l="Sortie">1996</td></tr>
+<tr><td data-l="Version">2.0</td><td data-l="Nom">Hamm</td><td data-l="Personnage">le cochon tirelire</td><td data-l="Sortie">1998</td></tr>
+<tr><td data-l="Version">3.0</td><td data-l="Nom">Woody</td><td data-l="Personnage">le cow-boy</td><td data-l="Sortie">2002</td></tr>
+<tr><td data-l="Version">4.0</td><td data-l="Nom">Etch</td><td data-l="Personnage">l'écran magique</td><td data-l="Sortie">2007</td></tr>
+<tr><td data-l="Version">5.0</td><td data-l="Nom">Lenny</td><td data-l="Personnage">les jumelles</td><td data-l="Sortie">2009</td></tr>
+<tr><td data-l="Version">6.0</td><td data-l="Nom">Squeeze</td><td data-l="Personnage">l'extraterrestre</td><td data-l="Sortie">2011</td></tr>
+<tr><td data-l="Version">7</td><td data-l="Nom">Wheezy</td><td data-l="Personnage">le manchot au nœud papillon</td><td data-l="Sortie">2013</td></tr>
+<tr><td data-l="Version">8</td><td data-l="Nom">Jessie</td><td data-l="Personnage">la cow-girl</td><td data-l="Sortie">2015</td></tr>
+<tr><td data-l="Version">9</td><td data-l="Nom">Stretch</td><td data-l="Personnage">la pieuvre</td><td data-l="Sortie">2017</td></tr>
+<tr><td data-l="Version">10</td><td data-l="Nom">Buster</td><td data-l="Personnage">le chien</td><td data-l="Sortie">2019</td></tr>
+<tr><td data-l="Version">11</td><td data-l="Nom">Bullseye</td><td data-l="Personnage">le cheval</td><td data-l="Sortie">2021</td></tr>
+<tr><td data-l="Version">12</td><td data-l="Nom">Bookworm</td><td data-l="Personnage">le ver de terre à la lampe</td><td data-l="Sortie">2023</td></tr>
+<tr><td data-l="Version">13</td><td data-l="Nom">Trixie</td><td data-l="Personnage">le tricératops</td><td data-l="Sortie">2025</td></tr>
+<tr><td data-l="Version">14</td><td data-l="Nom">Forky</td><td data-l="Personnage">la fourchette</td><td data-l="Sortie">à venir</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Sid, un nom à part</b>Sid est le voisin qui casse les jouets dans <i>Toy Story</i> : un nom bien choisi pour la branche instable. On le retrouve aussi dans l'acronyme humoristique « <i>Still In Development</i> ».</div>
+</section>
+
+<section class="ch" id="support" data-toc="Cycle de vie et support">
+<h2>Cycle de vie et support</h2>
+<p>Une nouvelle version stable sort environ <b>tous les deux ans</b>. Chacune est ensuite suivie pendant près de <b>cinq ans</b> au total, ce qui laisse le temps de planifier les migrations.</p>
+<table class="stack"><thead><tr><th>Période</th><th>Durée</th><th>Assurée par</th></tr></thead><tbody>
+<tr><td data-l="Période"><b>Support de sécurité</b></td><td data-l="Durée">environ 3 ans, soit un an après la sortie de la version suivante</td><td data-l="Assurée par">l'équipe sécurité de Debian</td></tr>
+<tr><td data-l="Période"><b>LTS</b> (<i>Long Term Support</i>)</td><td data-l="Durée">2 ans supplémentaires</td><td data-l="Assurée par">l'équipe Debian LTS, financée par des entreprises partenaires</td></tr>
+<tr><td data-l="Période"><b>ELTS</b> (<i>Extended LTS</i>)</td><td data-l="Durée">au-delà, pour certains paquets</td><td data-l="Assurée par">un prestataire commercial, hors du projet Debian</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Version</th><th>Statut fin 2026</th></tr></thead><tbody>
+<tr><td data-l="Version">Debian 13 Trixie</td><td data-l="Statut"><b>stable</b> : la version à installer</td></tr>
+<tr><td data-l="Version">Debian 12 Bookworm</td><td data-l="Statut"><b>oldstable</b>, en LTS jusqu'en 2028 : à migrer sans urgence</td></tr>
+<tr><td data-l="Version">Debian 11 Bullseye</td><td data-l="Statut">fin de la LTS en août 2026 : à migrer en priorité</td></tr>
+<tr><td data-l="Version">Debian 10 et antérieures</td><td data-l="Statut">plus aucun correctif de sécurité</td></tr>
+</tbody></table>
+<div class="box retiens"><b>En entreprise</b>On rencontre encore des serveurs en Debian 10, 9, voire plus anciens. Ils fonctionnent, mais ne reçoivent plus de correctifs de sécurité : leur mise à jour fait partie du travail d'un administrateur. Repérer la version d'une machine est donc un réflexe, d'autant que certains chemins et commandes changent d'une version à l'autre.</div>
+</section>
+
+<section class="ch" id="identifier" data-toc="Identifier le système">
+<h2>Identifier le système installé</h2>
+<table class="stack"><thead><tr><th>Commande ou fichier</th><th>Donne</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>cat /etc/debian_version</code></td><td data-l="Donne">le numéro précis de Debian, mise à jour mineure comprise</td></tr>
+<tr><td data-l="Commande"><code>cat /etc/os-release</code></td><td data-l="Donne">le nom, le numéro et le nom de code de la distribution ; fichier présent sur toutes les distributions récentes</td></tr>
+<tr><td data-l="Commande"><code>lsb_release -a</code></td><td data-l="Donne">les mêmes informations, mises en forme (paquet <code>lsb-release</code>)</td></tr>
+<tr><td data-l="Commande"><code>hostnamectl</code></td><td data-l="Donne">nom de la machine, système, noyau, architecture, et si c'est une machine virtuelle</td></tr>
+<tr><td data-l="Commande"><code>uname -r</code></td><td data-l="Donne">la version du <b>noyau</b> Linux</td></tr>
+<tr><td data-l="Commande"><code>dpkg --print-architecture</code></td><td data-l="Donne">l'architecture des paquets : <code>amd64</code> (PC 64 bits), <code>arm64</code>…</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="cat /etc/debian_version&#10;&gt;13.2&#10;cat /etc/os-release&#10;&gt;PRETTY_NAME=&quot;Debian GNU/Linux 13 (trixie)&quot;&#10;&gt;NAME=&quot;Debian GNU/Linux&quot;&#10;&gt;VERSION_ID=&quot;13&quot;&#10;&gt;VERSION_CODENAME=trixie&#10;&gt;ID=debian&#10;uname -r&#10;&gt;6.12.48+deb13-amd64&#10;hostnamectl&#10;&gt; Static hostname: srv-deb01&#10;&gt;  Virtualization: vmware&#10;&gt;Operating System: Debian GNU/Linux 13 (trixie)&#10;&gt;          Kernel: Linux 6.12.48+deb13-amd64&#10;&gt;    Architecture: x86-64"></div>
+<div class="cmp">
+<div><h4>La distribution</h4><p><code>/etc/debian_version</code> et <code>/etc/os-release</code> donnent la version de <b>Debian</b> : numéro et nom de code.</p></div>
+<div><h4>Le noyau</h4><p><code>uname -r</code> donne la version du <b>noyau Linux</b>. Deux informations différentes, à ne pas confondre.</p></div>
+</div>
+<div class="box note"><b>Sous Windows</b>L'équivalent est <code>winver</code>, ou <code>Get-ComputerInfo -Property OsName, OsVersion</code> en PowerShell : on y lit l'édition et le numéro de build, comme on lit ici la version et le noyau.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>cmd [options] &lt;arg&gt;</code><p>syntaxe, sans taper [ ] ni &lt; &gt;</p></div><div><code>1993</code><p>création par Ian Murdock</p></div><div><code>serveurs</code><p>stabilité avant tout</p></div><div><code>Ubuntu, Kali, Proxmox</code><p>dérivées</p></div>
+<div><code>contrat social · DFSG</code><p>engagements, critères du libre</p></div><div><code>main · contrib · non-free</code><p>sections du dépôt</p></div><div><code>stable · testing · unstable</code><p>branches</p></div><div><code>Sid</code><p>nom permanent d'unstable</p></div>
+<div><code>12 Bookworm · 13 Trixie</code><p>versions récentes</p></div><div><code>≈ 2 ans · ≈ 5 ans</code><p>rythme, durée de support</p></div><div><code>/etc/os-release</code><p>version de Debian</p></div><div><code>uname -r</code><p>version du noyau</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de machines, numéros de version mineure et de noyau affichés sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

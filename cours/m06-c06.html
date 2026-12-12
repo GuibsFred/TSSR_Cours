@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les bases de MySQL/MariaDB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m06-c06',module:'ITIL et gestion de parc',chapter:'Cours 6',short:'SGBD, SELECT, WHERE, tri, agrégats, jointures, sauvegarde',quiz:[
+['Dans une table, comment appelle-t-on une colonne ?',['Un enregistrement','Un attribut (ou champ)','Une clé étrangère','Un index'],1,'Les colonnes sont les attributs ; les lignes, les enregistrements.'],
+['Quelle commande liste les tables de la base courante ?',['SHOW DATABASES;','SHOW TABLES;','LIST TABLES;','SELECT TABLES;'],1,'SHOW DATABASES liste les bases ; USE base; choisit la base courante.'],
+['Que renvoie SELECT * FROM clients; ?',['Le nombre de clients','Toutes les colonnes de toutes les lignes de la table clients','La structure de la table','Rien sans WHERE'],1,'* désigne toutes les colonnes ; sans WHERE, toutes les lignes sont renvoyées.'],
+['Comment trouver les lignes dont la colonne age n’est pas renseignée ?',['WHERE age = NULL','WHERE age IS NULL','WHERE age = 0','WHERE age = \'\''],1,'NULL n’est égal à rien, pas même à NULL : il faut IS NULL (ou l’opérateur <=>).'],
+['Que fait ORDER BY ville DESC ?',['Filtre sur la ville','Trie par ville en ordre décroissant','Groupe par ville','Supprime les doublons'],1,'ASC (croissant) est l’ordre par défaut.'],
+['Que renvoie SELECT COUNT(age) FROM clients; si 4 clients existent dont un sans âge ?',['4','3','0','NULL'],1,'COUNT(colonne) ignore les NULL ; COUNT(*) compterait toutes les lignes.'],
+['À quoi sert AS dans SELECT COUNT(*) AS nb_tickets ?',['À filtrer','À donner un nom (alias) à la colonne affichée','À trier','À créer une table'],1,'L’alias rend le résultat lisible.'],
+['Qu’est-ce qu’une clé étrangère ?',['Une colonne qui fait référence à la clé primaire d’une autre table','Un mot de passe chiffré','Une colonne toujours vide','Un index de texte'],0,'Elle garantit l’intégrité : on ne peut pas référencer un client qui n’existe pas.'],
+['Que renvoie une jointure interne (INNER JOIN) ?',['Toutes les lignes des deux tables','Seulement les lignes qui ont une correspondance dans les deux tables','Les lignes de la première table uniquement','Le produit des deux tables sans condition'],1,'C’est l’intersection des deux tables selon la condition ON.'],
+['Quelle commande sauvegarde la base glpidb dans un fichier SQL ?',['mariadb-dump glpidb > glpidb.sql','cp /var/lib/mysql glpidb.sql','SAVE DATABASE glpidb;','tar glpidb'],0,'mysqldump (ou mariadb-dump) produit un fichier d’instructions SQL qui recrée la base.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">ITIL et gestion de parc · Cours 6</div>
+<h1>Les bases de MySQL et MariaDB</h1>
+<p class="lead">Toutes les données de GLPI, comme celles de la plupart des applications web, sont rangées dans un système de gestion de base de données. Savoir l'interroger permet de produire des statistiques que l'interface n'offre pas, de diagnostiquer un problème et de sauvegarder l'application. Ce cours présente le langage SQL en lecture, d'abord sur un exemple simple, puis sur la base de GLPI.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer ce qu'est un SGBD relationnel, une table, une clé ;</li>
+<li>vous connecter à MariaDB et explorer bases et tables ;</li>
+<li>écrire des requêtes SELECT avec conditions, tri et limite ;</li>
+<li>utiliser les fonctions d'agrégation et les alias ;</li>
+<li>relier deux tables par une jointure ;</li>
+<li>sauvegarder et restaurer la base de GLPI.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="sgbd" data-toc="SGBD et SQL">
+<h2>SGBD et langage SQL</h2>
+<div class="box def"><b>SGBD</b>Système de gestion de base de données : logiciel qui stocke des données, en contrôle l'accès et répond aux requêtes. Un <b>SGBDR</b> (relationnel) range les données dans des <b>tables</b> reliées entre elles : MySQL, MariaDB, PostgreSQL, Microsoft SQL Server, Oracle.</div>
+<p>Un SGBD est rarement utilisé seul : il sert d'entrepôt à d'autres logiciels, comme une application web, un logiciel de comptabilité ou un serveur de messagerie.</p>
+<h3>MySQL et MariaDB</h3>
+<p><b>MySQL</b> est créé au milieu des années 1990 par Michael Widenius et ses associés (« My » est le prénom de sa fille). Racheté par Sun, puis par <b>Oracle</b> en 2009-2010, il est diffusé sous double licence, libre et commerciale. Inquiet pour son avenir libre, Widenius lance en 2009 <b>MariaDB</b> (du prénom de sa seconde fille), une version dérivée, compatible et entièrement libre. Debian installe MariaDB, et la commande <code>mysql</code> y reste disponible à côté de <code>mariadb</code>.</p>
+<h3>Vocabulaire</h3>
+<table class="stack"><thead><tr><th>Terme</th><th>Sens</th></tr></thead><tbody>
+<tr><td data-l="Terme">Base de données</td><td data-l="Sens">ensemble de tables d'une application : <code>glpidb</code></td></tr>
+<tr><td data-l="Terme">Table (relation)</td><td data-l="Sens">tableau de données sur un sujet : <code>clients</code>, <code>glpi_users</code></td></tr>
+<tr><td data-l="Terme">Colonne (attribut, champ)</td><td data-l="Sens">une information, avec un type : <code>nom</code> (texte), <code>age</code> (entier)</td></tr>
+<tr><td data-l="Terme">Ligne (enregistrement)</td><td data-l="Sens">un élément : un client, un utilisateur</td></tr>
+<tr><td data-l="Terme"><code>NULL</code></td><td data-l="Sens">absence de valeur (différent de 0 ou d'un texte vide)</td></tr>
+</tbody></table>
+<p>La table d'exemple <code>clients</code> :</p>
+<table class="stack"><thead><tr><th>id</th><th>prenom</th><th>nom</th><th>ville</th><th>age</th></tr></thead><tbody>
+<tr><td data-l="id">1</td><td data-l="prenom">Alice</td><td data-l="nom">Martin</td><td data-l="ville">Lyon</td><td data-l="age">45</td></tr>
+<tr><td data-l="id">2</td><td data-l="prenom">Bruno</td><td data-l="nom">Petit</td><td data-l="ville">Nantes</td><td data-l="age">26</td></tr>
+<tr><td data-l="id">3</td><td data-l="prenom">Chloé</td><td data-l="nom">Robert</td><td data-l="ville">Rennes</td><td data-l="age">32</td></tr>
+<tr><td data-l="id">4</td><td data-l="prenom">David</td><td data-l="nom">Morel</td><td data-l="ville">Caen</td><td data-l="age"><code>NULL</code></td></tr>
+</tbody></table>
+<h3>Les familles d'instructions SQL</h3>
+<table class="stack"><thead><tr><th>Famille</th><th>Instructions</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Famille">Définition des données</td><td data-l="Instructions"><code>CREATE</code>, <code>ALTER</code>, <code>DROP</code></td><td data-l="Rôle">créer, modifier, supprimer bases et tables</td></tr>
+<tr><td data-l="Famille">Manipulation des données</td><td data-l="Instructions"><code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code></td><td data-l="Rôle">lire, ajouter, modifier, supprimer des lignes</td></tr>
+<tr><td data-l="Famille">Contrôle des accès</td><td data-l="Instructions"><code>GRANT</code>, <code>REVOKE</code></td><td data-l="Rôle">donner et retirer des droits (cours 2)</td></tr>
+</tbody></table>
+<p>SQL est un langage <b>déclaratif</b> : on décrit le résultat voulu, et le SGBD choisit comment l'obtenir, contrairement à un script Bash exécuté ligne à ligne. La structure d'une base (tables, colonnes, clés) se conçoit en amont, par un <b>modèle conceptuel de données</b> (MCD) : on monte les étagères avant d'y ranger les livres.</p>
+</section>
+
+<section class="ch" id="connexion" data-toc="Se connecter et explorer">
+<h2>Se connecter et explorer</h2>
+<div class="cb" data-sh="bash" data-code="#connexion avec le compte de l'application, mot de passe demandé&#10;{root@srv-glpi:~#}mariadb -u glpi -p glpidb&#10;#lister les bases, choisir la base courante, lister ses tables&#10;SHOW DATABASES;&#10;&gt;+--------------------+&#10;&gt;| Database           |&#10;&gt;+--------------------+&#10;&gt;| glpidb             |&#10;&gt;| information_schema |&#10;&gt;+--------------------+&#10;USE glpidb;&#10;SHOW TABLES;&#10;SHOW TABLES LIKE 'glpi_user%';&#10;#structure d'une table : colonnes, types, clés&#10;DESCRIBE glpi_users;&#10;EXIT;"></div>
+<table class="stack"><thead><tr><th>Instruction</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Instruction"><code>SHOW DATABASES;</code></td><td data-l="Effet">bases visibles par le compte connecté</td></tr>
+<tr><td data-l="Instruction"><code>USE glpidb;</code> (ou <code>CONNECT glpidb;</code>)</td><td data-l="Effet">choisir la base de travail</td></tr>
+<tr><td data-l="Instruction"><code>SHOW TABLES;</code></td><td data-l="Effet">tables de la base courante</td></tr>
+<tr><td data-l="Instruction"><code>DESCRIBE table;</code></td><td data-l="Effet">colonnes, types, valeurs par défaut, clés</td></tr>
+<tr><td data-l="Instruction"><code>DROP DATABASE glpidb;</code></td><td data-l="Effet">supprime la base entière, <b>sans confirmation</b></td></tr>
+</tbody></table>
+<div class="box danger"><b>Lire, pas écrire</b>Chaque instruction se termine par un point-virgule et s'exécute aussitôt, sans annulation possible. Ne modifiez jamais la base d'une application en production avec <code>UPDATE</code>, <code>DELETE</code> ou <code>DROP</code> : passez par l'interface, qui respecte la cohérence des données. Pour les statistiques, un compte limité à <code>SELECT</code> est préférable.</div>
+</section>
+
+<section class="ch" id="select" data-toc="SELECT et WHERE">
+<h2>Lire des données : SELECT et WHERE</h2>
+<div class="cb" data-sh="bash" data-code="#toutes les colonnes de toutes les lignes&#10;SELECT * FROM clients;&#10;#certaines colonnes seulement&#10;SELECT nom, ville FROM clients;&#10;#avec une condition&#10;SELECT prenom, nom FROM clients WHERE ville = 'Caen';&#10;&gt;+--------+-------+&#10;&gt;| prenom | nom   |&#10;&gt;+--------+-------+&#10;&gt;| David  | Morel |&#10;&gt;+--------+-------+"></div>
+<h3>Les opérateurs de comparaison</h3>
+<table class="stack"><thead><tr><th>Opérateur</th><th>Sens</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Opérateur"><code>=</code></td><td data-l="Sens">égal</td><td data-l="Exemple"><code>ville = 'Lyon'</code></td></tr>
+<tr><td data-l="Opérateur"><code>&lt;&gt;</code>, <code>!=</code></td><td data-l="Sens">différent</td><td data-l="Exemple"><code>ville &lt;&gt; 'Lyon'</code></td></tr>
+<tr><td data-l="Opérateur"><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code></td><td data-l="Sens">inférieur, supérieur</td><td data-l="Exemple"><code>age &gt;= 30</code></td></tr>
+<tr><td data-l="Opérateur"><code>BETWEEN … AND …</code></td><td data-l="Sens">entre deux bornes incluses</td><td data-l="Exemple"><code>age BETWEEN 25 AND 35</code></td></tr>
+<tr><td data-l="Opérateur"><code>IN (…)</code></td><td data-l="Sens">dans une liste</td><td data-l="Exemple"><code>ville IN ('Caen','Rennes')</code></td></tr>
+<tr><td data-l="Opérateur"><code>LIKE</code></td><td data-l="Sens">motif : <code>%</code> = n'importe quelle suite, <code>_</code> = un caractère</td><td data-l="Exemple"><code>nom LIKE 'M%'</code></td></tr>
+<tr><td data-l="Opérateur"><code>IS NULL</code>, <code>IS NOT NULL</code></td><td data-l="Sens">valeur absente, présente</td><td data-l="Exemple"><code>age IS NULL</code></td></tr>
+<tr><td data-l="Opérateur"><code>&lt;=&gt;</code></td><td data-l="Sens">égalité qui fonctionne aussi avec NULL</td><td data-l="Exemple"><code>age &lt;=&gt; NULL</code></td></tr>
+</tbody></table>
+<div class="box danger"><b>Le piège de NULL</b><code>WHERE age = NULL</code> ne renvoie <b>jamais</b> rien : NULL signifie « inconnu », et une comparaison avec l'inconnu n'est ni vraie ni fausse. Écrivez <code>WHERE age IS NULL</code>.</div>
+<h3>Combiner des conditions</h3>
+<p><code>AND</code> (et), <code>OR</code> (ou), <code>XOR</code> (ou exclusif), <code>NOT</code> (non). <code>AND</code> est évalué avant <code>OR</code> : utilisez des parenthèses pour lever toute ambiguïté.</p>
+<div class="cb" data-sh="bash" data-code="SELECT prenom, nom FROM clients WHERE id &gt;= 2 AND ville = 'Caen';&#10;SELECT prenom, nom FROM clients&#10;  WHERE (id &gt;= 2 AND ville = 'Caen') OR (id &gt; 2 AND ville = 'Rennes');&#10;&gt;+--------+--------+&#10;&gt;| prenom | nom    |&#10;&gt;+--------+--------+&#10;&gt;| Chloé  | Robert |&#10;&gt;| David  | Morel  |&#10;&gt;+--------+--------+"></div>
+</section>
+
+<section class="ch" id="tri" data-toc="Trier, limiter, compter">
+<h2>Trier, limiter, compter</h2>
+<table class="stack"><thead><tr><th>Clause</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Clause"><code>ORDER BY age, nom</code></td><td data-l="Effet">trie par âge, puis par nom à âge égal ; <code>ASC</code> croissant (par défaut), <code>DESC</code> décroissant</td></tr>
+<tr><td data-l="Clause"><code>LIMIT 2 OFFSET 1</code></td><td data-l="Effet">2 lignes, en sautant la première</td></tr>
+<tr><td data-l="Clause"><code>SELECT DISTINCT ville</code></td><td data-l="Effet">valeurs sans doublon</td></tr>
+<tr><td data-l="Clause"><code>colonne AS alias</code></td><td data-l="Effet">renomme la colonne dans le résultat</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#les deux plus âgés&#10;SELECT prenom, age FROM clients ORDER BY age DESC LIMIT 2;&#10;&gt;+--------+------+&#10;&gt;| prenom | age  |&#10;&gt;+--------+------+&#10;&gt;| Alice  |   45 |&#10;&gt;| Chloé  |   32 |&#10;&gt;+--------+------+"></div>
+<h3>Les fonctions d'agrégation</h3>
+<p>Elles calculent une valeur à partir de plusieurs lignes. Les valeurs <code>NULL</code> sont ignorées.</p>
+<table class="stack"><thead><tr><th>Fonction</th><th>Résultat</th><th>Sur la table clients</th></tr></thead><tbody>
+<tr><td data-l="Fonction"><code>COUNT(*)</code></td><td data-l="Résultat">nombre de lignes</td><td data-l="Exemple">4</td></tr>
+<tr><td data-l="Fonction"><code>COUNT(age)</code></td><td data-l="Résultat">nombre de valeurs non nulles</td><td data-l="Exemple">3</td></tr>
+<tr><td data-l="Fonction"><code>MIN(age)</code>, <code>MAX(age)</code></td><td data-l="Résultat">plus petite, plus grande valeur</td><td data-l="Exemple">26, 45</td></tr>
+<tr><td data-l="Fonction"><code>SUM(age)</code></td><td data-l="Résultat">somme</td><td data-l="Exemple">103</td></tr>
+<tr><td data-l="Fonction"><code>AVG(age)</code></td><td data-l="Résultat">moyenne</td><td data-l="Exemple">34,33</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="SELECT COUNT(*) AS nb_clients, AVG(age) AS age_moyen FROM clients;&#10;#un résultat par groupe : nombre de clients par ville&#10;SELECT ville, COUNT(*) AS nb FROM clients GROUP BY ville ORDER BY nb DESC;"></div>
+</section>
+
+<section class="ch" id="jointures" data-toc="Clés et jointures">
+<h2>Clés et jointures</h2>
+<p>Ajoutons une table <code>achats</code> : chaque achat indique le client qui l'a fait.</p>
+<table class="stack"><thead><tr><th>id</th><th>produit</th><th>prix</th><th>id_client</th></tr></thead><tbody>
+<tr><td data-l="id">1</td><td data-l="produit">Clavier</td><td data-l="prix">29,90</td><td data-l="id_client">4</td></tr>
+<tr><td data-l="id">2</td><td data-l="produit">Écran 27 pouces</td><td data-l="prix">249,00</td><td data-l="id_client">2</td></tr>
+<tr><td data-l="id">3</td><td data-l="produit">Souris</td><td data-l="prix">19,90</td><td data-l="id_client">1</td></tr>
+<tr><td data-l="id">4</td><td data-l="produit">Casque</td><td data-l="prix">59,00</td><td data-l="id_client">4</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Clé</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Clé"><b>Clé primaire</b> (<i>primary key</i>)</td><td data-l="Rôle">identifie chaque ligne de façon unique, jamais NULL : <code>clients.id</code>, <code>achats.id</code></td></tr>
+<tr><td data-l="Clé"><b>Clé étrangère</b> (<i>foreign key</i>)</td><td data-l="Rôle">colonne qui fait référence à la clé primaire d'une autre table : <code>achats.id_client</code> → <code>clients.id</code>. Contrainte d'intégrité : un achat ne peut pas désigner un client inexistant.</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Jointure entre deux tables">
+<defs><marker id="ar70" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="40" y="30" width="250" height="110" rx="10"/><text class="s-t" x="165" y="58">clients</text><text class="s-m s-mono" x="165" y="86">id (clé primaire)</text><text class="s-m s-mono" x="165" y="108">prenom, nom, ville, age</text>
+<rect class="s-box" x="470" y="30" width="250" height="110" rx="10"/><text class="s-t" x="595" y="58">achats</text><text class="s-m s-mono" x="595" y="86">id (clé primaire)</text><text class="s-m s-mono" x="595" y="108">produit, prix, id_client</text>
+<text class="s-m" x="380" y="70">ON clients.id = achats.id_client</text>
+</g>
+<path class="s-ln" d="M468 106L292 88" marker-end="url(#ar70)"/>
+</svg><figcaption><b>Figure 5.1</b> — La clé étrangère id_client désigne la clé primaire id du client.</figcaption></figure>
+<p>Une <b>jointure</b> réunit les deux tables dans une même requête. La <b>jointure interne</b> (<code>INNER JOIN</code>) ne garde que les lignes qui ont une correspondance dans les deux tables.</p>
+<div class="cb" data-sh="bash" data-code="#les produits achetés par David&#10;SELECT achats.produit&#10;  FROM achats&#10;  INNER JOIN clients ON clients.id = achats.id_client&#10;  WHERE clients.prenom = 'David';&#10;&gt;+---------+&#10;&gt;| produit |&#10;&gt;+---------+&#10;&gt;| Clavier |&#10;&gt;| Casque  |&#10;&gt;+---------+&#10;#le montant dépensé par client, avec des alias de table&#10;SELECT c.prenom, SUM(a.prix) AS total&#10;  FROM clients c INNER JOIN achats a ON c.id = a.id_client&#10;  GROUP BY c.prenom;"></div>
+<div class="box note"><b>Les autres jointures</b><code>LEFT JOIN</code> garde toutes les lignes de la table de gauche, même sans correspondance : avec <code>clients LEFT JOIN achats</code>, Chloé apparaît, avec des colonnes d'achat à NULL. C'est le moyen classique de trouver « les clients sans achat ».</div>
+</section>
+
+<section class="ch" id="glpi" data-toc="Interroger la base GLPI">
+<h2>Interroger la base de GLPI</h2>
+<p>Les tables de GLPI portent toutes le préfixe <code>glpi_</code>. Leurs clés étrangères suivent une convention lisible : <code>locations_id</code> désigne une ligne de <code>glpi_locations</code>, <code>users_id</code> une ligne de <code>glpi_users</code>.</p>
+<table class="stack"><thead><tr><th>Table</th><th>Contenu</th><th>Colonnes utiles</th></tr></thead><tbody>
+<tr><td data-l="Table"><code>glpi_users</code></td><td data-l="Contenu">utilisateurs</td><td data-l="Colonnes"><code>name</code> (identifiant), <code>realname</code>, <code>firstname</code>, <code>language</code>, <code>is_active</code>, <code>last_login</code></td></tr>
+<tr><td data-l="Table"><code>glpi_computers</code></td><td data-l="Contenu">ordinateurs</td><td data-l="Colonnes"><code>name</code>, <code>serial</code>, <code>locations_id</code>, <code>users_id</code>, <code>is_template</code>, <code>is_deleted</code></td></tr>
+<tr><td data-l="Table"><code>glpi_locations</code></td><td data-l="Contenu">lieux</td><td data-l="Colonnes"><code>name</code>, <code>completename</code> (chemin complet)</td></tr>
+<tr><td data-l="Table"><code>glpi_tickets</code></td><td data-l="Contenu">tickets</td><td data-l="Colonnes"><code>name</code>, <code>status</code> (1 nouveau … 5 résolu, 6 clos), <code>type</code> (1 incident, 2 demande), <code>date</code></td></tr>
+<tr><td data-l="Table"><code>glpi_itilcategories</code></td><td data-l="Contenu">catégories de tickets</td><td data-l="Colonnes"><code>name</code>, <code>completename</code>, <code>level</code>, <code>tickettemplates_id_incident</code>, <code>tickettemplates_id_demand</code></td></tr>
+<tr><td data-l="Table"><code>glpi_networkequipments</code></td><td data-l="Contenu">matériel réseau</td><td data-l="Colonnes"><code>name</code>, <code>networkequipmentmodels_id</code>, <code>is_template</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#nom et prénom des utilisateurs actifs&#10;SELECT realname, firstname FROM glpi_users WHERE is_active = 1 ORDER BY realname;&#10;#utilisateurs dont l'interface est en anglais&#10;SELECT name FROM glpi_users WHERE language = 'en_GB';&#10;#catégories de tickets qui ont un parent&#10;SELECT name, completename FROM glpi_itilcategories WHERE level &gt; 1;&#10;#switchs réels (hors gabarits) d'un modèle donné&#10;SELECT name FROM glpi_networkequipments WHERE is_template = 0 AND networkequipmentmodels_id = 2;&#10;#nombre de niveaux de service&#10;SELECT COUNT(*) AS nb_de_SLM FROM glpi_slms;&#10;#tickets par statut&#10;SELECT status, COUNT(*) AS nb FROM glpi_tickets WHERE is_deleted = 0 GROUP BY status;&#10;#ordinateurs avec leur lieu&#10;SELECT c.name, l.completename AS lieu&#10;  FROM glpi_computers c&#10;  LEFT JOIN glpi_locations l ON l.id = c.locations_id&#10;  WHERE c.is_template = 0 AND c.is_deleted = 0;&#10;#catégories liées à un gabarit de demande&#10;SELECT t.name AS gabarit, cat.name AS categorie&#10;  FROM glpi_tickettemplates t&#10;  INNER JOIN glpi_itilcategories cat ON cat.tickettemplates_id_demand = t.id;"></div>
+<div class="box astuce"><b>Gabarits et corbeille</b>Les gabarits sont stockés dans la même table que les éléments réels, avec <code>is_template = 1</code>, et les éléments mis à la corbeille ont <code>is_deleted = 1</code>. Filtrez sur ces deux colonnes pour obtenir le vrai parc.</div>
+</section>
+
+<section class="ch" id="sauvegarde" data-toc="Sauvegarder la base">
+<h2>Sauvegarder et restaurer</h2>
+<p><code>mysqldump</code>, aussi nommé <code>mariadb-dump</code>, exporte une base sous forme d'instructions SQL capables de la recréer. Une sauvegarde complète de GLPI comprend aussi ses dossiers de configuration et de données.</p>
+<div class="cb" data-sh="bash" data-code="#sauvegarde de la base, en une transaction cohérente&#10;{root@srv-glpi:~#}mariadb-dump --single-transaction glpidb &gt; /srv/sauvegardes/glpidb-$(date +%F).sql&#10;#compressée&#10;{root@srv-glpi:~#}mariadb-dump --single-transaction glpidb | gzip &gt; /srv/sauvegardes/glpidb-$(date +%F).sql.gz&#10;#fichiers de configuration et documents&#10;{root@srv-glpi:~#}tar -czf /srv/sauvegardes/glpi-fichiers-$(date +%F).tar.gz /etc/glpi /var/lib/glpi&#10;#restauration dans une base vide&#10;{root@srv-glpi:~#}mariadb glpidb &lt; /srv/sauvegardes/glpidb-2026-12-10.sql"></div>
+<p>Automatisée par cron chaque nuit (cours 12 du module 4), la sauvegarde ne sert que si elle est <b>copiée hors du serveur</b> et si la restauration a été <b>testée</b>. Dans une crontab, le <code>%</code> de <code>date +%F</code> doit s'écrire <code>\%</code>.</p>
+<div class="box note"><b>Sous Windows</b>Avec SQL Server, l'équivalent est une tâche de sauvegarde planifiée dans SQL Server Management Studio, ou la commande <code>Backup-SqlDatabase</code> en PowerShell.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>mariadb -u glpi -p glpidb</code><p>se connecter</p></div><div><code>SHOW DATABASES · TABLES</code><p>explorer</p></div><div><code>USE · DESCRIBE</code><p>choisir, décrire</p></div><div><code>SELECT … FROM … WHERE</code><p>lire avec condition</p></div>
+<div><code>AND · OR · ( )</code><p>combiner les critères</p></div><div><code>IS NULL</code><p>jamais = NULL</p></div><div><code>ORDER BY · LIMIT</code><p>trier, limiter</p></div><div><code>COUNT · MAX · AVG</code><p>agrégats, avec AS</p></div>
+<div><code>GROUP BY</code><p>un résultat par groupe</p></div><div><code>Clé primaire · étrangère</code><p>identifiant, référence</p></div><div><code>INNER JOIN … ON</code><p>relier deux tables</p></div><div><code>mariadb-dump</code><p>sauvegarde SQL</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les tables clients et achats, leurs données et les identifiants de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

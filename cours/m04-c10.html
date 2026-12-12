@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utilisateurs et groupes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m04-c10',module:'Administration GNU/Linux',chapter:'Cours 10',short:'Comptes, groupes, mots de passe, su, sudo',quiz:[
+['À partir de quel UID commencent les comptes humains sur Debian ?',['0','100','500','1000'],3,'0 = root, 1 à 999 = comptes de service, 1000 et plus = utilisateurs humains.'],
+['Que représente le GID inscrit dans /etc/passwd ?',['Le groupe secondaire le plus récent','Le groupe principal de l’utilisateur','Le groupe sudo','Le nombre de groupes'],1,'Le groupe principal est attribué à la connexion et donné aux fichiers créés ; les groupes secondaires sont listés dans /etc/group.'],
+['Que signifie le x dans le deuxième champ de /etc/passwd ?',['Le compte est verrouillé','Le mot de passe chiffré est stocké dans /etc/shadow','Le compte n’a pas de mot de passe','L’utilisateur est root'],1,'/etc/passwd est lisible par tous ; les empreintes sont donc déplacées dans /etc/shadow, réservé à root.'],
+['Pourquoi ajouter un sel avant de calculer l’empreinte d’un mot de passe ?',['Pour l’accélérer','Pour que deux mots de passe identiques donnent deux empreintes différentes','Pour pouvoir le déchiffrer','Pour le raccourcir'],1,'Le sel aléatoire rend inutiles les tables d’empreintes précalculées et masque les mots de passe identiques.'],
+['Pourquoi crée-t-on les groupes avant les utilisateurs ?',['Par convention','Pour rendre un utilisateur membre d’un groupe, celui-ci doit exister','Les groupes ont des UID plus petits','useradd crée toujours un groupe'],1,'useradd -G ou -g échoue si le groupe n’existe pas encore.'],
+['Que fait usermod -G informatique lucas (sans -a) ?',['Ajoute informatique aux groupes de lucas','Remplace tous les groupes secondaires de lucas par informatique','Change le groupe principal de lucas','Crée le groupe informatique'],1,'Sans -a, -G remplace la liste. Pour ajouter : usermod -aG informatique lucas, ou gpasswd -a lucas informatique.'],
+['Un compte créé avec useradd sans -m n’a pas de…',['UID','mot de passe chiffré','dossier personnel','groupe principal'],2,'-m crée /home/login à partir du modèle /etc/skel. Sans lui, le dossier n’existe pas.'],
+['Dans /etc/shadow, un ! devant l’empreinte signifie…',['Le mot de passe a expiré','La connexion par mot de passe est verrouillée','Le compte est root','Le mot de passe est vide'],1,'passwd -l (ou usermod -L) ajoute ce ! ; passwd -u le retire.'],
+['Après su sans tiret, useradd est « introuvable ». Pourquoi ?',['useradd n’est pas installé','L’environnement de root n’a pas été chargé : /usr/sbin manque dans le PATH','Le mot de passe est faux','Il faut redémarrer'],1,'su - (ou su -l) charge l’environnement complet de root, dont son PATH.'],
+['Avec sudo, quel mot de passe tape-t-on ?',['Celui de root','Le sien','Aucun','Celui du groupe sudo'],1,'sudo demande le mot de passe de l’utilisateur qui le lance ; su demande celui du compte cible (root par défaut).']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Administration GNU/Linux · Cours 10</div>
+<h1>Utilisateurs et groupes</h1>
+<p class="lead">Sous Linux, chaque fichier et chaque processus appartiennent à un utilisateur et à un groupe. Ce cours montre où sont stockés les comptes, comment créer, modifier, verrouiller et supprimer groupes et utilisateurs, et comment travailler en administrateur sans rester connecté en root.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer UID, GID, groupe principal et groupes secondaires ;</li>
+<li>lire <code>/etc/passwd</code>, <code>/etc/shadow</code>, <code>/etc/group</code> et <code>/etc/gshadow</code> ;</li>
+<li>créer, modifier et supprimer des groupes ;</li>
+<li>créer, modifier et supprimer des utilisateurs ;</li>
+<li>gérer mots de passe, expiration et verrouillage ;</li>
+<li>choisir entre <code>su</code> et <code>sudo</code>, et donner les droits sudo.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="notions" data-toc="UID, GID et types de comptes">
+<h2>UID, GID et types de comptes</h2>
+<p>Pour le système, un utilisateur est avant tout un <b>numéro</b> : son <b>UID</b> (<i>User IDentifier</i>), unique. Le nom de connexion (<i>login</i>) n'est qu'une étiquette pour les humains. Chaque utilisateur a aussi un <b>groupe principal</b>, désigné par son <b>GID</b> (<i>Group IDentifier</i>) : il lui est attribué à la connexion et il est donné aux fichiers qu'il crée. Il peut en plus appartenir à des <b>groupes secondaires</b>, qui lui ouvrent d'autres droits.</p>
+<table class="stack"><thead><tr><th>Type de compte</th><th>UID et GID</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>root</b></td><td data-l="UID">0</td><td data-l="Rôle">le super-administrateur, qui a tous les pouvoirs ; à utiliser le moins possible, par élévation de privilèges plutôt qu'en connexion directe</td></tr>
+<tr><td data-l="Type"><b>Comptes de service</b> (<i>daemons</i>)</td><td data-l="UID">1 à 999</td><td data-l="Rôle">l'identité sous laquelle tournent les services (<code>www-data</code>, <code>sshd</code>, <code>systemd-network</code>) : la quasi-totalité des services ne tournent pas en root, par sécurité ; leur shell est <code>/usr/sbin/nologin</code></td></tr>
+<tr><td data-l="Type"><b>Utilisateurs humains</b></td><td data-l="UID">1000 et plus</td><td data-l="Rôle">le compte créé à l'installation reçoit 1000, les suivants 1001, 1002…</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="id&#10;&gt;uid=1000(user01) gid=1000(user01) groupes=1000(user01),24(cdrom),27(sudo),46(plugdev),100(users)&#10;#les identifiants d'un autre compte&#10;id lucas&#10;groups user01&#10;&gt;user01 : user01 cdrom sudo plugdev users&#10;whoami&#10;&gt;user01"></div>
+<div class="box retiens"><b>Les droits suivent le numéro</b>Les fichiers enregistrent l'UID et le GID de leur propriétaire, pas son nom. Si l'on supprime un compte puis qu'on en crée un autre avec le même UID, le nouveau récupère les fichiers de l'ancien. Et changer le GID d'un groupe laisse des fichiers « orphelins », qui n'affichent plus qu'un numéro.</div>
+<div class="box note"><b>Sous Windows</b>Le principe est le même : chaque compte est identifié par un <b>SID</b>, et non par son nom. Le groupe local « Administrateurs » joue le rôle du groupe <code>sudo</code>, et le contrôle de compte d'utilisateur (UAC) celui de <code>sudo</code>.</div>
+</section>
+
+<section class="ch" id="fichiers-groupes" data-toc="Fichiers des groupes">
+<h2>Les fichiers des groupes</h2>
+<p>Les informations sur les groupes sont dans <code>/etc/group</code> et <code>/etc/gshadow</code>. On les <b>consulte</b>, mais on ne les modifie jamais à la main : les commandes dédiées les tiennent à jour sans erreur de syntaxe. Chaque ligne est découpée en champs séparés par deux-points.</p>
+<h3>/etc/group</h3>
+<div class="cb" data-sh="bash" data-code="cat /etc/group&#10;&gt;root:x:0:&#10;&gt;daemon:x:1:&#10;&gt;sudo:x:27:user01&#10;&gt;[…]&#10;&gt;user01:x:1000:&#10;&gt;lucas:x:1001:&#10;&gt;informatique:x:1500:user01,lucas,jasmine"></div>
+<table class="stack"><thead><tr><th>Champ</th><th>Exemple</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Champ">1. Nom</td><td data-l="Exemple"><code>informatique</code></td><td data-l="Contenu">le nom du groupe</td></tr>
+<tr><td data-l="Champ">2. Mot de passe</td><td data-l="Exemple"><code>x</code></td><td data-l="Contenu">renvoie à <code>/etc/gshadow</code></td></tr>
+<tr><td data-l="Champ">3. GID</td><td data-l="Exemple"><code>1500</code></td><td data-l="Contenu">l'identifiant du groupe</td></tr>
+<tr><td data-l="Champ">4. Membres</td><td data-l="Exemple"><code>user01,lucas,jasmine</code></td><td data-l="Contenu">les utilisateurs qui ont ce groupe comme <b>groupe secondaire</b>, séparés par des virgules ; ceux dont c'est le groupe principal n'y figurent pas</td></tr>
+</tbody></table>
+<h3>/etc/gshadow</h3>
+<div class="cb" data-sh="bash" data-code="cat /etc/gshadow&#10;&gt;root:*::&#10;&gt;daemon:*::&#10;&gt;[…]&#10;&gt;user01:!::&#10;&gt;informatique:$6$ajoQKOw6dN4lv5JX$zv[…]:lucas:user01,lucas,jasmine&#10;ls -l /etc/gshadow&#10;&gt;-rw-r----- 1 root shadow 589  1 juin  11:57 /etc/gshadow"></div>
+<table class="stack"><thead><tr><th>Champ</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Champ">1. Nom</td><td data-l="Contenu">le nom du groupe</td></tr>
+<tr><td data-l="Champ">2. Mot de passe</td><td data-l="Contenu">l'empreinte du mot de passe de groupe ; <code>!</code> ou <code>*</code> : aucun mot de passe utilisable, seuls les membres ont les droits du groupe</td></tr>
+<tr><td data-l="Champ">3. Administrateurs</td><td data-l="Contenu">les utilisateurs qui peuvent gérer le mot de passe et les membres du groupe</td></tr>
+<tr><td data-l="Champ">4. Membres</td><td data-l="Contenu">la liste des membres</td></tr>
+</tbody></table>
+<p>Les mots de passe de groupe sont très rarement utilisés : ce fichier sert surtout à titre d'information. Il n'est lisible que par root et le groupe <code>shadow</code>.</p>
+</section>
+
+<section class="ch" id="groupes" data-toc="Gérer les groupes">
+<h2>Gérer les groupes</h2>
+<p>On crée les groupes <b>avant</b> les utilisateurs : pour rendre quelqu'un membre d'un groupe, celui-ci doit exister.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>groupadd informatique</code></td><td data-l="Effet">crée un groupe avec le premier GID libre à partir de 1000</td></tr>
+<tr><td data-l="Commande"><code>groupadd -g 2001 direction</code></td><td data-l="Effet">crée un groupe avec un GID choisi, qui doit être libre</td></tr>
+<tr><td data-l="Commande"><code>groupmod -n techniciens technicien</code></td><td data-l="Effet">renomme un groupe (nouveau nom, puis ancien)</td></tr>
+<tr><td data-l="Commande"><code>groupmod -g 2000 informatique</code></td><td data-l="Effet">change le GID ; attention aux fichiers qui gardaient l'ancien</td></tr>
+<tr><td data-l="Commande"><code>groupdel techniciens</code></td><td data-l="Effet">supprime un groupe ; refusé si c'est le groupe principal d'un utilisateur</td></tr>
+<tr><td data-l="Commande"><code>gpasswd -a lucas informatique</code></td><td data-l="Effet">ajoute un utilisateur au groupe, sans toucher à ses autres groupes</td></tr>
+<tr><td data-l="Commande"><code>gpasswd -d lucas direction</code></td><td data-l="Effet">retire un utilisateur du groupe</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="groupadd informatique&#10;groupadd -g 2001 direction&#10;tail -n 2 /etc/group&#10;&gt;informatique:x:1001:&#10;&gt;direction:x:2001:&#10;groupmod -g 2000 informatique&#10;gpasswd -a user01 informatique&#10;&gt;Ajout de l'utilisateur user01 au groupe informatique&#10;gpasswd -a user01 direction&#10;#erreur : user01 ne doit pas être dans direction&#10;gpasswd -d user01 direction&#10;&gt;Suppression de l'utilisateur user01 du groupe direction&#10;id user01&#10;&gt;uid=1000(user01) gid=1000(user01) groupes=1000(user01),27(sudo),2000(informatique)"></div>
+<div class="box astuce"><b>Prise en compte à la connexion</b>Un nouveau groupe secondaire n'est pris en compte qu'à la <b>prochaine connexion</b> de l'utilisateur : <code>id</code> sans argument, dans sa session actuelle, ne le montre pas encore, alors que <code>id user01</code> le montre déjà. La commande <code>newgrp informatique</code> l'active tout de suite dans un nouveau shell.</div>
+</section>
+
+<section class="ch" id="fichiers-users" data-toc="Fichiers des utilisateurs">
+<h2>Les fichiers des utilisateurs</h2>
+<p>Les comptes sont décrits dans <code>/etc/passwd</code> et <code>/etc/shadow</code>, eux aussi à consulter mais à modifier par les commandes.</p>
+<h3>/etc/passwd</h3>
+<p>Une ligne par compte, lisible par tous. La première est celle de root, puis viennent les comptes de service et enfin les comptes humains.</p>
+<div class="cb" data-sh="bash" data-code="&gt;jasmine:x:1001:1001:Directrice des opérations:/home/jasmine:/bin/bash"></div>
+<table class="stack"><thead><tr><th>Champ</th><th>Exemple</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Champ">1. Login</td><td data-l="Exemple"><code>jasmine</code></td><td data-l="Contenu">le nom de connexion</td></tr>
+<tr><td data-l="Champ">2. Mot de passe</td><td data-l="Exemple"><code>x</code></td><td data-l="Contenu">renvoie à <code>/etc/shadow</code>, réservé à root</td></tr>
+<tr><td data-l="Champ">3. UID</td><td data-l="Exemple"><code>1001</code></td><td data-l="Contenu">l'identifiant de l'utilisateur</td></tr>
+<tr><td data-l="Champ">4. GID</td><td data-l="Exemple"><code>1001</code></td><td data-l="Contenu">le groupe principal</td></tr>
+<tr><td data-l="Champ">5. Commentaire</td><td data-l="Exemple"><code>Directrice des opérations</code></td><td data-l="Contenu">champ GECOS : nom complet, service, téléphone ; modifiable avec <code>chfn</code></td></tr>
+<tr><td data-l="Champ">6. Dossier personnel</td><td data-l="Exemple"><code>/home/jasmine</code></td><td data-l="Contenu">le répertoire d'accueil</td></tr>
+<tr><td data-l="Champ">7. Shell</td><td data-l="Exemple"><code>/bin/bash</code></td><td data-l="Contenu">le programme lancé à la connexion ; <code>/usr/sbin/nologin</code> interdit toute connexion interactive ; modifiable avec <code>chsh</code></td></tr>
+</tbody></table>
+
+<h3>/etc/shadow</h3>
+<p>Les informations confidentielles : l'empreinte du mot de passe et sa politique d'expiration. Lisible par root et le groupe <code>shadow</code> seulement.</p>
+<div class="cb" data-sh="bash" data-code="&gt;jasmine:$y$j9T$Qm1rT…$Vt8kZ…:20431:0:99999:7:::"></div>
+<table class="stack"><thead><tr><th>Champ</th><th>Exemple</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Champ">1. Login</td><td data-l="Exemple"><code>jasmine</code></td><td data-l="Contenu">le nom de connexion</td></tr>
+<tr><td data-l="Champ">2. Empreinte</td><td data-l="Exemple"><code>$y$j9T$…</code></td><td data-l="Contenu">le mot de passe haché (détail ci-dessous) ; <code>!</code> devant : verrouillé ; <code>*</code> ou <code>!</code> seul : aucun mot de passe utilisable</td></tr>
+<tr><td data-l="Champ">3. Dernier changement</td><td data-l="Exemple"><code>20431</code></td><td data-l="Contenu">en jours depuis le 1<sup>er</sup> janvier 1970 ; <code>0</code> oblige à changer à la prochaine connexion</td></tr>
+<tr><td data-l="Champ">4. Âge minimum</td><td data-l="Exemple"><code>0</code></td><td data-l="Contenu">jours d'attente avant de pouvoir le changer à nouveau</td></tr>
+<tr><td data-l="Champ">5. Âge maximum</td><td data-l="Exemple"><code>99999</code></td><td data-l="Contenu">durée de validité, en jours (99999 : pratiquement illimitée)</td></tr>
+<tr><td data-l="Champ">6. Avertissement</td><td data-l="Exemple"><code>7</code></td><td data-l="Contenu">jours de préavis avant l'expiration</td></tr>
+<tr><td data-l="Champ">7. Inactivité</td><td data-l="Exemple">vide</td><td data-l="Contenu">jours de grâce après expiration avant désactivation du compte</td></tr>
+<tr><td data-l="Champ">8. Expiration du compte</td><td data-l="Exemple">vide</td><td data-l="Contenu">date de désactivation du compte, en jours depuis 1970</td></tr>
+<tr><td data-l="Champ">9. Réservé</td><td data-l="Exemple">vide</td><td data-l="Contenu">inutilisé</td></tr>
+</tbody></table>
+
+<h3>Lire une empreinte</h3>
+<p>Le mot de passe n'est jamais stocké, seulement son <b>empreinte</b> (<i>hash</i>), calculée par une fonction à sens unique. Le champ se lit <code>$algorithme$sel$empreinte</code>.</p>
+<table class="stack"><thead><tr><th>Préfixe</th><th>Algorithme</th></tr></thead><tbody>
+<tr><td data-l="Préfixe"><code>$y$</code></td><td data-l="Algorithme">yescrypt, par défaut depuis Debian 11</td></tr>
+<tr><td data-l="Préfixe"><code>$6$</code></td><td data-l="Algorithme">SHA-512, l'ancien défaut, encore courant</td></tr>
+<tr><td data-l="Préfixe"><code>$5$</code></td><td data-l="Algorithme">SHA-256</td></tr>
+<tr><td data-l="Préfixe"><code>$2a$</code>, <code>$2b$</code></td><td data-l="Algorithme">bcrypt (Blowfish)</td></tr>
+<tr><td data-l="Préfixe"><code>$1$</code></td><td data-l="Algorithme">MD5, obsolète</td></tr>
+</tbody></table>
+<div class="box def"><b>Le sel</b>Le <b>sel</b> est une chaîne aléatoire ajoutée au mot de passe avant le calcul de l'empreinte. Sans sel, deux utilisateurs qui choisissent le même mot de passe auraient la même empreinte, et des tables précalculées permettraient de retrouver les mots de passe courants. Avec un sel différent pour chacun, les empreintes diffèrent.</div>
+</section>
+
+<section class="ch" id="utilisateurs" data-toc="Gérer les utilisateurs">
+<h2>Gérer les utilisateurs</h2>
+
+<h3>Créer : useradd</h3>
+<table class="stack"><thead><tr><th>Option</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-m</code></td><td data-l="Rôle">crée le dossier personnel en y copiant le modèle <code>/etc/skel</code> ; sans <code>-m</code>, pas de dossier personnel</td></tr>
+<tr><td data-l="Option"><code>-d /chemin</code></td><td data-l="Rôle">un autre emplacement que <code>/home/login</code> pour le dossier personnel</td></tr>
+<tr><td data-l="Option"><code>-s /bin/bash</code></td><td data-l="Rôle">le shell ; sans <code>-s</code>, <code>useradd</code> donne <code>/bin/sh</code>, plus pauvre</td></tr>
+<tr><td data-l="Option"><code>-c "texte"</code></td><td data-l="Rôle">le commentaire (nom complet, fonction)</td></tr>
+<tr><td data-l="Option"><code>-g groupe</code></td><td data-l="Rôle">le groupe principal ; sans <code>-g</code>, un groupe du même nom que l'utilisateur est créé</td></tr>
+<tr><td data-l="Option"><code>-G g1,g2</code></td><td data-l="Rôle">les groupes secondaires, séparés par des virgules, sans espace</td></tr>
+<tr><td data-l="Option"><code>-u 2001</code></td><td data-l="Rôle">un UID choisi, par exemple pour garder le même sur plusieurs serveurs ; sans <code>-u</code>, le premier libre</td></tr>
+<tr><td data-l="Option"><code>-r</code></td><td data-l="Rôle">crée un compte système (UID inférieur à 1000)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="useradd -m -s /bin/bash -G direction jasmine&#10;useradd -m -G informatique -u 2001 lucas&#10;id jasmine&#10;&gt;uid=1001(jasmine) gid=1001(jasmine) groupes=1001(jasmine),2001(direction)&#10;id lucas&#10;&gt;uid=2001(lucas) gid=2002(lucas) groupes=2002(lucas),2000(informatique)&#10;tail -n 2 /etc/passwd&#10;&gt;jasmine:x:1001:1001::/home/jasmine:/bin/bash&#10;&gt;lucas:x:2001:2002::/home/lucas:/bin/sh&#10;#un groupe principal choisi et plusieurs groupes secondaires&#10;useradd -m -s /bin/sh -g admin -G stagiaires,documentation francois&#10;#un dossier personnel à un autre emplacement&#10;useradd -m -d /home/fred -s /bin/bash -G stagiaires,documentation frederique"></div>
+<p>À ce stade, les comptes ne peuvent pas se connecter : ils n'ont pas de mot de passe (<code>!</code> dans <code>/etc/shadow</code>). Il reste à en définir un avec <code>passwd</code>.</p>
+<div class="box astuce"><b>adduser, la version Debian guidée</b><code>adduser lucas</code> crée le dossier, demande le mot de passe et le nom complet, et applique les réglages de <code>/etc/adduser.conf</code>, dont le shell bash. Pratique en interactif ; <code>useradd</code> reste la référence pour les scripts et sur les autres distributions.</div>
+
+<h3>Modifier : usermod</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>usermod -s /bin/bash -c "Administrateur système" lucas</code></td><td data-l="Effet">change le shell et le commentaire</td></tr>
+<tr><td data-l="Commande"><code>usermod -aG sudo lucas</code></td><td data-l="Effet">ajoute un groupe secondaire ; <b><code>-a</code> indispensable</b>, sinon la liste est remplacée</td></tr>
+<tr><td data-l="Commande"><code>usermod -g compta lucas</code></td><td data-l="Effet">change le groupe principal ; les fichiers du dossier personnel suivent, les autres non</td></tr>
+<tr><td data-l="Commande"><code>usermod -d /home/lmartin -m lucas</code></td><td data-l="Effet">change le dossier personnel et y déplace le contenu</td></tr>
+<tr><td data-l="Commande"><code>usermod -l lmartin lucas</code></td><td data-l="Effet">renomme le login</td></tr>
+<tr><td data-l="Commande"><code>usermod -e 2027-06-30 stag01</code></td><td data-l="Effet">le compte expire à cette date (<code>-e ""</code> supprime l'expiration)</td></tr>
+<tr><td data-l="Commande"><code>usermod -f 10 stag01</code></td><td data-l="Effet">compte désactivé 10 jours après l'expiration du mot de passe</td></tr>
+<tr><td data-l="Commande"><code>usermod -L</code> / <code>-U</code></td><td data-l="Effet">verrouille / déverrouille le mot de passe (ajoute ou retire le <code>!</code>)</td></tr>
+</tbody></table>
+<div class="box danger"><b>Verrouiller le mot de passe ne suffit pas toujours</b><code>usermod -L</code> bloque la connexion par mot de passe, mais pas une connexion par clé SSH. Pour désactiver complètement un compte, on ajoute une expiration passée : <code>usermod -L -e 1 fabrice</code>.</div>
+
+<h3>Mots de passe : passwd et chage</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>passwd</code></td><td data-l="Effet">change son propre mot de passe (l'ancien est demandé)</td></tr>
+<tr><td data-l="Commande"><code>passwd lucas</code></td><td data-l="Effet">root définit le mot de passe d'un compte, sans connaître l'ancien</td></tr>
+<tr><td data-l="Commande"><code>passwd -e lucas</code></td><td data-l="Effet">expire le mot de passe : changement obligatoire à la prochaine connexion</td></tr>
+<tr><td data-l="Commande"><code>passwd -l</code> / <code>passwd -u</code></td><td data-l="Effet">verrouille / déverrouille, comme <code>usermod -L</code> / <code>-U</code></td></tr>
+<tr><td data-l="Commande"><code>passwd -S lucas</code></td><td data-l="Effet">état du mot de passe : <code>P</code> utilisable, <code>L</code> verrouillé, <code>NP</code> absent</td></tr>
+<tr><td data-l="Commande"><code>chage -l lucas</code></td><td data-l="Effet">affiche la politique d'expiration ; <code>chage -M 90 lucas</code> impose un changement tous les 90 jours</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="passwd jasmine&#10;&gt;Nouveau mot de passe :&#10;&gt;Retapez le nouveau mot de passe :&#10;&gt;passwd : mot de passe mis à jour avec succès&#10;passwd -e jasmine&#10;&gt;passwd : les informations d'expiration du mot de passe ont été modifiées.&#10;su - jasmine&#10;&gt;Vous devez changer votre mot de passe immédiatement (imposé par l'administrateur).&#10;&gt;Changement du mot de passe pour jasmine.&#10;&gt;Mot de passe actuel :&#10;#Ctrl+C pour abandonner sans changer&#10;passwd -l stag01&#10;tail -n 1 /etc/shadow&#10;&gt;stag01:!$y$j9T$Hk4…:20431:0:99999:7:::&#10;passwd -u stag01"></div>
+
+<h3>Supprimer : userdel</h3>
+<div class="cb" data-sh="bash" data-code="#supprime le compte, garde son dossier personnel&#10;userdel stag01&#10;#supprime aussi le dossier personnel et la boîte aux lettres&#10;userdel -r stag01&#10;#les fichiers de l'utilisateur ailleurs que dans son dossier restent : les retrouver&#10;find / -nouser 2&gt;/dev/null"></div>
+<div class="box exemple"><b>Le compte créé sans -m</b><code>useradd stag01</code> puis <code>su - stag01</code> affiche « impossible de changer le répertoire vers /home/stag01 » et laisse l'utilisateur dans le dossier courant : le dossier personnel n'existe pas. Si personne ne s'est encore servi du compte, le plus simple est de le supprimer et de le recréer : <code>userdel stag01</code>, puis <code>useradd -m -s /bin/bash stag01</code>.</div>
+</section>
+
+<section class="ch" id="privileges" data-toc="su et sudo">
+<h2>Changer d'identité : su et sudo</h2>
+<p>Bonne pratique : travailler avec un compte ordinaire et ne prendre les droits de root que le temps nécessaire. Deux commandes le permettent.</p>
+<div class="cmp">
+<div><h4>su : devenir un autre utilisateur</h4><p>Demande le mot de passe du <b>compte cible</b>, root par défaut. Root peut prendre n'importe quelle identité sans mot de passe.</p></div>
+<div><h4>sudo : agir en root avec son propre mot de passe</h4><p>Réservé aux utilisateurs autorisés dans <code>/etc/sudoers</code>, le plus simplement en étant membre du groupe <code>sudo</code>. Chaque commande est journalisée.</p></div>
+</div>
+<h3>La commande su</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>su -</code></td><td data-l="Effet">devient root avec <b>tout son environnement</b> : variables, PATH, dossier personnel</td></tr>
+<tr><td data-l="Commande"><code>su</code></td><td data-l="Effet">devient root mais garde l'environnement de l'utilisateur : dossier courant et PATH inchangés</td></tr>
+<tr><td data-l="Commande"><code>su - lucas</code> ou <code>su -l lucas</code></td><td data-l="Effet">devient lucas, avec son environnement</td></tr>
+<tr><td data-l="Commande"><code>su -c 'commande'</code></td><td data-l="Effet">lance une seule commande en root ; mettre la commande entre apostrophes</td></tr>
+<tr><td data-l="Commande"><code>su -s /bin/bash www-data</code></td><td data-l="Effet">impose un shell, utile pour un compte de service en <code>nologin</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}su&#10;{root@srv-deb01:/home/user01#}useradd&#10;&gt;bash: useradd : commande introuvable&#10;{root@srv-deb01:/home/user01#}echo $PATH&#10;&gt;/usr/local/bin:/usr/bin:/bin:/usr/games&#10;#pas de /usr/sbin dans le PATH : l'environnement de root n'est pas chargé&#10;{root@srv-deb01:/home/user01#}exit&#10;{user01@srv-deb01:~$}su -&#10;{root@srv-deb01:~#}echo $PATH&#10;&gt;/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin&#10;{root@srv-deb01:~#}exit&#10;#une seule commande en root : le fichier appartient à root&#10;{user01@srv-deb01:~$}su -c 'touch /tmp/testroot'"></div>
+
+<h3>La commande sudo</h3>
+<p>Sur un système, les tâches d'administration demandent normalement d'être root. En entreprise, on veut pourtant confier certaines tâches répétitives (mots de passe, comptes, sauvegardes) à des personnes sans leur donner tous les pouvoirs ni le mot de passe de root : c'est le rôle de <code>sudo</code>.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>sudo commande</code></td><td data-l="Effet">lance une commande en root, avec son propre mot de passe, mémorisé 15 minutes par défaut sur Debian</td></tr>
+<tr><td data-l="Commande"><code>sudo -i</code></td><td data-l="Effet">ouvre un shell root avec son environnement</td></tr>
+<tr><td data-l="Commande"><code>sudo -u lucas commande</code></td><td data-l="Effet">lance une commande sous l'identité d'un autre utilisateur</td></tr>
+<tr><td data-l="Commande"><code>sudo -l</code></td><td data-l="Effet">liste ce que l'on a le droit de faire</td></tr>
+<tr><td data-l="Commande"><code>usermod -aG sudo lucas</code></td><td data-l="Effet">donne à lucas tous les droits sudo, après reconnexion</td></tr>
+<tr><td data-l="Commande"><code>visudo</code></td><td data-l="Effet">modifie <code>/etc/sudoers</code> en vérifiant la syntaxe avant d'enregistrer</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}sudo apt update&#10;&gt;[sudo] Mot de passe de user01 :&#10;{user01@srv-deb01:~$}sudo touch /srv/test_sudo&#10;{user01@srv-deb01:~$}ls -l /srv/test_sudo&#10;&gt;-rw-r--r-- 1 root root 0 10 déc.  10:43 /srv/test_sudo&#10;#une délégation limitée, dans un fichier séparé (avec visudo -f)&#10;{root@srv-deb01:~#}visudo -f /etc/sudoers.d/support&#10;&gt;%support ALL=(root) /usr/bin/passwd, /usr/sbin/usermod"></div>
+<div class="box danger"><b>Ne pas rester root</b>Une faute de frappe en root peut détruire le système. Quittez le shell root avec <code>exit</code> dès que la tâche est finie, et préférez <code>sudo commande</code> pour les actions ponctuelles. Ne modifiez jamais <code>/etc/sudoers</code> avec un éditeur ordinaire : une erreur de syntaxe bloque tout usage de sudo.</div>
+<p>Rappel du cours 2 : si le mot de passe root est laissé vide à l'installation de Debian, root est verrouillé et le premier utilisateur est déjà membre du groupe <code>sudo</code>.</p>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>UID 0 · 1-999 · 1000+</code><p>root, services, humains</p></div><div><code>/etc/passwd</code><p>login:x:UID:GID:commentaire:dossier:shell</p></div><div><code>/etc/shadow</code><p>empreinte $algo$sel$hash, expiration</p></div><div><code>/etc/group · /etc/gshadow</code><p>groupes et membres</p></div>
+<div><code>groupadd · groupmod · groupdel</code><p>gérer les groupes</p></div><div><code>gpasswd -a · -d</code><p>membres d'un groupe</p></div><div><code>useradd -m -s -g -G</code><p>créer un compte</p></div><div><code>usermod -aG</code><p>ajouter un groupe sans écraser</p></div>
+<div><code>passwd -e · -l · -u</code><p>expirer, verrouiller</p></div><div><code>userdel -r</code><p>supprimer avec le dossier</p></div><div><code>su - · su -c</code><p>changer d'identité</p></div><div><code>sudo · sudo -i · visudo</code><p>élévation de privilèges</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de comptes, UID et empreintes de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

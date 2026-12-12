@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restreindre les horaires de connexion avec net user</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'t-windows-net-user-horaires',module:'Tutoriel Windows',chapter:'Comptes',short:'Plages horaires avec net user /times'}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Tutoriel Windows · Comptes</div>
+<h1>Restreindre les horaires de connexion avec net user</h1>
+<p class="lead">Un intérimaire, <code>user01</code>, ne doit pouvoir ouvrir une session sur le poste que du lundi au vendredi, de 9 h à 12 h. Une seule commande suffit : <code>net user</code> avec l'option <code>/times</code>.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 5 min</span><span>Windows 11</span><span>Invite de commandes</span></div>
+<div class="obj"><b>Prérequis et résultat attendu</b><ul>
+<li>un compte administrateur ;</li>
+<li>le compte local <code>user01</code> déjà créé ;</li>
+<li>en fin de procédure : toute ouverture de session de <code>user01</code> hors de la plage est refusée.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principe" data-toc="La syntaxe">
+<h2>La syntaxe de /times</h2>
+<p>L'option <code>/times</code> liste les plages pendant lesquelles le compte peut se connecter. Chaque plage associe des <b>jours</b> et des <b>heures</b> ; plusieurs plages se séparent par un point-virgule.</p>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="Plage autorisée du lundi au vendredi de 9 h à 12 h, le reste est refusé">
+<defs><marker id="ar159" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g class="s-m" text-anchor="end"><text x="70" y="40">L-V</text><text x="70" y="90">S-D</text></g>
+<rect class="s-box s-dash" x="80" y="22" width="660" height="30" rx="6"/><rect class="s-box" x="327" y="22" width="83" height="30" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="368" y="42" text-anchor="middle">9 h – 12 h</text>
+<rect class="s-box s-dash" x="80" y="72" width="660" height="30" rx="6"/><text class="s-m" x="410" y="92" text-anchor="middle">aucune connexion</text>
+<g class="s-m" text-anchor="middle"><text x="80" y="128">0 h</text><text x="245" y="128">6 h</text><text x="410" y="128">12 h</text><text x="575" y="128">18 h</text><text x="740" y="128">24 h</text></g>
+</svg><figcaption><b>Figure 1</b> — La plage autorisée pour user01 ; tout le reste est refusé.</figcaption></figure>
+<table class="stack"><thead><tr><th>Écriture</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Écriture"><code>L-V,09:00-12:00</code></td><td data-l="Signification">du lundi au vendredi, de 9 h à 12 h</td></tr>
+<tr><td data-l="Écriture"><code>L,J,08:00-17:00</code></td><td data-l="Signification">lundi et jeudi, de 8 h à 17 h</td></tr>
+<tr><td data-l="Écriture"><code>L-V,08:00-12:00;L-V,14:00-18:00</code></td><td data-l="Signification">deux plages par jour, pause déjeuner exclue</td></tr>
+<tr><td data-l="Écriture"><code>all</code></td><td data-l="Signification">aucune restriction</td></tr>
+<tr><td data-l="Écriture">(vide)</td><td data-l="Signification"><code>/times:</code> sans valeur : <b>aucune</b> connexion possible</td></tr>
+</tbody></table>
+<div class="box note"><b>Jours en français</b>Les jours s'écrivent dans la langue du système : <code>L-V</code> sur un Windows en français, <code>M-F</code> sur un Windows en anglais. Les noms complets (<code>lundi-vendredi</code>) sont aussi acceptés.</div>
+</section>
+
+<section class="ch" id="ouvrir" data-toc="Invite administrateur">
+<h2>Étape 1 — Ouvrir une invite de commandes administrateur</h2>
+<p>Menu Démarrer, taper <code>cmd</code>, puis <b>Exécuter en tant qu'administrateur</b>. Sans cela, la commande échoue :</p>
+<div class="cb" data-sh="cmd" data-code="{C:\Users\admin01&gt;}net user user01 /times:L-V,09:00-12:00&#10;&gt;L'erreur système 5 s'est produite.&#10;&gt;Accès refusé."></div>
+</section>
+
+<section class="ch" id="appliquer" data-toc="Appliquer la plage">
+<h2>Étape 2 — Appliquer la plage horaire</h2>
+<div class="cb" data-sh="cmd" data-code="{C:\Windows\System32&gt;}net user user01 /times:L-V,09:00-12:00&#10;&gt;La commande s'est terminée correctement."></div>
+</section>
+
+<section class="ch" id="verifier" data-toc="Vérifier">
+<h2>Étape 3 — Vérifier la configuration</h2>
+<div class="cb" data-sh="cmd" data-code="{C:\Windows\System32&gt;}net user user01&#10;&gt;Nom d'utilisateur                    user01&#10;&gt;Compte : actif                       Oui&#10;&gt;Heures d'accès autorisées            Lundi 09:00 - 12:00&#10;&gt;                                     Mardi 09:00 - 12:00&#10;&gt;                                     Mercredi 09:00 - 12:00&#10;&gt;                                     Jeudi 09:00 - 12:00&#10;&gt;                                     Vendredi 09:00 - 12:00"></div>
+</section>
+
+<section class="ch" id="tester" data-toc="Tester">
+<h2>Étape 4 — Tester le comportement</h2>
+<p>Hors de la plage, tenter d'ouvrir une session avec <code>user01</code> : Windows répond que le compte a des restrictions horaires qui l'empêchent de se connecter pour l'instant.</p>
+<div class="box danger"><b>Ce que la restriction ne fait pas</b>Elle empêche les <b>nouvelles</b> connexions. Une session ouverte à 11 h 30 n'est pas fermée à midi. Sur un domaine, la stratégie « Fermer la session des utilisateurs à l'expiration des heures de connexion » et l'onglet <b>Compte › Horaires d'accès</b> d'Active Directory vont plus loin.</div>
+<p>Pour lever la restriction :</p>
+<div class="cb" data-sh="cmd" data-code="{C:\Windows\System32&gt;}net user user01 /times:all"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>cmd administrateur</code><p>sinon « Accès refusé »</p></div><div><code>/times:L-V,09:00-12:00</code><p>jours, heures</p></div><div><code>;</code><p>séparer deux plages</p></div><div><code>net user user01</code><p>vérifier</p></div>
+<div><code>/times:all</code><p>lever la restriction</p></div><div><code>/times:</code><p>tout interdire</p></div><div><code>nouvelles connexions</code><p>seules bloquées</p></div><div><code>AD › Horaires d'accès</code><p>équivalent en domaine</p></div>
+</div>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de comptes de ce tutoriel sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les structures et variables</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m12-c04',module:'Initiation à PowerShell',chapter:'Cours 4',short:'Variables et types, tableaux, ArrayList, tables de hachage, if, switch, while, do, foreach, for',quiz:[
+['Comment affecter la valeur 1 à une variable a ?',['a = 1','$a = 1','set a 1','$a := 1'],1,'Le type de la variable découle de la valeur : ici Int32.'],
+['Quelle méthode donne le type d’une variable ?',['$a.Type','$a.GetType()','Get-Type $a','typeof $a'],1,'.GetType().Name affiche par exemple Int32 ou String.'],
+['Que donne "Bonjour $($u.Name)" si $u.Name vaut user01 ?',['Bonjour $($u.Name)','Bonjour user01','Une erreur','Bonjour .Name'],1,'Sans $( ), "$u.Name" afficherait l’objet suivi de .Name.'],
+['Que contient $liste[0] si $liste = "PC1","PC2","PC3" ?',['PC2','PC1','PC3','Rien'],1,'Les index commencent à 0 ; $liste[-1] donne le dernier élément.'],
+['Pourquoi préférer une List ou une ArrayList à un tableau simple pour ajouter et retirer des éléments ?',['Elles sont plus jolies','Le tableau a une taille fixe : += le recrée entièrement, et Remove n’existe pas','Les tableaux ne contiennent que des nombres','Aucune raison'],1,'$l.Add() et $l.Remove() modifient la liste en place.'],
+['Quand le bloc d’un do { } while () s’exécute-t-il au moins une fois ?',['Jamais','Toujours, car la condition est testée à la fin','Seulement si la condition est vraie au départ','Seulement avec until'],1,'Inutile d’initialiser la variable de test avant la boucle.'],
+['Quelle est la différence entre do-while et do-until ?',['Aucune','do-until s’arrête quand la condition devient vraie','do-until ne s’exécute jamais','do-while est plus rapide'],1,'while : tant que vrai ; until : jusqu’à ce que vrai.'],
+['Que fait continue dans une boucle foreach ?',['Sort de la boucle','Passe à l’élément suivant','Recommence la boucle','Rien'],1,'break, lui, sort de la boucle.'],
+['Dans un switch, quel mot-clé traite les valeurs non prévues ?',['else','default','other','*'],1,'Placé en dernier, il joue le rôle du *) de case en Bash.'],
+['Quelle structure crée une table de clés et de valeurs ?',['@()','@{}','[]','{}'],1,'$h = @{ Nom = "srv-ad01"; Role = "AD" } ; $h.Role renvoie AD.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Initiation à PowerShell · Cours 4</div>
+<h1>Les structures et variables</h1>
+<p class="lead">Pour passer de la ligne de commande au script, il faut mémoriser des informations et prendre des décisions. Les variables stockent des valeurs ou des objets, les tableaux regroupent des listes, et les structures de contrôle exécutent des commandes sous condition ou en boucle. Ce cours présente ces fondamentaux du langage PowerShell.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>déclarer des variables et connaître leur type ;</li>
+<li>manipuler chaînes, nombres et objets stockés en variable ;</li>
+<li>utiliser tableaux, listes et tables de hachage ;</li>
+<li>écrire des conditions avec <code>if</code> et <code>switch</code> ;</li>
+<li>répéter des actions avec <code>while</code>, <code>do</code>, <code>foreach</code> et <code>for</code>.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="variables" data-toc="Les variables">
+<h2>Les variables</h2>
+<p>Une variable stocke en mémoire une valeur ou des objets pour les réutiliser. Son nom commence par <code>$</code> ; le signe <code>=</code> lui affecte une valeur. Son <b>type</b> découle de la valeur reçue, et elle le conserve jusqu'à la prochaine affectation. Les variables disparaissent à la fermeture de la console.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}$a = 1&#10;{PS C:\&gt;}$message = &quot;Bonjour&quot;&#10;{PS C:\&gt;}$utilisateurs = Get-LocalUser&#10;{PS C:\&gt;}$a.GetType().Name ; $message.GetType().Name&#10;&gt;Int32&#10;&gt;String&#10;#variables déclarées dans la session, suppression&#10;{PS C:\&gt;}Get-Variable&#10;{PS C:\&gt;}Remove-Variable -Name message"></div>
+<ul>
+<li>Donnez des noms <b>explicites</b> : <code>$fichierLog</code>, <code>$comptesInactifs</code> plutôt que <code>$a</code> ou <code>$x</code>.</li>
+<li>Les noms ne tiennent pas compte de la casse : <code>$FichierLog</code> et <code>$fichierlog</code> sont la même variable.</li>
+<li>Des variables <b>automatiques</b> existent déjà : <code>$true</code>, <code>$false</code>, <code>$null</code>, <code>$_</code>, <code>$HOME</code>, <code>$PSVersionTable</code>, <code>$Error</code>. Les variables d'environnement s'écrivent <code>$env:NOM</code> (<code>$env:COMPUTERNAME</code>, <code>$env:USERNAME</code>).</li>
+</ul>
+<h3>Forcer le type</h3>
+<p>Le type entre crochets devant la variable impose une conversion et la garde pour les affectations suivantes.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}[int]$age = Read-Host &quot;Votre âge&quot;&#10;{PS C:\&gt;}[datetime]$echeance = &quot;2026-12-31&quot;&#10;{PS C:\&gt;}($echeance - (Get-Date)).Days&#10;&gt;21"></div>
+<h3>Saisir et afficher</h3>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}$choix = Read-Host &quot;Veuillez saisir votre choix&quot;&#10;{PS C:\&gt;}Write-Host &quot;Voici votre choix : $choix&quot; -ForegroundColor Green&#10;#mot de passe masqué&#10;{PS C:\&gt;}$mdp = Read-Host &quot;Mot de passe&quot; -AsSecureString"></div>
+<div class="box note"><b>Write-Host ou Write-Output ?</b><code>Write-Host</code> écrit seulement à l'écran, avec des couleurs : idéal pour les messages à l'utilisateur. <code>Write-Output</code> (ou une valeur seule sur une ligne) envoie des objets dans le pipeline, qu'on peut rediriger ou stocker : c'est ce qu'il faut pour renvoyer un résultat.</div>
+</section>
+
+<section class="ch" id="chaines-nombres" data-toc="Chaînes et nombres">
+<h2>Chaînes et nombres</h2>
+<h3>Chaînes</h3>
+<div class="cmp"><div><b>Guillemets doubles <code>" "</code></b><p>Les variables sont remplacées : <code>"Bonjour $env:USERNAME"</code>. Pour une propriété ou un calcul, on utilise <code>$( )</code> : <code>"Nom : $($u.Name)"</code>.</p></div><div><b>Apostrophes <code>' '</code></b><p>Texte littéral, sans remplacement : <code>'Coût : $5'</code>.</p></div></div>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}$prenom = &quot;Sofia&quot; ; $nom = &quot;Durand&quot;&#10;#concaténation avec +&#10;{PS C:\&gt;}$complet = $prenom + &quot; &quot; + $nom&#10;#opérateur de format&#10;{PS C:\&gt;}&quot;{0} {1} ({2:dd/MM/yyyy})&quot; -f $prenom, $nom.ToUpper(), (Get-Date)&#10;&gt;Sofia DURAND (10/12/2026)&#10;#date transformée en chaîne pour un nom de fichier&#10;{PS C:\&gt;}$date = (Get-Date).ToString(&quot;yyyyMMdd&quot;)&#10;{PS C:\&gt;}&quot;sauvegarde_$date.zip&quot;&#10;&gt;sauvegarde_20261210.zip"></div>
+<h3>Nombres</h3>
+<p>Avec des entiers ou des décimaux, les opérateurs <code>+ - * / %</code> calculent. <code>+=</code>, <code>-=</code>, <code>++</code> et <code>--</code> modifient une variable.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}$a = 1 ; $b = 2 ; $a + $b&#10;&gt;3&#10;{PS C:\&gt;}$compteur = 0 ; $compteur++ ; $compteur += 10 ; $compteur&#10;&gt;11&#10;{PS C:\&gt;}[math]::Round(10 / 3, 2)&#10;&gt;3,33"></div>
+<div class="box danger"><b>Additionner des types identiques</b>Le type de la valeur de <b>gauche</b> décide : <code>"5" + 3</code> donne la chaîne <samp>53</samp>, alors que <code>5 + "3"</code> donne le nombre <samp>8</samp>. Une valeur saisie avec <code>Read-Host</code> est toujours une chaîne : convertissez-la avec <code>[int]</code> avant de calculer.</div>
+</section>
+
+<section class="ch" id="objets" data-toc="Variables contenant des objets">
+<h2>Variables contenant des objets</h2>
+<p>Une variable peut contenir le résultat d'une commande, donc un ou plusieurs objets. On accède à leurs propriétés avec un <b>point</b>, et à un objet précis avec son <b>index</b> entre crochets, en commençant à 0.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}$services = Get-Service&#10;#la propriété Name de tous les objets&#10;{PS C:\&gt;}$services.Name&#10;#le troisième objet, puis une de ses propriétés&#10;{PS C:\&gt;}$services[2]&#10;{PS C:\&gt;}$services[2].Status&#10;#appeler une méthode du quatrième objet&#10;{PS C:\&gt;}$services[3].Refresh()&#10;#calcul entre propriétés de deux objets&#10;{PS C:\&gt;}$p = Get-Process ; $p[1].Id - $p[2].Id"></div>
+<div class="box retiens"><b>Une copie figée</b>La variable contient l'état des objets <b>au moment</b> de la commande. Si un service démarre ensuite, <code>$services</code> l'affiche toujours arrêté : relancez la commande, ou la méthode <code>Refresh()</code> quand elle existe.</div>
+</section>
+
+<section class="ch" id="tableaux" data-toc="Tableaux, listes et tables de hachage">
+<h2>Tableaux, listes et tables de hachage</h2>
+<h3>Tableaux (Array)</h3>
+<p>Un tableau stocke plusieurs valeurs séparées par des virgules ; chacune a un <b>index</b> qui commence à 0.</p>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="Index d'un tableau">
+<defs><marker id="ar113" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="160" y="40" width="140" height="50" rx="6"/><text class="s-mono" x="230" y="70">"PC1"</text>
+<rect class="s-box" x="310" y="40" width="140" height="50" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-mono" x="380" y="70">"PC2"</text>
+<rect class="s-box" x="460" y="40" width="140" height="50" rx="6"/><text class="s-mono" x="530" y="70">"PC3"</text>
+<text class="s-m" x="230" y="25">index 0</text><text class="s-m" x="380" y="25">index 1</text><text class="s-m" x="530" y="25">index 2 (ou -1)</text>
+<text class="s-mono" x="80" y="70">$liste</text>
+<text class="s-mono" x="380" y="140">$liste[1] → "PC2"</text></g>
+<path class="s-ln" d="M380 122L380 94" marker-end="url(#ar113)"/>
+</svg><figcaption><b>Figure 4.1</b> — Un tableau de trois valeurs et leurs index.</figcaption></figure>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}$liste = &quot;PC1&quot;, &quot;PC2&quot;, &quot;PC3&quot;&#10;{PS C:\&gt;}$liste[1] ; $liste[-1] ; $liste.Count&#10;&gt;PC2&#10;&gt;PC3&#10;&gt;3&#10;{PS C:\&gt;}$liste += &quot;PC4&quot;&#10;{PS C:\&gt;}$liste -contains &quot;PC2&quot;&#10;&gt;True&#10;#tableau vide, tableau forcé même avec un seul résultat&#10;{PS C:\&gt;}$vide = @()&#10;{PS C:\&gt;}$admins = @(Get-LocalGroupMember -Group Administrateurs)"></div>
+<p>Un tableau a une <b>taille fixe</b> : <code>+=</code> crée en réalité un nouveau tableau à chaque ajout (lent sur de gros volumes), et on ne peut pas retirer d'élément. Une méthode appelée sur un tableau, comme <code>$liste.Replace("PC1","PC11")</code>, s'applique à chaque élément et renvoie un <b>nouveau</b> tableau sans modifier l'original. Pour le modifier, on réaffecte : <code>$liste = $liste.Replace("PC1","PC11")</code>, ou <code>$liste[0] = "PC11"</code>. <code>Get-Help about_Arrays</code> détaille toutes les possibilités.</p>
+<h3>Listes de taille variable</h3>
+<p>Pour ajouter et retirer librement des éléments, on déclare une <b>liste</b> en forçant son type.</p>
+<div class="cb" data-sh="ps" data-code="#ArrayList (classique)&#10;{PS C:\&gt;}[System.Collections.ArrayList]$machines = &quot;PC1&quot;, &quot;PC2&quot;&#10;{PS C:\&gt;}$machines.Add(&quot;PC3&quot;)&#10;&gt;2&#10;{PS C:\&gt;}$machines.Remove(&quot;PC2&quot;) ; $machines&#10;&gt;PC1&#10;&gt;PC3&#10;#List typée, recommandée aujourd'hui (Add ne renvoie rien)&#10;{PS C:\&gt;}$noms = [System.Collections.Generic.List[string]]::new()&#10;{PS C:\&gt;}$noms.Add(&quot;user01&quot;) ; $noms.Add(&quot;user02&quot;) ; $noms.Count&#10;&gt;2"></div>
+<p><code>ArrayList.Add()</code> renvoie l'index de l'élément ajouté, qui s'affiche dans la console. On le masque en écrivant <code>[void]$machines.Add("PC3")</code>.</p>
+<h3>Tables de hachage</h3>
+<p>Une <b>table de hachage</b> associe des <b>clés</b> à des <b>valeurs</b> : on retrouve une valeur par son nom plutôt que par sa position.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}$serveur = @{ Nom = &quot;srv-ad01&quot;; IP = &quot;192.168.10.10&quot;; Role = &quot;Contrôleur de domaine&quot; }&#10;{PS C:\&gt;}$serveur.IP&#10;&gt;192.168.10.10&#10;{PS C:\&gt;}$serveur.Site = &quot;Nantes&quot; ; $serveur.Keys&#10;#transformer en objet, pour un export CSV par exemple&#10;{PS C:\&gt;}[pscustomobject]$serveur"></div>
+</section>
+
+<section class="ch" id="if" data-toc="Conditions : if et switch">
+<h2>Conditions : if et switch</h2>
+<h3>if, elseif, else</h3>
+<p><code>if</code> évalue une condition entre <b>parenthèses</b>, avec les opérateurs de comparaison du cours 3 (<code>-eq</code>, <code>-gt</code>, <code>-like</code>…). Si elle vaut <code>$true</code>, le bloc entre <b>accolades</b> s'exécute ; sinon on passe à <code>elseif</code> ou <code>else</code>.</p>
+<div class="cb" data-sh="ps" data-code="&gt;$libre = (Get-Volume -DriveLetter C).SizeRemaining / 1GB&#10;&gt;if ($libre -lt 5) {&#10;&gt;    Write-Host &quot;CRITIQUE : $([math]::Round($libre,1)) Go libres&quot; -ForegroundColor Red&#10;&gt;}&#10;&gt;elseif ($libre -lt 20) {&#10;&gt;    Write-Host &quot;ATTENTION : espace faible&quot; -ForegroundColor Yellow&#10;&gt;}&#10;&gt;else {&#10;&gt;    Write-Host &quot;Espace disque correct&quot; -ForegroundColor Green&#10;&gt;}"></div>
+<div class="box astuce"><b>Tester une existence</b>Une valeur vide, nulle ou égale à 0 est considérée comme fausse : <code>if ($compte) { … }</code> teste qu'une recherche a donné un résultat. <code>if (Test-Path C:\Logs) { … }</code> teste l'existence d'un dossier ou d'un fichier. <code>-not</code> inverse la condition.</div>
+<h3>switch</h3>
+<p><code>switch</code> compare une valeur à une liste de cas et exécute le bloc de <b>chaque</b> cas correspondant. <code>default</code> traite toute autre valeur. C'est la structure idéale pour un menu.</p>
+<div class="cb" data-sh="ps" data-code="&gt;$choix = Read-Host &quot;Votre choix (1, 2 ou Q)&quot;&#10;&gt;switch ($choix) {&#10;&gt;    &quot;1&quot;     { Get-ADComputer -Filter * | Select-Object Name }&#10;&gt;    &quot;2&quot;     { Get-ADGroup -Filter 'GroupScope -eq &quot;DomainLocal&quot;' | Select-Object Name }&#10;&gt;    &quot;Q&quot;     { Write-Host &quot;Au revoir&quot; }&#10;&gt;    default { Write-Host &quot;Choix invalide : $choix&quot; -ForegroundColor Red }&#10;&gt;}"></div>
+<table class="stack"><thead><tr><th>Option ou mot-clé</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>switch -Wildcard ($nom)</code></td><td data-l="Effet">cas avec motifs : <code>"srv-*" { … }</code></td></tr>
+<tr><td data-l="Option"><code>switch -Regex ($nom)</code></td><td data-l="Effet">cas avec expressions régulières</td></tr>
+<tr><td data-l="Option"><code>{ …; break }</code></td><td data-l="Effet">arrête le switch après ce cas</td></tr>
+<tr><td data-l="Option"><code>{ continue }</code></td><td data-l="Effet">passe à la valeur suivante, sans tester les cas restants</td></tr>
+</tbody></table>
+<div class="box note"><b>Plusieurs cas peuvent s'appliquer</b>Contrairement à <code>case</code> en Bash, <code>switch</code> ne s'arrête pas au premier cas qui correspond. Avec <code>-Wildcard</code> ou <code>-Regex</code>, ajoutez <code>break</code> si un seul cas doit s'exécuter. Si on lui donne un tableau, <code>switch</code> traite chaque élément.</div>
+</section>
+
+<section class="ch" id="boucles" data-toc="Les boucles">
+<h2>Les boucles</h2>
+<h3>while</h3>
+<p><code>while</code> teste la condition <b>avant</b> chaque tour et répète tant qu'elle est vraie. La variable testée doit donc avoir une valeur avant la boucle.</p>
+<div class="cb" data-sh="ps" data-code="&gt;$x = &quot;&quot;&#10;&gt;while ($x -ne &quot;q&quot;) {&#10;&gt;    $x = Read-Host &quot;Veuillez faire un choix (q pour quitter)&quot;&#10;&gt;}"></div>
+<h3>do-while et do-until</h3>
+<p>La condition est testée en <b>fin</b> de boucle : le bloc s'exécute au moins une fois, sans initialiser la variable. <code>do-while</code> continue <b>tant que</b> la condition est vraie, <code>do-until</code> <b>jusqu'à ce qu'</b>elle le devienne.</p>
+<div class="cmp"><div><b>do-while</b><p><code>do {</code><br>&nbsp;&nbsp;<code>$x = Read-Host "Choix"</code><br><code>} while ($x -ne "q")</code></p></div><div><b>do-until</b><p><code>do {</code><br>&nbsp;&nbsp;<code>$x = Read-Host "Choix"</code><br><code>} until ($x -eq "q")</code></p></div></div>
+<div class="box exemple"><b>Deviner un nombre</b>Le script compte les essais et guide l'utilisateur jusqu'à la bonne réponse.<div class="cb" data-sh="ps" data-code="&gt;$secret = Get-Random -Minimum 1 -Maximum 101&#10;&gt;$essais = 0&#10;&gt;do {&#10;&gt;    [int]$saisie = Read-Host &quot;Nombre entre 1 et 100&quot;&#10;&gt;    $essais++&#10;&gt;    if ($saisie -lt $secret) { Write-Host &quot;Plus grand&quot; }&#10;&gt;    elseif ($saisie -gt $secret) { Write-Host &quot;Plus petit&quot; }&#10;&gt;} until ($saisie -eq $secret)&#10;&gt;Write-Host &quot;Bravo, trouvé en $essais essais !&quot; -ForegroundColor Green"></div></div>
+<h3>foreach</h3>
+<p><code>foreach</code> parcourt un tableau ou une collection d'objets : à chaque tour, la variable prend l'élément suivant. Le nombre de tours est égal au nombre d'éléments.</p>
+<div class="cb" data-sh="ps" data-code="&gt;$liste = &quot;PC1&quot;, &quot;PC2&quot;, &quot;PC3&quot;&#10;&gt;foreach ($pc in $liste) {&#10;&gt;    Write-Host &quot;Le nom de la machine est $pc&quot;&#10;&gt;}&#10;#sur des objets : $( ) pour afficher une propriété dans une chaîne&#10;&gt;$comptes = Get-ADUser -Filter * -Properties Enabled&#10;&gt;$actifs = 0 ; $inactifs = 0&#10;&gt;foreach ($u in $comptes) {&#10;&gt;    if ($u.Enabled) { $actifs++ } else { $inactifs++ }&#10;&gt;    Write-Host &quot;$($u.GivenName) $($u.Surname) : $($u.Enabled)&quot;&#10;&gt;}&#10;&gt;Write-Host &quot;$actifs comptes actifs, $inactifs inactifs&quot;"></div>
+<div class="cmp"><div><b>Instruction foreach</b><p><code>foreach ($x in $liste) { }</code> : charge toute la collection en mémoire, puis la parcourt. Rapide, idéale dans un script.</p></div><div><b>Cmdlet ForEach-Object</b><p><code>… | ForEach-Object { $_ }</code> : traite les objets un par un, au fil du pipeline. Économe en mémoire sur de très gros volumes.</p></div></div>
+<h3>for</h3>
+<p><code>for</code> répète un nombre de fois déterminé par un compteur : initialisation, condition, incrémentation.</p>
+<div class="cb" data-sh="ps" data-code="&gt;for ($i = 1; $i -le 5; $i++) {&#10;&gt;    New-LocalUser -Name (&quot;stagiaire{0:D2}&quot; -f $i) -NoPassword&#10;&gt;}&#10;#crée stagiaire01 à stagiaire05"></div>
+<h3>break et continue</h3>
+<div class="cb" data-sh="ps" data-code="&gt;foreach ($pc in &quot;PC1&quot;, &quot;PC2&quot;, &quot;PC3&quot;) {&#10;&gt;    if ($pc -eq &quot;PC2&quot;) { continue }   # ignore PC2, passe au suivant&#10;&gt;    Write-Host &quot;Traitement de $pc&quot;&#10;&gt;}&#10;&gt;Traitement de PC1&#10;&gt;Traitement de PC3"></div>
+<p>Avec <code>break</code> à la place de <code>continue</code>, la boucle s'arrêterait à PC2 : seul PC1 serait traité.</p>
+</section>
+
+<section class="ch" id="imbrication" data-toc="Imbriquer les structures">
+<h2>Imbriquer les structures</h2>
+<p>Les structures s'imbriquent les unes dans les autres. Les <b>accolades</b> délimitent la portée de chacune : une indentation régulière est indispensable pour s'y retrouver.</p>
+<div class="cb" data-sh="ps" data-code="&gt;do {&#10;&gt;    Write-Host &quot;1) Ordinateurs du domaine&quot;&#10;&gt;    Write-Host &quot;2) Groupes de domaine local&quot;&#10;&gt;    Write-Host &quot;3) Importer des utilisateurs depuis un CSV&quot;&#10;&gt;    Write-Host &quot;4) Quitter&quot;&#10;&gt;    $choix = Read-Host &quot;Entrez votre choix&quot;&#10;&gt;    switch ($choix) {&#10;&gt;        &quot;1&quot; { Get-ADComputer -Filter * | Select-Object Name, DNSHostName }&#10;&gt;        &quot;2&quot; { Get-ADGroup -Filter 'GroupScope -eq &quot;DomainLocal&quot;' | Select-Object Name }&#10;&gt;        &quot;3&quot; {&#10;&gt;            $csv = Read-Host &quot;Chemin du fichier CSV&quot;&#10;&gt;            if (Test-Path $csv) {&#10;&gt;                Import-Csv $csv -Delimiter &quot;;&quot; | ForEach-Object { New-ADUser -Name $_.nom -GivenName $_.prenom }&#10;&gt;            }&#10;&gt;            else { Write-Host &quot;Fichier introuvable&quot; -ForegroundColor Red }&#10;&gt;        }&#10;&gt;        &quot;4&quot; { Write-Host &quot;Au revoir&quot; }&#10;&gt;        default { Write-Host &quot;Saisie incorrecte : $choix&quot; -ForegroundColor Red }&#10;&gt;    }&#10;&gt;} until ($choix -eq &quot;4&quot;)"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>$var = valeur</code><p>affecter</p></div><div><code>$var.GetType()</code><p>type de la variable</p></div><div><code>[int] [string] [datetime]</code><p>forcer un type</p></div><div><code>Read-Host · Write-Host</code><p>saisir, afficher</p></div>
+<div><code>"…$($obj.Prop)…"</code><p>propriété dans une chaîne</p></div><div><code>$t = "a","b" · $t[0]</code><p>tableau et index</p></div><div><code>List[string] · ArrayList</code><p>liste de taille variable</p></div><div><code>@{ Cle = "valeur" }</code><p>table de hachage</p></div>
+<div><code>if () {} elseif () {} else {}</code><p>condition</p></div><div><code>switch ($v) { … default {} }</code><p>choix multiple, menu</p></div><div><code>while · do-while · do-until</code><p>boucles conditionnelles</p></div><div><code>foreach ($x in $l) · for</code><p>parcours, compteur</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Le séparateur décimal affiché (virgule ou point) dépend de la langue du système.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestion avancée du stockage : LVM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m04-c08',module:'Administration GNU/Linux',chapter:'Cours 8',short:'LVM : PV, VG, LV, agrandir, afficher',quiz:[
+['Quel problème des partitions classiques LVM résout-il ?',['La vitesse des disques','L’agrandissement : il fallait de l’espace contigu et souvent travailler à froid','Le chiffrement','Le démarrage UEFI'],1,'Avec LVM, un volume peut s’étendre sur plusieurs disques et grandir à chaud.'],
+['Dans quel ordre crée-t-on les éléments LVM ?',['LV, puis VG, puis PV','PV, puis VG, puis LV','VG, puis PV, puis LV','L’ordre n’a pas d’importance'],1,'On déclare les volumes physiques (pvcreate), on les regroupe (vgcreate), puis on découpe des volumes logiques (lvcreate).'],
+['Sur quel élément LVM pose-t-on un système de fichiers ?',['Le volume physique (PV)','Le groupe de volumes (VG)','Le volume logique (LV)','La partition étendue'],2,'Le LV joue le rôle d’une partition : c’est lui qu’on formate et qu’on monte.'],
+['Un volume physique peut-il appartenir à deux groupes de volumes ?',['Oui','Non, un PV n’appartient qu’à un seul VG','Seulement en GPT','Seulement s’il est vide'],1,'Un VG peut regrouper plusieurs PV, mais chaque PV n’a qu’un seul VG.'],
+['Quels chemins désignent le volume lvweb du groupe vgdata ?',['/dev/lvweb seulement','/dev/vgdata/lvweb et /dev/mapper/vgdata-lvweb','/dev/sdb1/lvweb','/lvm/vgdata/lvweb'],1,'Les deux chemins sont équivalents ; le second apparaît souvent dans df et /etc/fstab.'],
+['Quelle commande ajoute un nouveau PV à un groupe existant ?',['lvextend','vgcreate','vgextend','pvmove'],2,'vgextend vgdata /dev/sdc1 agrandit le groupe de la taille du nouveau PV.'],
+['Que fait l’option -r de lvextend ?',['Elle rend le volume en lecture seule','Elle agrandit aussi le système de fichiers','Elle redémarre le service LVM','Elle réduit le volume'],1,'-r (resizefs) redimensionne le système de fichiers dans la foulée : sans elle, le LV grandit mais pas l’espace utilisable.'],
+['Différence entre lvextend -L 5G et lvextend -L +5G ?',['Aucune','-L 5G fixe la taille finale ; -L +5G ajoute 5 Go','-L 5G ajoute 5 Go ; -L +5G fixe la taille','+5G est refusé'],1,'Sans signe, la taille est absolue ; avec +, elle s’ajoute à la taille actuelle.'],
+['Quelle option utilise tout l’espace libre du groupe ?',['-L +100%','-l +100%FREE','-L max','--all'],1,'-l (L minuscule) compte en extents ou en pourcentage : -l +100%FREE prend tout ce qui reste dans le VG.'],
+['Quelle commande donne un résumé d’une ligne par volume logique ?',['lvdisplay','lvs','lvm','lsblk -f'],1,'pvs, vgs, lvs résument ; pvdisplay, vgdisplay, lvdisplay détaillent.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Administration GNU/Linux · Cours 8</div>
+<h1>Gestion avancée du stockage : LVM</h1>
+<p class="lead">LVM ajoute une couche logique entre les disques et les systèmes de fichiers. On met en commun l'espace de plusieurs disques, puis on le découpe en volumes que l'on agrandit à chaud, sans se soucier de l'emplacement physique des données.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer les rôles des PV, VG, LV et extents ;</li>
+<li>préparer des partitions pour LVM ;</li>
+<li>créer une chaîne LVM complète, du disque au volume logique ;</li>
+<li>agrandir un groupe et un volume logique sans arrêter le service ;</li>
+<li>ajouter un disque au groupe du système ;</li>
+<li>lire l'état de LVM avec <code>pvs</code>, <code>vgs</code>, <code>lvs</code> et leurs versions détaillées.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="pourquoi" data-toc="Pourquoi LVM">
+<h2>Pourquoi LVM ?</h2>
+<p>Avec le partitionnement classique, dit <i>legacy</i>, agrandir un système de fichiers est pénible : il faut de l'espace libre <b>juste après</b> la partition (espace contigu), l'opération se fait souvent <b>à froid</b>, service arrêté, et une partition ne peut jamais dépasser la taille de son disque.</p>
+<p><b>LVM</b> (<i>Logical Volume Manager</i>) lève ces limites physiques. Il fonctionne comme les disques dynamiques ou les espaces de stockage de Windows : l'espace de plusieurs disques est mis en commun, puis redistribué librement.</p>
+<div class="cmp">
+<div><h4>Partitions classiques</h4><p>Taille limitée au disque. Agrandissement seulement si l'espace voisin est libre, souvent à froid. Déplacer des données impose de tout recopier.</p></div>
+<div><h4>Avec LVM</h4><p>Un volume peut s'étaler sur plusieurs disques. On ajoute un disque, puis on agrandit, à chaud, sans démonter. Des données peuvent même migrer d'un disque à un autre en fonctionnement.</p></div>
+</div>
+<p>C'est pourquoi l'installateur Debian propose le partitionnement assisté « avec LVM » (cours 2) : les volumes <code>root</code>, <code>home</code>, <code>var</code> ou <code>swap_1</code> que l'on voit dans <code>lsblk</code> sont des volumes logiques.</p>
+</section>
+
+<section class="ch" id="couches" data-toc="PV, VG et LV">
+<h2>Les trois couches : PV, VG, LV</h2>
+<table class="stack"><thead><tr><th>Élément</th><th>Rôle</th><th>Commande de création</th></tr></thead><tbody>
+<tr><td data-l="Élément"><b>PV</b>, volume physique (<i>Physical Volume</i>)</td><td data-l="Rôle">un disque ou une partition déclaré pour LVM</td><td data-l="Commande"><code>pvcreate</code></td></tr>
+<tr><td data-l="Élément"><b>VG</b>, groupe de volumes (<i>Volume Group</i>)</td><td data-l="Rôle">le réservoir : il additionne l'espace d'un ou plusieurs PV</td><td data-l="Commande"><code>vgcreate</code></td></tr>
+<tr><td data-l="Élément"><b>LV</b>, volume logique (<i>Logical Volume</i>)</td><td data-l="Rôle">un morceau du VG qui joue le rôle d'une partition : c'est lui qu'on formate et qu'on monte</td><td data-l="Commande"><code>lvcreate</code></td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 270" role="img" aria-label="Empilement LVM : disques, volumes physiques, groupe de volumes, volumes logiques">
+<defs><marker id="ar59" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<text class="s-m" x="10" y="36">LV</text><text class="s-m" x="10" y="118">VG</text><text class="s-m" x="10" y="200">PV</text>
+<g text-anchor="middle">
+<rect class="s-box" x="70" y="14" width="200" height="40" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="170" y="39">lvweb · 5 Go · ext4</text>
+<rect class="s-box" x="280" y="14" width="330" height="40" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="445" y="39">lvbdd · 25 Go · ext4</text>
+<rect class="s-box s-dash" x="620" y="14" width="130" height="40" rx="8"/><text class="s-m" x="685" y="39">libre</text>
+<rect class="s-box" x="70" y="96" width="680" height="40" rx="8"/><text class="s-t" x="410" y="121">vgdata · un seul réservoir de 30 Go</text>
+<rect class="s-box" x="70" y="178" width="450" height="40" rx="8"/><text class="s-t s-mono" x="295" y="203">/dev/sdb1 · 20 Go</text>
+<rect class="s-box" x="530" y="178" width="220" height="40" rx="8"/><text class="s-t s-mono" x="640" y="203">/dev/sdc1 · 10 Go</text>
+<text class="s-m" x="410" y="252">on formate et on monte les LV ; on agrandit le VG en lui donnant de nouveaux PV</text>
+</g>
+<g marker-end="url(#ar59)"><path class="s-ln s-ac" d="M295 178V140"/><path class="s-ln s-ac" d="M640 178V140"/><path class="s-ln s-ac" d="M170 96V58"/><path class="s-ln s-ac" d="M445 96V58"/></g>
+</svg><figcaption><b>Figure 2.1</b> — Deux disques mis en commun dans un groupe, puis découpés en volumes logiques.</figcaption></figure>
+
+<h3>Les extents</h3>
+<p>LVM découpe l'espace en petites unités de taille fixe, les <b>extents</b> : <b>PE</b> (<i>Physical Extent</i>) côté PV, <b>LE</b> (<i>Logical Extent</i>) côté LV. Leur taille est de 4 Mo par défaut. Un LV est une liste d'extents, qui peuvent se trouver sur n'importe quel PV du groupe : c'est ce qui permet à un volume de s'étendre sur plusieurs disques.</p>
+<p>Conséquence pratique : les tailles sont des multiples de 4 Mo, et une partie de chaque PV est réservée aux métadonnées de LVM. D'où des tailles affichées comme <code>&lt;20,00g</code> ou <code>4,99g</code>.</p>
+
+<h3>Nommer et désigner</h3>
+<table class="stack"><thead><tr><th>Bonne pratique</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Pratique">« vg » dans le nom du groupe, et un nom qui dit son usage</td><td data-l="Exemple"><code>vgdata</code>, <code>vgsystem</code></td></tr>
+<tr><td data-l="Pratique">« lv » dans le nom du volume, et un nom qui dit son contenu</td><td data-l="Exemple"><code>lvweb</code>, <code>lvbdd</code>, <code>lvhome</code>, <code>lvswap</code></td></tr>
+</tbody></table>
+<p>Un volume logique est accessible par deux chemins équivalents :</p>
+<table class="stack"><thead><tr><th>Chemin</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Chemin"><code>/dev/vgdata/lvweb</code></td><td data-l="Usage">le plus simple à taper : <code>/dev/&lt;VG&gt;/&lt;LV&gt;</code></td></tr>
+<tr><td data-l="Chemin"><code>/dev/mapper/vgdata-lvweb</code></td><td data-l="Usage">le nom du gestionnaire de périphériques du noyau, souvent affiché par <code>df</code> et <code>lsblk</code> ; un tiret dans un nom y est doublé : <code>srv--deb01--vg-root</code></td></tr>
+</tbody></table>
+<div class="box note"><b>Sous Windows</b>Les équivalents sont les <b>disques dynamiques</b> (volumes étendus et fractionnés) et les <b>espaces de stockage</b> (<i>Storage Spaces</i>), qui regroupent plusieurs disques dans un pool, puis y créent des disques virtuels.</div>
+</section>
+
+<section class="ch" id="creer" data-toc="Créer une chaîne LVM">
+<h2>Créer une chaîne LVM</h2>
+<p>Scénario : un disque <code>/dev/sdb</code> de 20 Go doit accueillir les données d'un site web (2 Go) et d'une base de données (5 Go). Les outils LVM sont dans le paquet <code>lvm2</code>, déjà présent si le système a été installé avec LVM.</p>
+<figure class="fig"><svg viewBox="0 0 760 130" role="img" aria-label="Les étapes de création d'un volume logique">
+<defs><marker id="ar60" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="25" width="130" height="64" rx="10"/><text class="s-t" x="75" y="52">Partition</text><text class="s-m s-mono" x="75" y="72">fdisk · 8e</text>
+<rect class="s-box" x="160" y="25" width="130" height="64" rx="10"/><text class="s-t" x="225" y="52">PV</text><text class="s-m s-mono" x="225" y="72">pvcreate</text>
+<rect class="s-box" x="310" y="25" width="130" height="64" rx="10"/><text class="s-t" x="375" y="52">VG</text><text class="s-m s-mono" x="375" y="72">vgcreate</text>
+<rect class="s-box" x="460" y="25" width="130" height="64" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="525" y="52">LV</text><text class="s-m s-mono" x="525" y="72">lvcreate</text>
+<rect class="s-box s-dash" x="610" y="25" width="140" height="64" rx="10"/><text class="s-t" x="680" y="52">Format, montage</text><text class="s-m" x="680" y="72">cours 9</text>
+</g>
+<g marker-end="url(#ar60)"><path class="s-ln s-ac" d="M140 57H156"/><path class="s-ln s-ac" d="M290 57H306"/><path class="s-ln s-ac" d="M440 57H456"/><path class="s-ln s-ac" d="M590 57H606"/></g>
+</svg><figcaption><b>Figure 3.1</b> — Du disque au volume logique utilisable.</figcaption></figure>
+
+<h3>1. Préparer la partition</h3>
+<p>On crée une partition sur tout le disque et on lui donne le type <code>8e</code> (Linux LVM en MBR, « Linux LVM » en GPT), pour que le système et les autres outils la reconnaissent clairement.</p>
+<div class="cb" data-sh="bash" data-code="fdisk /dev/sdb&#10;#n, p, 1, Entrée, Entrée : une partition sur tout le disque&#10;#t, 8e : type Linux LVM ; p pour vérifier ; w pour écrire&#10;fdisk -l /dev/sdb | tail -n 1&#10;&gt;/dev/sdb1        2048 41943039 41940992   20G 8e LVM Linux"></div>
+<div class="box astuce"><b>Disque entier ou partition ?</b><code>pvcreate</code> accepte un disque entier (<code>/dev/sdd</code>), sans partition. C'est possible, mais une partition par disque reste plus lisible : un autre outil, ou un autre administrateur, voit immédiatement que le disque est utilisé.</div>
+
+<h3>2. Déclarer les volumes physiques</h3>
+<div class="cb" data-sh="bash" data-code="pvcreate /dev/sdb1&#10;&gt;  Physical volume &quot;/dev/sdb1&quot; successfully created.&#10;#plusieurs d'un coup, partitions ou disques entiers&#10;pvcreate /dev/sdb2 /dev/sdc1 /dev/sdd"></div>
+
+<h3>3. Créer le groupe de volumes</h3>
+<div class="cb" data-sh="bash" data-code="vgcreate vgdata /dev/sdb1&#10;&gt;  Volume group &quot;vgdata&quot; successfully created&#10;#un groupe sur plusieurs PV&#10;vgcreate vggroup1 /dev/sdb2 /dev/sdc1"></div>
+
+<h3>4. Créer les volumes logiques</h3>
+<p>Syntaxe : <code>lvcreate -n &lt;nom&gt; -L &lt;taille&gt; &lt;VG&gt;</code>. La taille s'exprime avec une unité : <code>K</code>, <code>M</code>, <code>G</code>, <code>T</code>.</p>
+<div class="cb" data-sh="bash" data-code="lvcreate -n lvweb -L 2G vgdata&#10;&gt;  Logical volume &quot;lvweb&quot; created.&#10;lvcreate -n lvbdd -L 5G vgdata&#10;&gt;  Logical volume &quot;lvbdd&quot; created.&#10;#en pourcentage de l'espace libre restant&#10;lvcreate -n lvlogs -l 50%FREE vgdata&#10;ls -l /dev/vgdata/&#10;&gt;lrwxrwxrwx 1 root root 7 lvbdd -&gt; ../dm-1&#10;&gt;lrwxrwxrwx 1 root root 7 lvweb -&gt; ../dm-0"></div>
+<table class="stack"><thead><tr><th>Option de lvcreate</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-n lvweb</code></td><td data-l="Rôle">le nom du volume</td></tr>
+<tr><td data-l="Option"><code>-L 2G</code></td><td data-l="Rôle">la taille avec une unité</td></tr>
+<tr><td data-l="Option"><code>-l 512</code>, <code>-l 50%FREE</code>, <code>-l 100%VG</code></td><td data-l="Rôle">la taille en nombre d'extents ou en pourcentage (l minuscule)</td></tr>
+</tbody></table>
+<p>Le volume est maintenant prêt à recevoir un système de fichiers (<code>mkfs.ext4 /dev/vgdata/lvweb</code>) et à être monté : c'est l'objet du cours 9.</p>
+</section>
+
+<section class="ch" id="agrandir" data-toc="Agrandir à chaud">
+<h2>Agrandir à chaud</h2>
+
+<h3>Agrandir le groupe : vgextend</h3>
+<p>Nouveau besoin : 5 Go pour le web et 25 Go pour la base, soit 30 Go sur un disque de 20 Go. On ajoute un disque de 10 Go, qui apparaît en <code>/dev/sdc</code>, puis on le donne au groupe.</p>
+<div class="cb" data-sh="bash" data-code="#faire apparaître le nouveau disque (cours 7)&#10;echo &quot;- - -&quot; &gt; /sys/class/scsi_host/host2/scan&#10;fdisk -l /dev/sdc&#10;&gt;Disque /dev/sdc : 10 GiB, 10737418240 octets, 20971520 secteurs&#10;fdisk /dev/sdc&#10;#n, p, 1, Entrée, Entrée, t, 8e, w&#10;pvcreate /dev/sdc1&#10;vgextend vgdata /dev/sdc1&#10;&gt;  Volume group &quot;vgdata&quot; successfully extended&#10;vgs vgdata&#10;&gt;  VG     #PV #LV #SN Attr   VSize  VFree&#10;&gt;  vgdata   2   2   0 wz--n- 29,99g 22,99g"></div>
+<div class="box astuce"><b>Quel contrôleur rescanner ?</b>La commande <code>udevadm info --query=path --name=sda</code> affiche le chemin matériel du disque existant, qui contient le nom du contrôleur (<code>host2</code>…). Le nouveau disque sera le plus souvent branché sur le même.</div>
+
+<h3>Agrandir un volume : lvextend</h3>
+<div class="cb" data-sh="bash" data-code="#taille finale absolue : lvbdd passe de 5 à 25 Go&#10;lvextend -r -L 25G /dev/vgdata/lvbdd&#10;&gt;  Size of logical volume vgdata/lvbdd changed from 5,00 GiB (1280 extents) to 25,00 GiB (6400 extents).&#10;#ajouter 3 Go à lvweb : il manque quelques extents&#10;lvextend -r -L +3G /dev/vgdata/lvweb&#10;&gt;  Insufficient free space: 768 extents needed, but only 767 available&#10;#prendre exactement tout l'espace libre&#10;lvextend -r -l +100%FREE /dev/vgdata/lvweb&#10;&gt;  Size of logical volume vgdata/lvweb changed from 2,00 GiB (512 extents) to 4,99 GiB (1279 extents)."></div>
+<table class="stack"><thead><tr><th>Option</th><th>Effet</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-L 25G</code></td><td data-l="Effet">taille finale absolue</td><td data-l="Exemple">le LV fera 25 Go</td></tr>
+<tr><td data-l="Option"><code>-L +3G</code></td><td data-l="Effet">ajoute une quantité</td><td data-l="Exemple">2 Go deviennent 5 Go</td></tr>
+<tr><td data-l="Option"><code>-l +100%FREE</code></td><td data-l="Effet">ajoute tout l'espace libre du VG (l minuscule)</td><td data-l="Exemple">utile quand il manque quelques extents</td></tr>
+<tr><td data-l="Option"><code>-r</code></td><td data-l="Effet">agrandit aussi le système de fichiers (<code>resize2fs</code> pour ext4, <code>xfs_growfs</code> pour XFS)</td><td data-l="Exemple">sans lui, le LV grandit mais l'espace utilisable ne change pas</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Deux étapes, une option</b>Un volume logique contient un système de fichiers. Agrandir le LV ne suffit pas : il faut aussi agrandir le système de fichiers. L'option <code>-r</code> fait les deux à la suite, à chaud, sans démonter. Oubliée ? <code>resize2fs /dev/vgdata/lvweb</code> rattrape le coup.</div>
+
+<h3>Ajouter un disque au groupe du système</h3>
+<p>Même démarche pour donner de la place au système installé : on repère le groupe créé par l'installateur, on l'étend, puis on crée ou agrandit ses volumes.</p>
+<div class="cb" data-sh="bash" data-code="vgs&#10;&gt;  VG            #PV #LV #SN Attr   VSize   VFree&#10;&gt;  srv-deb01-vg    1   3   0 wz--n- &lt;19,52g     0&#10;pvcreate /dev/sdb1&#10;vgextend srv-deb01-vg /dev/sdb1&#10;#un nouveau volume de 20 Go&#10;lvcreate -n lvvar -L 20G srv-deb01-vg&#10;#tout le reste pour /home, avec le chemin complet du LV existant&#10;lvextend -r -l +100%FREE /dev/srv-deb01-vg/home"></div>
+</section>
+
+<section class="ch" id="reduire" data-toc="Réduire, retirer">
+<h2>Réduire et retirer</h2>
+<p>LVM sait aussi réduire et supprimer, mais ces opérations sont plus délicates que l'agrandissement.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>lvreduce -r -L 3G /dev/vgdata/lvweb</code></td><td data-l="Effet">réduit un volume et son système de fichiers</td></tr>
+<tr><td data-l="Commande"><code>lvremove /dev/vgdata/lvlogs</code></td><td data-l="Effet">supprime un volume logique et ses données (démonté au préalable)</td></tr>
+<tr><td data-l="Commande"><code>pvmove /dev/sdb1</code></td><td data-l="Effet">déplace, à chaud, les extents d'un PV vers les autres PV du groupe</td></tr>
+<tr><td data-l="Commande"><code>vgreduce vgdata /dev/sdb1</code></td><td data-l="Effet">retire un PV vide du groupe</td></tr>
+<tr><td data-l="Commande"><code>pvremove /dev/sdb1</code></td><td data-l="Effet">efface la marque LVM du PV</td></tr>
+<tr><td data-l="Commande"><code>vgremove vgdata</code></td><td data-l="Effet">supprime un groupe vide</td></tr>
+</tbody></table>
+<div class="box danger"><b>Réduire : avec prudence</b>Réduire un volume sans réduire d'abord son système de fichiers <b>détruit des données</b>. ext4 ne se réduit qu'à froid, démonté ; XFS ne se réduit pas du tout. Sauvegardez avant toute réduction, ou mieux, évitez-la : il est plus sûr de dimensionner modestement et d'agrandir au besoin.</div>
+<div class="box exemple"><b>Remplacer un disque à chaud</b>Pour retirer un vieux disque <code>/dev/sdb1</code> d'un groupe qui en contient d'autres : <code>vgextend</code> avec le nouveau disque, <code>pvmove /dev/sdb1</code> pour vider l'ancien, <code>vgreduce vgdata /dev/sdb1</code>, puis <code>pvremove /dev/sdb1</code>. Les services continuent de tourner pendant toute l'opération.</div>
+</section>
+
+<section class="ch" id="afficher" data-toc="Afficher l'état">
+<h2>Afficher l'état de LVM</h2>
+<p>Deux familles de commandes, une par couche : les <b>résumés</b>, terminés par <i>s</i> (<i>summarize</i>), qui affichent une ligne par élément, et les <b>détails</b>, avec <i>display</i>. Sans argument, elles traitent tous les éléments ; avec un nom, un seul.</p>
+<table class="stack"><thead><tr><th>Couche</th><th>Résumé</th><th>Détail</th></tr></thead><tbody>
+<tr><td data-l="Couche">Volumes physiques</td><td data-l="Résumé"><code>pvs</code></td><td data-l="Détail"><code>pvdisplay /dev/sdb1</code></td></tr>
+<tr><td data-l="Couche">Groupes de volumes</td><td data-l="Résumé"><code>vgs</code></td><td data-l="Détail"><code>vgdisplay vgdata</code></td></tr>
+<tr><td data-l="Couche">Volumes logiques</td><td data-l="Résumé"><code>lvs</code></td><td data-l="Détail"><code>lvdisplay /dev/vgdata/lvweb</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="pvs&#10;&gt;  PV         VG     Fmt  Attr PSize   PFree&#10;&gt;  /dev/sdb1  vgdata lvm2 a--  &lt;20,00g    0&#10;&gt;  /dev/sdc1  vgdata lvm2 a--  &lt;10,00g    0&#10;vgs&#10;&gt;  VG     #PV #LV #SN Attr   VSize  VFree&#10;&gt;  vgdata   2   2   0 wz--n- 29,99g    0&#10;lvs&#10;&gt;  LV    VG     Attr       LSize&#10;&gt;  lvbdd vgdata -wi-ao---- 25,00g&#10;&gt;  lvweb vgdata -wi-ao----  4,99g"></div>
+<table class="stack"><thead><tr><th>Colonne</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Colonne"><code>#PV</code>, <code>#LV</code>, <code>#SN</code></td><td data-l="Signification">nombre de volumes physiques, logiques et d'instantanés du groupe</td></tr>
+<tr><td data-l="Colonne"><code>VSize</code>, <code>VFree</code></td><td data-l="Signification">taille totale et espace libre du groupe</td></tr>
+<tr><td data-l="Colonne"><code>PSize</code>, <code>PFree</code></td><td data-l="Signification">taille et espace libre d'un volume physique</td></tr>
+<tr><td data-l="Colonne"><code>LSize</code></td><td data-l="Signification">taille d'un volume logique</td></tr>
+<tr><td data-l="Colonne"><code>Attr</code> d'un LV</td><td data-l="Signification"><code>w</code> écriture, <code>a</code> actif, <code>o</code> ouvert, donc monté ou utilisé</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="vgdisplay vgdata&#10;&gt;  --- Volume group ---&#10;&gt;  VG Name               vgdata&#10;&gt;  Format                lvm2&#10;&gt;  VG Access             read/write&#10;&gt;  Cur LV                2&#10;&gt;  Cur PV                2&#10;&gt;  VG Size               29,99 GiB&#10;&gt;  PE Size               4,00 MiB&#10;&gt;  Total PE              7678&#10;&gt;  Alloc PE / Size       7678 / 29,99 GiB&#10;&gt;  Free  PE / Size       0 / 0&#10;lvdisplay /dev/vgdata/lvweb&#10;&gt;  --- Logical volume ---&#10;&gt;  LV Path                /dev/vgdata/lvweb&#10;&gt;  LV Name                lvweb&#10;&gt;  VG Name                vgdata&#10;&gt;  LV UUID                Xq3k2L-8fJd-Pz1c-0aWe-Tm7h-Rb5n-Kc4vYs&#10;&gt;  LV Write Access        read/write&#10;&gt;  LV Status              available&#10;&gt;  LV Size                4,99 GiB"></div>
+<div class="box astuce"><b>Toujours le chemin complet</b>Lors d'une installation automatique, Debian crée un groupe nommé d'après la machine (<code>srv-deb01-vg</code>) avec des volumes nommés simplement <code>root</code>, <code>home</code>, <code>swap_1</code>. Deux groupes peuvent contenir un LV de même nom : donnez toujours le chemin complet <code>/dev/&lt;VG&gt;/&lt;LV&gt;</code>. Toutes ces commandes existent aussi dans le shell interactif <code>lvm</code>.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>PV · VG · LV</code><p>physique, groupe, logique</p></div><div><code>type 8e</code><p>partition Linux LVM</p></div><div><code>pvcreate</code><p>déclarer un PV</p></div><div><code>vgcreate vgdata /dev/sdb1</code><p>créer un groupe</p></div>
+<div><code>lvcreate -n lvweb -L 2G vgdata</code><p>créer un volume</p></div><div><code>/dev/vgdata/lvweb</code><p>ou /dev/mapper/vgdata-lvweb</p></div><div><code>vgextend</code><p>ajouter un PV au groupe</p></div><div><code>lvextend -r -L +3G</code><p>agrandir LV et FS</p></div>
+<div><code>-l +100%FREE</code><p>tout l'espace libre</p></div><div><code>pvmove · vgreduce</code><p>vider, retirer un PV</p></div><div><code>pvs · vgs · lvs</code><p>résumés</p></div><div><code>pvdisplay · vgdisplay · lvdisplay</code><p>détails</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de volumes, tailles et identifiants de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

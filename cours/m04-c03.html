@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démarrage d'une distribution Debian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m04-c03',module:'Administration GNU/Linux',chapter:'Cours 3',short:'GRUB, noyau, systemd, services, arrêt',quiz:[
+['Dans quel ordre se déroule le démarrage ?',['GRUB, BIOS, systemd, noyau','BIOS/UEFI, GRUB, noyau, systemd','Noyau, GRUB, BIOS, systemd','systemd, noyau, GRUB, BIOS'],1,'Le firmware lance le chargeur, qui charge le noyau, qui lance systemd (PID 1).'],
+['Quel fichier modifie-t-on pour changer le délai d’attente de GRUB ?',['/boot/grub/grub.cfg','/etc/default/grub','/etc/fstab','/boot/vmlinuz'],1,'grub.cfg est régénéré automatiquement : on modifie /etc/default/grub, puis on lance update-grub.'],
+['Dans la ligne linux de GRUB, que signifie ro ?',['Utilisateur root','La racine est montée en lecture seule au début du démarrage, pour pouvoir la vérifier','Redémarrage obligatoire','Mode rescue'],1,'Il ne faut pas le remplacer par rw : la vérification du système de fichiers exige la lecture seule.'],
+['Quel est le rôle de l’initrd ?',['C’est le menu de GRUB','Un petit système en mémoire qui contient les pilotes nécessaires pour monter la racine','Le journal du démarrage','Le premier service de systemd'],1,'Il est régénéré à chaque mise à jour du noyau ; update-initramfs -u le reconstruit.'],
+['Quel est le PID de systemd ?',['0','1','100','Il change à chaque démarrage'],1,'systemd est lancé par le noyau avec le PID 1 : il démarre ensuite tous les autres services.'],
+['Quelle cible démarre le système sans interface graphique, en multi-utilisateur ?',['rescue.target','graphical.target','multi-user.target','poweroff.target'],2,'multi-user.target correspond à l’ancien niveau 3 : réseau et services, sans bureau.'],
+['Différence entre systemctl start cron et systemctl enable cron ?',['Aucune','start lance le service maintenant ; enable le fait démarrer automatiquement aux démarrages suivants','start est réservé à root','enable lance puis arrête le service'],1,'start agit tout de suite, enable agit sur les démarrages suivants. enable --now fait les deux.'],
+['Vous arrêtez cron avec systemctl stop, puis vous redémarrez. Cron est-il actif ?',['Non, il reste arrêté','Oui, car il est toujours enabled','Seulement si on se connecte','Le système refuse de redémarrer'],1,'stop n’agit que sur l’état actuel ; seul disable empêche le lancement au démarrage.'],
+['Quelle commande liste les unités en échec ?',['systemctl --failed','systemctl get-default','systemctl isolate','shutdown -c'],0,'C’est le premier réflexe quand un démarrage se passe mal.'],
+['Comment annuler un arrêt programmé avec shutdown ?',['shutdown -c','shutdown -r now','reboot','systemctl stop shutdown'],0,'shutdown -c annule l’arrêt ou le redémarrage en attente (sauf avec now).']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Administration GNU/Linux · Cours 3</div>
+<h1>Démarrage d'une distribution Debian</h1>
+<p class="lead">Ce qui se passe entre l'allumage et l'écran de connexion : le firmware, le chargeur GRUB, le noyau et son initrd, puis systemd qui lance les services et atteint une cible. Le cours montre comment configurer GRUB sans risque, piloter les services avec systemctl, et arrêter ou redémarrer proprement une machine.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>décrire les étapes du démarrage d'un système Linux ;</li>
+<li>lire et modifier la configuration de GRUB ;</li>
+<li>identifier les fichiers du noyau dans <code>/boot</code> ;</li>
+<li>expliquer le rôle de systemd, de ses unités et de ses cibles ;</li>
+<li>démarrer, arrêter, activer et diagnostiquer un service ;</li>
+<li>arrêter, redémarrer ou programmer un arrêt avec <code>shutdown</code>.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="sequence" data-toc="La séquence de démarrage">
+<h2>La séquence de démarrage</h2>
+<p>Le démarrage enchaîne plusieurs programmes, chacun préparant le terrain du suivant. Connaître cette chaîne permet de savoir où chercher quand une machine ne démarre plus.</p>
+<figure class="fig"><svg viewBox="0 0 760 180" role="img" aria-label="Séquence de démarrage d'un système Linux">
+<defs><marker id="ar53" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="30" width="130" height="70" rx="12"/><text class="s-t" x="75" y="60">BIOS / UEFI</text><text class="s-m" x="75" y="80">test du matériel</text>
+<rect class="s-box" x="165" y="30" width="130" height="70" rx="12"/><text class="s-t" x="230" y="60">GRUB</text><text class="s-m" x="230" y="80">choix du noyau</text>
+<rect class="s-box" x="320" y="30" width="130" height="70" rx="12"/><text class="s-t" x="385" y="60">Noyau + initrd</text><text class="s-m" x="385" y="80">pilotes, racine</text>
+<rect class="s-box" x="475" y="30" width="130" height="70" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="540" y="60">systemd</text><text class="s-m" x="540" y="80">PID 1, services</text>
+<rect class="s-box" x="630" y="30" width="120" height="70" rx="12"/><text class="s-t" x="690" y="60">Cible</text><text class="s-m" x="690" y="80">connexion</text>
+</g>
+<g marker-end="url(#ar53)"><path class="s-ln s-ac" d="M140 65H161"/><path class="s-ln s-ac" d="M295 65H316"/><path class="s-ln s-ac" d="M450 65H471"/><path class="s-ln s-ac" d="M605 65H626"/></g>
+<text class="s-m s-mono" x="380" y="135" text-anchor="middle">/boot/grub/grub.cfg · /boot/vmlinuz-* · /boot/initrd.img-* · /lib/systemd/system</text>
+<text class="s-m" x="380" y="160" text-anchor="middle">les fichiers lus à chaque étape</text>
+</svg><figcaption><b>Figure 1.1</b> — Du firmware jusqu'à la cible atteinte par systemd.</figcaption></figure>
+<table class="stack"><thead><tr><th>Étape</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Étape"><b>Firmware</b> (BIOS ou UEFI)</td><td data-l="Rôle">teste le matériel (POST), puis lance le chargeur d'amorçage depuis le disque choisi dans l'ordre de démarrage</td></tr>
+<tr><td data-l="Étape"><b>Chargeur d'amorçage</b> (GRUB 2)</td><td data-l="Rôle">affiche un menu, puis charge en mémoire le noyau et l'initrd</td></tr>
+<tr><td data-l="Étape"><b>Noyau</b> et <b>initrd</b></td><td data-l="Rôle">le noyau initialise le matériel ; l'initrd lui fournit les pilotes nécessaires pour trouver et monter la racine</td></tr>
+<tr><td data-l="Étape"><b>systemd</b></td><td data-l="Rôle">premier processus (PID 1) : il démarre les services, en parallèle, jusqu'à atteindre la cible par défaut</td></tr>
+</tbody></table>
+
+<h3>GRUB en mode BIOS</h3>
+<p>Sur une machine BIOS (dite <i>Legacy</i>), GRUB 2 est découpé en plusieurs morceaux, appelés <b>stages</b> :</p>
+<table class="stack"><thead><tr><th>Stage</th><th>Emplacement</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Stage">Stage 1</td><td data-l="Emplacement">le <b>MBR</b>, les 512 premiers octets du disque</td><td data-l="Rôle">trop petit pour faire autre chose que charger l'étape suivante</td></tr>
+<tr><td data-l="Stage">Stage 1.5</td><td data-l="Emplacement">l'espace libre juste après le MBR, avant la première partition</td><td data-l="Rôle">contient de quoi lire un système de fichiers</td></tr>
+<tr><td data-l="Stage">Stage 2</td><td data-l="Emplacement">le dossier <code>/boot/grub/</code></td><td data-l="Rôle">le chargeur complet : menu, modules, configuration</td></tr>
+</tbody></table>
+<div class="box note"><b>En mode UEFI</b>Le firmware lit directement un fichier dans la <b>partition système EFI</b> (FAT32, montée sur <code>/boot/efi</code>) : <code>EFI/debian/grubx64.efi</code> (ou <code>shimx64.efi</code> avec le démarrage sécurisé). Plus de MBR ni de stage 1.5. La commande <code>efibootmgr</code> liste les entrées de démarrage enregistrées dans le firmware.</div>
+</section>
+
+<section class="ch" id="grub" data-toc="Configurer GRUB">
+<h2>Le menu et la configuration de GRUB</h2>
+
+<h3>Le menu au démarrage</h3>
+<p>GRUB affiche un menu pendant quelques secondes (5 par défaut), puis lance l'entrée par défaut. Une touche quelconque arrête le décompte. Les entrées proposent les noyaux installés et, dans « Options avancées », les noyaux précédents et un mode de dépannage (<i>recovery mode</i>).</p>
+<table class="stack"><thead><tr><th>Touche</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Touche"><kbd>↑</kbd> <kbd>↓</kbd> puis <kbd>Entrée</kbd></td><td data-l="Effet">choisir et lancer une entrée</td></tr>
+<tr><td data-l="Touche"><kbd>e</kbd></td><td data-l="Effet">modifier l'entrée sélectionnée, pour ce démarrage seulement</td></tr>
+<tr><td data-l="Touche"><kbd>F10</kbd> ou <kbd>Ctrl</kbd> + <kbd>X</kbd></td><td data-l="Effet">démarrer avec l'entrée modifiée</td></tr>
+<tr><td data-l="Touche"><kbd>Échap</kbd></td><td data-l="Effet">abandonner les modifications et revenir au menu</td></tr>
+<tr><td data-l="Touche"><kbd>c</kbd></td><td data-l="Effet">ouvrir la ligne de commande de GRUB</td></tr>
+</tbody></table>
+
+<h3>La ligne du noyau</h3>
+<p>En mode édition, la ligne qui commence par <code>linux</code> décrit le noyau à lancer et les paramètres qu'il reçoit :</p>
+<div class="cb" data-sh="bash" data-code="linux /vmlinuz-6.12.48+deb13-amd64 root=/dev/mapper/srv--deb01--vg-root ro quiet"></div>
+<table class="stack"><thead><tr><th>Élément</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>/vmlinuz-6.12.48+deb13-amd64</code></td><td data-l="Signification">le fichier du noyau à charger, avec sa version dans le nom</td></tr>
+<tr><td data-l="Élément"><code>root=/dev/mapper/…-root</code></td><td data-l="Signification">le périphérique qui contient la racine <code>/</code> du système, ici un volume LVM ; ce n'est pas l'utilisateur root</td></tr>
+<tr><td data-l="Élément"><code>ro</code></td><td data-l="Signification">la racine est d'abord montée en <b>lecture seule</b> : sa vérification d'intégrité l'exige ; ne pas remplacer par <code>rw</code></td></tr>
+<tr><td data-l="Élément"><code>quiet</code></td><td data-l="Signification">le noyau démarre sans afficher ses messages ; le retirer aide à diagnostiquer un démarrage qui bloque</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#les paramètres reçus par le noyau en cours&#10;cat /proc/cmdline&#10;&gt;BOOT_IMAGE=/vmlinuz-6.12.48+deb13-amd64 root=/dev/mapper/srv--deb01--vg-root ro quiet&#10;#les lignes linux du menu généré&#10;grep &quot;^\s*linux&quot; /boot/grub/grub.cfg"></div>
+
+<h3>Modifier la configuration durablement</h3>
+<p>Le menu est décrit dans <code>/boot/grub/grub.cfg</code>, mais ce fichier porte la mention « DO NOT EDIT THIS FILE » : il est <b>régénéré</b> automatiquement, notamment à chaque mise à jour du noyau, et toute modification manuelle serait perdue. On modifie les réglages à la source, puis on régénère.</p>
+<table class="stack"><thead><tr><th>Fichier</th><th>Rôle</th><th>On le modifie ?</th></tr></thead><tbody>
+<tr><td data-l="Fichier"><code>/etc/default/grub</code></td><td data-l="Rôle">paramètres globaux : délai, entrée par défaut, options du noyau</td><td data-l="On le modifie ?">oui</td></tr>
+<tr><td data-l="Fichier"><code>/etc/grub.d/</code></td><td data-l="Rôle">scripts qui construisent le menu (un par type d'entrée)</td><td data-l="On le modifie ?">rarement ; <code>40_custom</code> accueille les entrées personnelles</td></tr>
+<tr><td data-l="Fichier"><code>/boot/grub/grub.cfg</code></td><td data-l="Rôle">le menu généré, lu au démarrage</td><td data-l="On le modifie ?">jamais à la main</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Variable de /etc/default/grub</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Variable"><code>GRUB_DEFAULT=0</code></td><td data-l="Rôle">l'entrée lancée par défaut (0 = la première)</td></tr>
+<tr><td data-l="Variable"><code>GRUB_TIMEOUT=5</code></td><td data-l="Rôle">le délai d'affichage du menu, en secondes</td></tr>
+<tr><td data-l="Variable"><code>GRUB_CMDLINE_LINUX_DEFAULT="quiet"</code></td><td data-l="Rôle">paramètres ajoutés aux entrées normales</td></tr>
+<tr><td data-l="Variable"><code>GRUB_CMDLINE_LINUX=""</code></td><td data-l="Rôle">paramètres ajoutés à toutes les entrées, y compris le mode de dépannage</td></tr>
+<tr><td data-l="Variable"><code>GRUB_DISABLE_OS_PROBER</code></td><td data-l="Rôle">recherche ou non d'autres systèmes (Windows) à ajouter au menu</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#garder une copie, puis modifier (en root)&#10;cp /etc/default/grub /etc/default/grub.bak&#10;vi /etc/default/grub&#10;#GRUB_TIMEOUT=5 devient GRUB_TIMEOUT=10&#10;update-grub&#10;&gt;Création du fichier de configuration GRUB…&#10;&gt;Image Linux trouvée : /boot/vmlinuz-6.12.48+deb13-amd64&#10;&gt;Image mémoire initiale trouvée : /boot/initrd.img-6.12.48+deb13-amd64&#10;&gt;fait&#10;#équivalent, présent sur toutes les distributions&#10;grub-mkconfig -o /boot/grub/grub.cfg"></div>
+<div class="box danger"><b>Une erreur peut empêcher le démarrage</b>Une faute dans la configuration de GRUB peut rendre la machine incapable de démarrer. Gardez une copie du fichier, relisez avant de régénérer, et testez le redémarrage pendant que vous avez encore un accès à la console.</div>
+<div class="box note"><b>update-grub, spécifique à Debian</b><code>update-grub</code> n'est qu'un raccourci de Debian et Ubuntu pour <code>grub-mkconfig -o /boot/grub/grub.cfg</code>. Sur Rocky Linux ou Red Hat, on utilise <code>grub2-mkconfig</code>.</div>
+</section>
+
+<section class="ch" id="noyau" data-toc="Le noyau et l'initrd">
+<h2>Le noyau et l'initrd</h2>
+
+<h3>Le rôle du noyau</h3>
+<p>Le <b>noyau</b> (<i>kernel</i>) met en relation le matériel avec le shell et les applications : il gère la mémoire, les processus, les disques et les périphériques. Le noyau Linux est <b>modulaire</b> : une partie des pilotes est chargée à la demande, sous forme de modules, au lieu d'être intégrée en permanence.</p>
+
+<h3>Les fichiers de /boot</h3>
+<div class="cb" data-sh="bash" data-code="ls -l /boot&#10;&gt;-rw-r--r-- 1 root root   283491 config-6.12.48+deb13-amd64&#10;&gt;drwxr-xr-x 5 root root     4096 grub&#10;&gt;-rw-r--r-- 1 root root 34128904 initrd.img-6.12.48+deb13-amd64&#10;&gt;-rw-r--r-- 1 root root  4952100 System.map-6.12.48+deb13-amd64&#10;&gt;-rw-r--r-- 1 root root 11287744 vmlinuz-6.12.48+deb13-amd64"></div>
+<table class="stack"><thead><tr><th>Fichier</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Fichier"><code>vmlinuz-version</code></td><td data-l="Contenu">le noyau lui-même, compressé ; plusieurs versions peuvent coexister</td></tr>
+<tr><td data-l="Fichier"><code>initrd.img-version</code></td><td data-l="Contenu">le disque mémoire initial : les pilotes et outils nécessaires pour monter la racine (RAID, LVM, chiffrement, pilotes de disques et de systèmes de fichiers) ; régénéré à chaque mise à jour</td></tr>
+<tr><td data-l="Fichier"><code>config-version</code></td><td data-l="Contenu">les options de compilation du noyau</td></tr>
+<tr><td data-l="Fichier"><code>System.map-version</code></td><td data-l="Contenu">la table des symboles du noyau, utile au débogage</td></tr>
+<tr><td data-l="Fichier"><code>grub/</code></td><td data-l="Contenu">le chargeur et sa configuration</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Deux fichiers indispensables</b>Pour démarrer, il faut au minimum <code>vmlinuz</code> et <code>initrd.img</code> de la même version. Debian garde l'ancien noyau après une mise à jour : si le nouveau pose problème, on choisit le précédent dans « Options avancées » du menu GRUB.</div>
+
+<h3>Observer le noyau</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>uname -r</code></td><td data-l="Effet">la version du noyau en cours</td></tr>
+<tr><td data-l="Commande"><code>dmesg</code></td><td data-l="Effet">les messages du noyau depuis le démarrage (détection du matériel, erreurs de disque…) ; en root</td></tr>
+<tr><td data-l="Commande"><code>lsmod</code></td><td data-l="Effet">les modules chargés</td></tr>
+<tr><td data-l="Commande"><code>modprobe module</code></td><td data-l="Effet">charge un module et ses dépendances (<code>-r</code> pour le retirer)</td></tr>
+<tr><td data-l="Commande"><code>update-initramfs -u</code></td><td data-l="Effet">reconstruit l'initrd du noyau en cours</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="systemd" data-toc="systemd et les unités">
+<h2>systemd et les unités</h2>
+
+<h3>Le gestionnaire du système</h3>
+<p><b>systemd</b> est le premier programme lancé par le noyau : il porte le <b>PID 1</b>. Il démarre tous les programmes suivants pour obtenir un système utilisable, en <b>parallèle</b> lorsque c'est possible, en respectant les <b>dépendances</b> entre services. Il surveille ensuite leur état, les relance si besoin et collecte leurs journaux.</p>
+<p>Sur Debian, systemd remplace depuis la version 8 les anciens scripts de démarrage <b>System V</b> (<code>/etc/init.d/</code>), avec lesquels il garde une compatibilité. systemd est le nom du gestionnaire et de son programme ; la commande pour le piloter est <code>systemctl</code>.</p>
+
+<h3>Les unités</h3>
+<p>Chaque élément géré par systemd est une <b>unité</b> (<i>unit</i>), décrite par un fichier texte dont l'extension indique le type.</p>
+<table class="stack"><thead><tr><th>Type</th><th>Décrit</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Type"><code>.service</code></td><td data-l="Décrit">un service (démon) à lancer et surveiller</td><td data-l="Exemple"><code>ssh.service</code>, <code>cron.service</code></td></tr>
+<tr><td data-l="Type"><code>.target</code></td><td data-l="Décrit">une cible : un groupe d'unités qui définit un état du système</td><td data-l="Exemple"><code>multi-user.target</code></td></tr>
+<tr><td data-l="Type"><code>.socket</code></td><td data-l="Décrit">un point d'écoute qui démarre un service à la première connexion</td><td data-l="Exemple"><code>ssh.socket</code></td></tr>
+<tr><td data-l="Type"><code>.mount</code></td><td data-l="Décrit">un point de montage</td><td data-l="Exemple"><code>home.mount</code></td></tr>
+<tr><td data-l="Type"><code>.timer</code></td><td data-l="Décrit">une tâche planifiée</td><td data-l="Exemple"><code>apt-daily.timer</code></td></tr>
+<tr><td data-l="Type"><code>.device</code></td><td data-l="Décrit">un périphérique détecté par le noyau</td><td data-l="Exemple"><code>dev-sda.device</code></td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Dossier</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Dossier"><code>/lib/systemd/system/</code></td><td data-l="Contenu">les unités fournies par les paquets ; ne pas les modifier (sur Debian 13, <code>/lib</code> pointe vers <code>/usr/lib</code>)</td></tr>
+<tr><td data-l="Dossier"><code>/etc/systemd/system/</code></td><td data-l="Contenu">les unités et personnalisations de l'administrateur, prioritaires ; les liens créés par <code>enable</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="systemctl cat cron.service&#10;&gt;# /lib/systemd/system/cron.service&#10;&gt;[Unit]&#10;&gt;Description=Regular background program processing daemon&#10;&gt;After=remote-fs.target nss-user-lookup.target&#10;&gt;[Service]&#10;&gt;ExecStart=/usr/sbin/cron -f $EXTRA_OPTS&#10;&gt;Restart=on-failure&#10;&gt;[Install]&#10;&gt;WantedBy=multi-user.target"></div>
+<p>La section <code>[Install]</code> indique à quelle cible le service se rattache quand on l'active : ici, <code>multi-user.target</code>.</p>
+</section>
+
+<section class="ch" id="cibles" data-toc="Les cibles">
+<h2>Les cibles</h2>
+<p>Une <b>cible</b> (<i>target</i>) est un état du système, défini par l'ensemble des services à démarrer. systemd l'utilise pour savoir quels programmes lancer ou arrêter. Les cibles remplacent les <b>niveaux d'exécution</b> (<i>runlevels</i>) de System V.</p>
+<table class="stack"><thead><tr><th>Cible</th><th>État du système</th><th>Niveau SysV</th></tr></thead><tbody>
+<tr><td data-l="Cible"><code>poweroff.target</code></td><td data-l="État">arrêt</td><td data-l="Niveau">0</td></tr>
+<tr><td data-l="Cible"><code>rescue.target</code></td><td data-l="État">maintenance : root seul, services minimaux, pas de réseau</td><td data-l="Niveau">1</td></tr>
+<tr><td data-l="Cible"><code>multi-user.target</code></td><td data-l="État">mode console multi-utilisateur, avec réseau et services : l'état normal d'un serveur</td><td data-l="Niveau">3</td></tr>
+<tr><td data-l="Cible"><code>graphical.target</code></td><td data-l="État">comme multi-user, plus l'interface graphique si elle est installée</td><td data-l="Niveau">5</td></tr>
+<tr><td data-l="Cible"><code>reboot.target</code></td><td data-l="État">redémarrage</td><td data-l="Niveau">6</td></tr>
+<tr><td data-l="Cible"><code>emergency.target</code></td><td data-l="État">urgence : encore plus réduit que rescue, racine en lecture seule</td><td data-l="Niveau">—</td></tr>
+</tbody></table>
+<div class="box note"><b>graphical.target par défaut</b>Sur Debian, la cible par défaut est <code>graphical.target</code>, même sur un serveur sans bureau : la partie graphique est simplement absente, et le système s'arrête de fait à l'équivalent de multi-user.</div>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>systemctl get-default</code></td><td data-l="Effet">affiche la cible atteinte au démarrage</td></tr>
+<tr><td data-l="Commande"><code>systemctl set-default multi-user.target</code></td><td data-l="Effet">change la cible par défaut, pour les prochains démarrages</td></tr>
+<tr><td data-l="Commande"><code>systemctl isolate rescue.target</code></td><td data-l="Effet">bascule immédiatement vers une cible</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="systemctl get-default&#10;&gt;graphical.target&#10;systemctl set-default multi-user.target&#10;&gt;Removed &quot;/etc/systemd/system/default.target&quot;.&#10;&gt;Created symlink /etc/systemd/system/default.target → /lib/systemd/system/multi-user.target.&#10;#après redémarrage : connexion en mode console ; pour lancer le bureau sans redémarrer&#10;systemctl isolate graphical.target"></div>
+<p><code>set-default</code> ne fait que remplacer un lien symbolique : <code>default.target</code> pointe désormais vers la cible choisie. La page <code>man systemd.special</code> décrit toutes les cibles.</p>
+</section>
+
+<section class="ch" id="services" data-toc="Gérer les services">
+<h2>Gérer les services avec systemctl</h2>
+
+<h3>Maintenant ou au démarrage</h3>
+<p>La syntaxe générale est <code>systemctl &lt;action&gt; [unité]</code> ; l'extension <code>.service</code> peut être omise. Il faut bien distinguer deux familles d'actions :</p>
+<div class="cmp">
+<div><h4>L'état actuel</h4><p><code>start</code>, <code>stop</code>, <code>restart</code>, <code>reload</code> agissent sur le service <b>en cours</b>. Effet immédiat, perdu au redémarrage.</p></div>
+<div><h4>Le démarrage</h4><p><code>enable</code> et <code>disable</code> décident si le service se lance <b>automatiquement</b>. Aucun effet immédiat, sauf avec <code>--now</code>.</p></div>
+</div>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>systemctl status cron</code></td><td data-l="Effet">état, PID, fichier d'unité et dernières lignes du journal (<kbd>q</kbd> pour quitter, flèches pour défiler)</td></tr>
+<tr><td data-l="Commande"><code>systemctl start cron</code></td><td data-l="Effet">démarre le service</td></tr>
+<tr><td data-l="Commande"><code>systemctl stop cron</code></td><td data-l="Effet">arrête le service</td></tr>
+<tr><td data-l="Commande"><code>systemctl restart cron</code></td><td data-l="Effet">arrêt puis démarrage</td></tr>
+<tr><td data-l="Commande"><code>systemctl reload ssh</code></td><td data-l="Effet">relit la configuration sans couper le service (si le service le permet)</td></tr>
+<tr><td data-l="Commande"><code>systemctl enable cron</code> / <code>disable cron</code></td><td data-l="Effet">active / désactive le lancement au démarrage</td></tr>
+<tr><td data-l="Commande"><code>systemctl enable --now apache2</code></td><td data-l="Effet">active au démarrage et lance tout de suite</td></tr>
+<tr><td data-l="Commande"><code>systemctl is-active cron</code> / <code>is-enabled cron</code></td><td data-l="Effet">réponse courte : active / inactive, enabled / disabled</td></tr>
+<tr><td data-l="Commande"><code>systemctl mask cups</code> / <code>unmask cups</code></td><td data-l="Effet">interdit totalement le démarrage, même manuel / lève l'interdiction</td></tr>
+<tr><td data-l="Commande"><code>systemctl daemon-reload</code></td><td data-l="Effet">relit les fichiers d'unité après leur modification</td></tr>
+</tbody></table>
+
+<h3>Lire un statut</h3>
+<div class="cb" data-sh="bash" data-code="systemctl status cron&#10;&gt;● cron.service - Regular background program processing daemon&#10;&gt;     Loaded: loaded (/lib/systemd/system/cron.service; enabled; preset: enabled)&#10;&gt;     Active: active (running) since jeu. 2026-12-10 08:12:33 CET; 3h 29min ago&#10;&gt;       Docs: man:cron(8)&#10;&gt;   Main PID: 403 (cron)&#10;&gt;      Tasks: 1 (limit: 2327)&#10;&gt;     Memory: 1.1M&#10;&gt;     CGroup: /system.slice/cron.service&#10;&gt;             └─403 /usr/sbin/cron -f"></div>
+<table class="stack"><thead><tr><th>Ligne</th><th>Information</th></tr></thead><tbody>
+<tr><td data-l="Ligne"><code>●</code></td><td data-l="Information">point vert : actif ; blanc : inactif ; rouge : en échec</td></tr>
+<tr><td data-l="Ligne"><code>Loaded</code></td><td data-l="Information">le fichier d'unité, et <code>enabled</code> ou <code>disabled</code> au démarrage</td></tr>
+<tr><td data-l="Ligne"><code>Active</code></td><td data-l="Information"><code>active (running)</code>, <code>inactive (dead)</code> ou <code>failed</code>, et depuis quand</td></tr>
+<tr><td data-l="Ligne"><code>Main PID</code>, <code>CGroup</code></td><td data-l="Information">le processus principal et le chemin de son programme</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Retrouver les fichiers d'un service</b>Pour le serveur SSH : <code>systemctl status ssh</code> donne le fichier d'unité (ligne <code>Loaded</code>) et le programme <code>/usr/sbin/sshd</code> (ligne du processus) ; la configuration se cherche dans <code>/etc</code> : <code>find /etc -type f -name "*sshd*conf*"</code> trouve <code>/etc/ssh/sshd_config</code>.</div>
+
+<h3>Lister et diagnostiquer</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Affiche</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>systemctl list-units</code></td><td data-l="Affiche">les unités actives, tous types confondus ; <code>--all</code> ajoute les inactives</td></tr>
+<tr><td data-l="Commande"><code>systemctl list-units --type=service</code></td><td data-l="Affiche">seulement les services</td></tr>
+<tr><td data-l="Commande"><code>systemctl list-unit-files</code></td><td data-l="Affiche">tous les fichiers d'unité et leur état au démarrage (enabled, disabled, static, masked)</td></tr>
+<tr><td data-l="Commande"><code>systemctl --failed</code></td><td data-l="Affiche">les unités en échec : le premier réflexe en cas de panne</td></tr>
+<tr><td data-l="Commande"><code>journalctl -u cron</code></td><td data-l="Affiche">le journal complet d'un service (<code>-b</code> : depuis le dernier démarrage)</td></tr>
+<tr><td data-l="Commande"><code>systemd-analyze blame</code></td><td data-l="Affiche">le temps de démarrage de chaque service</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="systemctl list-unit-files | grep cron&#10;&gt;cron.service                 enabled         enabled&#10;systemctl stop cron&#10;systemctl status cron&#10;&gt;     Active: inactive (dead) since jeu. 2026-12-10 11:47:53 CET; 58s ago&#10;#stop est temporaire : après un redémarrage, cron est de nouveau actif car il est enabled&#10;systemctl disable cron&#10;&gt;Removed &quot;/etc/systemd/system/multi-user.target.wants/cron.service&quot;.&#10;#revenir à la situation d'origine&#10;systemctl enable --now cron"></div>
+<div class="box note"><b>Sous Windows</b>La console <code>services.msc</code> et les cmdlets <code>Get-Service</code>, <code>Start-Service</code> et <code>Set-Service -StartupType</code> séparent de la même façon l'état actuel du service et son type de démarrage (automatique, manuel, désactivé).</div>
+</section>
+
+<section class="ch" id="arret" data-toc="Arrêter et redémarrer">
+<h2>Arrêter et redémarrer</h2>
+<p>On arrête toujours une machine Linux <b>proprement</b> : les services s'arrêtent dans l'ordre et les données en mémoire sont écrites sur le disque. Couper l'alimentation risque d'endommager les systèmes de fichiers. La commande <code>shutdown</code> permet en plus de programmer l'arrêt et de <b>prévenir</b> les utilisateurs connectés.</p>
+<p>Sa syntaxe : <code>shutdown [-h|-r|-c] [heure] [message]</code>. L'heure s'écrit <code>now</code>, <code>+minutes</code> ou <code>hh:mm</code>.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>shutdown -h now</code></td><td data-l="Effet">arrêt immédiat (<i>halt</i>) ; équivalents : <code>poweroff</code>, <code>systemctl poweroff</code></td></tr>
+<tr><td data-l="Commande"><code>shutdown -h +10 "message"</code></td><td data-l="Effet">arrêt dans 10 minutes, avec un message affiché aux utilisateurs connectés</td></tr>
+<tr><td data-l="Commande"><code>shutdown -r now</code></td><td data-l="Effet">redémarrage immédiat ; équivalents : <code>reboot</code>, <code>systemctl reboot</code></td></tr>
+<tr><td data-l="Commande"><code>shutdown -r 16:30 "message"</code></td><td data-l="Effet">redémarrage programmé à 16 h 30</td></tr>
+<tr><td data-l="Commande"><code>shutdown -c</code></td><td data-l="Effet">annule l'arrêt programmé ; impossible avec <code>now</code> ou une fois l'heure atteinte</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="shutdown -h +10 &quot;Arrêt du serveur dans 10 minutes : enregistrez votre travail&quot;&#10;&gt;Shutdown scheduled for Thu 2026-12-10 12:10:00 CET, use 'shutdown -c' to cancel.&#10;shutdown -c&#10;shutdown -r 16:30 &quot;Redémarrage à 16 h 30 pour maintenance&quot;&#10;reboot"></div>
+<div class="box danger"><b>Sur un serveur distant</b>Avant un <code>reboot</code> en SSH, vérifiez que le service <code>ssh</code> est bien <code>enabled</code> et que la configuration réseau est correcte : sinon, vous ne pourrez plus vous reconnecter. Et assurez-vous d'être sur la bonne machine : le prompt indique son nom.</div>
+<div class="box retiens"><b>À retenir</b><code>-h</code> arrête, <code>-r</code> redémarre, <code>-c</code> annule. Ces commandes demandent les droits root : avec un compte sudo, on écrit <code>sudo shutdown -r now</code>.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>BIOS/UEFI → GRUB → noyau → systemd</code><p>séquence de démarrage</p></div><div><code>e · F10</code><p>modifier une entrée de GRUB</p></div><div><code>/etc/default/grub</code><p>puis update-grub</p></div><div><code>root= · ro · quiet</code><p>paramètres du noyau</p></div>
+<div><code>vmlinuz + initrd</code><p>noyau et pilotes de démarrage</p></div><div><code>dmesg · lsmod · uname -r</code><p>observer le noyau</p></div><div><code>systemd · PID 1</code><p>services, unités</p></div><div><code>multi-user · graphical · rescue</code><p>cibles</p></div>
+<div><code>get-default · set-default · isolate</code><p>gérer les cibles</p></div><div><code>start · stop · restart · status</code><p>maintenant</p></div><div><code>enable · disable · --now</code><p>au démarrage</p></div><div><code>shutdown -h · -r · -c</code><p>arrêt, redémarrage, annulation</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de machines, versions de noyau, PID et dates affichés sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

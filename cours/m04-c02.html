@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installation d'une distribution Debian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m04-c02',module:'Administration GNU/Linux',chapter:'Cours 2',short:'Supports, étapes, comptes, partitions',quiz:[
+['Quelle image d’installation télécharge le moins de données au départ ?',['Le DVD complet','L’image netinst','L’image Live avec bureau KDE','Toutes ont la même taille'],1,'netinst contient le minimum pour démarrer ; les paquets sont téléchargés pendant l’installation, dans leur version la plus récente.'],
+['Comment une machine qui démarre en PXE obtient-elle son adresse IP et le fichier de démarrage ?',['Par SSH','Par DHCP (ou BOOTP), puis elle télécharge le fichier en TFTP','Par un câble USB','Elle ne peut pas'],1,'Le serveur DHCP indique l’adresse et le nom du fichier ; la carte réseau le télécharge en TFTP.'],
+['Choisir « Graphical install » au démarrage du média…',['installe forcément un bureau graphique','ne concerne que l’interface de l’installateur','est interdit pour un serveur','désactive le réseau'],1,'Le mode de l’installateur n’a aucun lien avec le système final.'],
+['Le « domaine » demandé par l’installateur est…',['un domaine Active Directory obligatoire','un domaine DNS, facultatif','le nom de l’utilisateur','le nom du disque'],1,'Exemple : entreprise.lan. On peut le laisser vide et le renseigner plus tard.'],
+['Si on ne donne aucun mot de passe à root pendant l’installation…',['root garde un mot de passe vide','le premier utilisateur peut administrer avec sudo et son propre mot de passe','l’installation échoue','personne ne peut administrer la machine'],1,'Le compte root est alors verrouillé et le premier utilisateur est ajouté au groupe sudo.'],
+['Pourquoi taper « su - » plutôt que « su » ?',['C’est plus rapide','Le tiret charge l’environnement complet de root (variables, PATH, dossier personnel)','Le tiret évite de demander le mot de passe','Il n’y a aucune différence'],1,'Avec le tiret, on obtient une vraie session root, avec un PATH qui contient /usr/sbin.'],
+['Quelles partitions sont indispensables à un système Linux ?',['/home et /var','Une partition racine / et un espace d’échange (swap)','Uniquement /boot','/tmp et /home'],1,'Le reste (/home, /var, /tmp séparées) est recommandé mais facultatif.'],
+['Sur une machine UEFI avec une table GPT, quelle partition supplémentaire faut-il ?',['Une partition FAT32 de démarrage EFI','Une partition NTFS','Une deuxième swap','Aucune'],0,'La partition système EFI, montée sur /boot/efi, contient le chargeur de démarrage.'],
+['Que cocher dans la sélection des logiciels pour un serveur administré à distance, sans écran ?',['Environnement de bureau et serveur d’impression','Serveur SSH et utilitaires usuels du système','Rien, même pas SSH','Uniquement GNOME'],1,'Pas de bureau sur un serveur ; SSH permet l’administration à distance.'],
+['Que se passe-t-il si on n’installe pas le chargeur GRUB ?',['Rien, il est facultatif','Le système est installé mais la machine ne pourra pas démarrer dessus','Le disque est effacé','Debian se lance en mode texte'],1,'GRUB lance le noyau au démarrage : sans lui, le système installé reste inaccessible.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Administration GNU/Linux · Cours 2</div>
+<h1>Installation d'une distribution Debian</h1>
+<p class="lead">Choisir un support d'installation adapté, préparer la machine, puis dérouler chaque étape de l'installateur Debian en connaissance de cause : langue et réseau, comptes et privilèges, partitionnement, choix des logiciels et chargeur de démarrage. Le cours se termine par les vérifications à faire au premier démarrage.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>choisir entre DVD, netinst, Live, clé USB, démarrage réseau et déploiement automatisé ;</li>
+<li>préparer une machine virtuelle pour une installation ;</li>
+<li>répondre à chaque question de l'installateur ;</li>
+<li>choisir entre un compte root et l'utilisation de <code>sudo</code> ;</li>
+<li>concevoir un partitionnement simple, avec ou sans LVM ;</li>
+<li>vérifier le système au premier démarrage.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="supports" data-toc="Les supports d'installation">
+<h2>Les supports d'installation</h2>
+<p>Quel que soit le support, l'installateur Debian et ses étapes sont <b>les mêmes</b>. Ce qui change, c'est l'origine des paquets et la quantité de données à télécharger. Les images sont disponibles sur le site officiel, rubrique « Obtenir Debian », en téléchargement direct (HTTP) ou par BitTorrent.</p>
+
+<h3>CD, DVD et images Live</h3>
+<table class="stack"><thead><tr><th>Image</th><th>Contenu</th><th>Avantages et limites</th></tr></thead><tbody>
+<tr><td data-l="Image"><b>netinst</b></td><td data-l="Contenu">le minimum pour démarrer l'installateur (moins de 1 Go) ; les paquets sont téléchargés pendant l'installation</td><td data-l="Avantages">paquets à jour, seulement ceux choisis ; nécessite un accès à Internet ou à un dépôt local</td></tr>
+<tr><td data-l="Image"><b>DVD</b> complet</td><td data-l="Contenu">un grand nombre de paquets</td><td data-l="Avantages">installation sans réseau ; contient beaucoup de logiciels inutiles et pas les dernières mises à jour</td></tr>
+<tr><td data-l="Image"><b>Live</b></td><td data-l="Contenu">un Debian complet qui démarre en mémoire vive, avec un bureau au choix (GNOME, KDE, Xfce, LXDE…)</td><td data-l="Avantages">tester le matériel sans rien modifier sur le disque, puis installer depuis l'icône du bureau</td></tr>
+</tbody></table>
+
+<h3>Clé USB</h3>
+<p>Les lecteurs optiques ayant presque disparu, la clé USB est le support habituel sur une machine physique. On y copie les <b>mêmes images</b>, avec un outil dédié.</p>
+<table class="stack"><thead><tr><th>Outil</th><th>Systèmes</th><th>Particularité</th></tr></thead><tbody>
+<tr><td data-l="Outil">Ventoy</td><td data-l="Systèmes">Windows, Linux</td><td data-l="Particularité">on copie plusieurs ISO sur la clé et on choisit au démarrage</td></tr>
+<tr><td data-l="Outil">balenaEtcher</td><td data-l="Systèmes">Windows, Linux, macOS</td><td data-l="Particularité">très simple, vérifie l'écriture</td></tr>
+<tr><td data-l="Outil">Rufus</td><td data-l="Systèmes">Windows</td><td data-l="Particularité">nombreuses options (MBR ou GPT)</td></tr>
+<tr><td data-l="Outil">UNetbootin</td><td data-l="Systèmes">Windows, Linux, macOS</td><td data-l="Particularité">ancien mais toujours disponible</td></tr>
+<tr><td data-l="Outil"><code>dd</code></td><td data-l="Systèmes">Linux</td><td data-l="Particularité">copie brute en ligne de commande</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#vérifier l'intégrité de l'image téléchargée&#10;sha256sum debian-13.2.0-amd64-netinst.iso&#10;&gt;a1b2c3...  debian-13.2.0-amd64-netinst.iso&#10;#comparer avec le fichier SHA256SUMS publié à côté de l'image&#10;#écrire l'image sur une clé (en root) : vérifier deux fois le nom du disque avec lsblk&#10;dd if=debian-13.2.0-amd64-netinst.iso of=/dev/sdX bs=4M status=progress"></div>
+<div class="box danger"><b>dd n'a pas de garde-fou</b><code>of=/dev/sdX</code> désigne le disque de destination : une erreur de lettre écrase un autre disque, sans confirmation. Identifiez la clé avec <code>lsblk</code> avant et après l'avoir branchée.</div>
+
+<h3>Démarrage par le réseau : PXE</h3>
+<p>La plupart des cartes mères, en BIOS comme en UEFI, peuvent démarrer sur la carte réseau grâce au <b>PXE</b> (<i>Preboot eXecution Environment</i>). Au démarrage, la machine envoie une requête DHCP (ou BOOTP) : un serveur lui attribue une adresse IP et lui indique le nom d'un fichier à télécharger. Elle récupère ce fichier en <b>TFTP</b> et lance l'installateur, sans aucun support physique.</p>
+
+<h3>Déploiement en nombre</h3>
+<table class="stack"><thead><tr><th>Méthode</th><th>Principe</th></tr></thead><tbody>
+<tr><td data-l="Méthode"><b>Preseed</b></td><td data-l="Principe">un fichier de réponses qui répond à toutes les questions de l'installateur Debian</td></tr>
+<tr><td data-l="Méthode"><b>FAI</b> (<i>Fully Automatic Installation</i>)</td><td data-l="Principe">une solution complète d'installation sans intervention, pour des parcs entiers</td></tr>
+<tr><td data-l="Méthode"><b>Image personnalisée</b></td><td data-l="Principe">un média d'installation préconfiguré</td></tr>
+<tr><td data-l="Méthode"><b>Clonage</b></td><td data-l="Principe">copier le disque d'une machine modèle : Clonezilla, FOG, Acronis True Image…</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="preparer" data-toc="Préparer la machine">
+<h2>Préparer la machine</h2>
+
+<h3>Une machine virtuelle pour apprendre</h3>
+<p>Pour apprendre, on installe Debian dans une <b>machine virtuelle</b> : on peut tout casser sans risque pour son poste, et revenir en arrière avec un instantané. Dans VMware Workstation, VirtualBox ou Hyper-V, les réglages sont semblables.</p>
+<table class="stack"><thead><tr><th>Réglage</th><th>Serveur sans bureau</th><th>Poste avec bureau</th></tr></thead><tbody>
+<tr><td data-l="Réglage">Type de système</td><td data-l="Serveur">Linux · Debian 64 bits</td><td data-l="Poste">Linux · Debian 64 bits</td></tr>
+<tr><td data-l="Réglage">Mémoire</td><td data-l="Serveur">1 à 2 Go</td><td data-l="Poste">4 Go</td></tr>
+<tr><td data-l="Réglage">Disque</td><td data-l="Serveur">10 à 20 Go, taille dynamique</td><td data-l="Poste">40 Go, taille dynamique</td></tr>
+<tr><td data-l="Réglage">Carte réseau</td><td data-l="Serveur">pont (bridge)</td><td data-l="Poste">pont ou NAT</td></tr>
+<tr><td data-l="Réglage">Image</td><td data-l="Serveur">netinst ou DVD</td><td data-l="Poste">DVD ou netinst</td></tr>
+</tbody></table>
+<div class="box astuce"><b>« J'installerai le système plus tard »</b>Créez la VM sans image, puis montez l'ISO dans le lecteur virtuel. Vous évitez ainsi l'installation automatique de l'hyperviseur, pratique au quotidien mais qui masquerait les étapes à apprendre.</div>
+<div class="cmp">
+<div><h4>Mode pont (bridge)</h4><p>La VM est branchée sur le même réseau que le PC hôte : elle reçoit une adresse du serveur DHCP du réseau, comme une vraie machine, et elle est joignable par les autres postes.</p></div>
+<div><h4>Mode NAT</h4><p>La VM sort sur Internet à travers l'hôte, mais elle n'est pas joignable depuis le réseau. Plus simple, suffisant pour un poste de test.</p></div>
+</div>
+
+<h3>BIOS ou UEFI</h3>
+<p>Le micrologiciel de la machine détermine le type de table de partitions et la façon de démarrer. L'installateur s'adapte automatiquement au mode dans lequel il a démarré.</p>
+<div class="cmp">
+<div><h4>BIOS (Legacy)</h4><p>Table de partitions <b>MBR</b> (<i>msdos</i>), quatre partitions principales au maximum, disques de 2 To au plus. GRUB s'installe au début du disque.</p></div>
+<div><h4>UEFI</h4><p>Table de partitions <b>GPT</b>, sans ces limites. Il faut une <b>partition système EFI</b> (FAT32, quelques centaines de Mo) montée sur <code>/boot/efi</code>. Le mode par défaut des machines récentes.</p></div>
+</div>
+</section>
+
+<section class="ch" id="etapes" data-toc="Les premières étapes">
+<h2>Les premières étapes de l'installateur</h2>
+
+<h3>Le déroulement</h3>
+<figure class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="Étapes de l'installation de Debian">
+<defs><marker id="ar52" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g class="s-t" text-anchor="middle">
+<rect class="s-box" x="10" y="20" width="170" height="46" rx="10"/><text x="95" y="48">1 · Langue, clavier</text>
+<rect class="s-box" x="200" y="20" width="170" height="46" rx="10"/><text x="285" y="48">2 · Réseau, nom</text>
+<rect class="s-box" x="390" y="20" width="170" height="46" rx="10"/><text x="475" y="48">3 · root, utilisateur</text>
+<rect class="s-box" x="580" y="20" width="170" height="46" rx="10"/><text x="665" y="48">4 · Partitionnement</text>
+<rect class="s-box" x="580" y="140" width="170" height="46" rx="10"/><text x="665" y="168">5 · Système de base</text>
+<rect class="s-box" x="390" y="140" width="170" height="46" rx="10"/><text x="475" y="168">6 · Dépôts, logiciels</text>
+<rect class="s-box" x="200" y="140" width="170" height="46" rx="10" style="stroke:var(--ac);stroke-width:2"/><text x="285" y="168">7 · GRUB</text>
+<rect class="s-box" x="10" y="140" width="170" height="46" rx="10"/><text x="95" y="168">Redémarrage</text>
+</g>
+<g marker-end="url(#ar52)"><path class="s-ln s-ac" d="M180 43H196"/><path class="s-ln s-ac" d="M370 43H386"/><path class="s-ln s-ac" d="M560 43H576"/><path class="s-ln s-ac" d="M665 66V136"/><path class="s-ln s-ac" d="M580 163H564"/><path class="s-ln s-ac" d="M390 163H374"/><path class="s-ln s-ac" d="M200 163H184"/></g>
+</svg><figcaption><b>Figure 3.1</b> — L'ordre des questions posées par l'installateur Debian.</figcaption></figure>
+
+<h3>Graphique ou texte</h3>
+<p>Au démarrage du média, le menu propose <b>Graphical install</b> ou <b>Install</b>, un mode texte amélioré dit « semi-graphique ». Ce choix ne concerne <b>que l'installateur</b> : on peut installer un serveur sans bureau avec l'installateur graphique, ou un poste avec bureau via l'installateur texte. Les questions posées sont exactement les mêmes.</p>
+<div class="box retiens"><b>Mode de l'installateur ≠ mode du système</b>C'est l'écran « Sélection des logiciels », plus loin, qui décide si le système installé aura un bureau graphique.</div>
+
+<h3>Langue, pays et clavier</h3>
+<p>La langue choisie sera celle du système et de ses messages. En production, on rencontre souvent des serveurs installés <b>en anglais avec un clavier français</b> : les messages d'erreur en anglais sont plus faciles à rechercher sur Internet. Le pays règle le fuseau horaire et le miroir proposé.</p>
+
+<h3>Réseau, nom de machine et domaine</h3>
+<p>L'installateur configure le réseau automatiquement par <b>DHCP</b>. Sans serveur DHCP, il propose une configuration manuelle : adresse, masque, passerelle et serveur DNS. Il demande ensuite :</p>
+<table class="stack"><thead><tr><th>Question</th><th>Réponse attendue</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Question"><b>Nom de machine</b></td><td data-l="Réponse">le nom d'hôte, court, sans espace ni accent</td><td data-l="Exemple"><code>srv-deb01</code></td></tr>
+<tr><td data-l="Question"><b>Domaine</b></td><td data-l="Réponse">le domaine <b>DNS</b> de la machine, pas un domaine Windows ; peut être laissé vide et renseigné plus tard</td><td data-l="Exemple"><code>entreprise.lan</code></td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="comptes" data-toc="root ou sudo">
+<h2>root ou sudo : deux façons d'administrer</h2>
+<p>L'installateur demande un mot de passe pour <b>root</b>, le super-administrateur, puis crée un premier utilisateur (nom complet, identifiant, mot de passe). La réponse à la question du mot de passe root décide de la façon d'administrer la machine.</p>
+<div class="cmp">
+<div><h4>École du su</h4><p>Vous donnez un mot de passe à root : le compte root est actif et réserve à lui seul les pouvoirs d'administration. Le premier utilisateur est un compte <b>standard</b>. Pour administrer, on devient root avec <code>su -</code> et le <b>mot de passe de root</b>.</p></div>
+<div><h4>École du sudo</h4><p>Vous laissez le mot de passe vide : le compte root est verrouillé. Le premier utilisateur est ajouté au groupe <code>sudo</code> : il administre avec <code>sudo</code> et <b>son propre mot de passe</b>.</p></div>
+</div>
+<div class="cb" data-sh="bash" data-code="{user01@deb:~$}su -&#10;&gt;Mot de passe :&#10;{root@deb:~#}exit&#10;{user01@deb:~$}sudo apt update&#10;{user01@deb:~$}sudo -i&#10;&gt;[sudo] Mot de passe de user01 :&#10;{root@deb:~#}"></div>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th><th>Mot de passe demandé</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>su -</code></td><td data-l="Effet">ouvre une session root complète ; le tiret charge l'environnement de root (variables, PATH, dossier personnel)</td><td data-l="Mot de passe">celui de root</td></tr>
+<tr><td data-l="Commande"><code>sudo commande</code></td><td data-l="Effet">exécute une seule commande en tant que root</td><td data-l="Mot de passe">celui de l'utilisateur</td></tr>
+<tr><td data-l="Commande"><code>sudo -i</code></td><td data-l="Effet">ouvre un shell root avec l'environnement de root</td><td data-l="Mot de passe">celui de l'utilisateur</td></tr>
+<tr><td data-l="Commande"><code>sudo -s</code></td><td data-l="Effet">ouvre un shell root en gardant l'environnement de l'utilisateur</td><td data-l="Mot de passe">celui de l'utilisateur</td></tr>
+</tbody></table>
+<div class="box danger"><b>su sans tiret</b><code>su</code> sans tiret garde l'environnement de l'utilisateur : des commandes d'administration situées dans <code>/usr/sbin</code> peuvent alors être « introuvables ». Prenez l'habitude de taper <code>su -</code>.</div>
+<div class="box danger"><b>Un seul compte sudo</b>Il est fortement déconseillé d'avoir un seul utilisateur capable d'administrer : si son mot de passe est perdu ou son compte bloqué, plus personne ne peut administrer la machine. Après l'installation, on peut donner un mot de passe à root, ou ajouter un second administrateur.</div>
+<div class="cb" data-sh="bash" data-code="#donner un mot de passe à root après une installation « école du sudo »&#10;sudo passwd root&#10;&gt;Nouveau mot de passe :&#10;&gt;Retapez le nouveau mot de passe :&#10;&gt;passwd : le mot de passe a été mis à jour avec succès&#10;#autoriser un autre utilisateur à utiliser sudo (en root) ; effet à sa prochaine connexion&#10;usermod -aG sudo user02"></div>
+</section>
+
+<section class="ch" id="partitions" data-toc="Le partitionnement">
+<h2>Le partitionnement</h2>
+
+<h3>Le minimum</h3>
+<p>Un système Linux a besoin au minimum de deux espaces : une partition <b>racine</b> <code>/</code>, qui contient tout le système, et un espace d'<b>échange</b> (<i>swap</i>), utilisé quand la mémoire vive est pleine ou pour la mise en veille prolongée. En pratique, on en crée souvent davantage.</p>
+<table class="stack"><thead><tr><th>Mémoire vive</th><th>Swap conseillé</th></tr></thead><tbody>
+<tr><td data-l="Mémoire">moins de 1 Go</td><td data-l="Swap">1,5 fois la mémoire</td></tr>
+<tr><td data-l="Mémoire">jusqu'à 2 Go</td><td data-l="Swap">autant que la mémoire</td></tr>
+<tr><td data-l="Mémoire">plus de 2 Go</td><td data-l="Swap">2 Go ou plus, selon le besoin</td></tr>
+</tbody></table>
+<p style="font-size:14.5px;color:var(--mu)">Ce sont des recommandations, pas des règles : la mise en veille prolongée, par exemple, demande au moins autant de swap que de mémoire.</p>
+
+<h3>Le mode assisté</h3>
+<p>Le partitionnement assisté propose d'utiliser tout le disque, avec ou sans LVM, selon trois schémas :</p>
+<table class="stack"><thead><tr><th>Schéma</th><th>Pour qui ?</th></tr></thead><tbody>
+<tr><td data-l="Schéma">tout dans une seule partition</td><td data-l="Pour qui ?">débutants, machines de test</td></tr>
+<tr><td data-l="Schéma">partition <code>/home</code> séparée</td><td data-l="Pour qui ?">postes de travail : réinstaller le système sans toucher aux données</td></tr>
+<tr><td data-l="Schéma">partitions <code>/home</code>, <code>/var</code> et <code>/tmp</code> séparées</td><td data-l="Pour qui ?">serveurs : des journaux ou des fichiers temporaires qui débordent ne remplissent plus la racine</td></tr>
+</tbody></table>
+
+<h3>LVM et le mode manuel</h3>
+<p>Sur un serveur, on choisit souvent <b>LVM</b> (<i>Logical Volume Manager</i>), qui découpe le disque en <b>volumes logiques</b> que l'on peut agrandir plus tard, sans réinstaller. LVM s'appuie sur une table de partitions classique, MBR ou GPT, créée au préalable. En mode manuel, l'étape se trouve dans « Configurer le gestionnaire de volumes logiques » : on crée un <b>groupe de volumes</b>, puis les volumes, puis on indique pour chacun le système de fichiers et le point de montage. LVM est détaillé dans un cours dédié.</p>
+<table class="stack"><thead><tr><th>Volume logique</th><th>Taille</th><th>Système de fichiers</th><th>Point de montage</th></tr></thead><tbody>
+<tr><td data-l="Volume">lv_swap</td><td data-l="Taille">2 Go</td><td data-l="Système">swap</td><td data-l="Point">aucun</td></tr>
+<tr><td data-l="Volume">lv_root</td><td data-l="Taille">20 Go</td><td data-l="Système">ext4</td><td data-l="Point"><code>/</code></td></tr>
+<tr><td data-l="Volume">lv_home</td><td data-l="Taille">l'espace restant</td><td data-l="Système">ext4</td><td data-l="Point"><code>/home</code></td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="Un disque découpé avec LVM">
+<rect class="s-box" x="20" y="20" width="720" height="40" rx="8"/><text class="s-t" x="380" y="46" text-anchor="middle">Disque /dev/sda : une partition dédiée à LVM (+ partition EFI en UEFI)</text>
+<rect class="s-box" x="20" y="70" width="720" height="30" rx="8" style="stroke:var(--ac)"/><text class="s-m" x="380" y="90" text-anchor="middle">Groupe de volumes vg_systeme</text>
+<g class="s-t" text-anchor="middle">
+<rect class="s-box" x="20" y="108" width="100" height="32" rx="6"/><text x="70" y="129">swap 2 Go</text>
+<rect class="s-box" x="126" y="108" width="260" height="32" rx="6"/><text x="256" y="129">lv_root · / · 20 Go</text>
+<rect class="s-box" x="392" y="108" width="348" height="32" rx="6"/><text x="566" y="129">lv_home · /home · le reste</text>
+</g>
+</svg><figcaption><b>Figure 5.1</b> — Le disque porte un groupe de volumes, découpé en volumes logiques redimensionnables.</figcaption></figure>
+<div class="box note"><b>Tout est confirmé à la fin</b>Rien n'est écrit sur le disque avant la question « Appliquer les changements sur les disques ? ». Un récapitulatif permet de vérifier les tailles, les systèmes de fichiers et les points de montage avant de valider.</div>
+</section>
+
+<section class="ch" id="logiciels" data-toc="Dépôts et logiciels">
+<h2>Dépôts et logiciels</h2>
+
+<h3>Le gestionnaire de paquets</h3>
+<p>Après l'installation du système de base, l'installateur configure <b>apt</b>, l'outil de gestion des paquets :</p>
+<table class="stack"><thead><tr><th>Question</th><th>Réponse habituelle</th></tr></thead><tbody>
+<tr><td data-l="Question">Analyser d'autres supports ?</td><td data-l="Réponse">non</td></tr>
+<tr><td data-l="Question">Utiliser un miroir sur le réseau ?</td><td data-l="Réponse">oui, pour avoir les paquets à jour : pays France, miroir <code>deb.debian.org</code> ou <code>ftp.fr.debian.org</code> ; non pour une installation entièrement hors ligne depuis le DVD</td></tr>
+<tr><td data-l="Question">Mandataire HTTP (proxy) ?</td><td data-l="Réponse">vide, sauf si le réseau de l'entreprise impose un proxy pour sortir sur Internet</td></tr>
+<tr><td data-l="Question">Participer à l'étude statistique (<i>popularity-contest</i>) ?</td><td data-l="Réponse">au choix ; elle envoie anonymement la liste des paquets utilisés</td></tr>
+</tbody></table>
+
+<h3>La sélection des logiciels</h3>
+<p>Cet écran, géré par l'outil <code>tasksel</code>, définit le <b>rôle</b> de la machine en installant des groupes de paquets.</p>
+<table class="stack"><thead><tr><th>Tâche</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Tâche">environnement de bureau Debian</td><td data-l="Contenu">le serveur graphique et un bureau : GNOME par défaut, ou Xfce, KDE Plasma, Cinnamon, MATE, LXDE, LXQt</td></tr>
+<tr><td data-l="Tâche">serveur web</td><td data-l="Contenu">le serveur Apache</td></tr>
+<tr><td data-l="Tâche">serveur d'impression</td><td data-l="Contenu">CUPS, le service d'impression</td></tr>
+<tr><td data-l="Tâche">serveur SSH</td><td data-l="Contenu">OpenSSH, pour l'administration à distance</td></tr>
+<tr><td data-l="Tâche">utilitaires usuels du système</td><td data-l="Contenu">les commandes de base attendues sur tout système</td></tr>
+</tbody></table>
+<div class="cmp">
+<div><h4>Serveur</h4><p>Pas de bureau. Cocher <b>serveur SSH</b> et <b>utilitaires usuels</b>. Environ deux cents paquets.</p></div>
+<div><h4>Poste de travail</h4><p>Un <b>environnement de bureau</b> et les utilitaires usuels. Plus de mille paquets : l'installation depuis le DVD est alors plus rapide.</p></div>
+</div>
+<div class="box astuce"><b>Rien n'est définitif</b>On peut ajouter un rôle plus tard avec la commande <code>tasksel</code>, ou installer un paquet à la fois avec <code>apt</code>.</div>
+</section>
+
+<section class="ch" id="grub" data-toc="GRUB et premier démarrage">
+<h2>GRUB et premier démarrage</h2>
+
+<h3>Le chargeur de démarrage</h3>
+<p>Dernière étape : installer <b>GRUB</b>, le chargeur qui lance le noyau Linux au démarrage. En BIOS, l'installateur demande sur quel disque l'écrire : on choisit le disque principal, souvent <code>/dev/sda</code> (<code>/dev/vda</code> ou <code>/dev/nvme0n1</code> selon le matériel). En UEFI, il est placé dans la partition EFI. Si cette étape est refusée, le système est bien installé mais la machine ne peut pas démarrer dessus.</p>
+<p>L'installation se termine en demandant de retirer le support, puis la machine redémarre : le menu de GRUB s'affiche quelques secondes, puis Debian démarre.</p>
+
+<h3>Les premières vérifications</h3>
+<p>Une fois connecté, quelques commandes confirment que l'installation correspond à ce qui était prévu.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Vérifie</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>hostnamectl</code></td><td data-l="Vérifie">le nom de la machine, la version de Debian, le noyau</td></tr>
+<tr><td data-l="Commande"><code>ip -br a</code></td><td data-l="Vérifie">l'adresse IP des cartes réseau</td></tr>
+<tr><td data-l="Commande"><code>lsblk</code></td><td data-l="Vérifie">les disques, partitions et volumes logiques</td></tr>
+<tr><td data-l="Commande"><code>df -h</code></td><td data-l="Vérifie">l'espace libre de chaque point de montage</td></tr>
+<tr><td data-l="Commande"><code>free -h</code></td><td data-l="Vérifie">la mémoire vive et la swap</td></tr>
+<tr><td data-l="Commande"><code>id</code></td><td data-l="Vérifie">les groupes de l'utilisateur, dont sudo le cas échéant</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="lsblk&#10;&gt;NAME                   SIZE TYPE MOUNTPOINTS&#10;&gt;sda                     20G disk&#10;&gt;├─sda1                 487M part /boot&#10;&gt;└─sda2                19,5G part&#10;&gt;  ├─srv--deb01--vg-root  6,5G lvm  /&#10;&gt;  ├─srv--deb01--vg-var   2,6G lvm  /var&#10;&gt;  ├─srv--deb01--vg-swap  976M lvm  [SWAP]&#10;&gt;  ├─srv--deb01--vg-tmp   472M lvm  /tmp&#10;&gt;  └─srv--deb01--vg-home  9,1G lvm  /home&#10;free -h&#10;&gt;        total   utilisé   libre&#10;&gt;Mem:    1,9Gi   312Mi     1,4Gi&#10;&gt;Swap:   975Mi   0B        975Mi&#10;id&#10;&gt;uid=1000(user01) gid=1000(user01) groupes=1000(user01),24(cdrom),27(sudo)"></div>
+<div class="box note"><b>Ce que vous devez noter</b>Pour chaque machine installée : son nom, son adresse IP, le compte utilisateur créé et la méthode d'administration choisie (su ou sudo). Ces informations servent dans tous les cours suivants.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>netinst · DVD · Live</code><p>images d'installation</p></div><div><code>Ventoy · dd · sha256sum</code><p>clé USB, vérification</p></div><div><code>PXE · DHCP · TFTP</code><p>démarrage réseau</p></div><div><code>preseed · FAI · clonage</code><p>déploiement en nombre</p></div>
+<div><code>bridge · NAT</code><p>réseau de la VM</p></div><div><code>MBR/BIOS · GPT/UEFI</code><p>table de partitions</p></div><div><code>su - · sudo -i</code><p>devenir root</p></div><div><code>usermod -aG sudo</code><p>second administrateur</p></div>
+<div><code>/ + swap</code><p>partitions minimales</p></div><div><code>LVM</code><p>volumes redimensionnables</p></div><div><code>tasksel</code><p>rôle de la machine</p></div><div><code>GRUB</code><p>indispensable au démarrage</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de machines, d'utilisateurs, les tailles et sorties de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

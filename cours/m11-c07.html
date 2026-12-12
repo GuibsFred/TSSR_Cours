@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les structures de boucle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m11-c07',module:'Scripting Bash',chapter:'Cours 7',short:'Calcul avec expr et $(( )), boucles while, until, for, lecture de fichiers avec while read',quiz:[
+['Quelle écriture de expr est correcte pour multiplier 2 par 7 ?',['expr 2*7','expr 2 \\* 7','expr 2 x 7','expr (2*7)'],1,'Espaces autour de l’opérateur, et * protégé pour ne pas être remplacé par des noms de fichiers.'],
+['Quelle écriture moderne remplace i=$(expr $i + 1) ?',['i=i+1','((i++)) ou i=$((i + 1))','i=+1','let i+'],1,'$(( )) et (( )) sont internes à Bash, donc plus rapides qu’expr.'],
+['Quand une boucle while s’arrête-t-elle ?',['Quand la condition devient vraie','Quand la condition devient fausse (code de retour ≠ 0)','Après 10 tours','Jamais'],1,'while : tant que la condition est vraie.'],
+['Quelle est la différence entre while et until ?',['Aucune','until boucle tant que la condition est fausse, jusqu’à ce qu’elle devienne vraie','until ne boucle qu’une fois','until n’accepte pas [[ ]]'],1,'Le fonctionnement est identique, seule la condition est inversée.'],
+['Comment écrire une boucle infinie avec while ?',['while 1','while true ; do … done','while ; do … done','loop'],1,'« : » fait la même chose que true. On en sort avec break ou exit.'],
+['Que fait for f in *.log ; do … done ?',['Traite une seule fois la chaîne *.log','Traite chaque fichier .log du dossier courant','Affiche une erreur','Lit le contenu des fichiers'],1,'Le motif est développé par le shell avant la boucle.'],
+['Quelle variable définit les séparateurs utilisés pour découper une liste ?',['SEP','IFS','OFS','PS1'],1,'Par défaut : espace, tabulation et retour à la ligne.'],
+['Pourquoi utiliser while read plutôt que for pour lire un fichier ligne par ligne ?',['for est plus lent','for découpe aussi sur les espaces, while read traite chaque ligne et sépare ses champs','while read ne lit qu’une ligne','Aucune différence'],1,'read range chaque champ dans sa variable.'],
+['Avec cmd | while read l ; do n=$((n+1)) ; done, pourquoi n vaut-il 0 après la boucle ?',['Le calcul est faux','Le tube crée un sous-shell : la variable n’est pas transmise','read efface n','n est en lecture seule'],1,'Utilisez done < <(cmd) pour garder la boucle dans le shell courant.'],
+['Que fait continue dans une boucle ?',['Sort de la boucle','Passe directement au tour suivant','Relance le script','Met en pause'],1,'break, lui, sort de la boucle.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Scripting Bash · Cours 7</div>
+<h1>Les structures de boucle</h1>
+<p class="lead">Une boucle répète un bloc d'actions : tant qu'une condition est remplie, ou pour chaque élément d'une liste (fichiers d'un dossier, comptes à créer, lignes d'un fichier). Ce cours présente les calculs sur les entiers, nécessaires pour faire évoluer un compteur, puis les trois boucles du shell : <code>while</code>, <code>until</code> et <code>for</code>. Il se termine par la lecture d'un fichier ligne par ligne avec <code>while read</code>.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>effectuer des calculs avec <code>expr</code> et <code>$(( ))</code> ;</li>
+<li>répéter des actions avec <code>while</code> et <code>until</code> ;</li>
+<li>construire un menu avec une boucle infinie ;</li>
+<li>parcourir une liste ou des fichiers avec <code>for</code> ;</li>
+<li>traiter un fichier ligne par ligne et champ par champ avec <code>while read</code>.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principe" data-toc="Principe d'une boucle">
+<h2>Principe d'une boucle</h2>
+<p>Une <b>boucle</b> répète un bloc d'actions. Le nombre de répétitions est fixé soit par une <b>condition</b>, soit par une <b>liste</b> d'éléments à traiter. Quand c'est une condition, le bloc doit faire évoluer les variables qu'elle utilise : sinon la boucle ne s'arrête jamais.</p>
+<figure class="fig"><svg viewBox="0 0 760 240" role="img" aria-label="Organigramme d'une boucle de saisie">
+<defs><marker id="ar108" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="20" width="270" height="55" rx="8"/><text class="s-t" x="155" y="44">Afficher les choix</text><text class="s-m" x="155" y="63">O(ui), N(on) ou Q(uitter)</text>
+<rect class="s-box" x="20" y="105" width="270" height="45" rx="8"/><text class="s-mono" x="155" y="133">choix ← saisie</text>
+<path class="s-box" d="M155 170L265 205L155 240L45 205z" style="stroke:var(--ac);stroke-width:2"/><text class="s-m" x="155" y="203">choix = O, N</text><text class="s-m" x="155" y="219">ou Q ?</text>
+<rect class="s-box" x="470" y="180" width="270" height="50" rx="8"/><text class="s-t" x="605" y="210">Suite du script</text>
+<text class="s-m" x="365" y="198">oui</text><text class="s-m" x="345" y="110">non : on recommence</text></g>
+<path class="s-ln" d="M155 75L155 103" marker-end="url(#ar108)"/><path class="s-ln" d="M155 150L155 168" marker-end="url(#ar108)"/>
+<path class="s-ln" d="M265 205L468 205" marker-end="url(#ar108)"/>
+<path class="s-ln s-dash" d="M45 205L8 205L8 10L155 10L155 18" marker-end="url(#ar108)"/>
+</svg><figcaption><b>Figure 7.1</b> — Boucle de saisie : tant que la réponse n'est pas valide, on repose la question.</figcaption></figure>
+<p>Le shell propose trois boucles :</p>
+<table class="stack"><thead><tr><th>Boucle</th><th>Répète</th><th>Exemple d'usage</th></tr></thead><tbody>
+<tr><td data-l="Boucle"><code>while</code></td><td data-l="Répète"><b>tant que</b> la condition est vraie</td><td data-l="Usage">redemander une saisie, menu</td></tr>
+<tr><td data-l="Boucle"><code>until</code></td><td data-l="Répète"><b>jusqu'à ce que</b> la condition soit vraie</td><td data-l="Usage">attendre qu'un service réponde</td></tr>
+<tr><td data-l="Boucle"><code>for</code></td><td data-l="Répète">pour chaque élément d'une liste</td><td data-l="Usage">traiter des fichiers, des comptes</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="calcul" data-toc="Calcul sur les entiers">
+<h2>Calcul sur les entiers</h2>
+<p>Les variables du shell contiennent du texte : <code>i=$i+1</code> donne <samp>1+1</samp>, pas 2. Pour calculer, il faut une commande dédiée.</p>
+<h3>expr</h3>
+<p>Commande historique : chaque opérateur est entouré d'<b>espaces</b>, et <code>*</code> doit être protégé.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}expr 2 + 7&#10;&gt;9&#10;{user01@srv-deb01:~$}expr 2 \* 7&#10;&gt;14&#10;{user01@srv-deb01:~$}expr 17 / 5 ; expr 17 % 5&#10;&gt;3&#10;&gt;2&#10;{user01@srv-deb01:~$}i=4 ; i=$(expr $i + 1) ; echo $i&#10;&gt;5"></div>
+<h3>$(( )) et (( ))</h3>
+<p>Interne à Bash, plus rapide et plus lisible : pas besoin d'espaces, ni de <code>$</code> devant les variables, ni de protéger <code>*</code>.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}echo $(( 2 * 7 + 1 ))&#10;&gt;15&#10;{user01@srv-deb01:~$}i=4 ; i=$((i + 1)) ; echo $i&#10;&gt;5&#10;#incrémenter directement&#10;{user01@srv-deb01:~$}((i++)) ; ((total += i)) ; echo &quot;$i $total&quot;&#10;&gt;6 6&#10;{user01@srv-deb01:~$}let &quot;i = i * 2&quot; ; echo $i&#10;&gt;12"></div>
+<table class="stack"><thead><tr><th>Opérateur</th><th>Calcul</th></tr></thead><tbody>
+<tr><td data-l="Opérateur"><code>+ - * /</code></td><td data-l="Calcul">addition, soustraction, multiplication, division entière</td></tr>
+<tr><td data-l="Opérateur"><code>%</code></td><td data-l="Calcul">reste de la division (modulo)</td></tr>
+<tr><td data-l="Opérateur"><code>**</code></td><td data-l="Calcul">puissance</td></tr>
+<tr><td data-l="Opérateur"><code>++ -- += -=</code></td><td data-l="Calcul">incrémenter, décrémenter, ajouter, retirer</td></tr>
+</tbody></table>
+<div class="box note"><b>Entiers seulement</b>Bash ne calcule qu'avec des entiers : <code>$(( 7 / 2 ))</code> donne <samp>3</samp>. Pour des décimales, on utilise <code>bc</code> : <code>echo "scale=2; 7/2" | bc</code> affiche <samp>3.50</samp>.</div>
+</section>
+
+<section class="ch" id="while" data-toc="La boucle while">
+<h2>La boucle while</h2>
+<p><code>while</code> exécute la condition et, <b>tant que</b> son code de retour vaut 0, exécute le bloc d'actions. La condition est généralement un test, mais toute commande convient.</p>
+<div class="cmp"><div><b>Forme moderne</b><p><code>while CONDITION ; do</code><br>&nbsp;&nbsp;<code>ACTIONS</code><br><code>done</code></p></div><div><b>Forme classique</b><p><code>while CONDITION</code><br><code>do</code><br>&nbsp;&nbsp;<code>ACTIONS</code><br><code>done</code></p></div></div>
+<div class="cb" data-sh="bash" data-code="#imposer une saisie&#10;&gt;while [[ -z $nom ]] ; do&#10;&gt;    read -p &quot;Veuillez entrer votre nom : &quot; nom&#10;&gt;done&#10;&gt;echo &quot;Bonjour $nom&quot;&#10;#compteur&#10;&gt;i=1&#10;&gt;while (( i &lt;= 5 )) ; do&#10;&gt;    echo &quot;Tour $i&quot;&#10;&gt;    ((i++))&#10;&gt;done"></div>
+<h3>Boucle infinie et menu</h3>
+<p>Avec <code>true</code> (ou <code>:</code>) comme condition, la boucle ne s'arrête jamais d'elle-même : on en sort par <code>exit</code> ou <code>break</code>. C'est la structure habituelle d'un menu.</p>
+<div class="cb" data-sh="bash" data-code="&gt;while true ; do&#10;&gt;    echo &quot;===== Menu =====&quot;&#10;&gt;    echo &quot;1) Copier les fichiers&quot;&#10;&gt;    echo &quot;2) Restaurer les fichiers&quot;&#10;&gt;    echo &quot;q) Quitter&quot;&#10;&gt;    read -p &quot;Tapez 1, 2 ou q : &quot; choix&#10;&gt;    case $choix in&#10;&gt;        1) echo &quot;Copie des fichiers&quot; ;;&#10;&gt;        2) echo &quot;Restauration des fichiers&quot; ;;&#10;&gt;        q) clear ; exit 0 ;;&#10;&gt;        *) echo -e &quot;\e[41mSaisie incorrecte\e[0m&quot; ;;&#10;&gt;    esac&#10;&gt;done"></div>
+<div class="box danger"><b>Boucle sans fin involontaire</b>Si le bloc ne modifie jamais la condition (compteur oublié), le script tourne indéfiniment. Interrompez-le avec <kbd>Ctrl</kbd>+<kbd>C</kbd> et vérifiez que la variable testée évolue bien à chaque tour.</div>
+</section>
+
+<section class="ch" id="until" data-toc="La boucle until">
+<h2>La boucle until</h2>
+<p><code>until</code> fonctionne comme <code>while</code> avec une condition inversée : elle répète le bloc <b>jusqu'à ce que</b> la condition soit vraie. Une boucle infinie s'écrit avec <code>false</code>.</p>
+<div class="cb" data-sh="bash" data-code="&gt;until [[ -n $age ]] ; do&#10;&gt;    read -p &quot;Saisissez votre âge : &quot; age&#10;&gt;done&#10;#attendre qu'un serveur réponde, au plus 10 essais&#10;&gt;essai=1&#10;&gt;until ping -c 1 -W 1 srv-ad01 &amp;&gt;/dev/null || (( essai &gt; 10 )) ; do&#10;&gt;    echo &quot;Essai $essai : srv-ad01 ne répond pas&quot;&#10;&gt;    ((essai++))&#10;&gt;    sleep 5&#10;&gt;done"></div>
+<div class="box exemple"><b>Années bissextiles d'une période</b>Le script reçoit une année de début et une année de fin, puis examine chaque année de la période.<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;# bissextiles.sh &lt;annee_debut&gt; &lt;annee_fin&gt;&#10;&gt;[[ $# -ne 2 ]] &amp;&amp; { echo &quot;Usage : $0 &lt;annee_debut&gt; &lt;annee_fin&gt;&quot; ; exit 2 ; }&#10;&gt;annee=$1&#10;&gt;nb=0&#10;&gt;until (( annee &gt; $2 )) ; do&#10;&gt;    if (( annee % 4 == 0 &amp;&amp; annee % 100 != 0 || annee % 400 == 0 )) ; then&#10;&gt;        ((nb++))&#10;&gt;        liste=&quot;$liste $annee&quot;&#10;&gt;    fi&#10;&gt;    ((annee++))&#10;&gt;done&#10;&gt;echo &quot;$nb année(s) bissextile(s) :$liste&quot;&#10;{user01@srv-deb01:~$}./bissextiles.sh 2024 2032&#10;&gt;3 année(s) bissextile(s) : 2024 2028 2032"></div></div>
+</section>
+
+<section class="ch" id="for" data-toc="La boucle for">
+<h2>La boucle for</h2>
+<p><code>for</code> affecte tour à tour à une variable chaque valeur d'une liste, et exécute le bloc pour chacune.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}for valeur in &quot;petit exemple&quot; de &quot;boucle for&quot; ; do&#10;&gt;&gt; echo &quot;contenu de la variable : $valeur&quot;&#10;&gt;&gt; done&#10;&gt;contenu de la variable : petit exemple&#10;&gt;contenu de la variable : de&#10;&gt;contenu de la variable : boucle for"></div>
+<p>La liste est interprétée par le shell avant la boucle : elle peut venir d'un motif de fichiers, d'une substitution de commande, des paramètres du script ou d'une suite de nombres.</p>
+<table class="stack"><thead><tr><th>Liste</th><th>Valeurs parcourues</th></tr></thead><tbody>
+<tr><td data-l="Liste"><code>for f in *.log</code></td><td data-l="Valeurs">les fichiers .log du dossier courant</td></tr>
+<tr><td data-l="Liste"><code>for u in "$@"</code></td><td data-l="Valeurs">les paramètres du script</td></tr>
+<tr><td data-l="Liste"><code>for i in {1..10}</code></td><td data-l="Valeurs">1 à 10 (<code>{0..100..10}</code> : de 10 en 10)</td></tr>
+<tr><td data-l="Liste"><code>for i in $(seq 1 $n)</code></td><td data-l="Valeurs">1 à n, quand la borne est une variable</td></tr>
+<tr><td data-l="Liste"><code>for (( i=1; i&lt;=n; i++ ))</code></td><td data-l="Valeurs">forme arithmétique, comme en langage C</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#compresser les journaux d'un dossier&#10;&gt;for f in /var/log/outils/*.log ; do&#10;&gt;    [[ -f $f ]] || continue&#10;&gt;    gzip &quot;$f&quot; &amp;&amp; echo &quot;$f compressé&quot;&#10;&gt;done&#10;#compter les fichiers par extension&#10;&gt;for ext in txt pdf odt ; do&#10;&gt;    nb=$(ls &quot;$1&quot;/*.&quot;$ext&quot; 2&gt;/dev/null | wc -l)&#10;&gt;    (( nb &gt; 0 )) &amp;&amp; echo &quot;.$ext : $nb fichier(s)&quot;&#10;&gt;done&#10;#créer des comptes numérotés&#10;&gt;for (( i=1; i&lt;=3; i++ )) ; do&#10;&gt;    useradd -m &quot;user0$i&quot;&#10;&gt;done"></div>
+<h3>Le séparateur IFS</h3>
+<p>Pour découper une liste en valeurs, le shell utilise les caractères de la variable <code>IFS</code> (<i>Internal Field Separator</i>) : par défaut l'espace, la tabulation et le retour à la ligne.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}set | grep ^IFS&#10;&gt;IFS=$' \t\n'"></div>
+<div class="box danger"><b>for et les lignes de fichier</b><code>for ligne in $(cat fichier)</code> ne parcourt pas des lignes mais des <b>mots</b> : une ligne « Martin Jean » donne deux tours. Pour lire un fichier ligne par ligne, utilisez <code>while read</code>.</div>
+</section>
+
+<section class="ch" id="whileread" data-toc="Lire un fichier avec while read">
+<h2>Lire un fichier avec while read</h2>
+<p>Associer <code>while</code> et <code>read</code> permet de traiter un fichier, ou le résultat d'une commande, <b>ligne par ligne</b>, et de ranger chaque <b>champ</b> d'une ligne dans sa propre variable.</p>
+<div class="cmp"><div><b>for var in $(cat employes.txt)</b><p>Un tour par mot :<br><samp>martin</samp><br><samp>Jean</samp><br><samp>linux</samp><br><samp>durand</samp><br><samp>Sofia</samp><br><samp>windows</samp></p></div><div><b>while read nom prenom reste</b><p>Un tour par ligne, champs séparés :<br><samp>Jean martin</samp><br><samp>Sofia durand</samp></p></div></div>
+<div class="cb" data-sh="bash" data-code="&gt;while read nom prenom reste ; do&#10;&gt;    echo &quot;$prenom $nom&quot;&#10;&gt;done &lt; employes.txt"></div>
+<p>La variable <code>reste</code> n'est pas utilisée, mais elle reçoit la fin de chaque ligne : sans elle, <code>prenom</code> contiendrait aussi <samp>linux</samp>.</p>
+<h3>Changer de séparateur</h3>
+<p>Placer <code>IFS</code> devant <code>read</code> change le séparateur pour cette seule commande. C'est la méthode habituelle pour les fichiers à champs séparés par <code>:</code> comme <code>/etc/passwd</code>.</p>
+<div class="cb" data-sh="bash" data-code="&gt;while IFS=: read -r login x uid gid commentaire dossier shell ; do&#10;&gt;    (( uid &gt;= 1000 &amp;&amp; uid &lt; 65534 )) &amp;&amp; echo &quot;$login (UID $uid) : $dossier&quot;&#10;&gt;done &lt; /etc/passwd&#10;&gt;user01 (UID 1000) : /home/user01&#10;&gt;user02 (UID 1001) : /home/user02"></div>
+<h3>Lire le résultat d'une commande</h3>
+<p>Deux syntaxes permettent de donner à la boucle le résultat d'une commande :</p>
+<div class="cb" data-sh="bash" data-code="#substitution de processus : bien respecter l'espace entre &lt; et &lt;(&#10;&gt;while read nom prenom reste ; do&#10;&gt;    echo &quot;$prenom $nom&quot;&#10;&gt;done &lt; &lt;(sort employes.txt)&#10;#tube : plus lisible, mais la boucle tourne dans un sous-shell&#10;&gt;sort employes.txt | while read nom prenom reste ; do&#10;&gt;    echo &quot;$prenom $nom&quot;&#10;&gt;done"></div>
+<div class="box retiens"><b>Tube et variables</b>Avec le tube, la boucle s'exécute dans un <b>sous-shell</b> : un compteur incrémenté dans la boucle revient à sa valeur d'origine après <code>done</code>. Si vous avez besoin des variables après la boucle, utilisez <code>done &lt; &lt;(commande)</code>.</div>
+<h3>Une saisie clavier dans la boucle</h3>
+<p>Dans une boucle <code>while read</code>, l'entrée standard est le fichier lu : un second <code>read</code> lirait la ligne suivante au lieu du clavier. On le redirige depuis <code>/dev/tty</code>, le terminal.</p>
+<div class="cb" data-sh="bash" data-code="&gt;while read compte ; do&#10;&gt;    read -p &quot;Supprimer $compte (o/n) ? &quot; rep &lt;/dev/tty&#10;&gt;    [[ $rep = o ]] &amp;&amp; userdel -r &quot;$compte&quot;&#10;&gt;done &lt; comptes-a-supprimer.txt"></div>
+</section>
+
+<section class="ch" id="controle" data-toc="break et continue">
+<h2>break et continue</h2>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>break</code></td><td data-l="Effet">sort immédiatement de la boucle ; le script continue après <code>done</code></td></tr>
+<tr><td data-l="Commande"><code>continue</code></td><td data-l="Effet">abandonne le tour en cours et passe au suivant</td></tr>
+<tr><td data-l="Commande"><code>break 2</code></td><td data-l="Effet">sort de deux boucles imbriquées</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="&gt;while true ; do&#10;&gt;    read -p &quot;Nom du compte (vide pour terminer) : &quot; compte&#10;&gt;    [[ -z $compte ]] &amp;&amp; break&#10;&gt;    if id &quot;$compte&quot; &amp;&gt;/dev/null ; then&#10;&gt;        echo &quot;$compte existe déjà&quot;&#10;&gt;        continue&#10;&gt;    fi&#10;&gt;    useradd -m &quot;$compte&quot; &amp;&amp; echo &quot;$compte créé&quot;&#10;&gt;done&#10;&gt;echo &quot;Fin de la saisie&quot;"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>expr 2 \* 7</code><p>calcul historique</p></div><div><code>$(( a + b )) · ((i++))</code><p>calcul Bash</p></div><div><code>while cond ; do … done</code><p>tant que vrai</p></div><div><code>until cond ; do … done</code><p>jusqu'à ce que vrai</p></div>
+<div><code>while true</code><p>boucle infinie, menu</p></div><div><code>for x in liste</code><p>pour chaque élément</p></div><div><code>{1..10} · seq</code><p>suites de nombres</p></div><div><code>for (( i=1; i&lt;=n; i++ ))</code><p>forme arithmétique</p></div>
+<div><code>IFS</code><p>séparateurs de champs</p></div><div><code>while read a b ; do … done &lt; f</code><p>lire un fichier</p></div><div><code>done &lt; &lt;(cmd)</code><p>lire une commande</p></div><div><code>break · continue</code><p>sortir, tour suivant</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les comptes et fichiers utilisés dans les exemples sont fictifs.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'adressage IPv4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m01-c03',module:'Bases des réseaux',chapter:'Cours 3',short:'L’adressage IPv4',quiz:[
+['Combien de bits compte une adresse IPv4 ?',['16','32','64','128'],1,'32 bits, soit 4 octets écrits en notation décimale pointée.'],
+['Quelle est l’adresse de réseau de 192.168.10.100/24 ?',['192.168.10.1','192.168.10.0','192.168.0.0','192.168.10.255'],1,'Un ET logique avec 255.255.255.0 met le dernier octet à 0 : 192.168.10.0.'],
+['Quelle est l’adresse de diffusion de 192.168.10.100/24 ?',['192.168.10.254','192.168.255.255','192.168.10.255','255.255.255.255'],2,'Tous les bits d’hôte à 1 : 192.168.10.255.'],
+['Quel masque correspond à /26 ?',['255.255.255.192','255.255.255.224','255.255.255.128','255.255.192.0'],0,'26 bits à 1 : trois octets à 255, puis 11000000 = 192.'],
+['Combien d’hôtes peut-on adresser dans un /28 ?',['16','14','30','28'],1,'32 − 28 = 4 bits d’hôte : 2⁴ − 2 = 14 (on retire réseau et diffusion).'],
+['De quelle classe d’origine est l’adresse 130.45.2.8 ?',['A','B','C','D'],1,'Premier octet entre 128 et 191 : classe B.'],
+['Laquelle de ces adresses est privée ?',['172.32.1.1','172.20.5.4','192.169.1.1','11.0.0.1'],1,'La plage privée de 172 va de 172.16.0.0 à 172.31.255.255 (/12).'],
+['Un poste Windows affiche 169.254.37.12. Que faut-il soupçonner ?',['Une adresse publique mal configurée','Aucun serveur DHCP n’a répondu','Une attaque','Le poste est en IPv6'],1,'169.254.0.0/16 est la plage APIPA, auto-attribuée quand le DHCP ne répond pas.'],
+['On découpe 192.168.1.0/24 en /26. Combien de sous-réseaux obtient-on ?',['2','4','6','64'],1,'On emprunte 2 bits : 2² = 4 sous-réseaux de 62 hôtes.'],
+['À quel réseau appartient 172.16.45.200/22 ?',['172.16.44.0','172.16.45.0','172.16.40.0','172.16.0.0'],0,'/22 → masque 255.255.252.0, pas de 4 dans le 3e octet : blocs 40, 44, 48… 45 est dans le bloc 44.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Bases des réseaux · Cours 3</div>
+<h1>L'adressage IPv4</h1>
+<p class="lead">Une adresse IPv4 et un masque suffisent pour tout calculer : l'adresse du réseau, celle de diffusion, la plage des machines, le nombre de postes possibles. C'est le calcul que l'on refait sans cesse en administration réseau, pour configurer un poste, concevoir un plan d'adressage ou comprendre une panne.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 2 h</span><span>Calcul</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>décrire la structure d'une adresse IPv4 : partie réseau et partie hôte ;</li>
+<li>reconnaître les classes historiques et les adresses particulières ;</li>
+<li>calculer l'adresse de réseau, l'adresse de diffusion et la plage d'hôtes ;</li>
+<li>passer de la notation CIDR au masque décimal, et inversement ;</li>
+<li>distinguer adresses privées et publiques, et expliquer la NAT ;</li>
+<li>reconnaître une adresse APIPA et en tirer un diagnostic ;</li>
+<li>découper un réseau en sous-réseaux de taille égale ou variable.</li></ul></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="structure" data-toc="Structure d'une adresse IPv4">
+<h2>Structure d'une adresse IPv4</h2>
+
+<h3>32 bits en notation décimale pointée</h3>
+<p>Une adresse IPv4 compte <b>32 bits</b>, découpés en <b>4 octets</b>. Pour la lire facilement, on l'écrit en <b>notation décimale pointée</b> : quatre nombres de 0 à 255 séparés par des points. Il existe donc 2³² adresses, soit environ 4,3 milliards, un nombre devenu insuffisant (d'où IPv6, vu au cours 6).</p>
+<table class="stack"><thead><tr><th>Notation</th><th>Valeur</th></tr></thead><tbody>
+<tr><td data-l="Notation">Décimale pointée</td><td data-l="Valeur"><code>192.168.1.1</code></td></tr>
+<tr><td data-l="Notation">Binaire</td><td data-l="Valeur"><code>11000000.10101000.00000001.00000001</code></td></tr>
+</tbody></table>
+<p>Chaque octet se lit avec le tableau des puissances de 2 vu au cours précédent. Modifiez les bits ou tapez une adresse :</p>
+<div data-kit="bits"><script type="application/json">{"octets":4,"start":"192.168.1.1","presets":["192.168.1.1","10.0.0.1","172.16.0.1","255.255.255.0","255.255.240.0"]}</script></div>
+
+<h3>Partie réseau et partie hôte</h3>
+<p>Une adresse contient deux informations :</p>
+<div class="cmp">
+<div><h4>La partie réseau (ID réseau)</h4><p>Les bits de gauche. Identique pour toutes les machines du même réseau logique, comme le nom d'une rue.</p></div>
+<div><h4>La partie hôte (ID hôte)</h4><p>Les bits de droite. Unique pour chaque machine du réseau, comme le numéro dans la rue.</p></div>
+</div>
+<p>C'est le <b>masque de sous-réseau</b> qui indique où passe la frontière. Pour communiquer, une machine a donc besoin au minimum d'une <b>adresse IP</b> et d'un <b>masque</b>. Avec eux, elle calcule son <b>adresse de réseau</b> et son <b>adresse de diffusion</b>, et sait si un destinataire est sur le même réseau qu'elle (envoi direct) ou sur un autre (envoi à la <b>passerelle</b>).</p>
+
+<h3>Lire sa configuration</h3>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}ipconfig&#10;&gt;Carte Ethernet Ethernet0 :&#10;&gt;   Adresse IPv4. . . . . . . . . . . . . .: 192.168.10.100&#10;&gt;   Masque de sous-réseau. . . . . . . . . : 255.255.255.0&#10;&gt;   Passerelle par défaut. . . . . . . . . : 192.168.10.1"></div>
+<div class="cb" data-sh="bash" data-code="ip -4 -br addr&#10;&gt;lo      UNKNOWN  127.0.0.1/8&#10;&gt;ens33   UP       192.168.10.100/24"></div>
+<p>Windows affiche le masque en décimal, Linux sous forme de préfixe (<code>/24</code>) : les deux notations sont détaillées plus loin.</p>
+</section>
+
+<section class="ch" id="classes" data-toc="Les classes d'adresses">
+<h2>Les classes d'adresses</h2>
+
+<h3>Le découpage d'origine</h3>
+<p>À l'origine (1981), l'espace IPv4 était découpé en <b>classes</b>, reconnaissables au premier octet. La classe fixait la taille du réseau, c'est-à-dire un masque implicite.</p>
+<table class="stack"><thead><tr><th>Classe</th><th>1<sup>er</sup> octet</th><th>Bits de tête</th><th>Masque par défaut</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Classe"><b>A</b></td><td data-l="1er octet">0 à 127</td><td data-l="Bits de tête"><code>0…</code></td><td data-l="Masque">255.0.0.0 (/8)</td><td data-l="Usage">très grands réseaux : 126 réseaux de 16,7 millions d'hôtes · ex. 10.0.0.1</td></tr>
+<tr><td data-l="Classe"><b>B</b></td><td data-l="1er octet">128 à 191</td><td data-l="Bits de tête"><code>10…</code></td><td data-l="Masque">255.255.0.0 (/16)</td><td data-l="Usage">réseaux moyens : 65 534 hôtes · ex. 172.16.0.1</td></tr>
+<tr><td data-l="Classe"><b>C</b></td><td data-l="1er octet">192 à 223</td><td data-l="Bits de tête"><code>110…</code></td><td data-l="Masque">255.255.255.0 (/24)</td><td data-l="Usage">petits réseaux : 254 hôtes · ex. 192.168.1.1</td></tr>
+<tr><td data-l="Classe"><b>D</b></td><td data-l="1er octet">224 à 239</td><td data-l="Bits de tête"><code>1110…</code></td><td data-l="Masque">sans objet</td><td data-l="Usage">multidiffusion (multicast) · ex. 224.0.0.1</td></tr>
+<tr><td data-l="Classe"><b>E</b></td><td data-l="1er octet">240 à 255</td><td data-l="Bits de tête"><code>1111…</code></td><td data-l="Masque">sans objet</td><td data-l="Usage">réservée, expérimentale</td></tr>
+</tbody></table>
+<p>Pour reconnaître la classe, il suffit de regarder le premier nombre : 0-127 → A, 128-191 → B, 192-223 → C, 224-239 → D, 240-255 → E. Le réseau 127.0.0.0, bien que dans la plage A, est réservé à la boucle locale.</p>
+
+<h3>Pourquoi on ne les utilise plus</h3>
+<p>Les classes gaspillaient énormément d'adresses : une entreprise de 300 postes devait recevoir une classe B entière (65 534 adresses), car une classe C (254) était trop petite.</p>
+<div class="box retiens"><b>Les classes sont historiques</b>Depuis 1993, Internet fonctionne <b>sans classes</b> (CIDR) : c'est le masque, et lui seul, qui fixe la frontière réseau/hôte. Les classes restent utiles pour le vocabulaire et les examens, et Windows propose encore le masque « par défaut » de la classe quand on saisit une adresse.</div>
+</section>
+
+<section class="ch" id="calcul" data-toc="Calculer avec le masque">
+<h2>Calculer avec le masque</h2>
+
+<h3>Le masque et le ET logique</h3>
+<p>Le masque est une suite de 32 bits : des <b>1</b> contigus pour la partie réseau, puis des <b>0</b> pour la partie hôte. Pour trouver l'adresse du réseau, on fait un <b>ET logique</b> bit à bit entre l'adresse et le masque.</p>
+<table class="stack"><thead><tr><th>Bit d'adresse</th><th>Bit de masque</th><th>Résultat du ET</th></tr></thead><tbody>
+<tr><td data-l="Adresse">0</td><td data-l="Masque">0</td><td data-l="ET">0</td></tr>
+<tr><td data-l="Adresse">0</td><td data-l="Masque">1</td><td data-l="ET">0</td></tr>
+<tr><td data-l="Adresse">1</td><td data-l="Masque">0</td><td data-l="ET">0</td></tr>
+<tr><td data-l="Adresse">1</td><td data-l="Masque">1</td><td data-l="ET"><b>1</b></td></tr>
+</tbody></table>
+<p>Autrement dit : là où le masque vaut 1, on recopie l'adresse ; là où il vaut 0, on met 0. Les bits d'hôte sont donc effacés, il ne reste que le réseau.</p>
+<div class="cb" data-code="#192.168.10.100 avec le masque 255.255.255.0 (/24)&#10;&gt;adresse    11000000.10101000.00001010.01100100   192.168.10.100&#10;&gt;masque     11111111.11111111.11111111.00000000   255.255.255.0&#10;&gt;ET logique 11000000.10101000.00001010.00000000   192.168.10.0    réseau&#10;#bits d'hôte tous à 1 :&#10;&gt;diffusion  11000000.10101000.00001010.11111111   192.168.10.255"></div>
+
+<h3>Les adresses d'un réseau</h3>
+<table class="stack"><thead><tr><th>Adresse</th><th>Règle</th><th>Exemple /24</th></tr></thead><tbody>
+<tr><td data-l="Adresse"><b>Réseau</b></td><td data-l="Règle">tous les bits d'hôte à 0 ; désigne le réseau lui-même, ne s'attribue pas</td><td data-l="Exemple">192.168.10.0</td></tr>
+<tr><td data-l="Adresse"><b>Diffusion</b> (broadcast)</td><td data-l="Règle">tous les bits d'hôte à 1 ; reçue par toutes les machines du réseau, ne s'attribue pas</td><td data-l="Exemple">192.168.10.255</td></tr>
+<tr><td data-l="Adresse">Première utilisable</td><td data-l="Règle">réseau + 1 ; souvent la passerelle, par convention</td><td data-l="Exemple">192.168.10.1</td></tr>
+<tr><td data-l="Adresse">Dernière utilisable</td><td data-l="Règle">diffusion − 1</td><td data-l="Exemple">192.168.10.254</td></tr>
+<tr><td data-l="Adresse">Nombre d'hôtes</td><td data-l="Règle">avec h bits d'hôte : 2ʰ adresses, dont <b>2ʰ − 2</b> attribuables</td><td data-l="Exemple">2⁸ − 2 = 254</td></tr>
+</tbody></table>
+
+<h3>Un exemple moins évident : 172.25.192.0/20</h3>
+<p>Un /20 donne 16 bits réseau dans les deux premiers octets, plus 4 bits dans le troisième. Le masque vaut 255.255.<b>240</b>.0 et la frontière tombe <b>au milieu</b> du troisième octet :</p>
+<div class="cb" data-code="&gt;adresse    10101100.00011001.1100 0000.00000000   172.25.192.0&#10;&gt;masque     11111111.11111111.1111 0000.00000000   255.255.240.0&#10;&gt;réseau     10101100.00011001.1100 0000.00000000   172.25.192.0&#10;&gt;diffusion  10101100.00011001.1100 1111.11111111   172.25.207.255&#10;#12 bits d'hôte : 2^12 − 2 = 4 094 hôtes, de 172.25.192.1 à 172.25.207.254"></div>
+<div class="box exemple"><b>Méthode complète, en cinq étapes</b>1. Convertir l'adresse et le masque en binaire. 2. Faire le ET logique : adresse de réseau. 3. Mettre les bits d'hôte à 1 : adresse de diffusion. 4. Plage d'hôtes : réseau + 1 à diffusion − 1. 5. Nombre d'hôtes : 2ʰ − 2.</div>
+<p>Pour vérifier vos calculs, saisissez une adresse suivie de <code>/préfixe</code> ou d'un masque (<code>10.1.2.3/255.255.0.0</code>), ou déplacez le curseur :</p>
+<div data-kit="ipcalc"><script type="application/json">{"examples":["192.168.10.100/24","172.25.192.0/20"],"presets":["192.168.10.100/24","172.25.192.0/20","10.12.40.7/8","192.168.1.77/26","169.254.37.12/16","203.0.113.9/30"]}</script></div>
+</section>
+
+<section class="ch" id="cidr" data-toc="La notation CIDR">
+<h2>La notation CIDR</h2>
+
+<h3>Le préfixe</h3>
+<p><b>CIDR</b> (<i>Classless Inter-Domain Routing</i>) écrit le masque sous forme de <b>préfixe</b> : une barre oblique suivie du nombre de bits à 1. <code>192.168.1.0/24</code> signifie « les 24 premiers bits identifient le réseau, les 8 autres les hôtes ». Surtout, CIDR permet des réseaux de <b>n'importe quelle taille</b> : une entreprise peut recevoir un /28 ou un /29, au plus près de ses besoins.</p>
+
+<h3>Convertir masque et préfixe</h3>
+<div class="cmp">
+<div><h4>Masque → préfixe</h4><p>Écrire le masque en binaire et <b>compter les 1</b>.<br>255.255.255.192 = 8 + 8 + 8 + 2 = <b>/26</b>.</p></div>
+<div><h4>Préfixe → masque</h4><p>Écrire n bits à 1, compléter par des 0 jusqu'à 32, découper en octets et convertir.<br>/20 = 11111111.11111111.11110000.00000000 = <b>255.255.240.0</b>.</p></div>
+</div>
+
+<h3>La table de référence</h3>
+<table class="stack"><thead><tr><th>CIDR</th><th>Masque</th><th>Bits d'hôte</th><th>Adresses</th><th>Hôtes utilisables</th></tr></thead><tbody>
+<tr><td data-l="CIDR"><code>/8</code></td><td data-l="Masque">255.0.0.0</td><td data-l="Bits d'hôte">24</td><td data-l="Adresses">16 777 216</td><td data-l="Hôtes">16 777 214</td></tr>
+<tr><td data-l="CIDR"><code>/16</code></td><td data-l="Masque">255.255.0.0</td><td data-l="Bits d'hôte">16</td><td data-l="Adresses">65 536</td><td data-l="Hôtes">65 534</td></tr>
+<tr><td data-l="CIDR"><code>/20</code></td><td data-l="Masque">255.255.240.0</td><td data-l="Bits d'hôte">12</td><td data-l="Adresses">4 096</td><td data-l="Hôtes">4 094</td></tr>
+<tr><td data-l="CIDR"><code>/22</code></td><td data-l="Masque">255.255.252.0</td><td data-l="Bits d'hôte">10</td><td data-l="Adresses">1 024</td><td data-l="Hôtes">1 022</td></tr>
+<tr><td data-l="CIDR"><code>/24</code></td><td data-l="Masque">255.255.255.0</td><td data-l="Bits d'hôte">8</td><td data-l="Adresses">256</td><td data-l="Hôtes">254</td></tr>
+<tr><td data-l="CIDR"><code>/25</code></td><td data-l="Masque">255.255.255.128</td><td data-l="Bits d'hôte">7</td><td data-l="Adresses">128</td><td data-l="Hôtes">126</td></tr>
+<tr><td data-l="CIDR"><code>/26</code></td><td data-l="Masque">255.255.255.192</td><td data-l="Bits d'hôte">6</td><td data-l="Adresses">64</td><td data-l="Hôtes">62</td></tr>
+<tr><td data-l="CIDR"><code>/27</code></td><td data-l="Masque">255.255.255.224</td><td data-l="Bits d'hôte">5</td><td data-l="Adresses">32</td><td data-l="Hôtes">30</td></tr>
+<tr><td data-l="CIDR"><code>/28</code></td><td data-l="Masque">255.255.255.240</td><td data-l="Bits d'hôte">4</td><td data-l="Adresses">16</td><td data-l="Hôtes">14</td></tr>
+<tr><td data-l="CIDR"><code>/29</code></td><td data-l="Masque">255.255.255.248</td><td data-l="Bits d'hôte">3</td><td data-l="Adresses">8</td><td data-l="Hôtes">6</td></tr>
+<tr><td data-l="CIDR"><code>/30</code></td><td data-l="Masque">255.255.255.252</td><td data-l="Bits d'hôte">2</td><td data-l="Adresses">4</td><td data-l="Hôtes">2 (liaison entre deux routeurs)</td></tr>
+<tr><td data-l="CIDR"><code>/32</code></td><td data-l="Masque">255.255.255.255</td><td data-l="Bits d'hôte">0</td><td data-l="Adresses">1</td><td data-l="Hôtes">une seule machine (règles de pare-feu, routes)</td></tr>
+</tbody></table>
+<div data-kit="verif"><script type="application/json">{"q":"Quel préfixe correspond au masque 255.255.255.224 ?","o":["/26","/27","/28"],"a":1,"e":"224 = 11100000 : 3 bits à 1 dans le dernier octet, donc 24 + 3 = /27."}</script></div>
+</section>
+
+<section class="ch" id="speciales" data-toc="Adresses privées et particulières">
+<h2>Adresses privées et particulières</h2>
+
+<h3>Les plages privées (RFC 1918)</h3>
+<p>Trois plages sont réservées aux réseaux internes. Elles ne sont <b>pas routées sur Internet</b> : chaque entreprise ou foyer peut les réutiliser librement, ce qui économise les adresses publiques.</p>
+<table class="stack"><thead><tr><th>Plage</th><th>Préfixe</th><th>Adresses</th><th>Usage typique</th></tr></thead><tbody>
+<tr><td data-l="Plage"><code>10.0.0.0 – 10.255.255.255</code></td><td data-l="Préfixe">10.0.0.0/8</td><td data-l="Adresses">16 777 216</td><td data-l="Usage">grandes entreprises, nombreux sous-réseaux</td></tr>
+<tr><td data-l="Plage"><code>172.16.0.0 – 172.31.255.255</code></td><td data-l="Préfixe">172.16.0.0/12</td><td data-l="Adresses">1 048 576</td><td data-l="Usage">réseaux moyens, conteneurs Docker</td></tr>
+<tr><td data-l="Plage"><code>192.168.0.0 – 192.168.255.255</code></td><td data-l="Préfixe">192.168.0.0/16</td><td data-l="Adresses">65 536</td><td data-l="Usage">box domestiques, petites structures</td></tr>
+</tbody></table>
+<div class="box danger"><b>Piège classique</b>172.32.0.1 et 192.169.0.1 ne sont <b>pas</b> privées : la plage 172 s'arrête à 172.31, et seule 192.168 est privée.</div>
+
+<h3>La traduction d'adresses (NAT)</h3>
+<p>Pour sortir sur Internet, le routeur pratique la <b>NAT</b> (<i>Network Address Translation</i>) : il remplace l'adresse privée de la machine par sa propre adresse publique, et mémorise la correspondance pour renvoyer les réponses au bon poste.</p>
+<figure class="fig"><svg viewBox="0 0 680 170" role="img" aria-label="Traduction d'adresses NAT entre réseau privé et Internet">
+<defs><marker id="ar25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="20" width="150" height="40" rx="8"/><text class="s-t" x="95" y="38" text-anchor="middle">PC</text><text class="s-mono" x="95" y="54" text-anchor="middle">192.168.1.20</text>
+<rect class="s-box" x="20" y="100" width="150" height="40" rx="8"/><text class="s-t" x="95" y="118" text-anchor="middle">Smartphone</text><text class="s-mono" x="95" y="134" text-anchor="middle">192.168.1.31</text>
+<rect class="s-box" x="260" y="50" width="160" height="60" rx="8" style="stroke:var(--ac)"/><text class="s-t" x="340" y="74" text-anchor="middle">Routeur NAT</text><text class="s-m" x="340" y="92" text-anchor="middle">LAN 192.168.1.1</text><text class="s-m" x="340" y="106" text-anchor="middle">WAN 203.0.113.45</text>
+<rect class="s-box" x="510" y="50" width="150" height="60" rx="30"/><text class="s-t" x="585" y="85" text-anchor="middle">Internet</text>
+<g class="s-ac" marker-end="url(#ar25)"><path class="s-ln" d="M170 40L258 70"/></g><g class="s-ac" marker-end="url(#ar25)"><path class="s-ln" d="M170 120L258 92"/></g><g class="s-ac" marker-end="url(#ar25)"><path class="s-ln" d="M420 80H508"/></g>
+<text class="s-m" x="20" y="164">Adresses privées à gauche · une seule adresse publique vue d'Internet</text>
+</svg><figcaption><b>Figure 5.1</b> — La NAT partage une adresse publique entre tous les appareils du réseau.</figcaption></figure>
+<p>Avantages : économie d'adresses publiques, et machines internes non joignables directement depuis Internet. Limite : pour publier un service interne (un serveur web), il faut configurer une redirection de port ou une DMZ. La NAT est approfondie dans le module « Infrastructures réseau ».</p>
+
+<h3>APIPA : l'adresse de secours</h3>
+<p>Une machine réglée pour obtenir son adresse automatiquement (DHCP) et qui ne reçoit aucune réponse s'attribue elle-même une adresse <b>APIPA</b> (<i>Automatic Private IP Addressing</i>, RFC 3927) :</p>
+<ol class="steps">
+<li>elle choisit au hasard une adresse dans <code>169.254.0.0/16</code> (masque 255.255.0.0) ;</li>
+<li>elle vérifie par une requête ARP qu'aucune autre machine ne l'utilise ;</li>
+<li>si l'adresse est libre, elle la garde ; sinon elle en essaie une autre.</li>
+</ol>
+<p>Les machines en APIPA communiquent entre elles sur le réseau local, mais <b>sans passerelle</b> : pas d'Internet, pas d'autre réseau.</p>
+<div class="box danger"><b>Diagnostic</b>Un poste en <code>169.254.x.x</code> n'est pas « mal configuré » : il est réglé en DHCP mais n'a reçu aucune réponse. On vérifie dans l'ordre le câble ou le Wi-Fi, le VLAN du port, puis le serveur DHCP. <code>ipconfig /renew</code> relance la demande.</div>
+
+<h3>Les autres adresses à reconnaître</h3>
+<table class="stack"><thead><tr><th>Adresse</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Adresse"><code>127.0.0.0/8</code></td><td data-l="Rôle"><b>boucle locale</b> (localhost, en général 127.0.0.1) : la machine elle-même. Sert à tester la pile réseau et à joindre un service local ; ne sort jamais sur le câble.</td></tr>
+<tr><td data-l="Adresse"><code>0.0.0.0</code></td><td data-l="Rôle">« adresse inconnue » : source d'un client DHCP qui n'a pas encore d'adresse. <code>0.0.0.0/0</code> désigne la route par défaut ; un service qui écoute sur 0.0.0.0 écoute sur toutes les interfaces.</td></tr>
+<tr><td data-l="Adresse"><code>255.255.255.255</code></td><td data-l="Rôle"><b>diffusion limitée</b> : toutes les machines du réseau local, sans jamais franchir un routeur (requête DHCP Discover).</td></tr>
+<tr><td data-l="Adresse"><code>224.0.0.0/4</code></td><td data-l="Rôle"><b>multicast</b> : un émetteur, plusieurs destinataires abonnés (protocoles de routage, diffusion vidéo).</td></tr>
+<tr><td data-l="Adresse"><code>100.64.0.0/10</code></td><td data-l="Rôle">plage partagée des opérateurs (CGNAT), quand le fournisseur d'accès partage une adresse publique entre plusieurs clients.</td></tr>
+<tr><td data-l="Adresse"><code>192.0.2.0/24</code>, <code>198.51.100.0/24</code>, <code>203.0.113.0/24</code></td><td data-l="Rôle">réservées à la <b>documentation</b> et aux exemples.</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="sousreseaux" data-toc="Découper en sous-réseaux">
+<h2>Découper en sous-réseaux</h2>
+
+<h3>Pourquoi découper</h3>
+<p>Découper un réseau (<i>subnetting</i>), c'est <b>emprunter des bits</b> à la partie hôte pour créer plusieurs réseaux plus petits. Trois intérêts :</p>
+<ul>
+<li><b>Performances</b> : chaque sous-réseau est un domaine de diffusion plus petit, donc moins de trafic de broadcast ;</li>
+<li><b>Sécurité</b> : on sépare postes, serveurs, imprimantes, invités, et on filtre les flux entre eux ;</li>
+<li><b>Économie</b> : chaque sous-réseau a la taille dont il a besoin.</li>
+</ul>
+<div class="box retiens"><b>Les deux formules</b>Avec <b>n</b> bits empruntés : <b>2ⁿ</b> sous-réseaux. Avec <b>h</b> bits d'hôte restants : <b>2ʰ − 2</b> hôtes par sous-réseau.</div>
+
+<h3>Exemple : un /24 en quatre /26</h3>
+<p>192.168.1.0/24 découpé en /26 : on emprunte 2 bits, soit 2² = 4 sous-réseaux. Il reste 6 bits d'hôte, soit 2⁶ − 2 = 62 hôtes chacun.</p>
+<figure class="fig"><svg viewBox="0 0 680 150" role="img" aria-label="Le réseau 192.168.1.0/24 découpé en quatre /26">
+<rect class="s-box" x="20" y="14" width="640" height="34" rx="6"/><text class="s-t" x="340" y="36" text-anchor="middle">192.168.1.0/24 · 256 adresses</text>
+<rect class="s-box" x="20" y="62" width="155" height="74" rx="6" style="stroke:var(--ac)"/><text class="s-mono" x="97" y="84" text-anchor="middle">.0/26</text><text class="s-m" x="97" y="104" text-anchor="middle">hôtes .1 à .62</text><text class="s-m" x="97" y="122" text-anchor="middle">diffusion .63</text>
+<rect class="s-box" x="181" y="62" width="155" height="74" rx="6" style="stroke:var(--ac)"/><text class="s-mono" x="258" y="84" text-anchor="middle">.64/26</text><text class="s-m" x="258" y="104" text-anchor="middle">hôtes .65 à .126</text><text class="s-m" x="258" y="122" text-anchor="middle">diffusion .127</text>
+<rect class="s-box" x="342" y="62" width="155" height="74" rx="6" style="stroke:var(--ac)"/><text class="s-mono" x="419" y="84" text-anchor="middle">.128/26</text><text class="s-m" x="419" y="104" text-anchor="middle">hôtes .129 à .190</text><text class="s-m" x="419" y="122" text-anchor="middle">diffusion .191</text>
+<rect class="s-box" x="503" y="62" width="157" height="74" rx="6" style="stroke:var(--ac)"/><text class="s-mono" x="581" y="84" text-anchor="middle">.192/26</text><text class="s-m" x="581" y="104" text-anchor="middle">hôtes .193 à .254</text><text class="s-m" x="581" y="122" text-anchor="middle">diffusion .255</text>
+</svg><figcaption><b>Figure 6.1</b> — Quatre sous-réseaux de 64 adresses, dont 62 utilisables.</figcaption></figure>
+<p>Avec un /25, on aurait obtenu deux sous-réseaux : 192.168.1.0/25 (de .0 à .127) et 192.168.1.128/25 (de .128 à .255).</p>
+
+<h3>La méthode rapide : le pas</h3>
+<p>Dans l'octet où passe la frontière, le <b>pas</b> (taille d'un bloc) vaut <b>256 − valeur du masque</b> dans cet octet. Les sous-réseaux commencent à chaque multiple du pas.</p>
+<ol class="steps">
+<li><b>Trouver l'octet utile</b> : celui du masque qui n'est ni 255 ni 0. Pour 192.168.1.77/26, le masque est 255.255.255.192 : c'est le 4e octet.</li>
+<li><b>Calculer le pas</b> : 256 − 192 = 64. Les sous-réseaux commencent à 0, 64, 128, 192.</li>
+<li><b>Situer l'adresse</b> : 77 est entre 64 et 128, l'adresse appartient au réseau <b>192.168.1.64</b>.</li>
+<li><b>En déduire le reste</b> : diffusion = début du bloc suivant − 1 = <b>192.168.1.127</b> ; hôtes de .65 à .126.</li>
+</ol>
+<div class="box exemple"><b>Exemple sur le 3e octet : 172.16.45.200/22</b>Masque 255.255.252.0 ; le pas vaut 256 − 252 = 4 dans le 3e octet. Les blocs commencent à 40, 44, 48… 45 est dans le bloc 44 : réseau <b>172.16.44.0</b>, diffusion <b>172.16.47.255</b>, hôtes de 172.16.44.1 à 172.16.47.254.</div>
+<div data-kit="verif"><script type="application/json">{"q":"On découpe 10.0.0.0/16 en /20. Combien de sous-réseaux obtient-on ?","o":["4","16","4 094"],"a":1,"e":"On emprunte 20 − 16 = 4 bits : 2⁴ = 16 sous-réseaux, de 4 094 hôtes chacun."}</script></div>
+
+<h3>Des sous-réseaux de tailles différentes (VLSM)</h3>
+<p>Le découpage à masque variable (<b>VLSM</b>, <i>Variable Length Subnet Mask</i>) donne à chaque sous-réseau la taille dont il a besoin. On place toujours <b>les plus grands en premier</b>, pour que chaque bloc commence sur un multiple de sa taille.</p>
+<div class="box exemple"><b>Exemple : 192.168.1.0/24 pour 100 postes, 50 téléphones, 20 imprimantes et une liaison entre deux routeurs</b>
+<table class="stack"><thead><tr><th>Besoin</th><th>Taille choisie</th><th>Sous-réseau</th><th>Plage d'hôtes</th></tr></thead><tbody>
+<tr><td data-l="Besoin">100 postes</td><td data-l="Taille">/25 (126 hôtes)</td><td data-l="Sous-réseau">192.168.1.0/25</td><td data-l="Plage">.1 à .126</td></tr>
+<tr><td data-l="Besoin">50 téléphones</td><td data-l="Taille">/26 (62 hôtes)</td><td data-l="Sous-réseau">192.168.1.128/26</td><td data-l="Plage">.129 à .190</td></tr>
+<tr><td data-l="Besoin">20 imprimantes</td><td data-l="Taille">/27 (30 hôtes)</td><td data-l="Sous-réseau">192.168.1.192/27</td><td data-l="Plage">.193 à .222</td></tr>
+<tr><td data-l="Besoin">liaison routeurs</td><td data-l="Taille">/30 (2 hôtes)</td><td data-l="Sous-réseau">192.168.1.224/30</td><td data-l="Plage">.225 et .226</td></tr>
+</tbody></table>
+<p style="margin:6px 0 0">Il reste de la place de 192.168.1.228 à 192.168.1.255 pour des besoins futurs.</p></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>32 bits</code><p>4 octets, réseau + hôte</p></div>
+<div><code>adresse ET masque</code><p>= adresse de réseau</p></div>
+<div><code>hôtes à 1</code><p>adresse de diffusion</p></div>
+<div><code>2ʰ − 2</code><p>hôtes utilisables</p></div>
+<div><code>/24 = 255.255.255.0</code><p>préfixe CIDR</p></div>
+<div><code>10 · 172.16-31 · 192.168</code><p>plages privées, NAT pour sortir</p></div>
+<div><code>169.254.x.x</code><p>APIPA : aucun DHCP n'a répondu</p></div>
+<div><code>256 − masque</code><p>le pas des sous-réseaux</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les adresses de ce cours sont des exemples ; 203.0.113.0/24 est une plage réservée à la documentation.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

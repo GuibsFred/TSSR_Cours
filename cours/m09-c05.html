@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNS résolveur avec BIND</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m09-c05',module:'Services réseau Linux',chapter:'Cours 5',short:'Résolveur complet, redirecteurs, BIND, ACL de récursion, dig, rndc',quiz:[
+['Comment lit-on un nom de domaine pour descendre l’arborescence DNS ?',['De gauche à droite','De droite à gauche, en partant de la racine','Dans le désordre','Uniquement le premier mot'],1,'www.exemple.fr. : racine, puis fr., puis exemple.fr., puis l’hôte www.'],
+['Qu’est-ce qu’un résolveur complet ?',['Un serveur qui fait autorité sur une zone','Un serveur qui répond aux clients pour tout domaine en interrogeant les autres serveurs','Un client DNS','Un serveur racine'],1,'Il n’est la source d’aucun domaine.'],
+['Quel fichier de BIND contient les options générales (récursion, redirecteurs) ?',['/etc/bind/named.conf.local','/etc/bind/named.conf.options','/etc/resolv.conf','/etc/bind/db.root'],1,'named.conf.local reçoit les zones ; named.conf.default-zones les zones par défaut.'],
+['Où BIND trouve-t-il la liste des serveurs racines ?',['Sur Internet à chaque requête','Dans le fichier d’indications racine chargé par named.conf.default-zones','Dans /etc/hosts','Il n’en a pas besoin'],1,'Sous Debian : /usr/share/dns/root.hints.'],
+['Pourquoi limiter allow-recursion aux réseaux internes ?',['Pour aller plus vite','Un résolveur ouvert à tous peut servir à des attaques par amplification','C’est obligatoire pour démarrer','Pour le DHCP'],1,'On crée une ACL des réseaux de l’entreprise.'],
+['Que change « forward only » par rapport à « forward first » ?',['Rien','Avec only, si les redirecteurs ne répondent pas, BIND n’essaie pas la racine','Only désactive le cache','First est interdit'],1,'Avec first (défaut), BIND se rabat sur une résolution itérative.'],
+['Comment déclarer un redirecteur conditionnel pour filiale.lan dans BIND ?',['forwarders dans options','zone "filiale.lan" { type forward; forwarders { 10.50.0.10; }; };','Une ligne dans resolv.conf','Un enregistrement CNAME'],1,'Il se place dans named.conf.local.'],
+['Quelle commande vérifie la syntaxe de la configuration de BIND ?',['named-checkconf','rndc status','dig','bind -t'],0,'Sans message, la configuration est valide.'],
+['Quelle commande vide le cache du serveur BIND ?',['rndc reload','rndc flush','ipconfig /flushdns','systemctl stop named'],1,'rndc reload relit la configuration et les zones.'],
+['Quelle commande montre le chemin complet de la résolution depuis la racine ?',['dig +short','dig +trace www.exemple.fr','host -a','ping'],1,'Elle effectue elle-même les requêtes itératives et affiche chaque étape.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services réseau Linux · Cours 5</div>
+<h1>DNS résolveur avec BIND</h1>
+<p class="lead">Chaque poste interroge sans cesse un serveur DNS pour trouver les adresses des sites et des serveurs. Dans une entreprise, ce serveur est un résolveur interne, qui interroge Internet à la place des postes et garde les réponses en cache. Ce cours rappelle le fonctionnement de la résolution, puis met en place un résolveur avec BIND sous Debian, le restreint aux réseaux internes et le teste.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>lire un nom de domaine et situer résolveur et serveur faisant autorité ;</li>
+<li>décrire la résolution itérative, les redirecteurs et le cache ;</li>
+<li>repérer les fichiers de configuration de BIND ;</li>
+<li>configurer un résolveur restreint aux réseaux internes ;</li>
+<li>ajouter des redirecteurs généraux et conditionnels ;</li>
+<li>tester avec <code>dig</code> et piloter BIND avec <code>rndc</code>.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="rappels" data-toc="Rappels sur le DNS">
+<h2>Rappels sur le DNS</h2>
+<p>Le DNS, protocole normalisé par l'IETF, fait correspondre un nom pleinement qualifié (FQDN) et une adresse IP, dans les deux sens, et indique notamment les serveurs de messagerie d'un domaine. Son espace de noms est une arborescence dont le séparateur de niveaux est le point.</p>
+<figure class="fig"><svg viewBox="0 0 760 130" role="img" aria-label="Lecture d'un FQDN">
+<g text-anchor="middle">
+<text class="s-t s-mono" x="380" y="50" style="font-size:26px">www . exemple . fr .</text>
+<text class="s-m" x="262" y="90">hôte</text><text class="s-m" x="372" y="90">domaine</text><text class="s-m" x="460" y="90">TLD</text><text class="s-m" x="512" y="90">racine</text>
+<text class="s-m" x="380" y="120">lecture de droite à gauche pour descendre l'arborescence</text>
+</g>
+</svg><figcaption><b>Figure 1.1</b> — Les niveaux d'un nom pleinement qualifié.</figcaption></figure>
+<p>Les domaines de premier niveau (TLD : <code>fr</code>, <code>com</code>, <code>bzh</code>…) sont coordonnés par l'IANA. Une entreprise utilise souvent deux espaces : un nom <b>public</b> (<code>entreprise.fr</code>) pour ses services sur Internet, et un nom <b>interne</b> pour ses ressources privées, de préférence un sous-domaine du nom public (<code>int.entreprise.fr</code>) plutôt qu'un suffixe inventé.</p>
+<div class="cmp"><div><h4>Résolveur complet</h4><p>Répond aux requêtes des clients pour <b>n'importe quel domaine</b>, en interrogeant les autres serveurs. Il n'est la source d'aucun domaine. Objet de ce cours.</p></div><div><h4>Serveur faisant autorité</h4><p>Source d'information pour un ou plusieurs domaines précis : il héberge leurs zones. Objet du cours 7.</p></div></div>
+</section>
+
+<section class="ch" id="fonctionnement" data-toc="Le fonctionnement d'un résolveur">
+<h2>Le fonctionnement d'un résolveur</h2>
+<p>Le client envoie une requête <b>récursive</b> à son résolveur : il attend une réponse complète. Le résolveur, s'il ne connaît pas la réponse, envoie des requêtes <b>itératives</b> successivement aux serveurs racines, aux serveurs du TLD, puis aux serveurs faisant autorité sur le domaine.</p>
+<figure class="fig"><svg viewBox="0 0 760 250" role="img" aria-label="Décision du résolveur">
+<defs><marker id="ar99" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="95" width="130" height="56" rx="8"/><text class="s-t" x="85" y="120">requête</text><text class="s-m" x="85" y="138">du client</text>
+<rect class="s-box" x="200" y="95" width="130" height="56" rx="8"/><text class="s-t" x="265" y="120">en cache ?</text><text class="s-m" x="265" y="138">oui : réponse</text>
+<rect class="s-box" x="380" y="20" width="170" height="56" rx="8"/><text class="s-t" x="465" y="45">redirecteur</text><text class="s-m" x="465" y="63">conditionnel ?</text>
+<rect class="s-box" x="380" y="95" width="170" height="56" rx="8"/><text class="s-t" x="465" y="120">redirecteur</text><text class="s-m" x="465" y="138">général ?</text>
+<rect class="s-box" x="380" y="170" width="170" height="56" rx="8"/><text class="s-t" x="465" y="195">résolution itérative</text><text class="s-m" x="465" y="213">racine › TLD › domaine</text>
+<rect class="s-box" x="600" y="95" width="150" height="56" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="675" y="120">réponse</text><text class="s-m" x="675" y="138">mise en cache (TTL)</text>
+</g>
+<path class="s-ln" d="M150 123L198 123" marker-end="url(#ar99)"/><path class="s-ln" d="M330 110L378 52" marker-end="url(#ar99)"/><path class="s-ln" d="M330 123L378 123" marker-end="url(#ar99)"/><path class="s-ln" d="M330 136L378 195" marker-end="url(#ar99)"/>
+<path class="s-ln" d="M550 48L598 110" marker-end="url(#ar99)"/><path class="s-ln" d="M550 123L598 123" marker-end="url(#ar99)"/><path class="s-ln" d="M550 198L598 136" marker-end="url(#ar99)"/>
+</svg><figcaption><b>Figure 2.1</b> — Le cheminement d'une requête dans un résolveur.</figcaption></figure>
+<table class="stack"><thead><tr><th>Mécanisme</th><th>Principe</th></tr></thead><tbody>
+<tr><td data-l="Mécanisme"><b>Redirecteur inconditionnel</b></td><td data-l="Principe">le résolveur confie <b>toutes</b> ses requêtes, en récursif, à un autre résolveur (opérateur, DNS filtrant)</td></tr>
+<tr><td data-l="Mécanisme"><b>Redirecteur conditionnel</b></td><td data-l="Principe">pour un espace de noms donné seulement, il interroge un serveur désigné</td></tr>
+<tr><td data-l="Mécanisme"><b>Cache</b></td><td data-l="Principe">chaque réponse est gardée pendant la durée (TTL) fixée par le serveur qui fait autorité sur l'enregistrement</td></tr>
+</tbody></table>
+<p>Les deux types de redirecteurs se combinent : conditionnel pour les domaines privés d'un partenaire, inconditionnel pour tout le reste.</p>
+</section>
+
+<section class="ch" id="bind" data-toc="Le logiciel BIND">
+<h2>Le logiciel BIND</h2>
+<p><b>BIND</b> (Berkeley Internet Name Domain), maintenu par l'ISC, est le serveur DNS de référence. Il sait être résolveur, serveur faisant autorité, ou les deux.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Valeur sous Debian</th></tr></thead><tbody>
+<tr><td data-l="Élément">Paquet</td><td data-l="Valeur"><code>bind9</code> (outils clients : <code>bind9-dnsutils</code>)</td></tr>
+<tr><td data-l="Élément">Service</td><td data-l="Valeur"><code>named</code> (alias <code>bind9</code>)</td></tr>
+<tr><td data-l="Élément">Configuration</td><td data-l="Valeur"><code>/etc/bind/named.conf</code>, découpé en fichiers inclus</td></tr>
+<tr><td data-l="Élément">Cache et zones secondaires</td><td data-l="Valeur"><code>/var/cache/bind</code></td></tr>
+<tr><td data-l="Élément">Outils</td><td data-l="Valeur"><code>named-checkconf</code>, <code>named-checkzone</code>, <code>rndc</code></td></tr>
+<tr><td data-l="Élément">Journaux</td><td data-l="Valeur"><code>journalctl -u named</code> (ou <code>/var/log/syslog</code>)</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Fichier inclus par named.conf</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Fichier"><code>named.conf.options</code></td><td data-l="Contenu">options générales : récursion, redirecteurs, écoute, DNSSEC</td></tr>
+<tr><td data-l="Fichier"><code>named.conf.local</code></td><td data-l="Contenu">zones hébergées et redirecteurs conditionnels (cours 7)</td></tr>
+<tr><td data-l="Fichier"><code>named.conf.default-zones</code></td><td data-l="Contenu">zones par défaut : racine (indications vers <code>/usr/share/dns/root.hints</code>), localhost, zones inverses locales ; à ne pas modifier</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb02:~#}apt install bind9 bind9-dnsutils&#10;{root@srv-deb02:~#}cat /etc/bind/named.conf&#10;&gt;include &quot;/etc/bind/named.conf.options&quot;;&#10;&gt;include &quot;/etc/bind/named.conf.local&quot;;&#10;&gt;include &quot;/etc/bind/named.conf.default-zones&quot;;"></div>
+<div class="box note"><b>Résolveur prêt à l'emploi</b>Juste après l'installation, BIND est déjà un résolveur qui utilise les serveurs racines. Mais il n'accepte la récursion que pour les réseaux directement connectés : il faut l'ouvrir explicitement aux autres réseaux internes, et seulement à eux.</div>
+</section>
+
+<section class="ch" id="configuration" data-toc="Configurer le résolveur">
+<h2>Configurer le résolveur</h2>
+<div class="cb" data-sh="bash" data-code="#/etc/bind/named.conf.options&#10;&gt;acl reseaux-internes {&#10;&gt;    127.0.0.1;&#10;&gt;    172.18.10.0/24;     // LAN Clients&#10;&gt;    192.168.10.0/24;    // LAN Serveurs&#10;&gt;};&#10;&gt;&#10;&gt;options {&#10;&gt;    directory &quot;/var/cache/bind&quot;;&#10;&gt;&#10;&gt;    recursion yes;&#10;&gt;    allow-recursion { reseaux-internes; };&#10;&gt;    allow-query { reseaux-internes; };&#10;&gt;&#10;&gt;    listen-on { 127.0.0.1; 192.168.10.12; };&#10;&gt;    listen-on-v6 { none; };&#10;&gt;&#10;&gt;    // redirecteurs inconditionnels (facultatif)&#10;&gt;    forwarders { 9.9.9.9; 149.112.112.112; };&#10;&gt;    forward first;&#10;&gt;&#10;&gt;    dnssec-validation auto;&#10;&gt;};"></div>
+<table class="stack"><thead><tr><th>Option</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>acl</code></td><td data-l="Rôle">nomme une liste d'adresses réutilisable</td></tr>
+<tr><td data-l="Option"><code>allow-recursion</code></td><td data-l="Rôle">qui peut demander une résolution récursive</td></tr>
+<tr><td data-l="Option"><code>allow-query</code></td><td data-l="Rôle">qui peut interroger le serveur</td></tr>
+<tr><td data-l="Option"><code>listen-on</code></td><td data-l="Rôle">adresses sur lesquelles le serveur écoute</td></tr>
+<tr><td data-l="Option"><code>forwarders</code></td><td data-l="Rôle">redirecteurs inconditionnels</td></tr>
+<tr><td data-l="Option"><code>forward first</code> / <code>only</code></td><td data-l="Rôle"><code>first</code> : redirecteurs puis, s'ils ne répondent pas, racine ; <code>only</code> : redirecteurs uniquement</td></tr>
+<tr><td data-l="Option"><code>dnssec-validation auto</code></td><td data-l="Rôle">vérifie les signatures DNSSEC des domaines signés</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb02:~#}named-checkconf&#10;{root@srv-deb02:~#}rndc reload&#10;&gt;server reload successful&#10;{root@srv-deb02:~#}ss -ulnp | grep :53"></div>
+<div class="box danger"><b>Pas de résolveur ouvert</b>Un résolveur qui accepte la récursion pour tout Internet est vite détourné pour des attaques par <b>amplification</b> : de petites requêtes à adresse source falsifiée déclenchent de grosses réponses vers une victime. Limitez toujours <code>allow-recursion</code> à vos réseaux.</div>
+<div class="box note"><b>DNSSEC et redirecteurs</b>Si le redirecteur imposé (celui d'une box, par exemple) ne transmet pas correctement les données DNSSEC, les résolutions échouent avec <code>SERVFAIL</code>. On peut alors passer <code>dnssec-validation no</code>, en sachant que l'on renonce à cette protection : mieux vaut choisir un redirecteur compatible ou supprimer les redirecteurs.</div>
+</section>
+
+<section class="ch" id="conditionnel" data-toc="Les redirecteurs conditionnels">
+<h2>Les redirecteurs conditionnels</h2>
+<p>Pour résoudre l'espace de noms privé d'une filiale ou le domaine Active Directory hébergé sur des serveurs Windows, on déclare une zone de type <code>forward</code> dans <code>named.conf.local</code> :</p>
+<div class="cb" data-sh="bash" data-code="#/etc/bind/named.conf.local&#10;&gt;zone &quot;filiale.lan&quot; {&#10;&gt;    type forward;&#10;&gt;    forward only;&#10;&gt;    forwarders { 10.50.0.10; 10.50.0.11; };&#10;&gt;};&#10;&gt;&#10;&gt;zone &quot;ad.entreprise.fr&quot; {&#10;&gt;    type forward;&#10;&gt;    forwarders { 192.168.10.21; };&#10;&gt;};"></div>
+<p>Les requêtes pour ces domaines partent directement vers les serveurs indiqués ; toutes les autres suivent le chemin habituel.</p>
+</section>
+
+<section class="ch" id="clients" data-toc="Configurer les clients">
+<h2>Configurer les clients</h2>
+<p>Les machines doivent utiliser le résolveur interne. Sur les serveurs Debian sans NetworkManager :</p>
+<div class="cb" data-sh="bash" data-code="#/etc/resolv.conf&#10;&gt;search entreprise.lan&#10;&gt;nameserver 192.168.10.12"></div>
+<p>Avec NetworkManager : <code>nmcli con mod … ipv4.dns 192.168.10.12</code> puis <code>nmcli con up …</code>. Pour les postes en DHCP, l'adresse du résolveur sera distribuée par le serveur DHCP (cours 6).</p>
+<div class="box astuce"><b>Le serveur lui-même</b>Le résolveur peut s'utiliser lui-même (<code>nameserver 127.0.0.1</code>) ; prévoyez un second résolveur dans <code>resolv.conf</code> pour qu'une panne de BIND ne prive pas la machine de toute résolution.</div>
+</section>
+
+<section class="ch" id="tests" data-toc="Tester et piloter">
+<h2>Tester et piloter</h2>
+<div class="cb" data-sh="bash" data-code="#réponse détaillée, en interrogeant le résolveur&#10;{user01@cli-deb01:~$}dig www.isc.org @192.168.10.12&#10;&gt;;; flags: qr rd ra ad; QUERY: 1, ANSWER: 1&#10;&gt;www.isc.org.     300   IN   A   151.101.2.217&#10;&gt;;; Query time: 48 msec&#10;&gt;;; SERVER: 192.168.10.12#53&#10;#seconde requête : servie par le cache, le TTL a diminué&#10;{user01@cli-deb01:~$}dig +short www.isc.org @192.168.10.12&#10;#autres types&#10;{user01@cli-deb01:~$}dig MX exemple.fr +short&#10;{user01@cli-deb01:~$}dig -x 9.9.9.9 +short&#10;#tout le chemin depuis la racine&#10;{user01@cli-deb01:~$}dig +trace www.exemple.fr&#10;{user01@cli-deb01:~$}host www.exemple.fr"></div>
+<p>Dans la réponse de <code>dig</code>, le drapeau <code>ra</code> (<i>recursion available</i>) indique que le serveur accepte la récursion pour vous ; <code>ad</code> indique une réponse validée par DNSSEC ; le statut <code>REFUSED</code> signale une ACL qui vous exclut.</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb02:~#}rndc status&#10;#vider le cache (après un changement chez un fournisseur, par exemple)&#10;{root@srv-deb02:~#}rndc flush&#10;#vider un seul nom&#10;{root@srv-deb02:~#}rndc flushname www.exemple.fr&#10;#écrire le cache dans /var/cache/bind/named_dump.db pour l'examiner&#10;{root@srv-deb02:~#}rndc dumpdb -cache&#10;{root@srv-deb02:~#}journalctl -u named -e"></div>
+<table class="stack"><thead><tr><th>Résultat</th><th>Piste</th></tr></thead><tbody>
+<tr><td data-l="Résultat"><code>REFUSED</code></td><td data-l="Piste">client absent de <code>allow-recursion</code> ou <code>allow-query</code></td></tr>
+<tr><td data-l="Résultat"><code>SERVFAIL</code></td><td data-l="Piste">sortie UDP/TCP 53 bloquée, redirecteur injoignable, échec DNSSEC, horloge du serveur fausse</td></tr>
+<tr><td data-l="Résultat"><code>NXDOMAIN</code></td><td data-l="Piste">le nom n'existe pas (ou faute de frappe)</td></tr>
+<tr><td data-l="Résultat"><code>connection timed out</code></td><td data-l="Piste">service arrêté, mauvaise adresse d'écoute, pare-feu</td></tr>
+</tbody></table>
+<div class="box note"><b>Une alternative</b>Pour un résolveur pur, <b>Unbound</b> est une alternative légère et sûre à BIND (paquet <code>unbound</code>). BIND garde l'avantage de savoir aussi héberger des zones, ce que fera le cours 7.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>www.exemple.fr.</code><p>FQDN lu de droite à gauche</p></div><div><code>Résolveur · autorité</code><p>deux rôles</p></div><div><code>Récursive → itératives</code><p>chemin d'une requête</p></div><div><code>TTL</code><p>durée en cache</p></div>
+<div><code>bind9 · named</code><p>paquet et service</p></div><div><code>named.conf.options</code><p>options générales</p></div><div><code>acl · allow-recursion</code><p>limiter aux réseaux internes</p></div><div><code>forwarders · forward first</code><p>redirecteurs</p></div>
+<div><code>zone … type forward</code><p>redirecteur conditionnel</p></div><div><code>named-checkconf</code><p>tester</p></div><div><code>rndc reload · flush</code><p>piloter BIND</p></div><div><code>dig @serveur · +trace</code><p>tester la résolution</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les adresses renvoyées par les exemples de dig peuvent différer chez vous : elles évoluent avec le temps.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

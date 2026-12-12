@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestion des espaces de stockage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m04-c07',module:'Administration GNU/Linux',chapter:'Cours 7',short:'Disques, MBR, GPT, fdisk',quiz:[
+['Comment Linux nomme-t-il le deuxième disque SATA détecté ?',['/dev/hd2','/dev/sdb','/dev/sda2','/dev/disk1'],1,'sda est le premier disque, sdb le deuxième ; sda2 serait la deuxième partition du premier disque.'],
+['Combien de partitions principales une table MBR peut-elle contenir ?',['2','4','128','Illimité'],1,'MBR : 4 entrées. Pour aller au-delà, l’une d’elles devient une partition étendue qui contient des partitions logiques.'],
+['Quelle est la taille maximale d’un disque en MBR ?',['32 Go','2,2 To environ','128 To','Pas de limite'],1,'MBR adresse les secteurs sur 32 bits : au-delà d’environ 2,2 To, il faut GPT.'],
+['Sur /dev/sdb, quel est le numéro de la première partition logique ?',['sdb3','sdb4','sdb5','sdb1'],2,'Les numéros 1 à 4 sont réservés aux partitions principales et étendue : les logiques commencent à 5.'],
+['Peut-on créer un système de fichiers sur une partition étendue ?',['Oui','Non, c’est seulement un conteneur pour les partitions logiques','Seulement en ext4','Seulement en GPT'],1,'L’étendue n’existe qu’en MBR et ne sert qu’à contenir des partitions logiques.'],
+['Combien de partitions une table GPT accepte-t-elle par défaut ?',['4','16','128','56'],2,'128 entrées par défaut, toutes de même niveau : ni étendue ni logique.'],
+['Un disque ajouté à chaud à une VM n’apparaît pas. Que faire ?',['Formater sda','Rescanner le bus SCSI via /sys/class/scsi_host/hostN/scan','Réinstaller GRUB','Lancer apt update'],1,'echo "- - -" > /sys/class/scsi_host/host2/scan demande au noyau de chercher les nouveaux disques.'],
+['Dans fdisk, quelle touche enregistre les modifications ?',['s','q','w','p'],2,'w écrit la table et quitte. q quitte sans rien enregistrer.'],
+['Que répondre au dernier secteur pour créer une partition de 5 Go ?',['5G','+5G','-5G','5000'],1,'Le signe + indique une taille à partir du premier secteur ; Entrée seule prend tout l’espace restant.'],
+['Quel type fdisk désigne une partition destinée à LVM en MBR ?',['83','82','8e','5'],2,'83 = Linux, 82 = swap, 8e = Linux LVM, 5 = étendue.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Administration GNU/Linux · Cours 7</div>
+<h1>Gestion des espaces de stockage</h1>
+<p class="lead">Comment Linux nomme les disques et leurs partitions, ce qui distingue les tables MBR et GPT, comment faire reconnaître un disque ajouté, puis le partitionner avec <code>fdisk</code>. Un tour d'horizon des systèmes de fichiers prépare les cours suivants.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>reconnaître un disque et ses partitions dans <code>/dev</code> ;</li>
+<li>expliquer les limites de MBR et choisir entre MBR et GPT ;</li>
+<li>numéroter partitions principales, étendue et logiques ;</li>
+<li>faire reconnaître un disque ajouté à chaud ;</li>
+<li>créer, typer, supprimer et enregistrer des partitions avec <code>fdisk</code> ;</li>
+<li>citer les principaux systèmes de fichiers de Linux.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="noms" data-toc="Disques et partitions">
+<h2>Disques et partitions sous Linux</h2>
+<p>Pour Linux, un disque est un <b>périphérique de type bloc</b> : on y lit et écrit par blocs de données, et non caractère par caractère. Comme tout périphérique, il est représenté par un fichier dans <code>/dev</code>. On le découpe en <b>partitions</b>, chacune recevant ensuite un système de fichiers, une zone d'échange ou un volume LVM.</p>
+<table class="stack"><thead><tr><th>Nom</th><th>Désigne</th></tr></thead><tbody>
+<tr><td data-l="Nom"><code>/dev/sda</code></td><td data-l="Désigne">le premier disque SATA, SCSI, SAS ou USB détecté, ou un disque virtuel ; on l'utilise entier avec les outils de partitionnement</td></tr>
+<tr><td data-l="Nom"><code>/dev/sdb</code>, <code>/dev/sdc</code>…</td><td data-l="Désigne">le deuxième, le troisième disque détecté</td></tr>
+<tr><td data-l="Nom"><code>/dev/sdb1</code></td><td data-l="Désigne">la première partition du disque <code>sdb</code></td></tr>
+<tr><td data-l="Nom"><code>/dev/nvme0n1</code>, <code>/dev/nvme0n1p1</code></td><td data-l="Désigne">un SSD NVMe : contrôleur 0, espace de noms 1, partition 1</td></tr>
+<tr><td data-l="Nom"><code>/dev/vda</code>, <code>/dev/vda1</code></td><td data-l="Désigne">un disque virtuel <i>virtio</i>, fréquent sous KVM et Proxmox</td></tr>
+<tr><td data-l="Nom"><code>/dev/sr0</code></td><td data-l="Désigne">le premier lecteur optique</td></tr>
+</tbody></table>
+<div class="box danger"><b>L'ordre peut changer</b>Les lettres suivent l'ordre de détection : ajouter ou retirer un disque peut décaler les noms au démarrage suivant. C'est pourquoi on désigne les systèmes de fichiers par leur <b>UUID</b> dans <code>/etc/fstab</code>, comme on le verra au cours 9.</div>
+
+<h3>Lister les disques</h3>
+<div class="cb" data-sh="bash" data-code="lsblk&#10;&gt;NAME                     MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS&#10;&gt;sda                        8:0    0   20G  0 disk&#10;&gt;├─sda1                     8:1    0  487M  0 part /boot&#10;&gt;├─sda2                     8:2    0    1K  0 part&#10;&gt;└─sda5                     8:5    0 19,5G  0 part&#10;&gt;  ├─srv--deb01--vg-root  254:0    0  6,6G  0 lvm  /&#10;&gt;  └─srv--deb01--vg-home  254:2    0  9,9G  0 lvm  /home&#10;&gt;sr0                       11:0    1  754M  0 rom"></div>
+<table class="stack"><thead><tr><th>Commande</th><th>Affiche</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>lsblk</code></td><td data-l="Affiche">l'arborescence des disques, partitions et volumes, avec leur taille et leur point de montage ; <code>lsblk -f</code> ajoute le système de fichiers et l'UUID</td></tr>
+<tr><td data-l="Commande"><code>fdisk -l</code></td><td data-l="Affiche">les tables de partitions de tous les disques (en root)</td></tr>
+<tr><td data-l="Commande"><code>fdisk -l /dev/sda</code></td><td data-l="Affiche">la table d'un seul disque</td></tr>
+<tr><td data-l="Commande"><code>blkid</code></td><td data-l="Affiche">l'UUID et le type de chaque système de fichiers</td></tr>
+<tr><td data-l="Commande"><code>df -h</code></td><td data-l="Affiche">l'occupation des systèmes de fichiers montés</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="mbr" data-toc="La table MBR">
+<h2>La table de partitions MBR</h2>
+<p>La <b>table des partitions</b> décrit où commence et où finit chaque partition. Le format historique, défini par IBM et Microsoft en 1983 pour les PC, s'appelle <b>MBR</b> (<i>Master Boot Record</i>) ; fdisk le nomme « dos ». Il occupe le premier secteur du disque, soit 512 octets :</p>
+<table class="stack"><thead><tr><th>Zone</th><th>Taille</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Zone">Code d'amorçage</td><td data-l="Taille">446 octets</td><td data-l="Contenu">sous Linux, le stage 1 de GRUB (cours 3)</td></tr>
+<tr><td data-l="Zone">Table des partitions</td><td data-l="Taille">64 octets</td><td data-l="Contenu">4 entrées de 16 octets : début, taille et type de chaque partition principale</td></tr>
+<tr><td data-l="Zone">Signature</td><td data-l="Taille">2 octets</td><td data-l="Contenu"><code>55AA</code>, qui marque un MBR valide</td></tr>
+</tbody></table>
+
+<h3>Principales, étendue et logiques</h3>
+<p>Quatre entrées seulement : pour dépasser quatre partitions, l'une des principales devient une partition <b>étendue</b>, un simple conteneur qui accueille des partitions <b>logiques</b> (jusqu'à une soixantaine en théorie). Linux réserve les numéros 1 à 4 aux principales et à l'étendue : <b>les logiques commencent toujours à 5</b>, même si les numéros 3 ou 4 sont libres.</p>
+<figure class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Partitions principales, étendue et logiques en MBR">
+<text class="s-t" x="10" y="22">Disque /dev/sdb, table MBR</text>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="44" width="60" height="70" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-m" x="40" y="84">MBR</text>
+<rect class="s-box" x="76" y="44" width="170" height="70" rx="6"/><text class="s-t" x="161" y="74">sdb1</text><text class="s-m" x="161" y="96">principale</text>
+<rect class="s-box" x="252" y="44" width="170" height="70" rx="6"/><text class="s-t" x="337" y="74">sdb2</text><text class="s-m" x="337" y="96">principale</text>
+<rect class="s-box s-dash" x="428" y="36" width="322" height="86" rx="8"/>
+<rect class="s-box" x="438" y="52" width="148" height="54" rx="6"/><text class="s-t" x="512" y="76">sdb5</text><text class="s-m" x="512" y="96">logique</text>
+<rect class="s-box" x="592" y="52" width="148" height="54" rx="6"/><text class="s-t" x="666" y="76">sdb6</text><text class="s-m" x="666" y="96">logique</text>
+<text class="s-m" x="589" y="30">sdb3 · étendue (conteneur)</text>
+<text class="s-m" x="380" y="150">4 entrées au maximum dans la table · les logiques sont numérotées à partir de 5</text>
+<text class="s-m" x="380" y="172">sdb4 n'existe pas ici : aucune quatrième principale n'a été créée</text>
+</g>
+</svg><figcaption><b>Figure 2.1</b> — Deux principales, une étendue, deux logiques.</figcaption></figure>
+<table class="stack"><thead><tr><th>Exemple : deux principales, une étendue avec trois logiques</th><th>Nom</th></tr></thead><tbody>
+<tr><td data-l="Partition">disque entier</td><td data-l="Nom"><code>/dev/sdb</code></td></tr>
+<tr><td data-l="Partition">1re partition principale</td><td data-l="Nom"><code>/dev/sdb1</code></td></tr>
+<tr><td data-l="Partition">2e partition principale</td><td data-l="Nom"><code>/dev/sdb2</code></td></tr>
+<tr><td data-l="Partition">partition étendue</td><td data-l="Nom"><code>/dev/sdb3</code></td></tr>
+<tr><td data-l="Partition">1re, 2e, 3e partitions logiques</td><td data-l="Nom"><code>/dev/sdb5</code>, <code>/dev/sdb6</code>, <code>/dev/sdb7</code></td></tr>
+</tbody></table>
+<div class="box retiens"><b>À retenir</b>La partition étendue n'est qu'un <b>conteneur</b> : on n'y crée pas de système de fichiers, et <code>lsblk</code> lui attribue une taille de 1 Ko. On formate les principales et les logiques.</div>
+<div class="box danger"><b>La limite des 2,2 To</b>MBR enregistre les positions sur 32 bits. Avec des secteurs de 512 octets, il ne peut pas adresser plus de 2<sup>32</sup> × 512 octets, soit environ <b>2,2 To</b>. Au-delà, l'espace du disque est inutilisable : il faut GPT.</div>
+</section>
+
+<section class="ch" id="gpt" data-toc="La table GPT">
+<h2>La table GPT</h2>
+<p><b>GPT</b> (<i>GUID Partition Table</i>) est le remplaçant de MBR, introduit avec la norme UEFI. Il lève toutes ses limites.</p>
+<table class="stack"><thead><tr><th>Critère</th><th>MBR</th><th>GPT</th></tr></thead><tbody>
+<tr><td data-l="Critère">Partitions</td><td data-l="MBR">4 principales, ou 3 + 1 étendue contenant des logiques</td><td data-l="GPT">128 par défaut, toutes de même niveau</td></tr>
+<tr><td data-l="Critère">Taille de disque</td><td data-l="MBR">≈ 2,2 To maximum</td><td data-l="GPT">environ 9,4 Zo (zettaoctets) en théorie : aucune limite pratique</td></tr>
+<tr><td data-l="Critère">Identification</td><td data-l="MBR">type sur un octet (<code>83</code>, <code>8e</code>…)</td><td data-l="GPT">type et identifiant uniques (GUID), nom de partition possible</td></tr>
+<tr><td data-l="Critère">Robustesse</td><td data-l="MBR">table unique au début du disque</td><td data-l="GPT">table en double, au début et à la fin, avec contrôle d'intégrité (CRC)</td></tr>
+<tr><td data-l="Critère">Démarrage</td><td data-l="MBR">BIOS (mode <i>Legacy</i>)</td><td data-l="GPT">UEFI, avec une partition système EFI</td></tr>
+</tbody></table>
+<p>Un disque GPT conserve un « MBR de protection » dans son premier secteur : il signale aux anciens outils que le disque est occupé, pour qu'ils ne l'écrasent pas.</p>
+<div class="box astuce"><b>Quel format choisir ?</b>Sur une machine récente démarrant en UEFI, et pour tout disque de plus de 2 To, choisissez <b>GPT</b>. MBR reste rencontré sur les machines anciennes, certaines VM en mode BIOS et les petites clés USB.</div>
+<div class="box note"><b>Sous Windows</b>La console « Gestion des disques » et la commande <code>diskpart</code> proposent les mêmes choix : « Convertir en disque GPT » ou « MBR ». Windows parle de « partitions principales » et de « lecteurs logiques ».</div>
+</section>
+
+<section class="ch" id="ajout" data-toc="Ajouter un disque">
+<h2>Ajouter un disque</h2>
+<p>Dans une machine virtuelle, on peut ajouter un disque <b>à chaud</b>, VM allumée, depuis les paramètres de l'hyperviseur (<i>Add › Hard Disk</i>). Nommez vos disques virtuels de façon claire (HDD2, HDD3…) pour les retrouver. Sur un serveur physique, l'ajout à chaud n'est possible qu'avec des emplacements prévus pour (<i>hot-swap</i>) ; sinon, il faut arrêter la machine.</p>
+<p>Si Linux ne voit pas le nouveau disque (<code>fdisk</code> répond « Impossible d'ouvrir /dev/sdb »), on demande au noyau de <b>rescanner</b> le bus SCSI. Les trois tirets signifient « tous les canaux, toutes les cibles, tous les numéros d'unité ».</p>
+<div class="cb" data-sh="bash" data-code="fdisk -l /dev/sdb&#10;&gt;fdisk: impossible d'ouvrir /dev/sdb: Aucun fichier ou dossier de ce type&#10;ls /sys/class/scsi_host/&#10;&gt;host0  host1  host2&#10;#rescanner un contrôleur (en root)&#10;echo &quot;- - -&quot; &gt; /sys/class/scsi_host/host2/scan&#10;#ou tous les contrôleurs d'un coup&#10;for h in /sys/class/scsi_host/host*; do echo &quot;- - -&quot; &gt; $h/scan; done&#10;lsblk&#10;&gt;sdb      8:16   0   20G  0 disk&#10;#le noyau a aussi noté la détection&#10;dmesg | tail -n 3&#10;&gt;[ 912.40] sd 2:0:1:0: [sdb] 41943040 512-byte logical blocks: (21.5 GB/20.0 GiB)"></div>
+<div class="box astuce"><b>Agrandir un disque existant</b>Si l'on agrandit un disque déjà présent dans l'hyperviseur, on demande au noyau de relire sa taille : <code>echo 1 &gt; /sys/class/block/sdb/device/rescan</code>.</div>
+</section>
+
+<section class="ch" id="fdisk" data-toc="Partitionner avec fdisk">
+<h2>Partitionner avec fdisk</h2>
+<p>Plusieurs outils de partitionnement existent : <code>fdisk</code>, <code>cfdisk</code> (menus dans le terminal), <code>sfdisk</code> (pour les scripts), <code>parted</code> et sa version graphique <b>GParted</b>, disponible aussi en live CD. Ce cours utilise <code>fdisk</code>, l'outil en console le plus répandu, qui gère MBR et GPT.</p>
+<p>Lancé avec le nom d'un disque, <code>fdisk</code> passe en mode interactif et attend des commandes d'une lettre. Toutes les modifications restent <b>en mémoire</b> jusqu'à la commande <code>w</code>.</p>
+<table class="stack"><thead><tr><th>Touche</th><th>Action</th></tr></thead><tbody>
+<tr><td data-l="Touche"><code>m</code></td><td data-l="Action">affiche l'aide : la liste de toutes les commandes</td></tr>
+<tr><td data-l="Touche"><code>p</code></td><td data-l="Action">affiche la table telle qu'elle sera écrite</td></tr>
+<tr><td data-l="Touche"><code>n</code></td><td data-l="Action">crée une partition : type (<code>p</code> principale, <code>e</code> étendue, <code>l</code> logique), numéro, premier secteur, dernier secteur ou taille</td></tr>
+<tr><td data-l="Touche"><code>d</code></td><td data-l="Action">supprime une partition (demande son numéro)</td></tr>
+<tr><td data-l="Touche"><code>t</code></td><td data-l="Action">change le type d'une partition ; <code>L</code> liste les codes</td></tr>
+<tr><td data-l="Touche"><code>l</code></td><td data-l="Action">liste les types de partitions connus</td></tr>
+<tr><td data-l="Touche"><code>v</code></td><td data-l="Action">vérifie la table</td></tr>
+<tr><td data-l="Touche"><code>i</code></td><td data-l="Action">affiche les renseignements sur une partition</td></tr>
+<tr><td data-l="Touche"><code>o</code> / <code>g</code></td><td data-l="Action">crée une nouvelle table vide, MBR (dos) ou GPT ; efface la table existante</td></tr>
+<tr><td data-l="Touche"><code>w</code></td><td data-l="Action">écrit la table sur le disque et quitte : le point de non-retour</td></tr>
+<tr><td data-l="Touche"><code>q</code></td><td data-l="Action">quitte sans rien enregistrer</td></tr>
+</tbody></table>
+
+<h3>Créer une partition</h3>
+<div class="cb" data-sh="bash" data-code="fdisk /dev/sdb&#10;&gt;Bienvenue dans fdisk (util-linux 2.41).&#10;&gt;Les modifications resteront en mémoire jusqu'à écriture.&#10;&gt;Soyez prudent avant d'utiliser la commande d'écriture.&#10;&gt;Commande (m pour l'aide) : n&#10;&gt;Type de partition&#10;&gt;   p   primaire (0 primaire, 0 étendue, 4 libre)&#10;&gt;   e   étendue (conteneur pour partitions logiques)&#10;&gt;Sélectionnez (p par défaut) : p&#10;&gt;Numéro de partition (1-4, 1 par défaut) : 1&#10;&gt;Premier secteur (2048-41943039, 2048 par défaut) :&#10;&gt;Dernier secteur, +/-secteurs ou +/-taille{K,M,G,T,P} (2048-41943039, 41943039 par défaut) : +5G&#10;&gt;Une nouvelle partition 1 de type « Linux » et de taille 5 GiB a été créée."></div>
+<table class="stack"><thead><tr><th>Question</th><th>Réponse habituelle</th></tr></thead><tbody>
+<tr><td data-l="Question">Type de partition</td><td data-l="Réponse"><code>p</code> tant qu'il reste des entrées ; <code>e</code> pour la dernière si l'on veut plus de quatre partitions ; ensuite fdisk propose automatiquement <code>l</code></td></tr>
+<tr><td data-l="Question">Numéro</td><td data-l="Réponse">la valeur par défaut ; laisser faire le système</td></tr>
+<tr><td data-l="Question">Premier secteur</td><td data-l="Réponse"><kbd>Entrée</kbd> : la valeur proposée respecte l'alignement (secteur 2048 pour la première partition)</td></tr>
+<tr><td data-l="Question">Dernier secteur</td><td data-l="Réponse">une taille précédée de <code>+</code> : <code>+5G</code>, <code>+500M</code> ; ou <kbd>Entrée</kbd> pour tout l'espace restant</td></tr>
+</tbody></table>
+
+<h3>Les types de partitions</h3>
+<p>Le type indique l'usage prévu de la partition. Il ne formate rien, mais aide les outils et les autres systèmes à la reconnaître. Une partition créée a par défaut le type Linux.</p>
+<table class="stack"><thead><tr><th>Usage</th><th>Code MBR</th><th>Type GPT (nom dans fdisk)</th></tr></thead><tbody>
+<tr><td data-l="Usage">Système de fichiers Linux</td><td data-l="MBR"><code>83</code></td><td data-l="GPT">Linux filesystem</td></tr>
+<tr><td data-l="Usage">Zone d'échange (swap)</td><td data-l="MBR"><code>82</code></td><td data-l="GPT">Linux swap</td></tr>
+<tr><td data-l="Usage">Volume physique LVM</td><td data-l="MBR"><code>8e</code></td><td data-l="GPT">Linux LVM</td></tr>
+<tr><td data-l="Usage">Partition étendue</td><td data-l="MBR"><code>5</code></td><td data-l="GPT">— (n'existe pas)</td></tr>
+<tr><td data-l="Usage">Partition système EFI</td><td data-l="MBR"><code>ef</code></td><td data-l="GPT">EFI System</td></tr>
+<tr><td data-l="Usage">Windows (NTFS, FAT32)</td><td data-l="MBR"><code>7</code>, <code>c</code></td><td data-l="GPT">Microsoft basic data</td></tr>
+</tbody></table>
+
+<h3>Exemple complet</h3>
+<p>Sur un disque de 20 Go : deux principales de 5 Go, une étendue sur le reste, et dans celle-ci une logique de 2 Go et une logique sur l'espace restant, destinée à LVM.</p>
+<ol class="steps">
+<li><code>n</code>, <code>p</code>, <code>1</code>, <kbd>Entrée</kbd>, <code>+5G</code> : <code>sdb1</code>.</li>
+<li><code>n</code>, <code>p</code>, <code>2</code>, <kbd>Entrée</kbd>, <code>+5G</code> : <code>sdb2</code>. Erreur de taille ? <code>d</code>, <code>2</code>, et on recommence.</li>
+<li><code>n</code>, <code>e</code>, <code>3</code>, <kbd>Entrée</kbd>, <kbd>Entrée</kbd> : l'étendue <code>sdb3</code> occupe tout le reste.</li>
+<li><code>n</code>, <kbd>Entrée</kbd>, <code>+2G</code> : la logique <code>sdb5</code> (fdisk choisit seul le type logique).</li>
+<li><code>n</code>, <kbd>Entrée</kbd>, <kbd>Entrée</kbd> : la logique <code>sdb6</code> sur l'espace restant.</li>
+<li><code>t</code>, <code>6</code>, <code>8e</code> : <code>sdb6</code> passe en type LVM.</li>
+<li><code>p</code> pour relire, puis <code>w</code> pour écrire.</li>
+</ol>
+<div class="cb" data-sh="bash" data-code="&gt;Commande (m pour l'aide) : p&#10;&gt;Disque /dev/sdb : 20 GiB, 21474836480 octets, 41943040 secteurs&#10;&gt;Type d'étiquette de disque : dos&#10;&gt;Périphérique Amorçage    Début      Fin  Secteurs Taille Id Type&#10;&gt;/dev/sdb1                 2048 10487807 10485760     5G 83 Linux&#10;&gt;/dev/sdb2             10487808 20973567 10485760     5G 83 Linux&#10;&gt;/dev/sdb3             20973568 41943039 20969472    10G  5 Étendue&#10;&gt;/dev/sdb5             20975616 25169919  4194304     2G 83 Linux&#10;&gt;/dev/sdb6             25171968 41943039 16771072     8G 8e LVM Linux&#10;&gt;Commande (m pour l'aide) : w&#10;&gt;La table de partitions a été altérée.&#10;&gt;Appel d'ioctl() pour relire la table de partitions.&#10;&gt;Synchronisation des disques.&#10;lsblk /dev/sdb"></div>
+<div class="box danger"><b>Attention au bon disque</b>Avant de taper <code>w</code>, vérifiez avec <code>p</code> que vous travaillez sur le <b>bon disque</b> : <code>/dev/sdb</code>, pas <code>/dev/sda</code> qui contient le système. Supprimer une partition efface l'accès à toutes ses données.</div>
+<div class="box astuce"><b>Le disque est déjà utilisé ?</b>Si une partition du disque est montée, le noyau peut refuser de relire la nouvelle table (« Échec de relecture de la table de partitions »). La commande <code>partprobe /dev/sdb</code> (paquet <code>parted</code>) force la relecture ; sinon, un redémarrage s'impose.</div>
+</section>
+
+<section class="ch" id="fs" data-toc="Les systèmes de fichiers">
+<h2>Après le partitionnement : les systèmes de fichiers</h2>
+<p>Une partition vide n'est pas utilisable : il faut y créer un <b>système de fichiers</b>, qui organise le stockage des fichiers, des dossiers et de leurs droits. Linux en gère de nombreux ; voici les plus courants, détaillés au cours 9.</p>
+<table class="stack"><thead><tr><th>Système</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Système"><b>ext4</b></td><td data-l="Usage">le système par défaut de Debian : journalisé, robuste, polyvalent</td></tr>
+<tr><td data-l="Système"><b>XFS</b></td><td data-l="Usage">performant sur les gros fichiers et volumes ; par défaut chez Red Hat ; ne peut pas être réduit</td></tr>
+<tr><td data-l="Système"><b>Btrfs</b></td><td data-l="Usage">instantanés, compression, gestion de volumes intégrée</td></tr>
+<tr><td data-l="Système"><b>vfat</b> (FAT32), <b>exFAT</b></td><td data-l="Usage">échanges avec Windows, clés USB, partition système EFI</td></tr>
+<tr><td data-l="Système"><b>NTFS</b></td><td data-l="Usage">lecture et écriture de disques Windows</td></tr>
+<tr><td data-l="Système"><b>swap</b></td><td data-l="Usage">pas un système de fichiers, mais une zone d'échange pour la mémoire</td></tr>
+</tbody></table>
+<p>La suite logique : regrouper les partitions dans <b>LVM</b> (cours 8), puis créer et monter les systèmes de fichiers (cours 9).</p>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>/dev/sdb · /dev/sdb1</code><p>disque, partition</p></div><div><code>lsblk · fdisk -l</code><p>voir disques et tables</p></div><div><code>MBR</code><p>4 principales, 2,2 To max</p></div><div><code>étendue · logiques dès 5</code><p>dépasser 4 partitions</p></div>
+<div><code>GPT</code><p>128 partitions, UEFI</p></div><div><code>echo "- - -" &gt; …/scan</code><p>détecter un disque ajouté</p></div><div><code>fdisk /dev/sdb</code><p>mode interactif</p></div><div><code>n · d · t · p</code><p>créer, supprimer, typer, voir</p></div>
+<div><code>+5G</code><p>taille d'une partition</p></div><div><code>w · q</code><p>écrire ou abandonner</p></div><div><code>83 · 82 · 8e</code><p>Linux, swap, LVM</p></div><div><code>ext4 · xfs · vfat</code><p>systèmes de fichiers</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les tailles de disques et noms de machines de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

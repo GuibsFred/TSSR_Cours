@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exposer des services vers l'extérieur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m16-c04',module:'Réseau et sécurité',chapter:'Cours 4',short:'DMZ : rôle, architectures à un ou deux pare-feu, flux autorisés, services hébergés, reverse proxy, mise en place d’un serveur web en DMZ, DNS interne et public, menaces courantes, IDS et IPS, EDR, XDR, MDR, Zero Trust et bastion',quiz:[
+['Qu’est-ce qu’une DMZ ?',['Un VLAN pour les imprimantes','Un sous-réseau isolé qui héberge les services accessibles depuis Internet, séparé du réseau interne par un pare-feu','Un réseau Wi-Fi invité','Un datacenter externe'],1,'Si un serveur de la DMZ est compromis, l’attaquant n’atteint pas directement le LAN.'],
+['Quel flux doit être interdit par défaut ?',['Internet vers le serveur web de la DMZ en HTTPS','DMZ vers le réseau interne','LAN vers la DMZ pour l’administration','Pare-feu vers Internet'],1,'Seuls des flux précis et justifiés sont ouverts de la DMZ vers le LAN (une base de données, par exemple).'],
+['Quel service a sa place dans une DMZ ?',['Le contrôleur de domaine','Le serveur de fichiers','Le serveur web public ou le reverse proxy','La base de paie'],2,'Ainsi que le relais de messagerie, le DNS public, le serveur SFTP d’échange.'],
+['Quel est l’intérêt d’une DMZ à deux pare-feu de marques différentes ?',['Le prix','Une faille dans un pare-feu ne suffit pas à atteindre le réseau interne','La simplicité','Supprimer le NAT'],1,'C’est la défense en profondeur.'],
+['Quel est le rôle d’un reverse proxy placé en DMZ ?',['Filtrer la navigation des salariés','Recevoir les requêtes d’Internet et les relayer vers les serveurs internes, sans les exposer directement','Attribuer des adresses','Sauvegarder les sites'],1,'Il termine le TLS, peut filtrer (WAF) et répartir la charge.'],
+['Quel inconvénient présente une DMZ ?',['Elle supprime la sécurité','Plus de règles à gérer, un peu de latence et de charge sur le pare-feu','Elle empêche le NAT','Elle impose IPv6'],1,'Ce coût est faible face au gain de sécurité.'],
+['Quelle est la différence entre un IDS et un IPS ?',['Aucune','L’IDS détecte et alerte ; l’IPS détecte et bloque automatiquement','L’IPS est un antivirus','L’IDS chiffre le trafic'],1,'L’IPS peut aussi bloquer à tort un trafic légitime (faux positif).'],
+['Que fait un EDR ?',['Il remplace le pare-feu','Il surveille en continu l’activité des postes et serveurs pour détecter et contrer les menaces','Il sauvegarde les données','Il gère les certificats'],1,'Le XDR corrèle en plus réseau, cloud et messagerie ; le MDR est un service géré.'],
+['Quel est le principe du Zero Trust ?',['Faire confiance au réseau interne','Ne faire confiance à aucun utilisateur ni appareil par défaut et vérifier chaque accès','Supprimer les mots de passe','Ouvrir tous les ports'],1,'L’emplacement réseau ne donne aucun droit à lui seul.'],
+['Qu’est-ce qu’un bastion ?',['Un serveur web','Un point d’entrée unique et sécurisé par lequel passent tous les accès d’administration, avec traçabilité','Un pare-feu Wi-Fi','Une sauvegarde hors ligne'],1,'Il enregistre les sessions et évite l’accès direct aux systèmes critiques.'],
+['Qu’est-ce qu’une injection SQL ?',['Une panne de base de données','L’insertion de code SQL malveillant dans un champ de saisie pour manipuler la base','Une sauvegarde SQL','Une mise à jour'],1,'Un WAF et surtout un code applicatif correct (requêtes paramétrées) la préviennent.'],
+['Pour que les postes internes joignent le site de la DMZ par son nom, quelle solution est la plus propre ?',['Désactiver le DNS','Un enregistrement dans le DNS interne pointant vers l’adresse privée du serveur','Modifier le fichier hosts de chaque poste','Passer par Internet'],1,'Le DNS public, lui, renvoie l’adresse publique.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Réseau et sécurité · Cours 4</div>
+<h1>Exposer des services vers l'extérieur</h1>
+<p class="lead">Un site web, un relais de messagerie ou un serveur d'échange de fichiers doivent être joignables depuis Internet, donc par n'importe qui, y compris des attaquants. La DMZ permet de les héberger sans mettre en danger le réseau interne. Ce cours décrit les architectures de DMZ, les flux à autoriser et la mise en place d'un serveur web. Il présente aussi les menaces et les outils qui complètent cette protection : IDS, IPS, EDR, Zero Trust et bastion.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 50 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer le rôle d'une DMZ et choisir une architecture ;</li>
+<li>définir les flux entre Internet, la DMZ et le réseau interne ;</li>
+<li>publier un serveur web en DMZ avec un DNS interne et public ;</li>
+<li>reconnaître les principaux types d'attaques ;</li>
+<li>situer IDS, IPS, EDR, XDR, Zero Trust et bastion.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="dmz" data-toc="La DMZ">
+<h2>La DMZ</h2>
+<p>La <b>DMZ</b> (zone démilitarisée) est un sous-réseau séparé, placé entre Internet et le réseau interne, qui héberge les services accessibles de l'extérieur. Le pare-feu filtre les flux dans les trois directions. Si un serveur de la DMZ est compromis, l'attaquant s'y retrouve enfermé : il ne peut pas rebondir librement vers les serveurs critiques et les postes de l'entreprise.</p>
+<h3>Les architectures</h3>
+<div class="cmp">
+<div><h4>Un pare-feu à trois pattes</h4><p>Un seul pare-feu, avec une interface WAN, une interface LAN et une interface DMZ. Simple et économique, c'est l'architecture la plus courante dans les PME. Le pare-feu est le point unique de défaillance et de sécurité.</p></div>
+<div><h4>Deux pare-feu en série</h4><p>Un pare-feu frontal entre Internet et la DMZ, un pare-feu interne entre la DMZ et le LAN, idéalement de <b>deux constructeurs différents</b> : une faille sur l'un ne suffit pas à franchir l'autre. C'est la <b>défense en profondeur</b>, recommandée pour les systèmes sensibles.</p></div>
+</div>
+<figure class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="DMZ avec deux pare-feu">
+<defs><marker id="ar139" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="75" width="120" height="56" rx="10"/><text class="s-t" x="70" y="100">Internet</text><text class="s-m" x="70" y="118">utilisateurs</text>
+<rect class="s-box" x="170" y="75" width="120" height="56" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="230" y="100">Pare-feu</text><text class="s-m" x="230" y="118">frontal</text>
+<rect class="s-box s-dash" x="320" y="15" width="170" height="180" rx="12"/><text class="s-t" x="405" y="38">DMZ</text>
+<rect class="s-box" x="335" y="52" width="140" height="38" rx="8"/><text class="s-mono" x="405" y="76">srv-web01</text>
+<rect class="s-box" x="335" y="100" width="140" height="38" rx="8"/><text class="s-mono" x="405" y="124">relais SMTP</text>
+<rect class="s-box" x="335" y="148" width="140" height="38" rx="8"/><text class="s-mono" x="405" y="172">reverse proxy</text>
+<rect class="s-box" x="520" y="75" width="110" height="56" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="575" y="100">Pare-feu</text><text class="s-m" x="575" y="118">interne</text>
+<rect class="s-box" x="655" y="60" width="95" height="86" rx="10"/><text class="s-t" x="702" y="92">LAN</text><text class="s-m" x="702" y="112">serveurs</text><text class="s-m" x="702" y="128">postes</text></g>
+<path class="s-ln" d="M130 103L168 103" marker-end="url(#ar139)"/><path class="s-ln" d="M290 103L333 103" marker-end="url(#ar139)"/><path class="s-ln" d="M490 103L518 103" marker-end="url(#ar139)"/><path class="s-ln" d="M630 103L653 103" marker-end="url(#ar139)"/>
+</svg><figcaption><b>Figure 4.1</b> — Pour atteindre le LAN, un attaquant devrait franchir deux pare-feu ; en pratique, aucun flux n'est autorisé de la DMZ vers le LAN sauf exception justifiée.</figcaption></figure>
+<h3>Les flux</h3>
+<table class="stack"><thead><tr><th>Sens</th><th>Politique</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Sens">Internet → DMZ</td><td data-l="Politique">uniquement les services publiés</td><td data-l="Exemple">HTTPS vers le reverse proxy, SMTP vers le relais</td></tr>
+<tr><td data-l="Sens">DMZ → LAN</td><td data-l="Politique"><b>interdit</b>, sauf flux précis et justifiés</td><td data-l="Exemple">relais SMTP → serveur de messagerie interne en 25, application web → base SQL en 1433</td></tr>
+<tr><td data-l="Sens">LAN → DMZ</td><td data-l="Politique">consultation des services et administration depuis la zone d'administration</td><td data-l="Exemple">HTTPS depuis les postes, SSH depuis le bastion</td></tr>
+<tr><td data-l="Sens">DMZ → Internet</td><td data-l="Politique">limité au strict nécessaire</td><td data-l="Exemple">mises à jour vers les dépôts, DNS, NTP ; pas de navigation libre</td></tr>
+<tr><td data-l="Sens">Internet → LAN</td><td data-l="Politique"><b>interdit</b></td><td data-l="Exemple">aucune redirection vers le LAN</td></tr>
+</tbody></table>
+<h3>Avantages et contraintes</h3>
+<div class="cmp">
+<div><h4>Avantages</h4><ul><li>une couche de protection entre Internet et les données sensibles ;</li><li>services publics séparés du réseau interne : surface d'attaque réduite ;</li><li>surveillance ciblée de la zone la plus exposée.</li></ul></div>
+<div><h4>Contraintes</h4><ul><li>un niveau de routage et de filtrage supplémentaire : légère latence, charge du pare-feu ;</li><li>davantage de règles à concevoir et à maintenir ;</li><li>des serveurs à durcir et à mettre à jour en priorité.</li></ul></div>
+</div>
+</section>
+
+<section class="ch" id="services" data-toc="Les services en DMZ">
+<h2>Les services en DMZ</h2>
+<table class="stack"><thead><tr><th>Service</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Service">Serveur web, extranet</td><td data-l="Rôle">site public, portail client ou fournisseur</td></tr>
+<tr><td data-l="Service">Reverse proxy</td><td data-l="Rôle">reçoit les requêtes d'Internet et les relaie vers des applications internes (nginx, HAProxy, Apache) ; termine le TLS, peut filtrer (WAF)</td></tr>
+<tr><td data-l="Service">Relais de messagerie</td><td data-l="Rôle">reçoit le courrier d'Internet, filtre spam et virus, puis le transmet au serveur interne</td></tr>
+<tr><td data-l="Service">DNS public</td><td data-l="Rôle">fait autorité pour le domaine public (souvent confié à l'hébergeur ou au registraire)</td></tr>
+<tr><td data-l="Service">SFTP, partage de fichiers</td><td data-l="Rôle">échange de fichiers avec les partenaires</td></tr>
+<tr><td data-l="Service">Proxy sortant</td><td data-l="Rôle">relaie la navigation des postes vers Internet (cours suivant)</td></tr>
+<tr><td data-l="Service">Passerelles d'accès</td><td data-l="Rôle">concentrateur VPN, passerelle Bureau à distance (RD Gateway)</td></tr>
+</tbody></table>
+<div class="box danger"><b>Jamais en DMZ</b>Contrôleur de domaine, serveur de fichiers, bases de données de production, serveur de sauvegarde : ces serveurs restent dans le LAN. Un serveur de la DMZ ne doit pas non plus être membre du domaine de production : s'il est compromis, l'attaquant obtiendrait un pied dans l'annuaire.</div>
+<h3>Le reverse proxy</h3>
+<p>Plutôt que de publier chaque application, on publie un seul <b>reverse proxy</b> en DMZ. Il présente le certificat public, vérifie les requêtes, puis les transmet au serveur concerné, que l'utilisateur ne voit jamais.</p>
+<div class="cb" data-sh="bash" data-code="#extrait de /etc/nginx/sites-available/extranet sur le reverse proxy&#10;&gt;server {&#10;&gt;    listen 443 ssl;&#10;&gt;    server_name extranet.entreprise.fr;&#10;&gt;    ssl_certificate     /etc/ssl/certs/extranet.entreprise.fr.pem;&#10;&gt;    ssl_certificate_key /etc/ssl/private/extranet.entreprise.fr.key;&#10;&gt;    location / {&#10;&gt;        proxy_pass http://172.20.9.200;&#10;&gt;        proxy_set_header Host $host;&#10;&gt;        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;&#10;&gt;    }&#10;&gt;}&#10;{$}sudo nginx -t &amp;&amp; sudo systemctl reload nginx"></div>
+</section>
+
+<section class="ch" id="miseenplace" data-toc="Publier un serveur web">
+<h2>Publier un serveur web</h2>
+<ol class="steps">
+<li><b>Adresser</b> le serveur dans le sous-réseau DMZ, avec le pare-feu comme passerelle.</li>
+<li><b>Durcir</b> le serveur : mises à jour, services inutiles désactivés, SSH par clé uniquement et seulement depuis la zone d'administration, pare-feu local.</li>
+<li><b>Ouvrir les flux</b> sur le pare-feu : depuis le LAN vers la DMZ en HTTPS, depuis la zone d'administration en SSH ; rien de la DMZ vers le LAN.</li>
+<li><b>DNS interne</b> : un enregistrement qui renvoie l'adresse <b>privée</b> du serveur aux postes internes.</li>
+<li><b>Publier</b> : redirection du port 443 de l'adresse publique vers le serveur, avec sa règle de pare-feu WAN.</li>
+<li><b>DNS public</b> : un enregistrement A, chez l'hébergeur du domaine, qui renvoie l'adresse <b>publique</b>.</li>
+<li><b>Tester</b> depuis le LAN par le nom, puis depuis l'extérieur (connexion 4G, client externe), et vérifier les journaux.</li>
+</ol>
+<div class="cb" data-sh="bash" data-code="#adresse fixe du serveur Debian en DMZ : /etc/network/interfaces&#10;&gt;auto ens192&#10;&gt;iface ens192 inet static&#10;&gt;    address 172.20.9.200/26&#10;&gt;    gateway 172.20.9.254&#10;{$}sudo systemctl restart networking&#10;{$}ip a show ens192&#10;#résolution DNS et nom local&#10;&gt;# /etc/resolv.conf&#10;&gt;search entreprise.lan&#10;&gt;nameserver 172.20.9.150&#10;&gt;# /etc/hosts&#10;&gt;127.0.1.1   srv-web01.entreprise.lan srv-web01&#10;#ne plus accepter que l'authentification par clé en SSH&#10;{$}sudo sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config&#10;{$}sudo systemctl restart ssh"></div>
+<div class="cb" data-sh="ps" data-code="#DNS interne : zone du domaine public sur le contrôleur de domaine, enregistrement vers l'adresse privée&#10;{PS C:\&gt;}Add-DnsServerPrimaryZone -Name &quot;entreprise.fr&quot; -ReplicationScope Forest&#10;{PS C:\&gt;}Add-DnsServerResourceRecordA -ZoneName &quot;entreprise.fr&quot; -Name &quot;extranet&quot; -IPv4Address 172.20.9.200&#10;{PS C:\&gt;}Resolve-DnsName extranet.entreprise.fr"></div>
+<div class="box note"><b>DNS « split-horizon »</b>Créer en interne une zone du même nom que le domaine public impose d'y recréer tous les enregistrements publics utiles (www, mail…), sinon les postes internes ne les trouvent plus. Une alternative est de créer une zone limitée au seul nom concerné (<code>extranet.entreprise.fr</code>).</div>
+</section>
+
+<section class="ch" id="menaces" data-toc="Menaces et protections">
+<h2>Menaces et protections</h2>
+<p>Les motivations des attaquants sont le gain financier (rançon, revente de données), la destruction ou la perturbation de services, l'espionnage, l'usurpation d'identité. Les serveurs exposés sont les premiers visés.</p>
+<table class="stack"><thead><tr><th>Attaque</th><th>Principe</th></tr></thead><tbody>
+<tr><td data-l="Attaque">Virus, ver</td><td data-l="Principe">programme malveillant ; le ver se propage seul de machine en machine par le réseau</td></tr>
+<tr><td data-l="Attaque">Cheval de Troie</td><td data-l="Principe">logiciel d'apparence légitime qui cache une fonction malveillante (porte dérobée, vol d'identifiants)</td></tr>
+<tr><td data-l="Attaque">Rançongiciel</td><td data-l="Principe">chiffre les données et réclame une rançon, souvent après les avoir volées (double extorsion)</td></tr>
+<tr><td data-l="Attaque">Déni de service (DDoS)</td><td data-l="Principe">saturation d'un service ou d'une connexion par un afflux de requêtes depuis de nombreuses machines</td></tr>
+<tr><td data-l="Attaque">Hameçonnage, ingénierie sociale</td><td data-l="Principe">courriel, SMS ou appel trompeur qui pousse à cliquer, donner un mot de passe ou faire un virement</td></tr>
+<tr><td data-l="Attaque">Homme du milieu</td><td data-l="Principe">interception et modification des échanges entre deux parties (Wi-Fi public, faux point d'accès)</td></tr>
+<tr><td data-l="Attaque">Injection SQL, XSS</td><td data-l="Principe">code malveillant saisi dans un formulaire pour manipuler la base de données ou les visiteurs du site</td></tr>
+<tr><td data-l="Attaque">Défiguration</td><td data-l="Principe">modification d'un site pour afficher un message (revendication, propagande)</td></tr>
+<tr><td data-l="Attaque">Force brute</td><td data-l="Principe">essais massifs de mots de passe sur un service exposé (RDP, SSH, messagerie)</td></tr>
+</tbody></table>
+<h3>IDS et IPS</h3>
+<div class="cmp">
+<div><h4>IDS — détection</h4><p>L'<b>Intrusion Detection System</b> analyse le trafic (ou l'activité d'une machine) et <b>alerte</b> en cas d'anomalie : scan de ports, signature d'attaque connue, comportement suspect. Il ne bloque rien.</p></div>
+<div><h4>IPS — prévention</h4><p>L'<b>Intrusion Prevention System</b> détecte et <b>bloque</b> automatiquement. Placé en coupure, il peut aussi bloquer un trafic légitime par erreur (faux positif) : on le règle d'abord en mode détection.</p></div>
+</div>
+<p>Ils existent en version réseau (NIDS/NIPS, sur le pare-feu ou une sonde) ou hôte (HIDS, sur le serveur). Exemples libres : <b>Suricata</b> et <b>Snort</b>, disponibles comme paquets pfSense, et Wazuh pour la détection sur les hôtes.</p>
+<div class="cb" data-sh="bash" data-code="#Suricata sur une sonde Debian : mettre à jour les signatures, vérifier la configuration, lire les alertes&#10;{$}sudo suricata-update&#10;{$}sudo suricata -T -c /etc/suricata/suricata.yaml&#10;{$}sudo systemctl restart suricata&#10;{$}sudo tail -f /var/log/suricata/fast.log"></div>
+<h3>EDR, XDR, MDR</h3>
+<ul>
+<li><b>EDR</b> (Endpoint Detection and Response) : agent installé sur les postes et serveurs, qui surveille en continu processus, fichiers et connexions, détecte les comportements malveillants et peut isoler la machine. Il remplace l'antivirus classique (Microsoft Defender for Endpoint, HarfangLab, SentinelOne…).</li>
+<li><b>XDR</b> (Extended Detection and Response) : étend l'EDR en corrélant les données du réseau, de la messagerie, du cloud et des identités.</li>
+<li><b>MDR</b> (Managed Detection and Response) : service géré par un prestataire dont l'équipe (SOC) surveille l'environnement 24 h/24 et réagit aux alertes.</li>
+</ul>
+<h3>Zero Trust</h3>
+<p>Le modèle <b>Zero Trust</b> (« ne jamais faire confiance, toujours vérifier ») abandonne l'idée d'un réseau interne de confiance. Chaque accès est vérifié : identité de l'utilisateur (MFA), état de l'appareil, contexte, droits minimum. Le <b>ZTNA</b> (Zero Trust Network Access) applique ce principe à l'accès distant : l'utilisateur n'accède qu'aux applications autorisées, pas à tout le réseau comme avec un VPN classique.</p>
+<h3>Le bastion</h3>
+<p>Un <b>bastion</b> est un serveur dédié et durci, <b>point d'entrée unique</b> pour l'administration des systèmes critiques. Les administrateurs s'y connectent (avec MFA), puis rebondissent vers les serveurs : aucun accès direct n'est autorisé par le pare-feu. Avantages : accès centralisés et contrôlés, surface d'attaque réduite, <b>traçabilité</b> complète (journaux, voire enregistrement vidéo des sessions). Exemples : Teleport, Apache Guacamole, solutions certifiées par l'ANSSI comme Wallix.</p>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>DMZ</code><p>services exposés, isolés du LAN</p></div><div><code>1 ou 2 pare-feu</code><p>3 pattes · défense en profondeur</p></div><div><code>DMZ → LAN</code><p>interdit sauf exception justifiée</p></div><div><code>reverse proxy</code><p>un seul point publié</p></div>
+<div><code>DNS interne · public</code><p>adresse privée · adresse publique</p></div><div><code>serveur durci</code><p>hors domaine, SSH par clé</p></div><div><code>rançongiciel · DDoS · hameçonnage</code><p>menaces majeures</p></div><div><code>IDS · IPS</code><p>alerter · bloquer</p></div>
+<div><code>EDR · XDR · MDR</code><p>postes · corrélation · service géré</p></div><div><code>Zero Trust · ZTNA</code><p>vérifier chaque accès</p></div><div><code>bastion</code><p>administration centralisée et tracée</p></div><div><code>Add-DnsServerResourceRecordA</code><p>enregistrement DNS interne</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Cours suivant : sécuriser la navigation Internet avec un proxy.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

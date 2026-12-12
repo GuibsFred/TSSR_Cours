@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manipulation des objets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m12-c03',module:'Initiation à PowerShell',chapter:'Cours 3',short:'Pipeline, Select, Sort, Measure, Where-Object, Format-*, Out-File, export et import CSV, propriétés calculées',quiz:[
+['Que transmet le pipeline | en PowerShell ?',['Du texte','Des objets complets, à la commande suivante','Des fichiers','Des variables d’environnement'],1,'La commande suivante peut donc utiliser toutes les propriétés.'],
+['Que désigne $_ (ou $PSItem) ?',['Le dernier résultat','L’objet en cours de traitement dans le pipeline','Le dossier courant','La dernière erreur'],1,'$_.Name : la propriété Name de l’objet courant.'],
+['Comment afficher uniquement le nom des 5 premiers services ?',['Get-Service -First 5 Name','Get-Service | Select-Object -Property Name -First 5','Get-Service | Sort 5','Get-Service | Where 5'],1,'-Last sélectionne les derniers, -Unique supprime les doublons.'],
+['Quel paramètre de Sort-Object trie du plus grand au plus petit ?',['-Reverse','-Descending','-Desc','-Down'],1,'Sans lui, le tri est croissant.'],
+['Quelle commande calcule la taille moyenne de fichiers ?',['Get-ChildItem -File | Measure-Object -Property Length -Average','Get-ChildItem | Average','Measure-Length','Get-ChildItem -Average'],0,'-Sum, -Minimum, -Maximum sont aussi disponibles.'],
+['Quel opérateur compare avec un motif comprenant * ?',['-eq','-like','-match','-in'],1,'-match utilise une expression régulière.'],
+['Pourquoi Format-Table doit-il être placé en fin de pipeline ?',['Pour aller plus vite','Il transforme les objets en données d’affichage, inexploitables par la suite','Il ne fonctionne qu’en dernier par convention','Il trie les objets'],1,'Après un Format-*, un Export-Csv produit un fichier inutilisable.'],
+['Quel paramètre d’Export-Csv utilise le séparateur attendu par Excel en français ?',['-Separator ","','-Delimiter ";"','-Comma','-Sep ";"'],1,'-UseCulture choisit le séparateur de la langue du système.'],
+['Comment créer des comptes depuis un CSV dont les en-têtes ne correspondent pas aux paramètres ?',['Impossible','Avec ForEach-Object ou une propriété calculée qui renomme les colonnes','Avec Format-List','Avec Out-File'],1,'Import-Csv … | ForEach-Object { New-ADUser -Name $_.nom … }'],
+['Que produit @{n=\'Taille (Mo)\'; e={ [math]::Round($_.Length / 1MB, 2) }} dans Select-Object ?',['Une erreur','Une propriété calculée nommée « Taille (Mo) »','Un fichier','Un filtre'],1,'n (Name) est le nom, e (Expression) le calcul.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Initiation à PowerShell · Cours 3</div>
+<h1>Manipulation des objets</h1>
+<p class="lead">Une commande renvoie souvent des centaines d'objets : services, comptes, fichiers, événements. Le pipeline les transmet à d'autres commandes qui les sélectionnent, les trient, les comptent, les filtrent et les mettent en forme. On peut aussi les exporter vers des fichiers CSV ou HTML, ou les recréer depuis un fichier. Ce cours présente cette chaîne de traitement, cœur de l'administration en PowerShell.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>enchaîner des commandes avec le pipeline ;</li>
+<li>sélectionner, trier, compter et filtrer des objets ;</li>
+<li>mettre en forme l'affichage en tableau, liste ou colonnes ;</li>
+<li>exporter vers un fichier texte, CSV, HTML ou JSON ;</li>
+<li>importer un CSV et créer des propriétés calculées.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="pipeline" data-toc="Le pipeline">
+<h2>Le pipeline</h2>
+<p>Le <b>pipe</b> <code>|</code> transmet les objets produits par une commande à la suivante. On peut l'utiliser plusieurs fois de suite, tant qu'il reste des objets à traiter. Contrairement à Bash, ce sont des <b>objets complets</b> qui circulent : chaque étape a accès à toutes leurs propriétés.</p>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="Chaîne de traitement d'un pipeline PowerShell">
+<defs><marker id="ar112" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="30" width="130" height="60" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="75" y="56">Obtenir</text><text class="s-mono" x="75" y="76">Get-Service</text>
+<rect class="s-box" x="160" y="30" width="130" height="60" rx="8"/><text class="s-t" x="225" y="56">Filtrer</text><text class="s-mono" x="225" y="76">Where-Object</text>
+<rect class="s-box" x="310" y="30" width="130" height="60" rx="8"/><text class="s-t" x="375" y="56">Sélectionner</text><text class="s-mono" x="375" y="76">Select-Object</text>
+<rect class="s-box" x="460" y="30" width="130" height="60" rx="8"/><text class="s-t" x="525" y="56">Trier</text><text class="s-mono" x="525" y="76">Sort-Object</text>
+<rect class="s-box" x="610" y="30" width="140" height="60" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="680" y="56">Afficher / exporter</text><text class="s-mono" x="680" y="76">Format-* · Export-*</text>
+<text class="s-m" x="380" y="125">les objets circulent de gauche à droite ; leur nombre diminue à chaque filtre</text></g>
+<path class="s-ln" d="M140 60L158 60" marker-end="url(#ar112)"/><path class="s-ln" d="M290 60L308 60" marker-end="url(#ar112)"/><path class="s-ln" d="M440 60L458 60" marker-end="url(#ar112)"/><path class="s-ln" d="M590 60L608 60" marker-end="url(#ar112)"/>
+</svg><figcaption><b>Figure 1.1</b> — Ordre conseillé : obtenir, filtrer tôt, sélectionner, trier, mettre en forme en dernier.</figcaption></figure>
+<p>Dans un bloc de script (entre accolades), la variable automatique <code>$PSItem</code>, ou sa forme courte <code>$_</code>, désigne l'<b>objet en cours</b> de traitement.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-Process | Select-Object Name, Id | Where-Object { $_.Id -gt 1500 -and $_.Id -lt 2000 }&#10;#ForEach-Object : une action pour chaque objet&#10;{PS C:\&gt;}Get-ChildItem C:\Rapports -File | ForEach-Object { &quot;$($_.Name) : $($_.Length) octets&quot; }"></div>
+</section>
+
+<section class="ch" id="select" data-toc="Sélectionner : Select-Object">
+<h2>Sélectionner : Select-Object</h2>
+<p><code>Select-Object</code> (alias <code>select</code>) ne garde que les <b>propriétés</b> indiquées, séparées par des virgules, ou une partie des <b>objets</b> selon leur position.</p>
+<table class="stack"><thead><tr><th>Paramètre</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Paramètre"><code>-Property Name, Status</code></td><td data-l="Effet">ne garder que ces propriétés (<code>*</code> pour toutes)</td></tr>
+<tr><td data-l="Paramètre"><code>-First 5</code> / <code>-Last 5</code></td><td data-l="Effet">les 5 premiers / derniers objets</td></tr>
+<tr><td data-l="Paramètre"><code>-Unique</code></td><td data-l="Effet">un seul objet par valeur identique</td></tr>
+<tr><td data-l="Paramètre"><code>-ExpandProperty Name</code></td><td data-l="Effet">renvoyer les valeurs seules, sans l'en-tête de propriété</td></tr>
+<tr><td data-l="Paramètre"><code>-Skip 10</code></td><td data-l="Effet">ignorer les 10 premiers objets</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-Service | Select-Object -Property Name, Status -First 3&#10;&gt;Name                 Status&#10;&gt;----                 ------&#10;&gt;AarSvc_4b1c2       Stopped&#10;&gt;AJRouter            Stopped&#10;&gt;ALG                 Stopped&#10;{PS C:\&gt;}Get-Process | Select-Object -Property Name -Unique&#10;#liste de noms bruts, réutilisable dans une boucle&#10;{PS C:\&gt;}Get-LocalUser | Select-Object -ExpandProperty Name"></div>
+</section>
+
+<section class="ch" id="sort-measure" data-toc="Trier et compter">
+<h2>Trier et compter</h2>
+<h3>Sort-Object</h3>
+<p><code>Sort-Object</code> (alias <code>sort</code>) trie les objets selon une ou plusieurs propriétés, par ordre croissant ou, avec <code>-Descending</code>, décroissant.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-Service | Select-Object Name, Status | Sort-Object Status&#10;#les plus gros fichiers d'abord&#10;{PS C:\&gt;}Get-ChildItem -Path C:\Windows -File | Sort-Object -Property Length -Descending | Select-Object -First 5&#10;#tri sur deux critères&#10;{PS C:\&gt;}Get-ADUser -Filter * -Properties City, Department | Sort-Object City, Department"></div>
+<h3>Measure-Object</h3>
+<p><code>Measure-Object</code> (alias <code>measure</code>) <b>compte</b> les objets par défaut, et calcule sur une propriété numérique la somme, la moyenne, le minimum et le maximum.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-Process | Measure-Object&#10;&gt;Count    : 187&#10;{PS C:\&gt;}Get-ChildItem -Path \\srv-fic01\partage -File -Recurse | Measure-Object -Property Length -Sum -Average -Minimum -Maximum&#10;&gt;Count    : 1248&#10;&gt;Average  : 1840237,4&#10;&gt;Sum      : 2296616275&#10;&gt;Maximum  : 104857600&#10;&gt;Minimum  : 0&#10;&gt;Property : Length&#10;#le nombre seul&#10;{PS C:\&gt;}(Get-LocalUser).Count"></div>
+<div class="box astuce"><b>Grouper avant de compter</b><code>Get-Service | Group-Object Status</code> donne le nombre de services par état en une commande : <samp>Running 112</samp>, <samp>Stopped 165</samp>.</div>
+</section>
+
+<section class="ch" id="where" data-toc="Filtrer : Where-Object">
+<h2>Filtrer : Where-Object</h2>
+<p><code>Where-Object</code> (alias <code>where</code> ou <code>?</code>) ne laisse passer que les objets dont une propriété remplit une <b>condition</b>.</p>
+<div class="cb" data-sh="ps" data-code="#syntaxe simplifiée : une seule condition&#10;{PS C:\&gt;}Get-Service | Where-Object -Property Status -eq Running&#10;{PS C:\&gt;}Get-Process | Where-Object Name -like &quot;power*&quot;&#10;#bloc de script : conditions multiples&#10;{PS C:\&gt;}Get-LocalUser | Where-Object { $_.Enabled -eq $true -and $_.Name -like &quot;user*&quot; }"></div>
+<table class="stack"><thead><tr><th>Comparaison</th><th>Insensible à la casse</th><th>Sensible à la casse</th></tr></thead><tbody>
+<tr><td data-l="Comparaison">égal / différent</td><td data-l="Insensible"><code>-eq</code> / <code>-ne</code></td><td data-l="Sensible"><code>-ceq</code> / <code>-cne</code></td></tr>
+<tr><td data-l="Comparaison">supérieur / supérieur ou égal</td><td data-l="Insensible"><code>-gt</code> / <code>-ge</code></td><td data-l="Sensible"><code>-cgt</code> / <code>-cge</code></td></tr>
+<tr><td data-l="Comparaison">inférieur / inférieur ou égal</td><td data-l="Insensible"><code>-lt</code> / <code>-le</code></td><td data-l="Sensible"><code>-clt</code> / <code>-cle</code></td></tr>
+<tr><td data-l="Comparaison">motif avec <code>*</code> et <code>?</code></td><td data-l="Insensible"><code>-like</code> / <code>-notlike</code></td><td data-l="Sensible"><code>-clike</code> / <code>-cnotlike</code></td></tr>
+<tr><td data-l="Comparaison">expression régulière</td><td data-l="Insensible"><code>-match</code> / <code>-notmatch</code></td><td data-l="Sensible"><code>-cmatch</code></td></tr>
+<tr><td data-l="Comparaison">valeur dans une liste</td><td data-l="Insensible"><code>-in</code> / <code>-notin</code></td><td data-l="Sensible">—</td></tr>
+</tbody></table>
+<p>Les conditions se combinent avec <code>-and</code>, <code>-or</code> et <code>-not</code> (ou <code>!</code>). Les parenthèses fixent l'ordre d'évaluation.</p>
+<div class="cb" data-sh="ps" data-code="#comptes actifs dont le nom commence par A ou F&#10;{PS C:\&gt;}Get-ADUser -Filter * | Where-Object { $_.Enabled -and ($_.Name -like &quot;a*&quot; -or $_.Name -like &quot;f*&quot;) }&#10;#même chose avec une expression régulière&#10;{PS C:\&gt;}Get-ADUser -Filter * | Where-Object { $_.Enabled -and $_.Name -match &quot;^[AF]&quot; }&#10;#fichiers entre 10 Mo et 100 Mo&#10;{PS C:\&gt;}Get-ChildItem \\srv-fic01\partage -File -Recurse | Where-Object { $_.Length -gt 10MB -and $_.Length -lt 100MB }&#10;#services dans une liste&#10;{PS C:\&gt;}Get-Service | Where-Object Name -in &quot;Spooler&quot;, &quot;W32Time&quot;, &quot;WinRM&quot;"></div>
+<div class="box retiens"><b>Filtrer le plus tôt possible</b>Quand la commande d'origine propose son propre filtre, utilisez-le : il est appliqué à la source et bien plus rapide sur un gros annuaire ou un serveur distant. <code>Get-ADUser -Filter 'Name -like "d*"'</code> plutôt que <code>Get-ADUser -Filter * | Where-Object …</code> ; <code>Get-ChildItem -Filter *.log</code> plutôt qu'un <code>Where-Object</code> sur l'extension.</div>
+<div class="box note"><b>Propriétés AD non chargées</b><code>Get-ADUser</code> ne renvoie par défaut qu'une dizaine de propriétés : <code>City</code> ou <code>Department</code> apparaissent vides. Demandez-les avec <code>-Properties City, Department</code> (ou <code>-Properties *</code>, plus lent).</div>
+</section>
+
+<section class="ch" id="format" data-toc="Mettre en forme">
+<h2>Mettre en forme</h2>
+<p>Les commandes <code>Format-*</code> organisent l'<b>affichage</b> à l'écran.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Affichage</th><th>Paramètres utiles</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>Format-Table</code> (<code>ft</code>)</td><td data-l="Affichage">tableau, une colonne par propriété</td><td data-l="Paramètres"><code>-Property</code>, <code>-AutoSize</code>, <code>-Wrap</code>, <code>-GroupBy</code>, <code>-HideTableHeaders</code></td></tr>
+<tr><td data-l="Commande"><code>Format-List</code> (<code>fl</code>)</td><td data-l="Affichage">une ligne par propriété, idéal pour les textes longs</td><td data-l="Paramètres"><code>-Property</code>, <code>-GroupBy</code></td></tr>
+<tr><td data-l="Commande"><code>Format-Wide</code> (<code>fw</code>)</td><td data-l="Affichage">une seule propriété, sur plusieurs colonnes</td><td data-l="Paramètres"><code>-Column 5</code>, <code>-AutoSize</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-ADUser -Filter * -Properties Department | Format-Table Name, Enabled, Department -AutoSize&#10;{PS C:\&gt;}Get-ADGroup -Filter * -Properties Description | Format-Table Name, Description -GroupBy GroupScope&#10;{PS C:\&gt;}Get-ADUser -Filter * | Format-Wide -Column 5&#10;#messages complets des 5 derniers événements système&#10;{PS C:\&gt;}Get-WinEvent -LogName System -MaxEvents 5 | Format-List TimeCreated, Id, Message"></div>
+<div class="box danger"><b>Format-* toujours en dernier</b>Une commande <code>Format-*</code> transforme les objets en instructions d'affichage. Placée avant <code>Export-Csv</code>, <code>Sort-Object</code> ou <code>Where-Object</code>, elle produit des résultats incohérents. Pour exporter, utilisez <code>Select-Object</code>, jamais <code>Format-Table</code>.</div>
+<div class="box note"><b>Get-EventLog et Get-WinEvent</b><code>Get-EventLog</code> n'existe plus dans PowerShell 7 : utilisez <code>Get-WinEvent</code>, plus rapide, qui lit aussi les journaux modernes (<code>Microsoft-Windows-…</code>).</div>
+</section>
+
+<section class="ch" id="fichiers" data-toc="Écrire et lire des fichiers">
+<h2>Écrire et lire des fichiers</h2>
+<p>Comme en Bash, les chevrons <code>&gt;</code> et <code>&gt;&gt;</code> redirigent le résultat vers un fichier. <code>Out-File</code> fait de même, avec plus d'options.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-Service | Out-File -FilePath C:\Rapports\services.txt&#10;#ajouter à la fin du fichier, fixer la largeur des lignes&#10;{PS C:\&gt;}Get-Service | Out-File -FilePath C:\Rapports\services.txt -Append&#10;{PS C:\&gt;}Get-Service | Out-File -FilePath C:\Rapports\services.txt -Width 200&#10;#lire un fichier, ses dernières lignes, le suivre en direct&#10;{PS C:\&gt;}Get-Content -Path C:\Rapports\services.txt&#10;{PS C:\&gt;}Get-Content -Path C:\Logs\appli.log -Tail 20&#10;{PS C:\&gt;}Get-Content -Path C:\Logs\appli.log -Tail 5 -Wait"></div>
+<p><code>Out-File</code> enregistre l'<b>affichage</b> tel qu'il apparaît à l'écran : c'est un rapport à lire, pas des données réutilisables. Pour des données, on exporte.</p>
+</section>
+
+<section class="ch" id="export" data-toc="Exporter et convertir">
+<h2>Exporter et convertir</h2>
+<table class="stack"><thead><tr><th>Format</th><th>Commande</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Format">CSV</td><td data-l="Commande"><code>Export-Csv</code> / <code>Import-Csv</code></td><td data-l="Usage">tableur, échanges entre outils, imports en masse</td></tr>
+<tr><td data-l="Format">CliXML</td><td data-l="Commande"><code>Export-Clixml</code> / <code>Import-Clixml</code></td><td data-l="Usage">sauvegarde fidèle d'objets PowerShell, types compris</td></tr>
+<tr><td data-l="Format">HTML</td><td data-l="Commande"><code>ConvertTo-Html</code> puis <code>Out-File</code></td><td data-l="Usage">rapport lisible dans un navigateur</td></tr>
+<tr><td data-l="Format">JSON</td><td data-l="Commande"><code>ConvertTo-Json</code> / <code>ConvertFrom-Json</code></td><td data-l="Usage">API web, fichiers de configuration</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#CSV avec point-virgule, ouvert directement par Excel en français&#10;{PS C:\&gt;}Get-ADUser -Filter * -Properties Department | Select-Object Name, SamAccountName, Department, Enabled | Export-Csv -Path C:\Exports\utilisateurs.csv -Delimiter &quot;;&quot; -Encoding UTF8 -NoTypeInformation&#10;#ajouter des lignes à un CSV existant&#10;{PS C:\&gt;}Get-ADComputer -Filter * | Select-Object Name | Export-Csv C:\Exports\machines.csv -Delimiter &quot;;&quot; -Append&#10;#rapport HTML&#10;{PS C:\&gt;}Get-Service | Select-Object Name, Status, StartType | ConvertTo-Html -Title &quot;Services&quot; | Out-File C:\Rapports\services.html&#10;#JSON&#10;{PS C:\&gt;}Get-Volume | Select-Object DriveLetter, Size, SizeRemaining | ConvertTo-Json | Out-File C:\Rapports\volumes.json"></div>
+<div class="box note"><b>-NoTypeInformation</b>Avec Windows PowerShell 5.1, <code>Export-Csv</code> écrit en première ligne une ligne <samp>#TYPE …</samp> ; <code>-NoTypeInformation</code> la supprime. PowerShell 7 ne l'écrit plus par défaut. Pour un format plus riche (fichier Excel <code>.xlsx</code>), le module <code>ImportExcel</code> de la PowerShell Gallery fournit <code>Export-Excel</code>.</div>
+</section>
+
+<section class="ch" id="import" data-toc="Importer et propriétés calculées">
+<h2>Importer et propriétés calculées</h2>
+<p><code>Import-Csv</code> recrée des objets depuis un fichier CSV : les <b>en-têtes</b> de la première ligne deviennent les noms des propriétés, chaque ligne devient un objet. Indiquez le bon délimiteur, sinon chaque ligne devient une seule propriété.</p>
+<div class="cb" data-sh="ps" data-code="&gt;# nouveaux.csv&#10;&gt;nom;prenom;service&#10;&gt;Durand;Sofia;Comptabilité&#10;&gt;Martin;Jean;Informatique&#10;{PS C:\&gt;}Import-Csv -Path C:\Imports\nouveaux.csv -Delimiter &quot;;&quot;&#10;&gt;nom    prenom service&#10;&gt;---    ------ -------&#10;&gt;Durand Sofia  Comptabilité&#10;&gt;Martin Jean   Informatique"></div>
+<p>Si les en-têtes portent exactement les noms des paramètres de la commande suivante (<code>Name</code>, <code>GivenName</code>, <code>Department</code>…), on peut transmettre les objets directement : <code>Import-Csv … | New-ADUser</code>. C'est rarement le cas : on utilise alors <code>ForEach-Object</code> pour associer chaque colonne au bon paramètre.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Import-Csv -Path C:\Imports\nouveaux.csv -Delimiter &quot;;&quot; | ForEach-Object {&#10;&gt;&gt;    New-ADUser -Name &quot;$($_.prenom) $($_.nom)&quot; -GivenName $_.prenom -Surname $_.nom -Department $_.service -Path &quot;OU=Utilisateurs,DC=entreprise,DC=lan&quot;&#10;&gt;&gt;}"></div>
+<div class="box danger"><b>$_ hors d'un bloc de script</b><code>Import-Csv … | New-ADUser -Name $_.nom</code> ne fonctionne pas : <code>$_</code> n'existe que dans un bloc entre accolades (<code>ForEach-Object { }</code>, <code>Where-Object { }</code>) ou dans une propriété calculée.</div>
+<h3>Propriétés calculées</h3>
+<p>Une <b>propriété calculée</b> crée, le temps d'une commande, une propriété dont on choisit le nom (<code>n</code> ou <code>Name</code>) et la valeur (<code>e</code> ou <code>Expression</code>, un bloc de script). Elle sert à <b>renommer</b> une propriété (traduction, correspondance avec un paramètre) ou à <b>transformer</b> sa valeur (unités, arrondis).</p>
+<div class="cb" data-sh="ps" data-code="#traduire et convertir en Mo, arrondi à 2 décimales&#10;{PS C:\&gt;}Get-ChildItem -File | Select-Object @{n='Nom'; e={$_.Name}}, @{n='Taille (Mo)'; e={ [math]::Round($_.Length / 1MB, 2) }}&#10;#plusieurs propriétés calculées : espace des volumes en Go&#10;{PS C:\&gt;}Get-Volume | Select-Object DriveLetter,&#10;&gt;&gt;    @{n='Taille (Go)'; e={ '{0:N2}' -f ($_.Size / 1GB) }},&#10;&gt;&gt;    @{n='Libre (Go)'; e={ '{0:N2}' -f ($_.SizeRemaining / 1GB) }}&#10;&gt;DriveLetter Taille (Go) Libre (Go)&#10;&gt;----------- ----------- ----------&#10;&gt;          C 126,00      58,37&#10;#renommer une colonne du CSV pour qu'elle corresponde au paramètre attendu&#10;{PS C:\&gt;}Import-Csv C:\Imports\nouveaux.csv -Delimiter &quot;;&quot; | Select-Object @{n='Name'; e={$_.nom}} | New-ADUser"></div>
+<div class="box astuce"><b>Unités et format</b>PowerShell connaît les suffixes <code>KB</code>, <code>MB</code>, <code>GB</code>, <code>TB</code> (en puissances de 1024). L'opérateur <code>-f</code> met en forme un nombre : <code>'{0:N2}' -f 1234.5678</code> donne <samp>1 234,57</samp>.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>cmd1 | cmd2</code><p>transmettre des objets</p></div><div><code>$_ · $PSItem</code><p>objet en cours</p></div><div><code>Select-Object Name -First 5</code><p>propriétés, nombre d'objets</p></div><div><code>Sort-Object Prop -Descending</code><p>trier</p></div>
+<div><code>Measure-Object -Sum -Average</code><p>compter, calculer</p></div><div><code>Where-Object { $_.X -eq … }</code><p>filtrer</p></div><div><code>-like -match -in</code><p>motif, regex, liste</p></div><div><code>Format-Table · -List · -Wide</code><p>affichage, toujours en dernier</p></div>
+<div><code>Out-File · Get-Content -Tail</code><p>écrire, lire un fichier</p></div><div><code>Export-Csv -Delimiter ";"</code><p>exporter des données</p></div><div><code>Import-Csv | ForEach-Object</code><p>traiter un CSV</p></div><div><code>@{n='…'; e={…}}</code><p>propriété calculée</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les commandes <code>*-AD*</code> nécessitent le module ActiveDirectory (outils RSAT) et un domaine.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exploiter Outlook et savoir le dépanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m18-c04',module:'Microsoft 365 – Outils collaboratifs',chapter:'Cours 4',short:'Cheminement d’un courriel, SMTP, IMAP, POP et ports, versions d’Outlook, installation, Autodiscover, mode mis en cache et fichiers OST et PST, messagerie, règles, réponses automatiques, calendrier et partage, archivage, et méthode de dépannage : mode sans échec, journalisation, profil, ScanPST',quiz:[
+['Quel protocole sert à envoyer un courriel et à le transmettre entre serveurs ?',['IMAP','SMTP','POP','HTTP'],1,'Soumission par le client sur le port 587 (TLS), échanges entre serveurs sur le port 25.'],
+['Quelle différence entre IMAP et POP ?',['Aucune','IMAP laisse les messages sur le serveur et synchronise tous les appareils ; POP les télécharge sur un seul poste','POP est plus sûr','IMAP sert à envoyer'],1,'Ports sécurisés : IMAP 993, POP 995.'],
+['Quel protocole utilise Outlook avec Exchange Online ?',['POP','MAPI sur HTTPS (port 443)','FTP','Telnet'],1,'Les mobiles utilisent souvent Exchange ActiveSync, aussi sur HTTPS.'],
+['À quoi sert Autodiscover ?',['À découvrir les virus','À configurer automatiquement Outlook à partir de la seule adresse électronique et du mot de passe','À trouver les imprimantes','À archiver'],1,'Il repose sur l’enregistrement DNS autodiscover.domaine.'],
+['Qu’est-ce qu’un fichier OST ?',['Une archive personnelle','Une copie locale (cache) de la boîte aux lettres Exchange, qui permet de travailler hors connexion','Un modèle','Un journal'],1,'Il se reconstruit à partir du serveur : en cas de corruption, on le supprime.'],
+['Pourquoi les fichiers PST locaux sont-ils risqués ?',['Ils sont trop petits','Ils se corrompent facilement, ne sont pas sauvegardés par Microsoft 365 et se perdent avec le poste','Ils sont chiffrés','Ils ralentissent Internet'],1,'On leur préfère l’archive en ligne d’Exchange Online.'],
+['Comment se compose une règle Outlook ?',['D’un mot de passe','D’une condition, d’une action et éventuellement d’une exception','D’une date seulement','D’un dossier seulement'],1,'Exemple : objet contenant « backup » → déplacer vers le dossier Sauvegardes.'],
+['Quand le rappel d’un message échoue-t-il ?',['Jamais','Quand le destinataire l’a déjà ouvert, ou qu’il est hors de l’organisation','Toujours','Quand il contient une pièce jointe'],1,'Relire avant d’envoyer reste la meilleure protection.'],
+['Quelle différence entre un rendez-vous, une réunion et un événement ?',['Aucune','Un rendez-vous ne concerne que soi, une réunion invite des participants ou ressources, un événement dure toute la journée sans forcément bloquer l’agenda','Une réunion est privée','Un événement est payant'],1,'Les congés se saisissent en événement.'],
+['Outlook ne démarre plus. Quel premier test faire ?',['Réinstaller Windows','Lancer outlook.exe /safe pour démarrer sans compléments','Supprimer la boîte aux lettres','Changer de mot de passe'],1,'S’il démarre, désactiver les compléments un par un (Fichier > Options > Compléments).'],
+['Outlook est lent en ligne mais rapide en mode hors connexion. Où chercher ?',['Le disque','Le réseau ou le serveur','Le clavier','L’écran'],1,'S’il reste lent hors connexion : disque, taille ou corruption du fichier de données.'],
+['À quoi sert SCANPST.EXE ?',['À scanner les virus','À vérifier et réparer un fichier PST (ou OST) endommagé','À sauvegarder','À tester Autodiscover'],1,'Pour un OST, le plus simple est de le supprimer pour qu’il soit reconstruit.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Microsoft 365 – Outils collaboratifs · Cours 4</div>
+<h1>Exploiter Outlook et savoir le dépanner</h1>
+<p class="lead">La messagerie est l'outil le plus sensible du poste de travail : quand Outlook ne fonctionne plus, l'utilisateur est bloqué et appelle le support. Ce cours suit le chemin d'un courriel, explique la configuration d'Outlook avec Microsoft 365, présente les fonctions utiles au quotidien et donne une méthode de dépannage complète.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 50 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>décrire le cheminement d'un courriel et les protocoles en jeu ;</li>
+<li>installer et configurer Outlook grâce à Autodiscover ;</li>
+<li>expliquer le mode mis en cache, les fichiers OST et PST ;</li>
+<li>utiliser règles, réponses automatiques, catégories et calendriers partagés ;</li>
+<li>dépanner Outlook avec méthode.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="chemin" data-toc="Le chemin d'un courriel">
+<h2>Le chemin d'un courriel</h2>
+<p>Le courriel suit le même parcours qu'une lettre : l'expéditeur la dépose au bureau de poste, elle passe par des centres de tri puis arrive au bureau de poste du destinataire, qui la relève dans sa boîte.</p>
+<figure class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Chemin d'un courriel">
+<defs><marker id="ar153" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="60" width="130" height="64" rx="10"/><text class="s-t" x="75" y="88">Expéditeur</text><text class="s-m" x="75" y="108">client de messagerie</text>
+<rect class="s-box" x="210" y="60" width="140" height="64" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="280" y="88">Serveur d'envoi</text><text class="s-m" x="280" y="108">entreprise.fr</text>
+<rect class="s-box" x="420" y="60" width="140" height="64" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="490" y="88">Serveur du destinataire</text><text class="s-m" x="490" y="108">trouvé par son MX</text>
+<rect class="s-box" x="620" y="60" width="130" height="64" rx="10"/><text class="s-t" x="685" y="88">Destinataire</text><text class="s-m" x="685" y="108">Outlook, web, mobile</text>
+<text class="s-m" x="175" y="50">SMTP 587</text><text class="s-m" x="385" y="50">SMTP 25</text><text class="s-m" x="590" y="40">IMAP · POP · MAPI/HTTPS</text>
+<text class="s-m" x="385" y="160">DNS : enregistrement MX du domaine du destinataire</text></g>
+<path class="s-ln" d="M140 92L208 92" marker-end="url(#ar153)"/><path class="s-ln" d="M350 92L418 92" marker-end="url(#ar153)"/><path class="s-ln s-dash" d="M618 92L562 92" marker-end="url(#ar153)"/><path class="s-ln s-dash" d="M385 145L385 98" marker-end="url(#ar153)"/>
+</svg><figcaption><b>Figure 4.1</b> — Le client soumet le message à son serveur, qui le transmet au serveur du destinataire ; celui-ci le met à disposition du client du destinataire.</figcaption></figure>
+<table class="stack"><thead><tr><th>Protocole</th><th>Rôle</th><th>Ports</th></tr></thead><tbody>
+<tr><td data-l="Protocole"><b>SMTP</b></td><td data-l="Rôle">envoi : soumission par le client, puis transfert entre serveurs</td><td data-l="Ports">587 (soumission, STARTTLS), 25 (entre serveurs), 465 (TLS implicite)</td></tr>
+<tr><td data-l="Protocole"><b>IMAP</b></td><td data-l="Rôle">consultation : messages laissés sur le serveur, dossiers synchronisés entre appareils</td><td data-l="Ports">993 (TLS) ; 143 en clair</td></tr>
+<tr><td data-l="Protocole"><b>POP</b></td><td data-l="Rôle">relève : messages téléchargés sur un poste, souvent supprimés du serveur</td><td data-l="Ports">995 (TLS) ; 110 en clair</td></tr>
+<tr><td data-l="Protocole"><b>MAPI sur HTTPS</b>, ActiveSync, EWS, Graph</td><td data-l="Rôle">protocoles d'Exchange : messagerie, calendrier, contacts</td><td data-l="Ports">443</td></tr>
+</tbody></table>
+<div class="box note"><b>Authentification moderne</b>Exchange Online a désactivé l'authentification de base (identifiant et mot de passe envoyés à chaque connexion) pour IMAP, POP et ActiveSync. Les clients doivent utiliser l'authentification moderne (OAuth), compatible avec la MFA.</div>
+</section>
+
+<section class="ch" id="installer" data-toc="Installer et configurer Outlook">
+<h2>Installer et configurer Outlook</h2>
+<table class="stack"><thead><tr><th>Version</th><th>Caractéristiques</th></tr></thead><tbody>
+<tr><td data-l="Version"><b>Outlook classique</b> (Microsoft 365 Apps)</td><td data-l="Version">application installée, mode hors connexion grâce aux fichiers OST, compléments COM, fichiers PST</td></tr>
+<tr><td data-l="Version"><b>Nouvel Outlook pour Windows</b></td><td data-l="Version">fondé sur Outlook pour le web, installé d'office sur Windows 11 ; pas de compléments COM ni de PST complet ; il remplace progressivement la version classique</td></tr>
+<tr><td data-l="Version">Outlook pour le web</td><td data-l="Version">dans le navigateur (<code>outlook.office.com</code>), utile en mobilité ou pendant une migration de messagerie</td></tr>
+<tr><td data-l="Version">Outlook mobile</td><td data-l="Version">iOS et Android</td></tr>
+</tbody></table>
+<ol class="steps">
+<li>Se connecter à <code>office.com</code> (application Microsoft 365) avec le compte professionnel, en navigation privée sur un poste partagé.</li>
+<li>Bouton <b>Installer les applications</b> : le programme télécharge et installe Microsoft 365 Apps. Une licence couvre plusieurs appareils (en général 5 PC ou Mac, 5 tablettes, 5 téléphones), visibles dans Mon compte &gt; Appareils.</li>
+<li>Ouvrir Outlook et saisir l'adresse : <b>Autodiscover</b> trouve seul les paramètres ; l'utilisateur valide son mot de passe et sa MFA.</li>
+</ol>
+<h3>Autodiscover</h3>
+<p>Disponible depuis Outlook 2007, <b>Autodiscover</b> évite de saisir serveurs et ports. Le client interroge les adresses d'Autodiscover du domaine (dont l'enregistrement DNS <code>autodiscover.entreprise.fr</code>, CNAME vers <code>autodiscover.outlook.com</code>) en envoyant l'adresse électronique ; le serveur répond par un fichier XML contenant tous les paramètres de connexion.</p>
+<p>Pour le tester : <b>Ctrl + clic droit</b> sur l'icône d'Outlook dans la zone de notification &gt; <b>Tester la configuration automatique de la messagerie</b>, saisir l'adresse et le mot de passe, décocher les options Guessmart. Les premiers essais peuvent renvoyer <b>401</b> (Outlook essaie plusieurs adresses) ; le code <b>200</b> indique la réussite.</p>
+<div class="cb" data-sh="ps" data-code="#l'enregistrement Autodiscover est-il publié ?&#10;{PS C:\&gt;}Resolve-DnsName autodiscover.entreprise.fr -Type CNAME&#10;#les services de Microsoft 365 sont-ils joignables en HTTPS ?&#10;{PS C:\&gt;}Test-NetConnection outlook.office365.com -Port 443"></div>
+<h3>Le mode mis en cache</h3>
+<p>Outlook classique garde une copie locale de la boîte aux lettres dans un fichier <b>OST</b> (<code>%LOCALAPPDATA%\Microsoft\Outlook</code>) : il fonctionne hors connexion et reste rapide. Dans Fichier &gt; Paramètres du compte &gt; Modifier, le curseur <b>Télécharger le courrier des</b> limite la durée mise en cache : <b>3 à 12 mois</b> suffisent et évitent un fichier énorme qui ralentit le poste ; le reste reste consultable sur le serveur.</p>
+<div class="cmp">
+<div><h4>OST</h4><p>Cache synchronisé avec Exchange. Il ne contient rien d'unique : s'il est corrompu, on le supprime (Outlook fermé) et il se reconstruit depuis le serveur.</p></div>
+<div><h4>PST</h4><p>Fichier de données personnel (archives locales, export, comptes POP). Il est <b>le seul exemplaire</b> des messages qu'il contient : fragile, non sauvegardé par Microsoft 365, perdu avec le poste. À éviter au profit de l'archive en ligne.</p></div>
+</div>
+</section>
+
+<section class="ch" id="utiliser" data-toc="Messagerie et calendrier">
+<h2>Messagerie et calendrier</h2>
+<p>L'interface comporte la <b>barre de navigation</b> (Courrier, Calendrier, Contacts, Tâches), le volet des dossiers, la liste des messages et le <b>volet de lecture</b>, qui affiche un message sans l'ouvrir.</p>
+<table class="stack"><thead><tr><th>Fonction</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Fonction">Affichage en conversations</td><td data-l="Usage">regroupe les messages d'un même fil (Affichage &gt; Afficher en tant que conversations)</td></tr>
+<tr><td data-l="Fonction"><b>Réponses automatiques</b></td><td data-l="Usage">message d'absence, avec période et textes distincts pour l'interne et l'externe</td></tr>
+<tr><td data-l="Fonction"><b>Règles</b></td><td data-l="Usage"><b>condition</b> + <b>action</b> + exception : déplacer les messages dont l'objet contient « backup » vers un dossier, catégoriser un expéditeur ; à utiliser avec mesure</td></tr>
+<tr><td data-l="Fonction">Catégories</td><td data-l="Usage">couleurs et étiquettes, très utiles dans une boîte partagée (« traité par Julie »)</td></tr>
+<tr><td data-l="Fonction">Disponibilité</td><td data-l="Usage">l'info-bulle de disponibilité indique qu'un destinataire est absent avant l'envoi</td></tr>
+<tr><td data-l="Fonction">Rappel d'un message</td><td data-l="Usage">fonctionne seulement dans l'organisation et si le message n'a pas été ouvert : relire avant d'envoyer</td></tr>
+<tr><td data-l="Fonction">Archive en ligne</td><td data-l="Usage">boîte d'archive dans Exchange Online, alimentée par des stratégies de rétention : plus sûre que l'archivage automatique vers un PST</td></tr>
+</tbody></table>
+<div class="box danger"><b>Transfert automatique vers l'extérieur</b>Une règle qui transfère tous les messages vers une adresse personnelle fait sortir les données de l'entreprise ; c'est aussi un procédé classique des attaquants après le vol d'un compte. Exchange Online bloque par défaut le transfert automatique externe : ne le débloquez pas sans validation, et vérifiez les règles d'une boîte compromise.</div>
+<h3>Le calendrier</h3>
+<table class="stack"><thead><tr><th>Élément</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Élément">Rendez-vous</td><td data-l="Usage">plage bloquée qui ne concerne que soi</td></tr>
+<tr><td data-l="Élément"><b>Réunion</b></td><td data-l="Usage">invitation de participants et de <b>ressources</b> (salles, matériel) ; l'Assistant Planification montre les disponibilités ; lien Teams intégré</td></tr>
+<tr><td data-l="Élément">Événement</td><td data-l="Usage">journée entière sans forcément bloquer l'agenda : congés, salon</td></tr>
+<tr><td data-l="Élément">Calendriers multiples</td><td data-l="Usage">groupes de calendriers, superposition pour trouver un créneau commun</td></tr>
+<tr><td data-l="Élément">Partage</td><td data-l="Usage">clic droit sur le calendrier &gt; Autorisations de partage : disponibilité seule, titres et lieux, tous les détails, modification, délégué</td></tr>
+</tbody></table>
+<p>Un message se glisse sur l'icône Calendrier pour devenir un rendez-vous ou une réunion. Côté administration, ces réglages se font aussi en PowerShell avec Exchange Online :</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Connect-ExchangeOnline -UserPrincipalName admin01@entreprise.fr&#10;#message d'absence d'un utilisateur parti sans le configurer&#10;{PS C:\&gt;}Set-MailboxAutoReplyConfiguration -Identity jmartin -AutoReplyState Enabled -InternalMessage &quot;Absente jusqu'au 5 janvier.&quot; -ExternalMessage &quot;Absente jusqu'au 5 janvier.&quot;&#10;#donner à une assistante l'accès en modification au calendrier&#10;{PS C:\&gt;}Add-MailboxFolderPermission -Identity jmartin@entreprise.fr:\Calendrier -User user01 -AccessRights Editor&#10;#règles d'une boîte suspecte&#10;{PS C:\&gt;}Get-InboxRule -Mailbox jmartin | Select-Object Name, Enabled, ForwardTo, RedirectTo, DeleteMessage"></div>
+</section>
+
+<section class="ch" id="depanner" data-toc="Dépanner Outlook">
+<h2>Dépanner Outlook</h2>
+<p>Procéder du plus simple au plus lourd, en ne changeant qu'une chose à la fois :</p>
+<ol class="steps">
+<li><b>Délimiter</b> : Outlook pour le web fonctionne-t-il avec le même compte ? Si oui, le compte et le service sont sains : le problème est sur le poste. Consulter aussi l'état des services dans le centre d'administration.</li>
+<li><b>Authentification</b> : mot de passe expiré, MFA, compte bloqué ; se déconnecter et se reconnecter au compte dans Fichier &gt; Compte Office.</li>
+<li><b>Mode hors connexion</b> (Envoi/Réception &gt; Travailler hors connexion) : lent en ligne et rapide hors connexion → réseau ou serveur ; lent dans les deux cas → disque, fichier de données trop gros ou endommagé.</li>
+<li><b>Mode sans échec</b> : <code>outlook.exe /safe</code> démarre sans compléments. S'il fonctionne, désactiver les compléments un par un (Fichier &gt; Options &gt; Compléments &gt; Gérer : Compléments COM).</li>
+<li><b>Journalisation</b> : Fichier &gt; Options &gt; Avancé &gt; <b>Activer la journalisation pour la résolution des problèmes</b>, reproduire l'erreur, lire les journaux dans <code>%TEMP%\Outlook Logging</code> puis désactiver l'option, qui remplit le disque.</li>
+<li><b>Nouveau profil</b> : Panneau de configuration &gt; <b>Courrier</b> &gt; Afficher les profils &gt; Ajouter. Autodiscover reconfigure le compte et un OST neuf se télécharge. Supprimer l'ancien profil une fois le nouveau validé.</li>
+<li><b>Fichier de données</b> : réparer un PST avec <b>SCANPST.EXE</b> (après une copie de sauvegarde) ; pour un OST, le supprimer pour qu'il se reconstruise.</li>
+<li><b>Réparer Office</b> (Paramètres &gt; Applications &gt; Microsoft 365 &gt; Modifier : réparation rapide, puis en ligne), ou l'application <b>Obtenir de l'aide</b> de Windows, qui propose des diagnostics Outlook automatisés.</li>
+</ol>
+<div class="cb" data-sh="cmd" data-code="#démarrer sans compléments&#10;{C:\&gt;}outlook.exe /safe&#10;#réinitialiser les affichages et le volet de navigation&#10;{C:\&gt;}outlook.exe /cleanviews&#10;{C:\&gt;}outlook.exe /resetnavpane&#10;#choisir le profil au démarrage&#10;{C:\&gt;}outlook.exe /profiles&#10;#ouvrir directement l'applet Courrier (gestion des profils)&#10;{C:\&gt;}control mlcfg32.cpl&#10;#outil de réparation des fichiers de données&#10;{C:\&gt;}&quot;C:\Program Files\Microsoft Office\root\Office16\SCANPST.EXE&quot;"></div>
+<div class="cb" data-sh="ps" data-code="#taille des fichiers de données du profil&#10;{PS C:\&gt;}Get-ChildItem &quot;$env:LOCALAPPDATA\Microsoft\Outlook&quot; -Include *.ost,*.pst -Recurse | Select-Object Name, @{n=&quot;Go&quot;;e={[math]::Round($_.Length/1GB,2)}}&#10;#côté serveur : le message est-il bien arrivé ? (traçage des 10 derniers jours)&#10;{PS C:\&gt;}Get-MessageTraceV2 -RecipientAddress jmartin@entreprise.fr -StartDate (Get-Date).AddDays(-10) -EndDate (Get-Date)"></div>
+<div class="box retiens"><b>À retenir</b>SMTP envoie, IMAP, POP ou MAPI sur HTTPS consultent ; Autodiscover configure Outlook à partir de l'adresse. L'OST est un cache jetable, le PST un fichier fragile à éviter. En cas de panne : tester le web, puis l'authentification, le mode hors connexion, le mode sans échec, la journalisation, un nouveau profil et enfin la réparation du fichier ou d'Office.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>SMTP 587 · 25</code><p>soumission · entre serveurs</p></div><div><code>IMAP 993 · POP 995</code><p>consultation, relève</p></div><div><code>MAPI/HTTPS 443</code><p>Outlook et Exchange</p></div><div><code>MX</code><p>serveur du destinataire</p></div>
+<div><code>Autodiscover</code><p>configuration automatique</p></div><div><code>OST</code><p>cache jetable</p></div><div><code>PST</code><p>fichier fragile</p></div><div><code>règle</code><p>condition, action, exception</p></div>
+<div><code>réunion · événement</code><p>participants · journée</p></div><div><code>outlook.exe /safe</code><p>sans compléments</p></div><div><code>nouveau profil</code><p>applet Courrier</p></div><div><code>SCANPST</code><p>réparer un PST</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Prochain cours : Teams, SharePoint et OneDrive.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

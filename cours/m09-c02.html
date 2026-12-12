@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adressage réseau sous Linux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m09-c02',module:'Services réseau Linux',chapter:'Cours 2',short:'Nommage des interfaces, ip, ifupdown, NetworkManager, passerelle, nom d’hôte, client DNS',quiz:[
+['Que signifie le nom d’interface enp0s3 ?',['Ethernet, bus PCI 0, emplacement 3','Erreur réseau','Interface virtuelle','Wi-Fi'],0,'Les noms prévisibles décrivent l’emplacement matériel : en = Ethernet, wl = Wi-Fi.'],
+['Une adresse ajoutée avec « ip addr add » survit-elle au redémarrage ?',['Oui','Non : la commande ip modifie seulement la configuration en cours','Seulement sur Debian','Seulement avec sudo'],1,'Pour la rendre permanente : /etc/network/interfaces ou NetworkManager.'],
+['Quelle commande retire toutes les adresses d’une interface ?',['ip addr flush dev ens33','ip link delete ens33','ifdown -a','ip route flush'],0,'Utile avant de basculer vers une configuration permanente.'],
+['Quelle commande ajoute une passerelle par défaut temporaire ?',['ip route add default via 192.168.10.254','route gw','ip gateway set','ifconfig gw'],0,'ip route replace évite l’erreur si une route par défaut existe déjà.'],
+['Dans /etc/network/interfaces, quelle différence entre auto et allow-hotplug ?',['Aucune','auto active l’interface au démarrage ; allow-hotplug l’active quand le noyau la détecte','allow-hotplug est obligatoire','auto désactive l’interface'],1,'Pour un serveur, auto est le choix sûr.'],
+['Si NetworkManager gère une interface, où faut-il la configurer ?',['Dans /etc/network/interfaces','Avec nmcli, nmtui ou l’interface graphique','Dans /etc/hosts','Dans le BIOS'],1,'Les deux outils ne doivent pas gérer la même interface.'],
+['Quelle commande nmcli applique une modification de connexion ?',['nmcli reload','nmcli connection up nom-de-la-connexion','nmcli apply','systemctl restart nmcli'],1,'Une modification n’est appliquée qu’à la réactivation de la connexion.'],
+['Que doit contenir /etc/hostname ?',['Le nom d’hôte seul','L’adresse IP et le nom','Les serveurs DNS','Le domaine uniquement'],0,'Et le nom doit être résolvable localement grâce à /etc/hosts.'],
+['Quel fichier fixe l’ordre « fichier hosts puis DNS » ?',['/etc/resolv.conf','/etc/nsswitch.conf','/etc/hosts.allow','/etc/network/interfaces'],1,'La ligne hosts: files dns indique l’ordre de consultation.'],
+['Quelle commande résout un nom en suivant exactement l’ordre de nsswitch.conf ?',['dig','getent hosts nom','nslookup','host'],1,'dig et nslookup interrogent directement un serveur DNS, sans le fichier hosts.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services réseau Linux · Cours 2</div>
+<h1>Adressage réseau sous Linux</h1>
+<p class="lead">Un serveur qui rend des services doit avoir une configuration réseau fiable et maîtrisée : des noms d'interfaces compris, des adresses fixes qui survivent au redémarrage, la bonne passerelle, un nom d'hôte cohérent et une résolution de noms correcte. Ce cours approfondit les trois façons de configurer le réseau sous Debian, en partant des bases vues dans le cours sur la gestion du réseau.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>interpréter les noms d'interfaces ;</li>
+<li>configurer temporairement le réseau avec la commande <code>ip</code> ;</li>
+<li>écrire une configuration permanente dans <code>/etc/network/interfaces</code> ;</li>
+<li>gérer des connexions avec NetworkManager ;</li>
+<li>régler passerelle, nom d'hôte et client DNS ;</li>
+<li>choisir l'outil adapté à chaque machine.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="nommage" data-toc="Nommer les interfaces">
+<h2>Le nommage des interfaces</h2>
+<p>Historiquement, les cartes s'appelaient <code>eth0</code>, <code>eth1</code>… dans l'ordre de détection, qui pouvait changer d'un démarrage à l'autre. systemd a introduit des <b>noms prévisibles</b>, calculés d'après l'emplacement matériel : une carte garde son nom tant qu'elle reste au même endroit.</p>
+<table class="stack"><thead><tr><th>Nom</th><th>Lecture</th></tr></thead><tbody>
+<tr><td data-l="Nom"><code>lo</code></td><td data-l="Lecture">boucle locale, toujours présente</td></tr>
+<tr><td data-l="Nom"><code>eno1</code></td><td data-l="Lecture">Ethernet (<code>en</code>), carte intégrée à la carte mère (<code>o</code>), n° 1</td></tr>
+<tr><td data-l="Nom"><code>ens33</code></td><td data-l="Lecture">Ethernet, emplacement (<i>slot</i>) PCI Express n° 33 : fréquent en machine virtuelle</td></tr>
+<tr><td data-l="Nom"><code>enp0s3</code></td><td data-l="Lecture">Ethernet, bus PCI 0, emplacement 3</td></tr>
+<tr><td data-l="Nom"><code>wlp2s0</code></td><td data-l="Lecture">Wi-Fi (<code>wl</code>), bus 2, emplacement 0</td></tr>
+<tr><td data-l="Nom"><code>eth0</code></td><td data-l="Lecture">ancien schéma, encore utilisé par certains conteneurs et hébergeurs</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#lister les interfaces, une ligne chacune&#10;{root@srv-deb01:~#}ip -br link&#10;&gt;lo      UNKNOWN  00:00:00:00:00:00 &lt;LOOPBACK,UP,LOWER_UP&gt;&#10;&gt;ens33   UP       00:0c:29:4a:10:b2 &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt;&#10;&gt;ens37   DOWN     00:0c:29:4a:10:bc &lt;BROADCAST,MULTICAST&gt;&#10;#identifier la carte physique correspondante&#10;{root@srv-deb01:~#}ethtool -i ens33&#10;{root@srv-deb01:~#}udevadm info /sys/class/net/ens33 | grep ID_NET_NAME"></div>
+<div class="box note"><b>Après un clonage</b>Une machine virtuelle clonée reçoit une nouvelle adresse MAC et parfois un nouvel emplacement : le nom peut changer (<code>ens33</code> devient <code>ens160</code>) et la configuration ne s'applique plus. Vérifiez <code>ip -br link</code> après chaque clonage.</div>
+</section>
+
+<section class="ch" id="ip" data-toc="La commande ip">
+<h2>La configuration immédiate : la commande ip</h2>
+<p>La commande <code>ip</code> (paquet iproute2) gère tout le réseau. Elle agit <b>immédiatement</b>, mais ses modifications <b>disparaissent au redémarrage</b> : idéale pour tester ou dépanner. Sa syntaxe est <code>ip [options] objet commande</code>.</p>
+<table class="stack"><thead><tr><th>Objet</th><th>Abréviation</th><th>Gère</th></tr></thead><tbody>
+<tr><td data-l="Objet"><code>link</code></td><td data-l="Abréviation"><code>l</code></td><td data-l="Gère">les interfaces : état, MTU, adresse MAC</td></tr>
+<tr><td data-l="Objet"><code>address</code></td><td data-l="Abréviation"><code>a</code></td><td data-l="Gère">les adresses IP</td></tr>
+<tr><td data-l="Objet"><code>route</code></td><td data-l="Abréviation"><code>r</code></td><td data-l="Gère">la table de routage</td></tr>
+<tr><td data-l="Objet"><code>neighbour</code></td><td data-l="Abréviation"><code>n</code></td><td data-l="Gère">la table ARP (voisins)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#activer une interface&#10;{root@srv-deb01:~#}ip link set ens37 up&#10;#ajouter une adresse (une interface peut en porter plusieurs)&#10;{root@srv-deb01:~#}ip addr add 192.168.10.11/24 dev ens33&#10;{root@srv-deb01:~#}ip addr add 192.168.10.53/24 dev ens33&#10;{root@srv-deb01:~#}ip -br addr&#10;&gt;ens33   UP   192.168.10.11/24 192.168.10.53/24 fe80::20c:29ff:fe4a:10b2/64&#10;#retirer une adresse, ou toutes&#10;{root@srv-deb01:~#}ip addr del 192.168.10.53/24 dev ens33&#10;{root@srv-deb01:~#}ip addr flush dev ens33&#10;#statistiques : erreurs, paquets perdus&#10;{root@srv-deb01:~#}ip -s link show ens33&#10;#voisins connus&#10;{root@srv-deb01:~#}ip neigh&#10;&gt;192.168.10.254 dev ens33 lladdr 00:50:56:c0:00:06 REACHABLE"></div>
+<div class="box danger"><b>À distance</b>Un <code>ip addr flush</code> ou un <code>ip link set … down</code> sur l'interface par laquelle on est connecté en SSH coupe la session. Sur un serveur distant, préparez la configuration permanente et appliquez-la d'un seul coup, ou gardez un accès console.</div>
+</section>
+
+<section class="ch" id="interfaces" data-toc="Le fichier interfaces">
+<h2>La configuration permanente : /etc/network/interfaces</h2>
+<p>Sur un serveur Debian sans interface graphique, la configuration permanente est lue par ifupdown dans <code>/etc/network/interfaces</code> (et les fichiers de <code>/etc/network/interfaces.d/</code>).</p>
+<div class="cb" data-sh="bash" data-code="#/etc/network/interfaces&#10;&gt;source /etc/network/interfaces.d/*&#10;&gt;&#10;&gt;auto lo&#10;&gt;iface lo inet loopback&#10;&gt;&#10;&gt;# interface vers le LAN Serveurs, adresse fixe&#10;&gt;auto ens33&#10;&gt;iface ens33 inet static&#10;&gt;    address 192.168.10.11/24&#10;&gt;    gateway 192.168.10.254&#10;&gt;    # route vers un autre réseau interne via un second routeur&#10;&gt;    up ip route add 10.20.0.0/16 via 192.168.10.253&#10;&gt;&#10;&gt;# seconde adresse sur la même interface&#10;&gt;iface ens33 inet static&#10;&gt;    address 192.168.10.53/24&#10;&gt;&#10;&gt;# interface en DHCP&#10;&gt;allow-hotplug ens37&#10;&gt;iface ens37 inet dhcp&#10;&gt;&#10;&gt;# IPv6 fixe&#10;&gt;iface ens33 inet6 static&#10;&gt;    address 2001:db8:10::11/64&#10;&gt;    gateway 2001:db8:10::1"></div>
+<table class="stack"><thead><tr><th>Directive</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Directive"><code>auto</code></td><td data-l="Rôle">activer l'interface au démarrage : le choix sûr pour un serveur</td></tr>
+<tr><td data-l="Directive"><code>allow-hotplug</code></td><td data-l="Rôle">activer l'interface quand le noyau la détecte (cartes amovibles)</td></tr>
+<tr><td data-l="Directive"><code>inet static</code> / <code>dhcp</code></td><td data-l="Rôle">adresse fixe ou obtenue par DHCP (<code>inet6</code> pour IPv6)</td></tr>
+<tr><td data-l="Directive"><code>address</code>, <code>netmask</code></td><td data-l="Rôle">adresse ; le masque peut être donné en CIDR sur la ligne address</td></tr>
+<tr><td data-l="Directive"><code>gateway</code></td><td data-l="Rôle">passerelle par défaut, une seule pour toute la machine</td></tr>
+<tr><td data-l="Directive"><code>up</code> / <code>down</code></td><td data-l="Rôle">commande exécutée à l'activation ou à la désactivation (routes supplémentaires)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#appliquer une interface&#10;{root@srv-deb01:~#}ifdown ens33 &amp;&amp; ifup ens33&#10;#ou tout le réseau&#10;{root@srv-deb01:~#}systemctl restart networking&#10;{root@srv-deb01:~#}systemctl status networking"></div>
+<div class="box astuce"><b>Méthode sûre</b>Testez d'abord la configuration avec <code>ip</code>. Si tout fonctionne, purgez-la (<code>ip addr flush</code>), écrivez-la dans le fichier, puis redémarrez le réseau et vérifiez avec <code>ip -br a</code> et <code>ip r</code>.</div>
+</section>
+
+<section class="ch" id="nm" data-toc="NetworkManager">
+<h2>NetworkManager</h2>
+<p>Sur les postes avec bureau, et sur certains serveurs, le réseau est géré par <b>NetworkManager</b>. Il distingue :</p>
+<ul>
+<li>les <b>périphériques</b> (<i>devices</i>) : les cartes réseau ;</li>
+<li>les <b>connexions</b> : des profils de configuration (adresse, passerelle, DNS…), stockés dans <code>/etc/NetworkManager/system-connections/</code>, que l'on active sur un périphérique.</li>
+</ul>
+<div class="cb" data-sh="bash" data-code="{root@cli-deb01:~#}nmcli device status&#10;&gt;DEVICE  TYPE      STATE      CONNECTION&#10;&gt;ens33   ethernet  connected  Connexion filaire 1&#10;{root@cli-deb01:~#}nmcli connection show&#10;#passer la connexion en adresse fixe&#10;{root@cli-deb01:~#}nmcli connection modify 'Connexion filaire 1' ipv4.method manual ipv4.addresses 172.18.10.10/24 ipv4.gateway 172.18.10.254 ipv4.dns '192.168.10.11 192.168.10.12' ipv4.dns-search entreprise.lan&#10;#une modification ne s'applique qu'à la réactivation&#10;{root@cli-deb01:~#}nmcli connection up 'Connexion filaire 1'&#10;#créer une nouvelle connexion en DHCP&#10;{root@cli-deb01:~#}nmcli connection add type ethernet ifname ens37 con-name lan-dhcp ipv4.method auto&#10;#revenir au DHCP&#10;{root@cli-deb01:~#}nmcli connection modify 'Connexion filaire 1' ipv4.method auto ipv4.addresses '' ipv4.gateway ''"></div>
+<p>L'outil <code>nmtui</code> propose les mêmes réglages dans des menus en mode texte, pratique sans interface graphique.</p>
+<div class="box retiens"><b>Un seul gestionnaire par interface</b>Une interface déclarée dans <code>/etc/network/interfaces</code> est ignorée par NetworkManager (elle apparaît « non gérée »). Ne configurez jamais la même interface aux deux endroits : choisissez ifupdown pour les serveurs, NetworkManager pour les postes et portables.</div>
+</section>
+
+<section class="ch" id="passerelle" data-toc="La passerelle par défaut">
+<h2>La passerelle par défaut</h2>
+<p>La passerelle se règle avec chacun des trois outils ; dans tous les cas, <code>ip r</code> affiche le résultat.</p>
+<table class="stack"><thead><tr><th>Outil</th><th>Commande ou directive</th><th>Persistance</th></tr></thead><tbody>
+<tr><td data-l="Outil">ip</td><td data-l="Commande"><code>ip route add default via 192.168.10.254</code></td><td data-l="Persistance">jusqu'au redémarrage</td></tr>
+<tr><td data-l="Outil">ifupdown</td><td data-l="Commande"><code>gateway 192.168.10.254</code> dans la section de l'interface</td><td data-l="Persistance">permanente</td></tr>
+<tr><td data-l="Outil">NetworkManager</td><td data-l="Commande"><code>nmcli con mod … ipv4.gateway 192.168.10.254</code></td><td data-l="Persistance">permanente</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}ip r&#10;&gt;default via 192.168.10.254 dev ens33 onlink&#10;&gt;192.168.10.0/24 dev ens33 proto kernel scope link src 192.168.10.11&#10;#remplacer la passerelle existante sans erreur « File exists »&#10;{root@srv-deb01:~#}ip route replace default via 192.168.10.250&#10;{root@srv-deb01:~#}ip route del default&#10;#quel chemin pour cette destination ?&#10;{root@srv-deb01:~#}ip route get 9.9.9.9&#10;&gt;9.9.9.9 via 192.168.10.254 dev ens33 src 192.168.10.11"></div>
+<div class="box danger"><b>Une seule passerelle</b>Déclarer une ligne <code>gateway</code> sur deux interfaces crée deux routes par défaut concurrentes : le trafic part par l'une ou l'autre de façon imprévisible. Une seule passerelle par défaut ; pour les autres réseaux, des routes précises.</div>
+</section>
+
+<section class="ch" id="hostname" data-toc="Le nom d'hôte">
+<h2>Le nom d'hôte</h2>
+<p>Le nom d'hôte peut être court (<code>srv-deb01</code>) ou pleinement qualifié (<code>srv-deb01.entreprise.lan</code>). Il est stocké dans <code>/etc/hostname</code>, qui ne doit contenir que ce nom, et doit être <b>résolvable localement</b> grâce à <code>/etc/hosts</code>.</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}hostnamectl set-hostname srv-deb01&#10;{root@srv-deb01:~#}cat /etc/hostname&#10;&gt;srv-deb01&#10;{root@srv-deb01:~#}cat /etc/hosts&#10;&gt;127.0.0.1   localhost&#10;&gt;127.0.1.1   srv-deb01.entreprise.lan srv-deb01&#10;{root@srv-deb01:~#}hostname&#10;&gt;srv-deb01&#10;{root@srv-deb01:~#}hostname -f&#10;&gt;srv-deb01.entreprise.lan&#10;#ancienne méthode : relire le fichier sans redémarrer&#10;{root@srv-deb01:~#}hostname -F /etc/hostname"></div>
+<div class="box note"><b>L'invite ne change pas</b>Après un changement de nom, l'invite du shell affiche encore l'ancien nom jusqu'à la prochaine ouverture de session. Sous NetworkManager, <code>nmcli general hostname srv-deb01</code> fait la même chose que <code>hostnamectl</code>.</div>
+</section>
+
+<section class="ch" id="dns" data-toc="Le client DNS">
+<h2>Le client DNS</h2>
+<p>La résolution des noms s'appuie sur le fichier <code>/etc/hosts</code> et sur les serveurs DNS. Leur ordre est fixé par <code>/etc/nsswitch.conf</code> :</p>
+<div class="cb" data-sh="bash" data-code="{root@cli-deb01:~#}grep ^hosts /etc/nsswitch.conf&#10;&gt;hosts:          files mdns4_minimal [NOTFOUND=return] dns myhostname"></div>
+<ol class="steps">
+<li><code>files</code> : le fichier <code>/etc/hosts</code>.</li>
+<li><code>mdns4_minimal</code> : DNS multicast pour les noms en <code>.local</code> (Avahi) ; <code>[NOTFOUND=return]</code> arrête la recherche si un nom <code>.local</code> n'est pas trouvé. C'est pourquoi on évite <code>.local</code> pour un domaine d'entreprise.</li>
+<li><code>dns</code> : les serveurs DNS configurés.</li>
+<li><code>myhostname</code> : le nom de la machine elle-même, en dernier recours.</li>
+</ol>
+<h3>Déclarer les serveurs DNS</h3>
+<p>Sans NetworkManager, les serveurs DNS sont dans <code>/etc/resolv.conf</code> ; avec NetworkManager ou en DHCP, ce fichier est généré automatiquement et ne doit pas être modifié à la main.</p>
+<div class="cb" data-sh="bash" data-code="#/etc/resolv.conf&#10;&gt;domain entreprise.lan&#10;&gt;search entreprise.lan&#10;&gt;nameserver 192.168.10.11&#10;&gt;nameserver 192.168.10.12"></div>
+<table class="stack"><thead><tr><th>Directive</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Directive"><code>nameserver</code></td><td data-l="Rôle">un serveur DNS par ligne, trois au maximum, interrogés dans l'ordre</td></tr>
+<tr><td data-l="Directive"><code>search</code></td><td data-l="Rôle">suffixes ajoutés aux noms courts : <code>ping srv-deb02</code> cherche <code>srv-deb02.entreprise.lan</code></td></tr>
+<tr><td data-l="Directive"><code>domain</code></td><td data-l="Rôle">domaine local (la dernière ligne entre <code>search</code> et <code>domain</code> l'emporte)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#résoudre comme une application : hosts, puis DNS&#10;{root@cli-deb01:~#}getent hosts srv-deb02&#10;&gt;192.168.10.12   srv-deb02.entreprise.lan&#10;#interroger directement un serveur DNS (paquet bind9-dnsutils)&#10;{root@cli-deb01:~#}dig +short srv-deb02.entreprise.lan @192.168.10.11&#10;&gt;192.168.10.12"></div>
+<div class="box note"><b>systemd-resolved</b>Sur certaines installations, un résolveur local (<code>systemd-resolved</code>) est actif : <code>/etc/resolv.conf</code> pointe alors vers <code>127.0.0.53</code>, et l'on consulte les vrais serveurs avec <code>resolvectl status</code>.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>en · wl · o · s · p</code><p>lire un nom d'interface</p></div><div><code>ip -br a · ip -br link</code><p>vue condensée</p></div><div><code>ip addr add · del · flush</code><p>adresses temporaires</p></div><div><code>ip route replace default</code><p>passerelle temporaire</p></div>
+<div><code>/etc/network/interfaces</code><p>configuration permanente</p></div><div><code>auto · allow-hotplug</code><p>activation</p></div><div><code>systemctl restart networking</code><p>appliquer</p></div><div><code>nmcli con mod · up</code><p>NetworkManager</p></div>
+<div><code>hostnamectl set-hostname</code><p>nom d'hôte</p></div><div><code>/etc/hosts 127.0.1.1</code><p>nom résolvable</p></div><div><code>nsswitch.conf</code><p>ordre de résolution</p></div><div><code>resolv.conf · getent</code><p>client DNS</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les adresses IPv6 en 2001:db8::/32 sont réservées à la documentation.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

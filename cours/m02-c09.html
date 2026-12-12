@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le partage de ressources</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m02-c09',module:'Système client Microsoft',chapter:'Cours 9',short:'Le partage de ressources',quiz:[
+['Comment s’écrit le chemin réseau du partage « Compta » sur le poste PC-01 ?',['//PC-01/Compta','\\\\PC-01\\Compta','PC-01:Compta','smb:PC-01/Compta'],1,'Un chemin UNC : deux barres obliques inverses, le nom (ou l’adresse) de la machine, puis le nom du partage.'],
+['Qui peut créer un partage sur un poste Windows ?',['Tout utilisateur','Seulement les membres du groupe Administrateurs','Seulement le compte Invité','Personne, seul un serveur partage'],1,'Partager, c’est modifier le système : des droits administratifs sont requis.'],
+['Quelles sont les trois autorisations de partage ?',['Lecture, Écriture, Exécution','Lecture, Modifier, Contrôle total','Lire, Lister, Supprimer','Public, Privé, Domaine'],1,'Le partage n’a que trois niveaux ; la précision se fait dans NTFS.'],
+['Partage : Tout le monde en Contrôle total. NTFS : Léa en Lecture. Que peut faire Léa à travers le réseau ?',['Contrôle total','Lecture : la plus restrictive des deux couches s’applique','Rien','Modification'],1,'Partage et NTFS sont tous deux vérifiés ; le résultat est le plus restrictif des deux.'],
+['Quelle bonne pratique pour les autorisations d’un partage avancé ?',['Laisser Tout le monde en Lecture','Remplacer Tout le monde par Utilisateurs authentifiés, puis régler finement NTFS','Tout refuser au niveau du partage','Donner Contrôle total à Invité'],1,'Le partage filtre largement, NTFS fait le travail de précision et s’applique aussi en local.'],
+['À quoi sert le $ à la fin d’un nom de partage ?',['Il rend le partage payant','Il masque le partage dans la navigation réseau','Il chiffre le partage','Il le réserve aux administrateurs'],1,'Un partage caché reste accessible à qui connaît son nom et a les droits.'],
+['Quel dossier le partage administratif ADMIN$ expose-t-il ?',['C:\\Users','C:\\Windows','C:\\Program Files','La racine de C:'],1,'C$ expose la racine du volume, ADMIN$ le dossier Windows.'],
+['Quelle commande connecte durablement la lettre Z: au partage \\\\SRV-FIC\\Compta ?',['net share Z: \\\\SRV-FIC\\Compta','net use Z: \\\\SRV-FIC\\Compta /persistent:yes','net view Z:','mstsc /v:Z:'],1,'net use connecte un lecteur réseau ; New-SmbMapping est l’équivalent PowerShell.'],
+['Quel port utilise le Bureau à distance ?',['TCP 445','TCP 3389','UDP 53','TCP 22'],1,'RDP écoute sur TCP 3389 ; SMB utilise TCP 445.'],
+['Par défaut, qui peut ouvrir une session Bureau à distance sur un poste où la fonction est activée ?',['Tout le monde','Les administrateurs ; les autres doivent être membres de Utilisateurs du Bureau à distance','Seulement le compte Invité','Personne'],1,'Les administrateurs sont autorisés d’office ; on ajoute les autres comptes au groupe dédié.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Système client Microsoft · Cours 9</div>
+<h1>Le partage de ressources</h1>
+<p class="lead">Les réseaux sont les fondations du système d'information : les systèmes d'exploitation s'en servent pour organiser et sécuriser l'accès aux informations. Ce cours présente le partage de fichiers sous Windows, ses deux niveaux d'autorisations, les partages administratifs, les moyens d'accéder aux partages, puis le Bureau à distance pour prendre la main sur un poste.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer les principes du partage : ressources, serveurs, clients ;</li>
+<li>partager un dossier en respectant les bonnes pratiques ;</li>
+<li>combiner autorisations de partage et NTFS ;</li>
+<li>reconnaître les partages administratifs et cachés ;</li>
+<li>accéder à un partage par chemin UNC et lecteur réseau ;</li>
+<li>autoriser et utiliser le Bureau à distance en sécurité.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principes" data-toc="Les principes du partage">
+<h2>Les principes du partage</h2>
+
+<h3>Ressource, serveur, client</h3>
+<p>Partager permet d'accéder à une <b>ressource</b> hébergée par un <b>serveur</b>, depuis un <b>client</b>, à travers le <b>réseau</b>.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Ce que c'est</th></tr></thead><tbody>
+<tr><td data-l="Élément"><b>Ressources</b></td><td data-l="Définition">des fichiers (partage d'un dossier, d'une arborescence entière ou d'un volume) et des imprimantes</td></tr>
+<tr><td data-l="Élément"><b>Serveurs</b></td><td data-l="Définition">tout système connecté au réseau peut potentiellement partager ses ressources : serveur, poste fixe ou portable, copieur, tablette, smartphone…</td></tr>
+<tr><td data-l="Élément"><b>Clients</b></td><td data-l="Définition">tout système connecté au réseau peut accéder aux ressources partagées : les mêmes, dans l'autre rôle</td></tr>
+</tbody></table>
+<p>Sous Windows, le partage de fichiers et d'imprimantes repose sur le protocole <b>SMB</b> (<i>Server Message Block</i>), port <b>TCP 445</b>. Un poste Windows 11 peut être à la fois serveur et client.</p>
+
+<h3>Qui partage, qui accède</h3>
+<ul>
+<li><b>Qui peut partager ?</b> Des droits administratifs sont requis : partager, c'est modifier le système.</li>
+<li><b>Qui a accès ?</b> Une <b>authentification</b> est requise, avec un compte local du poste qui partage ou un compte de domaine. Trois niveaux d'accès sont définis sur la ressource partagée : <b>Lecture</b>, <b>Modifier</b>, <b>Contrôle total</b>.</li>
+<li><b>Deux vérifications</b> d'identité sont effectuées : au niveau du partage, puis au niveau des droits NTFS.</li>
+</ul>
+
+<h3>Entre postes ou sur un serveur</h3>
+<div class="cmp">
+<div><h4>Entre postes (groupe de travail)</h4><p>Pratique dans une très petite structure, mais limité : comptes à créer sur chaque poste, <b>20 connexions simultanées</b> au maximum vers un Windows client, poste qui doit rester allumé.</p></div>
+<div><h4>Sur un serveur</h4><p>La solution en entreprise : données centralisées et sauvegardées, comptes de domaine, droits gérés par groupes (méthode vue avec Active Directory).</p></div>
+</div>
+<div class="box danger"><b>SMB version 1</b>La première version de SMB, vulnérable (elle a permis la propagation du rançongiciel WannaCry en 2017), n'est plus installée sur les Windows récents. Ne la réactivez pas pour un vieil équipement : remplacez l'équipement.</div>
+</section>
+
+<section class="ch" id="partager" data-toc="Partager un dossier">
+<h2>Partager un dossier</h2>
+
+<h3>Partage de base et partage avancé</h3>
+<div class="cmp">
+<div><h4>Partage de base (à éviter)</h4><p>Propriétés › onglet Partage › <b>Partager</b>, ou clic droit › Accorder l'accès à : un partage simplifié, orienté utilisateur. Windows règle à la fois le partage et les droits NTFS ; on maîtrise mal ce qui est modifié.</p></div>
+<div><h4>Partage avancé</h4><p>Propriétés › onglet Partage › <b>Partage avancé</b> : nom du partage, nombre d'utilisateurs simultanés, bouton <b>Autorisations</b> du partage. Puis réglage des droits dans l'onglet <b>Sécurité</b>. La méthode à privilégier.</p></div>
+</div>
+
+<h3>Deux niveaux d'autorisations</h3>
+<figure class="fig"><svg viewBox="0 0 760 140" role="img" aria-label="Un accès réseau passe le filtre du partage puis le filtre NTFS">
+<defs><marker id="ar14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="10" y="40" width="140" height="60" rx="10"/><text class="s-t" x="80" y="66" text-anchor="middle">Client</text><text class="s-mono" x="80" y="86" text-anchor="middle">\\PC-01\Echange</text>
+<rect class="s-box" x="220" y="40" width="190" height="60" rx="10"/><text class="s-t" x="315" y="66" text-anchor="middle">Autorisations de partage</text><text class="s-m" x="315" y="86" text-anchor="middle">Lecture · Modifier · Contrôle total</text>
+<rect class="s-box" x="480" y="40" width="160" height="60" rx="10"/><text class="s-t" x="560" y="66" text-anchor="middle">Autorisations NTFS</text><text class="s-m" x="560" y="86" text-anchor="middle">onglet Sécurité</text>
+<rect class="s-box" x="690" y="40" width="60" height="60" rx="10"/><text class="s-t" x="720" y="75" text-anchor="middle">Fichier</text>
+<g class="s-ac" marker-end="url(#ar14)"><path class="s-ln" d="M150 70H218"/></g><g class="s-ac" marker-end="url(#ar14)"><path class="s-ln" d="M410 70H478"/></g><g class="s-ac" marker-end="url(#ar14)"><path class="s-ln" d="M640 70H688"/></g>
+<text class="s-m" x="380" y="128" text-anchor="middle">Accès effectif par le réseau = le plus restrictif des deux. En local, seul NTFS s'applique.</text>
+</svg><figcaption><b>Figure 2.1</b> — Les deux filtres sont traversés à chaque accès réseau.</figcaption></figure>
+<p>Les autorisations du partage sont <b>restrictives</b> : elles ne peuvent que réduire ce que NTFS accorde. Par défaut, un nouveau partage donne <b>Tout le monde : Lecture</b>.</p>
+<div class="box retiens"><b>La bonne pratique</b>Dans les autorisations du partage, supprimer <b>Tout le monde</b> et ajouter <b>Utilisateurs authentifiés</b> en <b>Contrôle total</b>. Tout le travail de précision se fait ensuite dans <b>NTFS</b>, qui s'applique aussi en local. L'inverse (partage restrictif, NTFS large) laisserait les données ouvertes aux utilisateurs du poste lui-même.</div>
+<div class="box exemple"><b>Exemple</b>On partage <code>D:\DATA\Echange</code> sous le nom <b>CoWorkerShare</b>. Partage : Utilisateurs authentifiés en Contrôle total. NTFS : le groupe L_Collegues en Modification. Depuis un autre poste, un membre de L_Collegues ouvre <code>\\PC-01\CoWorkerShare</code>, s'authentifie avec un compte connu de la base SAM de PC-01, et peut créer un dossier : il a Modification. Un simple membre d'Utilisateurs n'aurait que la Lecture accordée par NTFS.</div>
+<p>Après une modification de groupe, l'utilisateur doit <b>fermer sa session</b> pour que son jeton d'accès soit régénéré avec ses nouveaux groupes.</p>
+
+<h3>La console Dossiers partagés</h3>
+<p>La console <code>fsmgmt.msc</code> (aussi dans la Gestion de l'ordinateur) affiche les partages actifs, propose un assistant de création, et deux vues utiles au dépannage : <b>Sessions</b> (qui est connecté) et <b>Fichiers ouverts</b> (qui a ouvert quoi). Elle montre aussi les partages administratifs générés par le système.</p>
+
+<h3>En ligne de commande</h3>
+<div class="cb" data-sh="cmd" data-code="#lister les partages du poste&#10;{C:\&gt;}net share&#10;&gt;Nom partage  Ressource           Remarque&#10;&gt;C$           C:\                 Partage par défaut&#10;&gt;IPC$                             IPC distant&#10;&gt;ADMIN$       C:\WINDOWS          Administration à distance&#10;&gt;Commun       D:\Note_de_service&#10;#créer un partage avec Contrôle total pour Utilisateurs authentifiés&#10;{C:\&gt;}net share commun=D:\Note_de_service /grant:&quot;utilisateurs authentifiés&quot;,FULL&#10;#supprimer un partage (le dossier n'est pas supprimé)&#10;{C:\&gt;}net share commun /delete"></div>
+<div class="cb" data-sh="ps" data-code="New-SmbShare -Name Echange -Path D:\DATA\Echange -FullAccess &quot;Utilisateurs authentifiés&quot;&#10;Get-SmbShare&#10;Get-SmbShareAccess -Name Echange&#10;#voir qui est connecté et quels fichiers sont ouverts&#10;Get-SmbSession&#10;Get-SmbOpenFile&#10;Remove-SmbShare -Name Echange"></div>
+</section>
+
+<section class="ch" id="caches" data-toc="Partages cachés et administratifs">
+<h2>Partages cachés et administratifs</h2>
+<h3>Les partages cachés</h3>
+<p>Un nom de partage terminé par <b>$</b> est <b>caché</b> : il n'apparaît pas quand on parcourt <code>\\PC-01</code>, mais reste accessible à qui connaît son nom et a les droits (<code>\\PC-01\Compta$</code>). C'est une discrétion, pas une sécurité : ce sont les autorisations qui protègent.</p>
+
+<h3>Les partages administratifs</h3>
+<p>Windows crée automatiquement des <b>partages administratifs</b>, réservés aux administrateurs :</p>
+<table class="stack"><thead><tr><th>Partage</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Partage"><code>C$</code>, <code>D$</code>…</td><td data-l="Contenu">la racine de chaque volume ; accès en Contrôle total pour Administrateurs, Opérateurs de sauvegarde et l'entité INTERACTIF</td></tr>
+<tr><td data-l="Partage"><code>ADMIN$</code></td><td data-l="Contenu">le dossier <code>C:\Windows</code>, utilisé par les outils d'administration à distance</td></tr>
+<tr><td data-l="Partage"><code>IPC$</code></td><td data-l="Contenu">communication entre processus, nécessaire à de nombreux outils distants</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#quel dossier se cache derrière ADMIN$ ?&#10;Get-SmbShare ADMIN$ | Select-Object Name, Path&#10;&gt;Name   Path&#10;&gt;ADMIN$ C:\Windows&#10;#qui peut accéder au partage D$ ?&#10;Get-SmbShareAccess D$"></div>
+</section>
+
+<section class="ch" id="acceder" data-toc="Accéder aux partages">
+<h2>Accéder aux partages</h2>
+
+<h3>Trois façons</h3>
+<table class="stack"><thead><tr><th>Méthode</th><th>Durée</th><th>Comment</th></tr></thead><tbody>
+<tr><td data-l="Méthode"><b>Chemin UNC</b></td><td data-l="Durée">momentanée</td><td data-l="Comment">dans la barre d'adresse de l'Explorateur ou la boîte Exécuter (<kbd>Windows</kbd> + <kbd>R</kbd>) : <code>\\serveur\partage</code> ou <code>\\192.168.1.30\partage</code></td></tr>
+<tr><td data-l="Méthode"><b>Lecteur réseau</b></td><td data-l="Durée">durable</td><td data-l="Comment">Explorateur › Ce PC › <b>Connecter un lecteur réseau</b> : une lettre, le chemin, « Se reconnecter lors de la connexion », éventuellement d'autres identifiants. Les lecteurs connectés sont mémorisés avec le profil utilisateur</td></tr>
+<tr><td data-l="Méthode"><b>Explorateur › Réseau</b></td><td data-l="Durée">navigation</td><td data-l="Comment">nécessite la découverte du réseau (profil Privé ou Domaine)</td></tr>
+</tbody></table>
+<p>À la première connexion, Windows demande des identifiants (« vous êtes challengé ») ; ceux-ci peuvent être mémorisés dans le <b>Gestionnaire d'identification</b> (<code>control keymgr.dll</code>).</p>
+
+<h3>En ligne de commande</h3>
+<div class="cb" data-sh="cmd" data-code="#lister les partages visibles d'une machine&#10;{C:\&gt;}net view \\SRV-FIC&#10;#connecter un lecteur réseau, reconnecté à chaque session&#10;{C:\&gt;}net use Z: \\SRV-FIC\Compta /persistent:yes&#10;#lister les connexions réseau&#10;{C:\&gt;}net use&#10;&gt;État        Local  Distant            Réseau&#10;&gt;OK           Z:     \\SRV-FIC\Compta   Microsoft Windows Network&#10;#déconnecter&#10;{C:\&gt;}net use Z: /delete"></div>
+<div class="cb" data-sh="ps" data-code="New-SmbMapping -LocalPath 'R:' -RemotePath '\\SRV-FIC\Compta'&#10;Get-SmbMapping&#10;Remove-SmbMapping -LocalPath 'R:'&#10;#alternative visible dans l'Explorateur&#10;New-PSDrive -Name M -PSProvider FileSystem -Root \\SRV-FIC\Commun -Persist"></div>
+<div class="box astuce"><b>« Accès refusé » ou « chemin introuvable » ?</b>« Chemin introuvable » : problème de nom, de réseau ou de pare-feu (testez <code>Test-NetConnection SRV-FIC -Port 445</code>). « Accès refusé » : la machine répond, c'est une question d'autorisations de partage ou NTFS, ou d'identifiants mémorisés incorrects.</div>
+</section>
+
+<section class="ch" id="rdp" data-toc="Le Bureau à distance">
+<h2>Le Bureau à distance</h2>
+
+<h3>Principe et usages</h3>
+<p>Le <b>Bureau à distance</b> ouvre une session complète sur un poste distant, au même niveau de fonctionnement qu'une session locale. Il faut s'authentifier avec un compte valide (local ou de domaine) disposant des privilèges nécessaires. Il utilise le protocole <b>RDP</b> (<i>Remote Desktop Protocol</i>), port <b>TCP 3389</b>, chiffré.</p>
+<table class="stack"><thead><tr><th>Usage courant</th><th>Limite</th></tr></thead><tbody>
+<tr><td data-l="Usage">maintenir des postes clients</td><td data-l="Limite">une seule session à la fois, locale ou distante : l'utilisateur devant le poste est déconnecté, pas d'interaction possible avec lui</td></tr>
+<tr><td data-l="Usage">administrer des serveurs à distance</td><td data-l="Limite">deux sessions simultanées d'administration, avec des comptes différents</td></tr>
+<tr><td data-l="Usage">accéder à son environnement de travail depuis l'extérieur, par VPN</td><td data-l="Limite">les sessions restées ouvertes peuvent bloquer de nouvelles connexions</td></tr>
+</tbody></table>
+
+<h3>Configurer le poste cible</h3>
+<ol class="steps">
+<li><b>Activer la fonction</b>, désactivée par défaut : <code>sysdm.cpl</code> › onglet <b>Utilisation à distance</b> › « Autoriser les connexions à distance à cet ordinateur » (ou Paramètres › Système › Bureau à distance). La règle de pare-feu correspondante s'active automatiquement ; attention à l'emplacement réseau.</li>
+<li><b>Choisir le niveau d'authentification</b> : laisser cochée l'<b>authentification au niveau du réseau</b> (NLA). L'utilisateur s'authentifie avant même que la session soit créée, ce qui protège contre de nombreuses attaques ; sinon, authentification standard.</li>
+<li><b>Autoriser les comptes</b> : les <b>administrateurs</b> le sont d'office ; pour les autres, bouton <b>Sélectionner des utilisateurs</b>, ce qui les place dans le groupe <b>Utilisateurs du Bureau à distance</b>. Le compte doit avoir un mot de passe.</li>
+</ol>
+<p>L'édition <b>Famille</b> peut se connecter à un autre poste, mais ne peut pas recevoir de connexion.</p>
+
+<h3>Se connecter</h3>
+<p>Le client natif est <b>Connexion Bureau à distance</b> (<code>mstsc</code>). Son bouton « Afficher les options » ouvre des onglets pour personnaliser la connexion : affichage, <b>ressources locales</b> (lecteurs, imprimantes, presse-papiers redirigés dans la session distante), performances. Les paramètres s'enregistrent dans un fichier <code>.rdp</code>. À la première connexion, un échange de certificat demande une confirmation. Pour quitter : Démarrer › Arrêter ou se déconnecter › <b>Se déconnecter</b>, plutôt que fermer la fenêtre, qui laisse la session ouverte.</p>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}mstsc /v:PC-01&#10;{C:\&gt;}mstsc /v:192.168.1.30 /admin&#10;#ouvrir une connexion enregistrée&#10;{C:\&gt;}mstsc C:\Admin\PC-01.rdp"></div>
+<div class="cb" data-sh="ps" data-code="#activer le Bureau à distance (en administrateur sur la cible)&#10;Set-ItemProperty &quot;HKLM:\System\CurrentControlSet\Control\Terminal Server&quot; -Name fDenyTSConnections -Value 0&#10;Enable-NetFirewallRule -DisplayGroup &quot;Bureau à distance&quot;&#10;Add-LocalGroupMember -Group &quot;Utilisateurs du Bureau à distance&quot; -Member lea"></div>
+<div class="box exemple"><b>Exemple</b>Géraldine, membre de Utilisateurs du Bureau à distance, se connecte au poste et peut y travailler, mais pas changer le mot de passe de Laurent : seuls les administrateurs le peuvent. Le compte adm, membre d'Administrateurs, se connecte sans avoir été ajouté et peut changer ce mot de passe.</div>
+<div class="box danger"><b>Jamais de RDP ouvert sur Internet</b>Les ports 3389 exposés sont attaqués en permanence (essais de mots de passe, failles). Pour un accès depuis l'extérieur, passez par un VPN ou une passerelle Bureau à distance, avec authentification multifacteur.</div>
+<p>À ne pas confondre : <b>Assistance rapide</b> (Quick Assist) partage l'écran d'un utilisateur <b>présent</b>, qui donne un code et garde la main ; c'est l'outil du support pour dépanner quelqu'un en direct.</p>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>SMB · TCP 445</code><p>partage de fichiers</p></div><div><code>\\machine\partage</code><p>chemin UNC</p></div><div><code>partage ∩ NTFS</code><p>le plus restrictif</p></div><div><code>Utilisateurs authentifiés</code><p>bonne pratique du partage</p></div>
+<div><code>C$ · ADMIN$ · IPC$</code><p>partages administratifs</p></div><div><code>net use · New-SmbMapping</code><p>lecteur réseau</p></div><div><code>RDP · TCP 3389 · mstsc</code><p>Bureau à distance</p></div><div><code>NLA · groupe dédié</code><p>sécuriser l'accès distant</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de postes, de partages et de comptes de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

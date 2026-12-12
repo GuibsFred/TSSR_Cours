@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121315"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/img/icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/img/icone-180.png">
+<title>TSSR.lab — Fiches de révision</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('tssr-theme')||'dark'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/cours.css">
+<link rel="stylesheet" href="assets/css/fiches.css">
+</head>
+<body class="root" data-page="fiches">
+<div class="layout">
+<main id="main">
+
+<div id="liste" style="display:contents">
+<section class="c-head up" data-bloc="En-tête" aria-labelledby="f-titre">
+<div class="c-top">
+<div>
+<div class="c-sur">Révision express</div>
+<h1 id="f-titre">Fiches de révision</h1>
+<p class="c-lead" id="lead">L'essentiel de chaque cours sur une fiche : les notions clés, ce qu'il faut retenir et les définitions. Chaque fiche s'imprime ou s'enregistre en PDF.</p>
+</div>
+<div class="c-kpi" id="kpi"></div>
+</div>
+</section>
+
+<div class="c-tools up" style="animation-delay:.15s">
+<div class="chips f-vues" id="vues" role="group" aria-label="Affichage"><button type="button" data-v="fiches" aria-pressed="true">Fiches par cours</button><button type="button" data-v="glossaire" aria-pressed="false">Glossaire</button></div>
+<label class="c-find">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+<input id="find" type="search" placeholder="Chercher une notion : GPT, DHCP, chmod…" aria-label="Chercher dans les fiches" autocomplete="off">
+</label>
+<div class="chips" id="blocs" role="group" aria-label="Filtrer par bloc"></div>
+</div>
+
+<div class="up" id="contenu" style="animation-delay:.25s;display:flex;flex-direction:column;gap:16px" aria-live="polite"></div>
+</div>
+
+<section class="f-view" id="fiche" hidden></section>
+
+</main>
+</div>
+<script src="assets/data/donnees.js"></script>
+<script src="assets/data/fiches.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/fiches.js"></script>
+</body>
+</html>

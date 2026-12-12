@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capture et déploiement d'images</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m02-c13',module:'Système client Microsoft',chapter:'Cours 13',short:'Capture et déploiement d’images',quiz:[
+['Quel problème une image de référence résout-elle ?',['Le manque de mémoire','La lenteur et l’hétérogénéité des installations manuelles : elle fournit des postes « clé en main » identiques','Les pannes réseau','Le chiffrement des disques'],1,'Un parc homogène réduit les configurations à maintenir et accélère la mise à disposition des postes.'],
+['Que fait sysprep /generalize ?',['Il installe les mises à jour','Il remet à zéro les paramètres propres au master (SID, nom, pilotes…) pour que chaque copie devienne unique','Il chiffre le disque','Il crée un compte utilisateur'],1,'Sans généralisation, toutes les copies partageraient le même identifiant.'],
+['Quelle ligne prépare le master pour la capture, avec OOBE au prochain démarrage ?',['sysprep /audit /reboot','sysprep.exe /oobe /generalize /shutdown','dism /oobe','sysprep /quit'],1,'/oobe affiche l’accueil au démarrage suivant, /generalize rend la copie unique, /shutdown éteint le poste pour la capture.'],
+['Où consulter les journaux d’un sysprep qui échoue ?',['C:\\Temp','Dans le dossier Panther, sous C:\\Windows\\System32\\Sysprep','Dans l’Observateur d’événements uniquement','Dans C:\\Users\\Public'],1,'Les fichiers texte (setupact.log, setuperr.log) indiquent la cause, souvent une application du Microsoft Store.'],
+['Par défaut, que deviennent les pilotes installés manuellement lors d’un sysprep généralisé ?',['Ils sont conservés','Ils sont supprimés, sauf avec le paramètre /PersistAllDeviceInstalls','Ils sont convertis en .wim','Ils sont copiés sur le bureau'],1,'Utile quand tous les postes cibles ont le même matériel que le master.'],
+['Sysprep supprime-t-il les comptes utilisateurs créés sur le master ?',['Oui, tous','Non : il faut les supprimer, avec leurs profils, avant de généraliser','Seulement les administrateurs','Seulement le compte Invité'],1,'On travaille avec le compte Administrateur intégré, qui sera lui réinitialisé par sysprep.'],
+['Une fois le master éteint par sysprep, que ne faut-il surtout pas faire ?',['Le démarrer sur WinPE','Le redémarrer sur son propre Windows avant d’avoir capturé l’image','Faire un instantané','Noter le nom de l’image'],1,'Un démarrage lancerait la spécialisation et l’OOBE : le master ne serait plus généralisé.'],
+['Dans quel format DISM capture-t-il une image Windows ?',['.iso','.wim','.vmdk','.zip'],1,'Le format WIM permet aussi la mise à jour de l’image hors ligne (offline) avec DISM.'],
+['Sur quoi repose le déploiement automatisé depuis un serveur comme WDS ?',['Sur une clé USB par poste','Sur l’amorçage réseau PXE : le client démarre sur le réseau, contacte le serveur et choisit l’image','Sur Windows Update','Sur le Bureau à distance'],1,'Le déploiement manuel, lui, utilise un support WinPE amorçable et DISM, au cas par cas.'],
+['Après sysprep et clonage, comment le clone obtient-il son adresse IP ?',['Il garde l’adresse fixe du master','En DHCP : la configuration IP fixe du master a été remise à zéro','Il n’a plus de carte réseau','Il prend l’adresse 127.0.0.1'],1,'La généralisation réinitialise les réglages propres à la machine : nom aléatoire, adresse IP, points de restauration…']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Système client Microsoft · Cours 13</div>
+<h1>Capture et déploiement d'images</h1>
+<p class="lead">Installer, mettre à jour et configurer à la main des dizaines de postes identiques prend des jours. On prépare plutôt un poste de référence, le master, on le généralise, on capture son image, puis on la déploie sous forme de « clones ». Ce cours ouvre à l'industrialisation de l'installation de Windows, avec sysprep, WinPE et DISM.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer l'intérêt d'une image de référence ;</li>
+<li>préparer un système modèle (master) ;</li>
+<li>généraliser avec sysprep, en connaissant ses limites ;</li>
+<li>capturer et mettre à jour une image avec DISM et WinPE ;</li>
+<li>déployer manuellement ou par un serveur de déploiement ;</li>
+<li>cloner une machine virtuelle dans les règles de l'art.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="probleme" data-toc="La problématique">
+<h2>La problématique</h2>
+
+<h3>Industrialiser l'installation</h3>
+<p>Le service informatique recherche la <b>productivité</b>. Il cherche à :</p>
+<ul>
+<li>tendre vers un <b>parc informatique homogène</b>, pour réduire le nombre de configurations ;</li>
+<li>tendre vers un ensemble de <b>systèmes d'exploitation homogènes</b>, pour réduire le travail de maintien ;</li>
+<li>posséder des systèmes « <b>clé en main</b> » pour les nouveaux collaborateurs et pour les collaborateurs dont le poste est défaillant.</li>
+</ul>
+<p>La solution : posséder des <b>images de référence</b>.</p>
+
+<h3>Le cycle d'une image</h3>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="Étapes : master, généralisation, capture, image, déploiement">
+<defs><marker id="ar36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="10" y="40" width="120" height="60" rx="10"/><text class="s-t" x="70" y="66" text-anchor="middle">1 · Master</text><text class="s-m" x="70" y="86" text-anchor="middle">installé, configuré</text>
+<rect class="s-box" x="165" y="40" width="120" height="60" rx="10"/><text class="s-t" x="225" y="66" text-anchor="middle">2 · sysprep</text><text class="s-m" x="225" y="86" text-anchor="middle">généralisé</text>
+<rect class="s-box" x="320" y="40" width="120" height="60" rx="10"/><text class="s-t" x="380" y="66" text-anchor="middle">3 · Capture</text><text class="s-m" x="380" y="86" text-anchor="middle">WinPE ou serveur</text>
+<rect class="s-box" x="475" y="40" width="120" height="60" rx="10"/><text class="s-t" x="535" y="66" text-anchor="middle">4 · Image</text><text class="s-mono" x="535" y="86" text-anchor="middle">master.wim</text>
+<rect class="s-box" x="630" y="40" width="120" height="60" rx="10"/><text class="s-t" x="690" y="66" text-anchor="middle">5 · Déploiement</text><text class="s-m" x="690" y="86" text-anchor="middle">sur N postes</text>
+<line class="s-ln s-ac" x1="130" y1="70" x2="161" y2="70" marker-end="url(#ar36)"/>
+<line class="s-ln s-ac" x1="285" y1="70" x2="316" y2="70" marker-end="url(#ar36)"/>
+<line class="s-ln s-ac" x1="440" y1="70" x2="471" y2="70" marker-end="url(#ar36)"/>
+<line class="s-ln s-ac" x1="595" y1="70" x2="626" y2="70" marker-end="url(#ar36)"/>
+<text class="s-m" x="380" y="132" text-anchor="middle">Au premier démarrage, chaque poste déployé devient une machine unique (nouveau SID, nouveau nom).</text>
+</svg><figcaption><b>Figure 1.1</b> — Le cycle de vie d'une image de référence.</figcaption></figure>
+<div class="cmp">
+<div><h4>Gains</h4><p>Postes prêts en quelques minutes, configuration identique et maîtrisée, moins d'erreurs, réinstallation rapide d'un poste en panne.</p></div>
+<div><h4>Contraintes</h4><p>L'image vieillit : il faut la mettre à jour régulièrement. Elle doit convenir à des matériels différents (pilotes) et ne contenir aucune donnée personnelle.</p></div>
+</div>
+</section>
+
+<section class="ch" id="master" data-toc="Préparer le master">
+<h2>Préparer le master</h2>
+
+<h3>Les étapes</h3>
+<ol class="steps">
+<li><b>Installer</b> le poste de référence : installation propre de Windows, édition et langue voulues. Idéalement une <b>machine virtuelle</b>, indépendante du matériel et protégée par des instantanés.</li>
+<li><b>Configurer</b> le système d'exploitation : mises à jour, réglages machine.</li>
+<li><b>Installer les applications</b> validées par la DSI.</li>
+<li><b>Nettoyer</b> : fichiers temporaires, corbeille, téléchargements, comptes de test ; aucune donnée ni mot de passe.</li>
+<li>Prendre un <b>instantané</b> de la VM : on pourra y revenir pour la prochaine version de l'image.</li>
+<li><b>Préparer pour le clonage</b> avec sysprep.</li>
+</ol>
+
+<h3>Travailler avec le compte Administrateur</h3>
+<p>Sysprep ne supprime <b>pas</b> les comptes utilisateurs. Pour un paramétrage propre, on active et on utilise le compte <b>Administrateur</b> intégré, qui sera lui réinitialisé par sysprep :</p>
+<ol class="steps">
+<li><code>lusrmgr.msc</code> › Utilisateurs › clic droit sur <b>Administrateur</b> › Propriétés › décocher <b>Le compte est désactivé</b>.</li>
+<li>Clic droit › <b>Définir le mot de passe…</b></li>
+<li>Fermer la session et ouvrir une session avec Administrateur (son profil est créé à la première connexion).</li>
+<li>Supprimer les <b>profils</b> des autres utilisateurs : <code>sysdm.cpl</code> › Paramètres système avancés › Profil des utilisateurs › Paramètres… Ne garder que celui de l'Administrateur et le Profil par défaut.</li>
+<li>Supprimer les <b>comptes</b> correspondants dans <code>lusrmgr.msc</code>.</li>
+</ol>
+<div class="cb" data-sh="ps" data-code="Enable-LocalUser -Name Administrateur&#10;Set-LocalUser -Name Administrateur -Password (Read-Host -AsSecureString &quot;Mot de passe&quot;)&#10;#profils présents sur le poste&#10;Get-CimInstance Win32_UserProfile | Select-Object LocalPath, Special&#10;Remove-LocalUser -Name Stagiaire01"></div>
+
+<h3>Le mode audit</h3>
+<div class="box def"><b>Mode audit</b>Mode de Windows qui permet des pré-paramétrages spécifiques au poste <b>avant</b> l'OOBE, sans créer de compte utilisateur : la session s'ouvre avec l'Administrateur intégré. On y entre à l'écran d'accueil de l'OOBE (choix du pays) avec <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>F3</kbd>, ou avec <code>sysprep /audit</code>. Tant que le poste est en mode audit, chaque redémarrage y revient.</div>
+</section>
+
+<section class="ch" id="sysprep" data-toc="Sysprep">
+<h2>Sysprep</h2>
+
+<h3>Rôle</h3>
+<p>Sysprep (<i>System Preparation</i>) rend les postes <b>uniques</b> dans l'entreprise : les paramètres personnalisés du master sont remis à zéro (SID de la machine, nom, journaux, état d'activation…). Il existe une version par génération de systèmes, livrée avec Windows, utilisable en mode graphique ou en ligne de commande.</p>
+
+<h3>Les paramètres</h3>
+<p><code>C:\Windows\System32\Sysprep\sysprep.exe</code> : un double clic ouvre la fenêtre graphique.</p>
+<table class="stack"><thead><tr><th>Réglage graphique</th><th>Paramètre</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Réglage">Entrer dans le mode OOBE</td><td data-l="Paramètre"><code>/oobe</code></td><td data-l="Effet">interaction utilisateur au redémarrage : langue, compte, comme un poste neuf</td></tr>
+<tr><td data-l="Réglage">Entrer en mode audit</td><td data-l="Paramètre"><code>/audit</code></td><td data-l="Effet">redémarrer en mode audit pour continuer la personnalisation</td></tr>
+<tr><td data-l="Réglage">Généraliser</td><td data-l="Paramètre"><code>/generalize</code></td><td data-l="Effet">retire tout ce qui est propre à cette installation</td></tr>
+<tr><td data-l="Réglage">Arrêter</td><td data-l="Paramètre"><code>/shutdown</code></td><td data-l="Effet">éteindre à la fin, pour capturer sans redémarrer (<code>/reboot</code> redémarre, <code>/quit</code> ferme sysprep)</td></tr>
+<tr><td data-l="Réglage">—</td><td data-l="Paramètre"><code>/unattend:fichier.xml</code></td><td data-l="Effet">fichier de réponses qui automatise l'OOBE et des réglages (nom, fuseau horaire, compte local)</td></tr>
+<tr><td data-l="Réglage">—</td><td data-l="Paramètre"><code>/PersistAllDeviceInstalls</code></td><td data-l="Effet">conserve les pilotes installés manuellement</td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="C:\Windows\System32\Sysprep\sysprep.exe /oobe /generalize /shutdown&#10;#conserver les pilotes du master (matériel identique sur les postes cibles)&#10;C:\Windows\System32\Sysprep\sysprep.exe /oobe /generalize /shutdown /PersistAllDeviceInstalls"></div>
+
+<h3>Les journaux</h3>
+<p>Les journaux sont consultables dans les répertoires <b>Panther</b>, sous <code>C:\Windows\System32\Sysprep</code> (fichiers texte et EVT) : <code>setupact.log</code> retrace les actions, <code>setuperr.log</code> les erreurs. En cas d'échec, on les ouvre avec le Bloc-notes, on repère l'erreur et on cherche la solution dans la documentation Microsoft.</p>
+
+<h3>Les limites</h3>
+<table class="stack"><thead><tr><th>Limite</th><th>Conséquence</th></tr></thead><tbody>
+<tr><td data-l="Limite"><b>Configurations incompatibles</b></td><td data-l="Conséquence">certains rôles serveur, la jonction à un domaine… : ne joignez jamais le master à un domaine</td></tr>
+<tr><td data-l="Limite"><b>Applications du Microsoft Store</b></td><td data-l="Conséquence">une application installée ou mise à jour pour un seul utilisateur fait échouer sysprep ; on la retire (<code>Remove-AppxPackage</code>) ou on prépare le master hors ligne</td></tr>
+<tr><td data-l="Limite"><b>Pilotes installés manuellement</b></td><td data-l="Conséquence">supprimés par défaut ; conservés avec <code>/PersistAllDeviceInstalls</code></td></tr>
+<tr><td data-l="Limite"><b>Comptes utilisateurs</b></td><td data-l="Conséquence">non supprimés : à retirer avant, avec leurs profils</td></tr>
+<tr><td data-l="Limite"><b>Nombre de généralisations</b></td><td data-l="Conséquence">limité : repartez de l'instantané plutôt que de regénéraliser sans fin</td></tr>
+<tr><td data-l="Limite"><b>Poste mis à niveau</b></td><td data-l="Conséquence">un Windows issu d'une mise à niveau depuis une ancienne version ne se généralise pas</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#repérer une application du Store installée pour un seul utilisateur&#10;Get-AppxPackage -AllUsers | Select-Object Name, PackageUserInformation&#10;Get-AppxPackage -Name *NomAppli* | Remove-AppxPackage"></div>
+</section>
+
+<section class="ch" id="capture" data-toc="Exploiter le master">
+<h2>Exploiter le master</h2>
+
+<h3>Capturer l'image</h3>
+<div class="box danger"><b>Ne pas redémarrer le master</b>Une fois le système de référence éteint par sysprep, il ne faut <b>pas</b> le redémarrer sur son Windows avant d'avoir capturé l'image : la spécialisation et l'OOBE se lanceraient, et le master ne serait plus généralisé.</div>
+<div class="cmp">
+<div><h4>Méthode automatisée : le serveur de déploiement</h4><p>Le master démarre sur le réseau (amorçage <b>PXE</b>) ; des <b>images d'amorçage</b> sont à disposition sur le serveur de déploiement, qui capture l'image puis permettra de la déployer.</p></div>
+<div><h4>Méthode manuelle : DISM</h4><p>Le master démarre sur un <b>support WinPE</b> amorçable (DVD, clé USB…). DISM, commande puissante, capture la partition Windows dans un fichier .wim.</p></div>
+</div>
+<div class="box def"><b>WinPE (Windows Preinstallation Environment)</b>Un Windows minimal, léger, chargé en mémoire, qui contient des outils spécifiques pour la capture et le déploiement : <code>diskpart</code>, <code>dism</code>, <code>drvload</code> (charger un pilote), <code>net use</code> (connecter un partage), PowerShell en option… Il est fourni avec le kit de déploiement de Microsoft (ADK). Une clé d'installation de Windows offre aussi une invite de commandes avec <kbd>Maj</kbd> + <kbd>F10</kbd>.</div>
+<div class="cb" data-sh="cmd" data-code="#dans WinPE : repérer les lettres des volumes (elles peuvent changer)&#10;diskpart&#10;list volume&#10;exit&#10;#charger un pilote de stockage ou de carte réseau si besoin&#10;drvload D:\Pilotes\reseau.inf&#10;#capturer la partition Windows vers un partage&#10;net use Z: \\SRV-FIC01\Images&#10;DISM /Capture-Image /ImageFile:Z:\master-w11.wim /CaptureDir:C:\ /Name:&quot;Master W11&quot; /Compress:max&#10;#ajouter une nouvelle version au même fichier .wim&#10;DISM /Append-Image /ImageFile:Z:\master-w11.wim /CaptureDir:C:\ /Name:&quot;Master W11 v2&quot;&#10;DISM /Get-ImageInfo /ImageFile:Z:\master-w11.wim"></div>
+
+<h3>Mettre à jour l'image hors ligne</h3>
+<p>Le format <b>WIM</b> permet de modifier une image en mode « déconnecté » (<i>offline</i>), sans la redéployer, avec DISM (présent dans WinPE et dans Windows) : on la <b>monte</b> dans un dossier, on y ajoute pilotes ou mises à jour, puis on enregistre.</p>
+<div class="cb" data-sh="cmd" data-code="DISM /Mount-Image /ImageFile:D:\Images\master-w11.wim /Index:1 /MountDir:C:\Montage&#10;DISM /Image:C:\Montage /Add-Driver /Driver:D:\Pilotes /Recurse&#10;DISM /Image:C:\Montage /Add-Package /PackagePath:D:\MAJ\windows11.0-kb5xxxxxx-x64.msu&#10;DISM /Image:C:\Montage /Get-Drivers&#10;#enregistrer (ou /Discard pour annuler)&#10;DISM /Unmount-Image /MountDir:C:\Montage /Commit"></div>
+<div class="box exemple"><b>Exemple</b>Un nouveau modèle de portable arrive : sa carte réseau n'est pas reconnue après déploiement. Plutôt que de refaire le master, on monte l'image, on y ajoute le pilote réseau avec <code>/Add-Driver</code>, puis on enregistre avec <code>/Commit</code>. Windows trouvera le pilote dans son magasin au premier démarrage.</div>
+
+<h3>Le poste cible est-il prêt ?</h3>
+<p>Avant de déployer, des outils de Microsoft évaluent la <b>compatibilité</b> du matériel et des logiciels cibles (contrôle d'intégrité du PC pour Windows 11, outils d'inventaire et de compatibilité des applications). WinPE comprend en outre des outils de préparation du poste : partitionnement, chargement de pilotes, connexion aux partages.</p>
+</section>
+
+<section class="ch" id="deploiement" data-toc="Déployer l'image">
+<h2>Déployer l'image</h2>
+
+<h3>Les deux méthodes</h3>
+<table class="stack"><thead><tr><th></th><th>Automatisé (serveur de déploiement)</th><th>Manuel (DISM)</th></tr></thead><tbody>
+<tr><td data-l="Critère"><b>Usage</b></td><td data-l="Automatisé">déploiement <b>en masse</b></td><td data-l="Manuel">déploiement <b>au cas par cas</b></td></tr>
+<tr><td data-l="Critère"><b>Démarrage du poste</b></td><td data-l="Automatisé">sur le réseau (<b>boot PXE</b>)</td><td data-l="Manuel">sur le support amorçable WinPE</td></tr>
+<tr><td data-l="Critère"><b>Déroulement</b></td><td data-l="Automatisé">les clients requêtent puis se connectent au serveur (WDS), et choisissent l'image à déployer</td><td data-l="Manuel">partitionnement du stockage d'accueil, application de l'image, fichiers de démarrage</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Déploiement PXE : le poste démarre sur le réseau, contacte le serveur WDS et reçoit l'image">
+<defs><marker id="ar37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="60" width="170" height="70" rx="10"/><text class="s-t" x="105" y="90" text-anchor="middle">Poste neuf</text><text class="s-m" x="105" y="110" text-anchor="middle">démarrage réseau (PXE)</text>
+<rect class="s-box" x="560" y="60" width="180" height="70" rx="10"/><text class="s-t" x="650" y="90" text-anchor="middle">Serveur WDS</text><text class="s-m" x="650" y="110" text-anchor="middle">images d'amorçage et d'installation</text>
+<line class="s-ln" x1="190" y1="75" x2="556" y2="75" marker-end="url(#ar37)"/><text class="s-m" x="373" y="65" text-anchor="middle">1 · requête de démarrage</text>
+<line class="s-ln s-ac" x1="556" y1="100" x2="194" y2="100" marker-end="url(#ar37)"/><text class="s-m" x="373" y="92" text-anchor="middle">2 · image d'amorçage (WinPE)</text>
+<line class="s-ln s-ac" x1="556" y1="122" x2="194" y2="122" marker-end="url(#ar37)"/><text class="s-m" x="373" y="146" text-anchor="middle">3 · choix puis copie de l'image (.wim)</text>
+</svg><figcaption><b>Figure 5.1</b> — Le déploiement automatisé par le réseau.</figcaption></figure>
+
+<h3>Le déploiement manuel</h3>
+<p>Le poste cible démarre sur WinPE (clé USB). On prépare son disque, on applique l'image, puis on crée les fichiers de démarrage :</p>
+<div class="cb" data-sh="cmd" data-code="#préparer le disque en GPT : partitions EFI (S:) et Windows (W:)&#10;diskpart /s D:\Deploy\partitions-uefi.txt&#10;DISM /Apply-Image /ImageFile:D:\Images\master-w11.wim /Index:1 /ApplyDir:W:\&#10;bcdboot W:\Windows /s S: /f UEFI&#10;wpeutil reboot"></div>
+<p>Au redémarrage, Windows se <b>spécialise</b> (nouveau SID, détection du matériel), puis affiche l'OOBE, ou l'automatise si un fichier de réponses est présent.</p>
+
+<h3>Les solutions d'entreprise</h3>
+<table class="stack"><thead><tr><th>Solution</th><th>Principe</th></tr></thead><tbody>
+<tr><td data-l="Solution"><b>WDS</b> (Services de déploiement Windows)</td><td data-l="Principe">rôle de Windows Server : démarrage PXE, images d'amorçage et d'installation ; étudié avec les services réseau</td></tr>
+<tr><td data-l="Solution"><b>MDT</b></td><td data-l="Principe">séquences de tâches automatisées (partitionnement, image, pilotes, applications, jonction au domaine) ; outil historique, en fin de vie</td></tr>
+<tr><td data-l="Solution"><b>Configuration Manager</b></td><td data-l="Principe">la solution complète de gestion de parc des grandes entreprises</td></tr>
+<tr><td data-l="Solution"><b>Windows Autopilot</b></td><td data-l="Principe">sans image : le poste livré par le constructeur se configure lui-même à la première connexion (Intune)</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Une pratique courante</b>Déployer un système est aujourd'hui courant en entreprise, et les systèmes de déploiement par un serveur se démocratisent. L'image reste incontournable pour les parcs gérés sur site, les salles de formation et les machines virtuelles.</div>
+</section>
+
+<section class="ch" id="clone" data-toc="Cloner une machine virtuelle">
+<h2>Cloner une machine virtuelle</h2>
+<p>Le même principe s'applique aux machines virtuelles : pour créer plusieurs VM Windows, on prépare une VM modèle, on la <b>généralise avec sysprep</b>, puis on la clone avec l'hyperviseur (<b>clone complet</b>, indépendant, ou <b>clone lié</b>, qui partage le disque du modèle). Cloner sans sysprep produit des machines identiques qui posent problème dès qu'elles rejoignent un même domaine ou un même outil de gestion.</p>
+
+<h3>Ce que copie l'hyperviseur</h3>
+<p>Le clone reprend le <b>matériel virtuel</b> du modèle : même nombre de disques et de volumes, même mode de carte réseau, même quantité de mémoire. Il ne reprend <b>pas</b> les instantanés : un clone démarre sans historique.</p>
+
+<h3>Ce que change sysprep</h3>
+<table class="stack"><thead><tr><th>Élément</th><th>Master</th><th>Clone généralisé</th></tr></thead><tbody>
+<tr><td data-l="Élément">Nom de la machine</td><td data-l="Master">celui qu'on lui a donné</td><td data-l="Clone">nom aléatoire <code>DESKTOP-XXXXXXX</code></td></tr>
+<tr><td data-l="Élément">Adresse IP</td><td data-l="Master">adresse fixe configurée</td><td data-l="Clone">obtenue en DHCP</td></tr>
+<tr><td data-l="Élément">Comptes de la base SAM</td><td data-l="Master">comptes natifs et comptes créés</td><td data-l="Clone">comptes conservés par sysprep, plus le compte créé à l'OOBE</td></tr>
+<tr><td data-l="Élément">Compte Administrateur</td><td data-l="Master">activé</td><td data-l="Clone">désactivé (réinitialisé)</td></tr>
+<tr><td data-l="Élément">Points de restauration</td><td data-l="Master">ceux créés</td><td data-l="Clone">aucun, la protection du système est désactivée</td></tr>
+<tr><td data-l="Élément">Journal Système</td><td data-l="Master">depuis l'installation</td><td data-l="Clone">depuis le premier démarrage du clone</td></tr>
+<tr><td data-l="Élément">Pilote d'une imprimante installée</td><td data-l="Master">présent</td><td data-l="Clone">absent (supprimé par défaut)</td></tr>
+<tr><td data-l="Élément">Outils invités de l'hyperviseur</td><td data-l="Master">présents</td><td data-l="Clone">présents (logiciel installé)</td></tr>
+<tr><td data-l="Élément">Règles de pare-feu personnalisées</td><td data-l="Master">présentes</td><td data-l="Clone">présentes</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Le bon ordre</b>Instantané de la VM modèle › sysprep généralisé en OOBE avec extinction › clone complet depuis l'état actuel › retour à l'instantané sur le modèle pour continuer à l'utiliser.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>image de référence</code><p>parc homogène, clé en main</p></div><div><code>master</code><p>poste de référence, en VM</p></div><div><code>Administrateur intégré</code><p>pour paramétrer</p></div><div><code>Ctrl+Maj+F3 · /audit</code><p>mode audit</p></div>
+<div><code>sysprep /oobe /generalize /shutdown</code><p>rendre duplicable</p></div><div><code>Panther</code><p>journaux de sysprep</p></div><div><code>/PersistAllDeviceInstalls</code><p>garder les pilotes</p></div><div><code>ne pas redémarrer</code><p>avant la capture</p></div>
+<div><code>WinPE · /Capture-Image</code><p>capturer en .wim</p></div><div><code>/Mount · /Add-Driver · /Commit</code><p>mise à jour hors ligne</p></div><div><code>/Apply-Image · bcdboot</code><p>déployer à la main</p></div><div><code>PXE · WDS</code><p>déployer en masse</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les chemins, noms d'images, de serveurs et sorties de commandes de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

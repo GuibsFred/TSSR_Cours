@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestion du stockage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m15-c03',module:'Sauvegarde et restauration',chapter:'Cours 3',short:'Infrastructure de sauvegarde, critères de choix des supports, disques, bandes LTO et robotique, RDX, DAS, NAS, SAN (iSCSI, Fibre Channel), stockage objet et immuabilité, sauvegarde locale et externalisée, travaux Veeam',quiz:[
+['Quels sont les deux volets d’une infrastructure de sauvegarde ?',['Le réseau et la téléphonie','Le matériel (supports, lecteurs, robotique) et le logiciel (logiciel de sauvegarde, ordonnanceur)','Le serveur et l’antivirus','Le cloud et la messagerie'],1,'L’ordonnanceur déclenche les travaux selon la planification.'],
+['Quel support offre la plus grande capacité par cartouche et une longue durée de conservation hors ligne ?',['Le DVD','La clé USB','La bande LTO','La carte mémoire'],2,'Une cartouche éjectée et rangée est aussi hors d’atteinte d’un rançongiciel.'],
+['Quelle capacité native offre une cartouche LTO-9 ?',['1,5 To','6 To','18 To','192 To'],2,'45 To avec compression (ratio théorique 2,5:1).'],
+['Que signifie DAS ?',['Data Access Service','Direct Attached Storage : stockage directement relié au serveur','Distributed Array System','Disk Archive Storage'],1,'Un lecteur de bandes ou une baie de disques branché en SAS ou USB.'],
+['Dans un NAS, qui gère le système de fichiers ?',['Le serveur client','Le NAS lui-même, qui partage des fichiers en SMB ou NFS','Le commutateur','Le contrôleur de domaine'],1,'Les clients accèdent à des fichiers, pas à des blocs.'],
+['Dans un SAN, qui gère le système de fichiers ?',['La baie de stockage','Le serveur, qui voit le volume (LUN) comme un disque local','Le NAS','Personne'],1,'Le SAN fournit des blocs ; le serveur les formate en NTFS, ReFS, ext4 ou VMFS.'],
+['Quels protocoles sont utilisés par un SAN ?',['SMB et NFS','Fibre Channel et iSCSI','HTTP et FTP','SMTP et IMAP'],1,'iSCSI transporte des commandes SCSI sur un réseau IP ordinaire.'],
+['Comment appelle-t-on un volume présenté par une baie SAN à un serveur ?',['Un partage','Une LUN','Un datastore','Un quota'],1,'Logical Unit Number.'],
+['Quel est l’intérêt principal d’un stockage objet avec verrouillage (immuabilité) pour les sauvegardes ?',['Il est plus rapide','Les sauvegardes ne peuvent être ni modifiées ni supprimées pendant leur rétention, même par un administrateur','Il est gratuit','Il remplace le RAID'],1,'C’est une protection forte contre les rançongiciels.'],
+['Quelle est la différence entre sauvegarde locale et externalisée ?',['Aucune','La sauvegarde locale reste sur le site ; l’externalisée part vers un autre site ou le cloud','La sauvegarde locale est toujours sur bande','L’externalisée est toujours non chiffrée'],1,'La règle 3-2-1 impose au moins une copie externalisée.'],
+['Que faut-il déclarer en premier dans Veeam avant de créer un travail de sauvegarde ?',['Les alertes courriel','L’infrastructure virtuelle (hôte ou vCenter) et le dépôt de sauvegarde','Les utilisateurs','La licence Office'],1,'Le travail relie ensuite des VM, un dépôt, une rétention et une planification.'],
+['Quel inconvénient majeur présente la sauvegarde vers le cloud ?',['La perte totale de données','La dépendance à la bande passante, surtout pour une restauration complète','L’impossibilité de chiffrer','Elle n’est pas hors site'],1,'Certains fournisseurs livrent un disque pour les très gros volumes.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Sauvegarde et restauration · Cours 3</div>
+<h1>Gestion du stockage</h1>
+<p class="lead">Une sauvegarde doit être stockée quelque part, et ce choix détermine sa vitesse, sa durée de vie, son coût et sa résistance aux sinistres comme aux attaques. Ce cours passe en revue les supports (disques, bandes, cloud), les architectures de stockage (DAS, NAS, SAN, stockage objet) et la façon de répartir les copies entre le site et l'extérieur.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 50 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>choisir un support de sauvegarde selon des critères objectifs ;</li>
+<li>situer les bandes LTO et la robotique dans une stratégie moderne ;</li>
+<li>distinguer DAS, NAS, SAN et stockage objet ;</li>
+<li>connecter un serveur à un NAS ou à une cible iSCSI ;</li>
+<li>organiser sauvegardes locales et externalisées.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="infra" data-toc="L'infrastructure de sauvegarde">
+<h2>L'infrastructure de sauvegarde</h2>
+<div class="cmp">
+<div><h4>Le matériel</h4><ul><li>les <b>supports</b> : disques, bandes, stockage réseau ou cloud ;</li><li>les <b>lecteurs</b> et la <b>robotique</b> : lecteur de bandes, librairie (robot qui charge et range les cartouches) ;</li><li>le <b>serveur de sauvegarde</b> et le réseau qui transporte les données.</li></ul></div>
+<div><h4>Le logiciel</h4><ul><li>le <b>logiciel de sauvegarde</b> : sélection des données, copie, catalogue, restauration ;</li><li>l'<b>ordonnanceur</b> : il déclenche les travaux selon la planification (intégré au logiciel, ou planificateur de tâches, cron) ;</li><li>les <b>agents</b> installés sur les serveurs protégés.</li></ul></div>
+</div>
+<h3>Choisir un support</h3>
+<p>Le support doit correspondre au périmètre et aux contraintes du plan de sauvegarde. Les critères à comparer :</p>
+<ul>
+<li>la <b>capacité</b>, par rapport au volume à sauvegarder et à sa croissance ;</li>
+<li>la <b>fiabilité</b> et la <b>durée de vie</b> (conservation de plusieurs années pour l'archivage) ;</li>
+<li>les <b>débits</b> en lecture et écriture, qui conditionnent la fenêtre de sauvegarde et le RTO ;</li>
+<li>la <b>consommation électrique</b> : une bande rangée ne consomme rien, un disque allumé en permanence oui ;</li>
+<li>la <b>sécurité</b> : chiffrement, possibilité de mise hors ligne, immuabilité, transport ;</li>
+<li>le <b>coût</b> par téraoctet, matériel et maintenance compris.</li>
+</ul>
+<table class="stack"><thead><tr><th>Support</th><th>Atouts</th><th>Limites</th></tr></thead><tbody>
+<tr><td data-l="Support">CD, DVD, Blu-ray</td><td data-l="Atouts">peu coûteux, peu encombrants</td><td data-l="Limites">capacité très faible, durée de vie limitée : n'est plus utilisé pour sauvegarder un serveur</td></tr>
+<tr><td data-l="Support">Disque dur (HDD)</td><td data-l="Atouts">simple, peu coûteux au To, rapide</td><td data-l="Limites">sensible aux chocs, à l'usure ; un disque branché en permanence est exposé aux attaques</td></tr>
+<tr><td data-l="Support">SSD</td><td data-l="Atouts">très rapide, résistant aux chocs</td><td data-l="Limites">plus cher au To ; perd ses données s'il reste longtemps débranché</td></tr>
+<tr><td data-l="Support">Clé USB, carte mémoire</td><td data-l="Atouts">résistantes, bon marché</td><td data-l="Limites">capacité et fiabilité limitées : dépannage seulement</td></tr>
+<tr><td data-l="Support">Cartouche RDX</td><td data-l="Atouts">disque dur dans une cassette robuste, simple à éjecter et à transporter (petites structures)</td><td data-l="Limites">erreurs de manipulation (oubli de rotation), capacité modeste</td></tr>
+<tr><td data-l="Support">Bande magnétique (LTO)</td><td data-l="Atouts">grande capacité, durée de vie de 15 à 30 ans, faible coût au To, hors ligne une fois éjectée</td><td data-l="Limites">accès séquentiel lent pour restaurer un fichier isolé, manipulations, lecteur coûteux</td></tr>
+<tr><td data-l="Support">NAS</td><td data-l="Atouts">simple, partagé, redondance par RAID</td><td data-l="Limites">charge le réseau ; accessible en permanence, donc exposé</td></tr>
+<tr><td data-l="Support">SAN</td><td data-l="Atouts">performances, administration centralisée, haute disponibilité</td><td data-l="Limites">coûteux, complexe, interopérabilité entre constructeurs</td></tr>
+<tr><td data-l="Support">Cloud</td><td data-l="Atouts">hors site par nature, accessible partout, immuabilité possible</td><td data-l="Limites">dépend de la connexion, restauration complète lente, coûts de sortie des données, données confiées à un tiers</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="das" data-toc="DAS et bandes magnétiques">
+<h2>DAS et bandes magnétiques</h2>
+<p>Le <b>DAS</b> (Direct Attached Storage) est un stockage <b>directement relié</b> au serveur, par un câble SAS, SATA ou USB : disques internes, baie de disques externe, lecteur de bandes. Seul ce serveur y accède, et c'est lui qui gère le système de fichiers.</p>
+<h3>La bande magnétique</h3>
+<p>Utilisée depuis les années 1950, la bande reste le support de référence pour les gros volumes et l'archivage, et revient en force contre les rançongiciels : une cartouche éjectée est physiquement inaccessible. Deux techniques d'enregistrement existent, <b>hélicoïdale</b> (têtes rotatives, comme la DAT) et <b>linéaire</b> (pistes parallèles, comme la LTO).</p>
+<ul>
+<li><b>DDS/DAT</b> (Digital Data Storage) et <b>DLT/SDLT</b> (Digital Linear Tape) : formats anciens, abandonnés, à connaître pour lire d'anciennes archives ;</li>
+<li><b>LTO</b> (Linear Tape-Open) : format ouvert, standard actuel, soutenu par plusieurs constructeurs (HPE, IBM, Quantum).</li>
+</ul>
+<table class="stack"><thead><tr><th>Génération</th><th>Capacité native</th><th>Compressée (2,5:1)</th><th>Remarque</th></tr></thead><tbody>
+<tr><td data-l="Génération">LTO-5</td><td data-l="Native">1,5 To</td><td data-l="Compressée">3 To (2:1)</td><td data-l="Remarque">introduit LTFS</td></tr>
+<tr><td data-l="Génération">LTO-6</td><td data-l="Native">2,5 To</td><td data-l="Compressée">6,25 To</td><td data-l="Remarque"></td></tr>
+<tr><td data-l="Génération">LTO-7</td><td data-l="Native">6 To</td><td data-l="Compressée">15 To</td><td data-l="Remarque"></td></tr>
+<tr><td data-l="Génération">LTO-8</td><td data-l="Native">12 To</td><td data-l="Compressée">30 To</td><td data-l="Remarque"></td></tr>
+<tr><td data-l="Génération">LTO-9</td><td data-l="Native">18 To</td><td data-l="Compressée">45 To</td><td data-l="Remarque">lit et écrit aussi la LTO-8</td></tr>
+<tr><td data-l="Génération">LTO-10</td><td data-l="Native">30 To</td><td data-l="Compressée">75 To</td><td data-l="Remarque">sortie en 2025 ; ne lit plus les générations précédentes</td></tr>
+<tr><td data-l="Génération">LTO-11 et 12</td><td data-l="Native">feuille de route</td><td data-l="Compressée">—</td><td data-l="Remarque">capacités annoncées, non disponibles</td></tr>
+</tbody></table>
+<div class="box note"><b>Compatibilité</b>Jusqu'à la LTO-8, un lecteur lit les deux générations précédentes et écrit la précédente. La LTO-9 ne gère plus que la LTO-8, et la LTO-10 uniquement ses propres cartouches. Gardez un lecteur compatible tant que vous conservez d'anciennes bandes.</div>
+<ul>
+<li><b>Librairie (robot)</b> : plusieurs lecteurs et des dizaines de cartouches repérées par code-barres ; le logiciel charge automatiquement la bonne bande et gère les rotations.</li>
+<li><b>WORM</b> : cartouches non réinscriptibles, pour l'archivage légal.</li>
+<li><b>Chiffrement matériel AES-256</b> dans le lecteur depuis la LTO-4 : une bande perdue pendant le transport reste illisible.</li>
+<li><b>LTFS</b> : système de fichiers qui permet de lire une bande comme un disque, sans le logiciel de sauvegarde d'origine.</li>
+</ul>
+<div class="cb" data-sh="bash" data-code="#Linux : repérer le lecteur de bandes et l'état de la cartouche&#10;{$}lsscsi -g&#10;{$}sudo mt -f /dev/nst0 status&#10;#écrire une archive sur la bande, la relire, puis rembobiner et éjecter&#10;{$}sudo tar -cvf /dev/nst0 /srv/partages&#10;{$}sudo tar -tvf /dev/nst0&#10;{$}sudo mt -f /dev/nst0 rewind&#10;{$}sudo mt -f /dev/nst0 eject"></div>
+</section>
+
+<section class="ch" id="nas" data-toc="NAS et SAN">
+<h2>NAS et SAN</h2>
+<figure class="fig"><svg viewBox="0 0 760 230" role="img" aria-label="Où se trouve le système de fichiers : DAS, NAS, SAN">
+<defs><marker id="ar134" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<text class="s-t" x="125" y="22">DAS</text><text class="s-t" x="380" y="22">NAS</text><text class="s-t" x="635" y="22">SAN</text>
+<rect class="s-box" x="45" y="35" width="160" height="80" rx="10"/><text class="s-m" x="125" y="60">serveur</text><text class="s-mono" x="125" y="82">application</text><text class="s-mono" x="125" y="102" style="fill:var(--ac)">système de fichiers</text>
+<rect class="s-box" x="45" y="160" width="160" height="50" rx="10"/><text class="s-m" x="125" y="190">disques, bandes</text>
+<rect class="s-box" x="300" y="35" width="160" height="60" rx="10"/><text class="s-m" x="380" y="60">serveur ou poste</text><text class="s-mono" x="380" y="80">application</text>
+<rect class="s-box" x="300" y="140" width="160" height="70" rx="10"/><text class="s-m" x="380" y="162">NAS</text><text class="s-mono" x="380" y="182" style="fill:var(--ac)">système de fichiers</text><text class="s-m" x="380" y="200">+ disques</text>
+<rect class="s-box" x="555" y="35" width="160" height="80" rx="10"/><text class="s-m" x="635" y="60">serveur</text><text class="s-mono" x="635" y="82">application</text><text class="s-mono" x="635" y="102" style="fill:var(--ac)">système de fichiers</text>
+<rect class="s-box" x="555" y="160" width="160" height="50" rx="10"/><text class="s-m" x="635" y="182">baie de stockage</text><text class="s-m" x="635" y="198">LUN</text>
+<text class="s-m" x="160" y="142">SAS, USB</text><text class="s-m" x="430" y="122">LAN : SMB, NFS</text><text class="s-m" x="690" y="142">FC, iSCSI</text>
+<text class="s-m" x="125" y="226">blocs</text><text class="s-m" x="380" y="226">fichiers</text><text class="s-m" x="635" y="226">blocs</text></g>
+<path class="s-ln" d="M125 115L125 158" marker-end="url(#ar134)"/><path class="s-ln" d="M380 95L380 138" marker-end="url(#ar134)"/><path class="s-ln" d="M635 115L635 158" marker-end="url(#ar134)"/>
+</svg><figcaption><b>Figure 3.1</b> — Avec un DAS ou un SAN, le serveur reçoit des blocs et gère le système de fichiers ; avec un NAS, c'est l'appareil qui gère les fichiers et les partage sur le réseau.</figcaption></figure>
+<h3>Le NAS</h3>
+<p>Le <b>NAS</b> (Network Attached Storage) est un appareil de stockage connecté au réseau local, avec son propre système d'exploitation et son propre système de fichiers. Il partage des dossiers en <b>SMB</b> (anciennement appelé CIFS, pour Windows) et en <b>NFS</b> (Unix et Linux), parfois aussi en HTTP(S), FTP ou iSCSI. Ses disques sont protégés par RAID. Simple à mettre en place, c'est la destination de sauvegarde la plus courante dans les PME (Synology, QNAP, TrueNAS).</p>
+<div class="cb" data-sh="ps" data-code="#Windows : connecter le partage de sauvegarde du NAS avec un compte dédié&#10;{PS C:\&gt;}New-SmbMapping -LocalPath S: -RemotePath \\srv-nas01\Sauvegardes -UserName ENTREPRISE\svc-sauvegarde -Password (Read-Host &quot;Mot de passe&quot;) -Persistent $true&#10;{PS C:\&gt;}Get-SmbMapping&#10;#espace libre sur le partage&#10;{PS C:\&gt;}Get-PSDrive S"></div>
+<div class="cb" data-sh="bash" data-code="#Linux : monter un export NFS et un partage SMB du NAS&#10;{$}sudo mount -t nfs srv-nas01:/volume1/sauvegardes /mnt/sauv&#10;{$}sudo mount -t cifs //srv-nas01/Sauvegardes /mnt/sauv-smb -o username=svc-sauvegarde,domain=ENTREPRISE,vers=3.1.1&#10;{$}df -h /mnt/sauv"></div>
+<div class="box danger"><b>Attention</b>Un partage du NAS monté en permanence avec une lettre de lecteur est visible par un rançongiciel qui chiffre tout ce qu'il trouve. Pour les sauvegardes, préférez un compte dédié connu du seul logiciel de sauvegarde, sans lecteur mappé, et activez les instantanés immuables du NAS.</div>
+
+<h3>Le SAN</h3>
+<p>Le <b>SAN</b> (Storage Area Network) est un <b>réseau dédié</b> au stockage. Une baie de stockage découpe ses disques en volumes, les <b>LUN</b> (Logical Unit Number), qu'elle présente aux serveurs. Chaque serveur voit sa LUN comme un disque local, la formate (NTFS, ReFS, ext4, VMFS) et gère lui-même le système de fichiers. C'est le stockage habituel des clusters d'hyperviseurs.</p>
+<ul>
+<li><b>Fibre Channel</b> : réseau spécifique (cartes HBA, commutateurs FC), très performant, coûteux ;</li>
+<li><b>iSCSI</b> : commandes SCSI transportées sur un réseau IP ordinaire (de préférence un VLAN dédié en 10 Gbit/s ou plus). Le serveur est l'<b>initiateur</b>, la baie la <b>cible</b>, identifiée par un nom IQN.</li>
+</ul>
+<div class="cb" data-sh="ps" data-code="#Windows : connecter une cible iSCSI (initiateur intégré)&#10;{PS C:\&gt;}Start-Service MSiSCSI; Set-Service MSiSCSI -StartupType Automatic&#10;{PS C:\&gt;}New-IscsiTargetPortal -TargetPortalAddress 10.10.50.20&#10;{PS C:\&gt;}Get-IscsiTarget&#10;{PS C:\&gt;}Connect-IscsiTarget -NodeAddress iqn.2004-04.com.qnap:ts-873:iscsi.sauvegardes -IsPersistent $true&#10;#le volume apparaît comme un nouveau disque : l'initialiser et le formater&#10;{PS C:\&gt;}Get-Disk | Where-Object PartitionStyle -eq RAW | Initialize-Disk -PartitionStyle GPT -PassThru | New-Partition -AssignDriveLetter -UseMaximumSize | Format-Volume -FileSystem ReFS -NewFileSystemLabel Sauvegardes&#10;{PS C:\&gt;}Get-IscsiSession"></div>
+<div class="cb" data-sh="bash" data-code="#Linux : découvrir les cibles d'une baie, puis se connecter&#10;{$}sudo iscsiadm -m discovery -t sendtargets -p 10.10.50.20&#10;{$}sudo iscsiadm -m node -T iqn.2004-04.com.qnap:ts-873:iscsi.sauvegardes -p 10.10.50.20 --login&#10;{$}lsblk"></div>
+<div class="box danger"><b>Une LUN, un serveur</b>Deux serveurs qui écrivent sur la même LUN formatée en NTFS ou ext4 la corrompent en quelques secondes. Le partage d'une LUN n'est possible qu'avec un système de fichiers de cluster (CSV sous Hyper-V, VMFS sous ESXi).</div>
+
+<h3>Comparaison NAS et SAN</h3>
+<table class="stack"><thead><tr><th>Critère</th><th>SAN</th><th>NAS</th></tr></thead><tbody>
+<tr><td data-l="Critère">Accès</td><td data-l="SAN">par <b>blocs</b> : le serveur voit un disque</td><td data-l="NAS">par <b>fichiers</b> : nom de fichier et position dans le fichier</td></tr>
+<tr><td data-l="Critère">Protocoles</td><td data-l="SAN">Fibre Channel, iSCSI, NVMe over Fabrics</td><td data-l="NAS">SMB, NFS, HTTP(S)</td></tr>
+<tr><td data-l="Critère">Système de fichiers</td><td data-l="SAN">géré par le serveur</td><td data-l="NAS">géré par le NAS</td></tr>
+<tr><td data-l="Critère">Partage entre systèmes</td><td data-l="SAN">repose sur le système d'exploitation du serveur</td><td data-l="NAS">natif entre Windows, Linux et macOS</td></tr>
+<tr><td data-l="Critère">Réseau</td><td data-l="SAN">réseau dédié</td><td data-l="NAS">réseau local existant</td></tr>
+<tr><td data-l="Critère">Coût et complexité</td><td data-l="SAN">élevés</td><td data-l="NAS">faibles, presque prêt à l'emploi</td></tr>
+</tbody></table>
+
+<h3>Le stockage objet</h3>
+<p>Troisième famille, très utilisée pour les sauvegardes : le <b>stockage objet</b> compatible <b>S3</b>, dans le cloud (Amazon S3, Azure Blob, fournisseurs européens) ou sur site (MinIO, baies compatibles). Les données sont des objets rangés dans des « buckets » et accessibles en HTTPS. Son atout pour la sauvegarde est le <b>verrouillage d'objet</b> (Object Lock) : une sauvegarde verrouillée ne peut être ni modifiée ni supprimée avant la fin de sa rétention, même avec un compte administrateur. C'est l'immuabilité demandée par la règle 3-2-1-1-0.</p>
+</section>
+
+<section class="ch" id="execution" data-toc="Exécuter les sauvegardes">
+<h2>Exécuter les sauvegardes</h2>
+<div class="cmp">
+<div><h4>Sauvegarde locale</h4><p>Réalisée sur le site, vers un support local : NAS, serveur de sauvegarde, disques, librairie de bandes. Les données ne quittent pas le réseau de l'entreprise.</p><ul><li>+ rapide à sauvegarder et surtout à restaurer</li><li>− détruite avec le site en cas de sinistre</li></ul></div>
+<div><h4>Sauvegarde externalisée</h4><p>Réalisée en dehors du site : autre site de l'entreprise, prestataire, cloud, par une connexion chiffrée. Ou externalisation physique des supports (bandes enlevées par une société spécialisée).</p><ul><li>+ survit à un sinistre local</li><li>− plus lente à restaurer, dépend du réseau</li></ul></div>
+</div>
+<p>Une architecture courante combine les deux, conformément à la règle 3-2-1 : une première copie sur un dépôt local rapide pour les restaurations du quotidien, puis une <b>copie secondaire</b> (backup copy) vers le cloud, un autre site ou des bandes externalisées pour les sinistres.</p>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Sauvegarde locale puis copie externalisée">
+<defs><marker id="ar135" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="15" y="55" width="160" height="64" rx="10"/><text class="s-t" x="95" y="82">Production</text><text class="s-m" x="95" y="102">VM, serveurs</text>
+<rect class="s-box" x="265" y="55" width="190" height="64" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="360" y="82">Dépôt local</text><text class="s-m" x="360" y="102">NAS, rétention 14 j</text>
+<rect class="s-box" x="560" y="10" width="185" height="56" rx="10"/><text class="s-t" x="652" y="34">Cloud S3 immuable</text><text class="s-m" x="652" y="52">rétention 90 j</text>
+<rect class="s-box" x="560" y="106" width="185" height="56" rx="10"/><text class="s-t" x="652" y="130">Bandes LTO</text><text class="s-m" x="652" y="148">coffre hors site</text>
+<text class="s-m" x="220" y="78">sauvegarde</text><text class="s-m" x="220" y="92">nocturne</text><text class="s-m" x="508" y="28">copie</text><text class="s-m" x="508" y="160">copie hebdo</text></g>
+<path class="s-ln" d="M175 87L263 87" marker-end="url(#ar135)"/>
+<path class="s-ln" d="M455 75L558 40" marker-end="url(#ar135)"/><path class="s-ln" d="M455 99L558 133" marker-end="url(#ar135)"/>
+</svg><figcaption><b>Figure 3.2</b> — Restauration rapide depuis le dépôt local, survie au sinistre grâce aux copies externalisées et hors ligne.</figcaption></figure>
+
+<h3>Mise en œuvre avec Veeam</h3>
+<ol class="steps">
+<li><b>Inventaire</b> : ajouter l'infrastructure virtuelle (Add Server, puis Virtual Infrastructure) : hôte Hyper-V autonome, cluster Hyper-V, SCVMM, ou vCenter/ESXi. Veeam installe ses composants sur l'hôte et vérifie les identifiants.</li>
+<li><b>Dépôt</b> : déclarer le Backup Repository (disque local, partage SMB, NFS, dépôt Linux durci, stockage objet).</li>
+<li><b>Travail</b> : Backup Job, nom explicite (<code>Sauv-srv-fic01</code>), VM concernées, dépôt, nombre de points de restauration ou jours de rétention, traitement applicatif (VSS) et planification.</li>
+<li><b>Copie secondaire</b> : Backup Copy Job vers un second dépôt, hors site.</li>
+<li><b>Contrôle</b> : notifications courriel, et test de restauration (VM complète, Instant Recovery qui démarre la VM directement depuis la sauvegarde, ou restauration de fichiers).</li>
+</ol>
+<p>Tout ce qui se fait dans la console peut aussi être scripté avec le module PowerShell de Veeam :</p>
+<div class="cb" data-sh="ps" data-code="#sur le serveur Veeam : état des travaux et du dépôt&#10;{PS C:\&gt;}Import-Module Veeam.Backup.PowerShell&#10;{PS C:\&gt;}Get-VBRJob | Select-Object Name, JobType, IsScheduleEnabled&#10;{PS C:\&gt;}Get-VBRBackupRepository | Select-Object Name, Path&#10;#lancer un travail et consulter le résultat des dernières sessions&#10;{PS C:\&gt;}Start-VBRJob -Job (Get-VBRJob -Name &quot;Sauv-srv-fic01&quot;)&#10;{PS C:\&gt;}Get-VBRBackupSession | Sort-Object EndTime -Descending | Select-Object -First 5 JobName, Result, EndTime&#10;#restaurer la VM complète depuis le dernier point, sans la démarrer&#10;{PS C:\&gt;}$point = Get-VBRRestorePoint -Backup (Get-VBRBackup -Name &quot;Sauv-srv-fic01&quot;) | Sort-Object CreationTime | Select-Object -Last 1&#10;{PS C:\&gt;}Start-VBRHvRestoreVM -RestorePoint $point -Reason &quot;VM corrompue&quot;"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>matériel + logiciel</code><p>supports, robotique, logiciel, ordonnanceur</p></div><div><code>critères</code><p>capacité, fiabilité, débit, énergie, sécurité</p></div><div><code>LTO-9 · LTO-10</code><p>18 To · 30 To natifs</p></div><div><code>bande éjectée</code><p>hors ligne, hors d'atteinte</p></div>
+<div><code>DAS</code><p>relié au serveur, blocs</p></div><div><code>NAS</code><p>SMB, NFS, fichiers</p></div><div><code>SAN</code><p>FC, iSCSI, LUN, blocs</p></div><div><code>S3 Object Lock</code><p>sauvegardes immuables</p></div>
+<div><code>Connect-IscsiTarget</code><p>initiateur iSCSI Windows</p></div><div><code>mount -t nfs</code><p>monter un export NFS</p></div><div><code>locale + externalisée</code><p>restaurer vite, survivre au sinistre</p></div><div><code>Backup Copy Job</code><p>copie secondaire hors site</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Cours suivant : la redondance des données avec le RAID.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

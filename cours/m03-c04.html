@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le shell Bash et les premières commandes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m03-c04',module:'Utilisation de GNU/Linux',chapter:'Cours 4',short:'Premières commandes, variables, aide',quiz:[
+['Quel caractère termine le prompt de root ?',['$','#','%','>'],1,'$ pour un utilisateur standard, # pour root : un signal pour redoubler de prudence.'],
+['Pourquoi éviter de se connecter directement en root, surtout en SSH ?',['C’est impossible techniquement','Pour la sécurité : on se connecte avec son compte, puis on élève ses privilèges si nécessaire','Parce que root n’a pas de shell','Parce que root est plus lent'],1,'Certaines distributions refusent même par défaut la connexion SSH de root avec mot de passe.'],
+['Quelle commande affiche l’UID, le GID et les groupes de l’utilisateur ?',['who','id','tty','logname'],1,'id -u : UID seul ; id -g : GID ; id -G : tous les groupes.'],
+['Quelle commande montre, en plus des connexions, le temps d’inactivité et ce que fait chaque utilisateur ?',['who','w','id','pwd'],1,'w affiche aussi la charge du système et la colonne WHAT.'],
+['Que renvoie tty dans une session SSH ?',['/dev/tty1','/dev/pts/0 (un pseudo-terminal)','/dev/sda','ssh'],1,'SSH et les terminaux graphiques utilisent des pseudo-terminaux /dev/pts/N ; la console est /dev/ttyN.'],
+['Quelle commande affiche la date au format 2026-12-10 ?',['date -Y-m-d','date +%Y-%m-%d','date %Y-%m-%d','cal +%Y'],1,'Le signe + introduit le format ; chaque %lettre est remplacée par une valeur.'],
+['Après prenom=Sophia, quelle commande affiche Sophia ?',['echo prenom','echo $prenom','echo $PRENOM','print prenom'],1,'Le $ devant le nom demande au shell le contenu de la variable. Les noms sont sensibles à la casse.'],
+['Pourquoi « nom = Lucas » échoue-t-il ?',['Les noms doivent être en majuscules','Les espaces autour du = font croire à Bash que nom est une commande','Il faut écrire $nom = Lucas','Lucas doit être entre parenthèses'],1,'Pour une affectation, pas d’espace autour du signe = : nom=Lucas.'],
+['Que fait !! ?',['Affiche l’historique','Relance la dernière commande','Annule la dernière commande','Passe en root'],1,'!! relance la dernière commande ; !n relance la commande numéro n de history.'],
+['Que donne man 5 passwd ?',['Le manuel de la commande passwd','La description du format du fichier /etc/passwd','La cinquième page du manuel','Une erreur'],1,'Section 1 : commandes ; section 5 : formats de fichiers ; section 8 : administration.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Utilisation de GNU/Linux · Cours 4</div>
+<h1>Le shell Bash et les premières commandes</h1>
+<p class="lead">Savoir qui l'on est, qui est connecté, où l'on se trouve et quand : les premières commandes d'information. Puis changer son mot de passe, manipuler des variables, et maîtriser les trois outils qui font gagner un temps fou : l'historique, la complétion et l'aide intégrée.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>lire la fenêtre Bash et reconnaître le compte root ;</li>
+<li>obtenir des informations sur vous, les sessions et le système ;</li>
+<li>changer votre mot de passe ;</li>
+<li>formater une date et afficher un calendrier ;</li>
+<li>créer, lire et supprimer une variable, lire les variables d'environnement ;</li>
+<li>utiliser history, Tab, --help, man et help.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="bash" data-toc="La fenêtre Bash">
+<h2>La fenêtre Bash</h2>
+
+<h3>Ses trois zones</h3>
+<table class="stack"><thead><tr><th>Zone</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Zone"><b>Invite de commande</b> (prompt)</td><td data-l="Rôle">indique que le shell attend une commande ; terminée par <code>$</code> pour un utilisateur standard, <code>#</code> pour root</td></tr>
+<tr><td data-l="Zone"><b>Zone de saisie</b></td><td data-l="Rôle">la commande, éventuellement suivie d'options et d'arguments</td></tr>
+<tr><td data-l="Zone"><b>Affichage des résultats</b></td><td data-l="Rôle">la sortie de la commande et les messages d'erreur éventuels</td></tr>
+</tbody></table>
+<p>Une commande qui réussit n'affiche souvent rien : pas de message, pas d'erreur, c'est bon signe. L'<b>espace</b> est un <b>séparateur d'expression</b> entre la commande, les options et les arguments : un espace en trop ou en moins change le sens.</p>
+
+<h3>Le compte root</h3>
+<div class="cmp">
+<div><h4><code>user01@srv-deb01:~$</code></h4><p>Utilisateur standard : le compte de travail au quotidien.</p></div>
+<div><h4><code>root@srv-deb01:~#</code></h4><p>Le <b>super-administrateur</b>, avec tous les privilèges et aucune protection contre l'erreur.</p></div>
+</div>
+<div class="box danger"><b>Ne pas travailler en root</b>Il est fortement déconseillé de se connecter directement en root, surtout en SSH ; certaines distributions refusent même cette connexion par défaut. On se connecte avec son compte, puis on élève ses privilèges seulement quand c'est nécessaire (vu dans le cours d'administration).</div>
+
+<h3>Lire la documentation des commandes</h3>
+<p>Dans les manuels et les synopsis, les <b>crochets</b> <code>[ ]</code> encadrent ce qui est <b>facultatif</b>, et les <b>chevrons</b> <code>&lt; &gt;</code> une valeur à remplacer. Ils ne se tapent jamais : <code>id [option] [utilisateur]</code> s'utilise <code>id</code>, <code>id -u</code> ou <code>id -u user05</code>.</p>
+</section>
+
+<section class="ch" id="qui" data-toc="Qui suis-je, qui est connecté ?">
+<h2>Qui suis-je, qui est connecté ?</h2>
+
+<h3>L'utilisateur courant</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Affiche</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>logname</code></td><td data-l="Affiche">le nom de l'utilisateur connecté à la session</td></tr>
+<tr><td data-l="Commande"><code>whoami</code></td><td data-l="Affiche">l'identité effective (différente après un changement d'utilisateur)</td></tr>
+<tr><td data-l="Commande"><code>id</code></td><td data-l="Affiche">UID, GID et groupes d'appartenance</td></tr>
+<tr><td data-l="Commande"><code>id -u</code> / <code>id -g</code> / <code>id -G</code></td><td data-l="Affiche">l'UID seul / le GID seul / tous les groupes</td></tr>
+<tr><td data-l="Commande"><code>id -u user05</code></td><td data-l="Affiche">l'UID d'un autre utilisateur</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="logname&#10;&gt;user01&#10;id&#10;&gt;uid=1001(user01) gid=1001(user01) groupes=1001(user01),100(users),1003(tssr)&#10;id -u&#10;&gt;1001&#10;id -G&#10;&gt;1001 100 1003"></div>
+
+<h3>Les sessions ouvertes</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Affiche</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>who</code></td><td data-l="Affiche">les utilisateurs connectés, leur terminal et l'heure de connexion</td></tr>
+<tr><td data-l="Commande"><code>who -H</code></td><td data-l="Affiche">avec les en-têtes de colonnes</td></tr>
+<tr><td data-l="Commande"><code>who -q</code></td><td data-l="Affiche">les noms et le nombre de sessions</td></tr>
+<tr><td data-l="Commande"><code>who am i</code></td><td data-l="Affiche">sa propre session : depuis quand on est connecté</td></tr>
+<tr><td data-l="Commande"><code>who am i --all --heading</code></td><td data-l="Affiche">sa session en détail, dont le numéro de processus (PID)</td></tr>
+<tr><td data-l="Commande"><code>w</code></td><td data-l="Affiche">comme who, plus la charge du système, le temps d'inactivité (IDLE), le temps processeur (JCPU, PCPU) et la commande en cours (WHAT)</td></tr>
+<tr><td data-l="Commande"><code>w -h</code></td><td data-l="Affiche">sans la ligne d'en-tête</td></tr>
+<tr><td data-l="Commande"><code>uptime</code></td><td data-l="Affiche">depuis quand le système tourne, le nombre d'utilisateurs et la charge moyenne sur 1, 5 et 15 minutes</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="who -H&#10;&gt;NOM      LIGNE        HEURE            COMMENTAIRE&#10;&gt;user01   pts/0        2026-12-10 10:12 (192.168.0.31)&#10;&gt;user02   pts/1        2026-12-10 10:20 (192.168.0.32)&#10;w&#10;&gt; 10:26:41 up 12 days,  1:03,  2 users,  load average: 0,02, 0,04, 0,00&#10;&gt;USER     TTY      FROM             LOGIN@   IDLE   JCPU   PCPU WHAT&#10;&gt;user01   pts/0    192.168.0.31     10:12    0.00s  0.04s  0.00s w&#10;&gt;user02   pts/1    192.168.0.32     10:20    4:10   0.02s  0.02s -bash"></div>
+</section>
+
+<section class="ch" id="passwd" data-toc="Changer son mot de passe">
+<h2>Changer son mot de passe</h2>
+<p>La commande <code>passwd</code> demande le mot de passe actuel, puis le nouveau deux fois (confirmation). Rien ne s'affiche pendant la saisie. Si l'ancien mot de passe est faux, un message d'erreur s'affiche. Une fois le mot de passe changé, on ferme la session et on se reconnecte pour vérifier.</p>
+<div class="cb" data-sh="bash" data-code="passwd&#10;&gt;Changement du mot de passe pour user01.&#10;&gt;Mot de passe actuel :&#10;&gt;Nouveau mot de passe :&#10;&gt;Retapez le nouveau mot de passe :&#10;&gt;passwd : mot de passe mis à jour avec succès&#10;passwd -S&#10;&gt;user01 P 2026-12-10 0 99999 7 -1"></div>
+<table class="stack"><thead><tr><th>Champ de passwd -S</th><th>Sens</th></tr></thead><tbody>
+<tr><td data-l="Champ"><code>P</code></td><td data-l="Sens">état : P = mot de passe défini, L = compte verrouillé, NP = pas de mot de passe</td></tr>
+<tr><td data-l="Champ"><code>2026-12-10</code></td><td data-l="Sens">date du dernier changement</td></tr>
+<tr><td data-l="Champ"><code>0 99999 7 -1</code></td><td data-l="Sens">durée minimale, durée maximale de validité, jours d'avertissement avant expiration, jours d'inactivité avant désactivation</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Les exigences de complexité</b>Selon la configuration du système, le nouveau mot de passe doit par exemple contenir un caractère spécial, ne pas ressembler au précédent et ne pas être un mot du dictionnaire. Une phrase de passe de plusieurs mots, longue, est à la fois solide et mémorisable.</div>
+</section>
+
+<section class="ch" id="quand" data-toc="Quand et où ?">
+<h2>Quand et où ?</h2>
+
+<h3>La date et l'heure</h3>
+<p><code>date</code> affiche la date et l'heure du système, secondes et fuseau horaire compris ; root peut aussi la modifier. Après un <code>+</code> (placé une seule fois, au début), <code>date</code> accepte un <b>modèle</b> où chaque <code>%lettre</code> est remplacé. Les guillemets permettent d'y mettre des espaces sans qu'ils soient pris pour des séparateurs.</p>
+<table class="stack"><thead><tr><th>Code</th><th>Valeur</th><th>Code</th><th>Valeur</th></tr></thead><tbody>
+<tr><td data-l="Code"><code>%A</code></td><td data-l="Valeur">jour en toutes lettres (jeudi)</td><td data-l="Code"><code>%H</code></td><td data-l="Valeur">heure, 00 à 23</td></tr>
+<tr><td data-l="Code"><code>%d</code></td><td data-l="Valeur">jour du mois, 01 à 31</td><td data-l="Code"><code>%M</code></td><td data-l="Valeur">minutes, 00 à 59</td></tr>
+<tr><td data-l="Code"><code>%B</code></td><td data-l="Valeur">mois en toutes lettres</td><td data-l="Code"><code>%S</code></td><td data-l="Valeur">secondes</td></tr>
+<tr><td data-l="Code"><code>%m</code></td><td data-l="Valeur">mois en chiffres, 01 à 12</td><td data-l="Code"><code>%X</code></td><td data-l="Valeur">l'heure seule, au format local</td></tr>
+<tr><td data-l="Code"><code>%Y</code></td><td data-l="Valeur">année sur 4 chiffres</td><td data-l="Code"><code>%x</code></td><td data-l="Valeur">la date seule, au format local</td></tr>
+<tr><td data-l="Code"><code>%j</code></td><td data-l="Valeur">numéro du jour dans l'année</td><td data-l="Code"><code>%n</code></td><td data-l="Valeur">retour à la ligne</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="date&#10;&gt;jeu. 10 déc. 2026 10:26:50 CET&#10;date +&quot;Nous sommes le %A %d %B %Y.%nIl est %Hh%M.&quot;&#10;&gt;Nous sommes le jeudi 10 décembre 2026.&#10;&gt;Il est 10h27.&#10;date +%X&#10;&gt;10:27:12&#10;date +%Y-%m-%d&#10;&gt;2026-12-10"></div>
+<div class="box astuce"><b>Le format année-mois-jour</b><code>date +%Y-%m-%d</code> sert à horodater les lignes d'un journal ou à nommer des sauvegardes : les noms se trient naturellement dans l'ordre chronologique.</div>
+
+<h3>Le calendrier</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Affiche</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>cal</code></td><td data-l="Affiche">le mois en cours, avec le jour actuel en surbrillance</td></tr>
+<tr><td data-l="Commande"><code>cal 03 2027</code></td><td data-l="Affiche">un mois précis (mois puis année)</td></tr>
+<tr><td data-l="Commande"><code>cal 2027</code></td><td data-l="Affiche">l'année entière</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Septembre 1752</b><code>cal 9 1752</code> affiche un mois où les jours 3 à 13 manquent : c'est le passage au calendrier grégorien dans l'Empire britannique et ses colonies, où onze jours ont été supprimés. La page de manuel de cal le mentionne.</div>
+
+<h3>Le terminal et le dossier courant</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Affiche</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>tty</code></td><td data-l="Affiche">le terminal utilisé : <code>/dev/tty1</code>, <code>tty2</code>… sur la console ; <code>/dev/pts/0</code>, <code>pts/1</code>… (pseudo-terminaux) en SSH ou dans un terminal graphique</td><td data-l="Exemple"><code>/dev/pts/0</code></td></tr>
+<tr><td data-l="Commande"><code>pwd</code></td><td data-l="Affiche"><i>Print Working Directory</i> : le chemin du dossier courant ; le prompt l'indique aussi, entre <code>:</code> et <code>$</code>, avec <code>~</code> pour le dossier personnel</td><td data-l="Exemple"><code>/home/user01</code></td></tr>
+</tbody></table>
+<p>Ouvrez deux sessions SSH : <code>tty</code> renvoie deux pseudo-terminaux différents. Linux est bien multi-utilisateur et multisession.</p>
+</section>
+
+<section class="ch" id="variables" data-toc="Les variables">
+<h2>Les variables</h2>
+
+<h3>Contenant et contenu</h3>
+<p>Une variable est un espace mémoire <b>nommé</b> dans lequel on range une donnée. Il faut bien distinguer le <b>nom</b> (le contenant) et la <b>valeur</b> (le contenu). Les variables existent dans tous les systèmes : Windows les connaît aussi, dans cmd ou PowerShell.</p>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Une variable : un nom qui désigne un contenu, qui peut changer">
+<defs><marker id="ar42" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="55" width="160" height="60" rx="10"/><text class="s-t" x="100" y="82" text-anchor="middle">Nom</text><text class="s-mono" x="100" y="102" text-anchor="middle">prenom</text>
+<rect class="s-box" x="300" y="20" width="180" height="50" rx="10"/><text class="s-mono" x="390" y="50" text-anchor="middle">Romain</text>
+<rect class="s-box s-dash" x="300" y="100" width="180" height="50" rx="10"/><text class="s-mono" x="390" y="130" text-anchor="middle">Sophia</text>
+<line class="s-ln" x1="180" y1="78" x2="296" y2="48" marker-end="url(#ar42)"/>
+<line class="s-ln s-ac" x1="180" y1="92" x2="296" y2="122" marker-end="url(#ar42)"/>
+<text class="s-m" x="610" y="50" text-anchor="middle">prenom=Romain</text>
+<text class="s-m" x="610" y="130" text-anchor="middle">puis prenom=Sophia</text>
+<text class="s-m" x="610" y="90" text-anchor="middle">echo $prenom lit le contenu</text>
+</svg><figcaption><b>Figure 5.1</b> — Le contenant reste le même ; le contenu peut changer.</figcaption></figure>
+<table class="stack"><thead><tr><th>Action</th><th>Syntaxe</th><th>À retenir</th></tr></thead><tbody>
+<tr><td data-l="Action"><b>Créer ou modifier</b></td><td data-l="Syntaxe"><code>prenom=Romain</code></td><td data-l="À retenir">le nom seul, <b>sans espace</b> autour du <code>=</code> ; guillemets si la valeur contient des espaces</td></tr>
+<tr><td data-l="Action"><b>Lire</b></td><td data-l="Syntaxe"><code>echo $prenom</code></td><td data-l="À retenir">le <code>$</code> devant le nom demande le contenu</td></tr>
+<tr><td data-l="Action"><b>Supprimer</b></td><td data-l="Syntaxe"><code>unset prenom</code></td><td data-l="À retenir">libère la variable ; elle ne correspond plus à rien</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="var=&quot;contenu de la variable&quot;&#10;echo $var&#10;&gt;contenu de la variable&#10;prenom=Romain&#10;echo $prenom&#10;&gt;Romain&#10;prenom=Sophia&#10;echo &quot;Je m'appelle $prenom&quot;&#10;&gt;Je m'appelle Sophia&#10;unset prenom&#10;echo &quot;Je m'appelle $prenom&quot;&#10;&gt;Je m'appelle"></div>
+
+<h3>Les variables d'environnement</h3>
+<p>Le système génère de nombreuses variables pour son fonctionnement, à l'ouverture d'une session, au démarrage ou au lancement d'un service : ce sont les <b>variables d'environnement</b>. Par convention, elles sont écrites en <b>MAJUSCULES</b> (un choix humain, pas une limite technique). Les noms étant sensibles à la casse, <code>$HOME</code> existe mais <code>$home</code> ne renvoie rien.</p>
+<table class="stack"><thead><tr><th>Variable</th><th>Contenu</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Variable"><code>$HOME</code></td><td data-l="Contenu">le dossier personnel ; le caractère <code>~</code> (<kbd>AltGr</kbd> + <kbd>2</kbd> sur un clavier AZERTY) en est le raccourci</td><td data-l="Exemple">/home/user01</td></tr>
+<tr><td data-l="Variable"><code>$LOGNAME</code>, <code>$USER</code></td><td data-l="Contenu">le nom de l'utilisateur ; deux variables proches, héritées de branches différentes d'Unix</td><td data-l="Exemple">user01</td></tr>
+<tr><td data-l="Variable"><code>$PATH</code></td><td data-l="Contenu">les dossiers où le shell cherche les commandes, séparés par <code>:</code> ; Windows a l'équivalent <code>%PATH%</code></td><td data-l="Exemple">/usr/local/bin:/usr/bin:/bin</td></tr>
+<tr><td data-l="Variable"><code>$PWD</code></td><td data-l="Contenu">le dossier courant, comme la commande pwd</td><td data-l="Exemple">/home/user01</td></tr>
+<tr><td data-l="Variable"><code>$SHELL</code></td><td data-l="Contenu">le chemin du shell de connexion</td><td data-l="Exemple">/bin/bash</td></tr>
+<tr><td data-l="Variable"><code>$LANG</code></td><td data-l="Contenu">la langue et l'encodage des caractères</td><td data-l="Exemple">fr_FR.UTF-8</td></tr>
+<tr><td data-l="Variable"><code>$LS_COLORS</code></td><td data-l="Contenu">les couleurs utilisées par ls</td><td data-l="Exemple">di=01;34:…</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="echo $HOME&#10;&gt;/home/user01&#10;echo $home&#10;&gt;&#10;#les variables d'environnement&#10;env&#10;#toutes les variables et fonctions du shell (très long)&#10;set"></div>
+</section>
+
+<section class="ch" id="historique" data-toc="Historique et complétion">
+<h2>Historique et complétion</h2>
+<p>Pour un utilisateur aguerri, le terminal est souvent plus efficace qu'une interface graphique, grâce aux facilités de Bash.</p>
+
+<h3>L'historique des commandes</h3>
+<table class="stack"><thead><tr><th>Saisie</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Saisie"><kbd>↑</kbd> / <kbd>↓</kbd></td><td data-l="Effet">remonter et redescendre dans les commandes précédentes</td></tr>
+<tr><td data-l="Saisie"><code>history</code></td><td data-l="Effet">liste numérotée des commandes exécutées</td></tr>
+<tr><td data-l="Saisie"><code>!!</code></td><td data-l="Effet">réexécute la dernière commande</td></tr>
+<tr><td data-l="Saisie"><code>!73</code></td><td data-l="Effet">réexécute la commande numéro 73 de l'historique</td></tr>
+<tr><td data-l="Saisie"><code>!da</code></td><td data-l="Effet">la dernière commande commençant par « da »</td></tr>
+<tr><td data-l="Saisie"><code>!?cal</code></td><td data-l="Effet">la dernière commande contenant « cal »</td></tr>
+<tr><td data-l="Saisie"><kbd>Ctrl</kbd> + <kbd>R</kbd></td><td data-l="Effet">recherche interactive dans l'historique</td></tr>
+</tbody></table>
+<p>L'historique est mémorisé dans le fichier <code>~/.bash_history</code> de chaque utilisateur ; les variables <code>HISTFILE</code> (le fichier) et <code>HISTSIZE</code> (le nombre de commandes gardées) le gèrent.</p>
+<div class="box danger"><b>Pas de secret dans l'historique</b>Une commande contenant un mot de passe en clair reste écrite dans <code>~/.bash_history</code>. Évitez d'en taper.</div>
+
+<h3>La complétion avec Tab</h3>
+<p>Tapez le début d'une commande, d'un chemin ou d'une variable puis <kbd>Tab</kbd> : Bash complète s'il n'y a qu'une possibilité. Sinon, <kbd>Tab</kbd> deux fois affiche tous les choix.</p>
+<table class="stack"><thead><tr><th>Saisie</th><th>Résultat</th></tr></thead><tbody>
+<tr><td data-l="Saisie"><code>cd /e</code> + <kbd>Tab</kbd></td><td data-l="Résultat"><code>cd /etc/</code></td></tr>
+<tr><td data-l="Saisie"><code>pass</code> + <kbd>Tab</kbd> <kbd>Tab</kbd></td><td data-l="Résultat">la liste des commandes commençant par « pass » (passwd…)</td></tr>
+<tr><td data-l="Saisie"><code>echo $HO</code> + <kbd>Tab</kbd></td><td data-l="Résultat"><code>echo $HOME</code></td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="aide" data-toc="Trouver de l'aide">
+<h2>Trouver de l'aide</h2>
+<table class="stack"><thead><tr><th>Outil</th><th>Usage</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Outil"><code>--help</code></td><td data-l="Usage">aide contextuelle courte, intégrée à la plupart des commandes : syntaxe et options</td><td data-l="Exemple"><code>pwd --help</code></td></tr>
+<tr><td data-l="Outil"><code>man</code></td><td data-l="Usage">le manuel détaillé des commandes et des fichiers de configuration ; souvent en anglais, les traductions étant parfois incomplètes</td><td data-l="Exemple"><code>man passwd</code></td></tr>
+<tr><td data-l="Outil"><code>help</code></td><td data-l="Usage">l'aide des commandes intégrées à Bash (cd, echo, history…)</td><td data-l="Exemple"><code>help cd</code></td></tr>
+<tr><td data-l="Outil"><code>apropos</code> ou <code>man -k</code></td><td data-l="Usage">cherche une page de manuel par mot-clé, quand on ne connaît pas le nom de la commande</td><td data-l="Exemple"><code>apropos partition</code></td></tr>
+</tbody></table>
+
+<h3>Les pages de manuel</h3>
+<p>Une page de manuel contient plusieurs rubriques : <b>NOM</b>, <b>SYNOPSIS</b> (la syntaxe), <b>DESCRIPTION</b>, les <b>OPTIONS</b>, parfois des <b>EXEMPLES</b> et <b>VOIR AUSSI</b>. Le manuel est découpé en <b>sections</b> numérotées :</p>
+<table class="stack"><thead><tr><th>Section</th><th>Contenu</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Section"><b>1</b></td><td data-l="Contenu">commandes utilisateur</td><td data-l="Exemple"><code>man passwd</code> : la commande passwd</td></tr>
+<tr><td data-l="Section"><b>5</b></td><td data-l="Contenu">formats de fichiers de configuration</td><td data-l="Exemple"><code>man -s 5 passwd</code> ou <code>man 5 passwd</code> : le fichier /etc/passwd</td></tr>
+<tr><td data-l="Section"><b>8</b></td><td data-l="Contenu">commandes d'administration</td><td data-l="Exemple"><code>man 8 useradd</code></td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Touche dans man</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Touche"><kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Espace</kbd></td><td data-l="Effet">défiler ligne par ligne, page par page</td></tr>
+<tr><td data-l="Touche"><code>/mot</code></td><td data-l="Effet">chercher « mot » (mis en surbrillance)</td></tr>
+<tr><td data-l="Touche"><kbd>n</kbd> / <kbd>N</kbd></td><td data-l="Effet">occurrence suivante / précédente</td></tr>
+<tr><td data-l="Touche"><kbd>q</kbd></td><td data-l="Effet">quitter</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="pwd --help&#10;man passwd&#10;man -s 5 passwd&#10;man cal&#10;#dans man : /1752 puis Entrée pour chercher la mention de 1752&#10;help history"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>$ · #</code><p>utilisateur, root</p></div><div><code>logname · whoami · id</code><p>qui suis-je</p></div><div><code>who · w · uptime</code><p>qui est connecté</p></div><div><code>passwd · passwd -S</code><p>mot de passe</p></div>
+<div><code>date +%Y-%m-%d</code><p>date formatée</p></div><div><code>cal · tty · pwd</code><p>calendrier, terminal, dossier</p></div><div><code>var=val · $var · unset</code><p>écrire, lire, supprimer</p></div><div><code>env · $HOME · $PATH</code><p>environnement</p></div>
+<div><code>history · !! · !n</code><p>historique</p></div><div><code>Tab · Tab Tab</code><p>complétion</p></div><div><code>--help · man · help</code><p>trouver de l'aide</p></div><div><code>man 5 passwd</code><p>sections du manuel</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de comptes, machines et sorties de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

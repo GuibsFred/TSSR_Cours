@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestion du réseau</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m04-c05',module:'Administration GNU/Linux',chapter:'Cours 5',short:'ip, interfaces, resolv.conf, nom d’hôte, NetworkManager',quiz:[
+['Quelle commande affiche les adresses IP des interfaces ?',['ip r','ip a','cat /etc/hosts','ping'],1,'ip a (ip address) liste les interfaces et leurs adresses ; ip r affiche les routes.'],
+['Dans la sortie de ip r, que désigne la ligne default via 192.168.100.254 ?',['Le serveur DNS','La passerelle par défaut','L’adresse de la machine','Le serveur DHCP'],1,'La route par défaut indique le routeur à qui confier tout ce qui n’est pas sur le réseau local.'],
+['Que signifie /24 après une adresse IP ?',['24 machines maximum','Un masque 255.255.255.0','Le port 24','Le 24e réseau'],1,'/24 = 24 bits à 1 dans le masque, soit 255.255.255.0.'],
+['Dans quel fichier configure-t-on une IP fixe sur un serveur Debian sans bureau ?',['/etc/resolv.conf','/etc/network/interfaces','/etc/hostname','/etc/NetworkManager/nm.conf'],1,'Sur un serveur, le service networking lit /etc/network/interfaces.'],
+['Quelle erreur de frappe empêche souvent l’application d’une adresse statique ?',['Écrire adress ou adresse au lieu de address','Écrire gateway en minuscules','Mettre une ligne vide','Mettre un commentaire'],0,'Le mot-clé anglais s’écrit address : deux d, deux s, sans e final.'],
+['Où sont déclarés les serveurs DNS en configuration statique ?',['/etc/resolv.conf (lignes nameserver)','/etc/network/interfaces uniquement','/etc/passwd','/etc/dns.conf'],0,'resolv.conf contient une ligne nameserver par serveur et une ligne search pour les suffixes.'],
+['ping 9.9.9.9 répond mais ping debian.org échoue. Que vérifier ?',['La passerelle','Les lignes nameserver de /etc/resolv.conf','Le câble','Le masque'],1,'La route fonctionne puisque l’IP répond : seul le DNS est en cause.'],
+['Quels fichiers modifier pour renommer durablement la machine ?',['/etc/hostname et /etc/hosts','/etc/passwd et /etc/group','/etc/resolv.conf seulement','/etc/network/interfaces'],0,'hostname contient le nom court ; hosts associe 127.0.1.1 au nom long et au nom court. hostnamectl set-hostname modifie /etc/hostname en une fois.'],
+['Une deuxième carte réservée au réseau interne doit-elle recevoir une ligne gateway ?',['Oui, toujours','Non : une seule passerelle par défaut pour la machine','Oui, la même que la première carte','Seulement en DHCP'],1,'Plusieurs lignes gateway créent des routes par défaut concurrentes. La carte interne n’a besoin que de son adresse.'],
+['Sur un poste Debian avec bureau GNOME, quel service gère le réseau ?',['networking','NetworkManager','sshd','cron'],1,'Avec un bureau, c’est NetworkManager (outils GNOME, nmtui, nmcli) ; sur un serveur, c’est networking.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Administration GNU/Linux · Cours 5</div>
+<h1>Gestion du réseau</h1>
+<p class="lead">Lire la configuration réseau d'une machine Debian, donner une adresse fixe à un serveur sans interface graphique, déclarer les serveurs DNS, renommer la machine, puis faire la même chose sur un poste avec bureau grâce à NetworkManager.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>lire l'adresse, le masque, la passerelle et les DNS d'une machine ;</li>
+<li>configurer une adresse statique dans <code>/etc/network/interfaces</code> ;</li>
+<li>déclarer des serveurs DNS et des suffixes de recherche ;</li>
+<li>changer le nom d'une machine ;</li>
+<li>configurer le réseau d'un poste avec NetworkManager ;</li>
+<li>diagnostiquer méthodiquement une panne réseau simple.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="infos" data-toc="Les quatre informations">
+<h2>Les quatre informations réseau</h2>
+<p>Pour qu'une machine communique sur un réseau IP, il lui faut quatre informations. Ce cours ne détaille pas le fonctionnement d'IPv4 et d'IPv6, traité dans les modules réseau : il s'agit ici de les configurer sur Debian.</p>
+<table class="stack"><thead><tr><th>Information</th><th>Rôle</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Information"><b>Adresse IP</b></td><td data-l="Rôle">identifie la machine sur le réseau</td><td data-l="Exemple"><code>192.168.100.1</code></td></tr>
+<tr><td data-l="Information"><b>Masque</b></td><td data-l="Rôle">délimite le réseau local : les machines joignables directement</td><td data-l="Exemple"><code>255.255.255.0</code>, noté <code>/24</code></td></tr>
+<tr><td data-l="Information"><b>Passerelle</b> par défaut</td><td data-l="Rôle">le routeur qui transmet tout ce qui sort du réseau local</td><td data-l="Exemple"><code>192.168.100.254</code></td></tr>
+<tr><td data-l="Information"><b>Serveur DNS</b></td><td data-l="Rôle">traduit les noms (<code>debian.org</code>) en adresses</td><td data-l="Exemple"><code>192.168.100.10</code></td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="Une machine, sa passerelle et le serveur DNS">
+<defs><marker id="ar56" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box s-dash" x="10" y="20" width="440" height="170" rx="14"/>
+<text class="s-m" x="24" y="40">réseau local 192.168.100.0/24</text>
+<g text-anchor="middle">
+<rect class="s-box" x="30" y="70" width="170" height="70" rx="12"/><text class="s-t" x="115" y="98">srv-deb01</text><text class="s-m s-mono" x="115" y="120">192.168.100.1/24</text>
+<rect class="s-box" x="30" y="150" width="170" height="30" rx="8"/><text class="s-m s-mono" x="115" y="170">DNS 192.168.100.10</text>
+<rect class="s-box" x="290" y="70" width="150" height="70" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="365" y="98">Passerelle</text><text class="s-m s-mono" x="365" y="120">192.168.100.254</text>
+<rect class="s-box" x="560" y="70" width="180" height="70" rx="12"/><text class="s-t" x="650" y="98">Autres réseaux</text><text class="s-m" x="650" y="120">Internet</text>
+</g>
+<g marker-end="url(#ar56)"><path class="s-ln s-ac" d="M200 105H286"/><path class="s-ln s-ac" d="M440 105H556"/></g>
+<text class="s-m" x="243" y="96" text-anchor="middle">hors LAN</text>
+</svg><figcaption><b>Figure 1.1</b> — Le masque dit ce qui est local ; tout le reste passe par la passerelle.</figcaption></figure>
+<p>Ces informations arrivent soit automatiquement par un serveur <b>DHCP</b>, ce qui convient aux postes de travail, soit par une configuration <b>statique</b>, indispensable pour un serveur dont l'adresse ne doit jamais changer.</p>
+</section>
+
+<section class="ch" id="lire" data-toc="Lire la configuration">
+<h2>Lire la configuration actuelle</h2>
+
+<h3>Les adresses : ip a</h3>
+<p>La commande <code>ip</code> remplace les anciens <code>ifconfig</code> et <code>route</code>, qui ne sont plus installés par défaut. Ses sous-commandes s'abrègent : <code>ip address</code> s'écrit <code>ip a</code>.</p>
+<div class="cb" data-sh="bash" data-code="ip a&#10;&gt;1: lo: &lt;LOOPBACK,UP,LOWER_UP&gt; mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000&#10;&gt;    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00&#10;&gt;    inet 127.0.0.1/8 scope host lo&#10;&gt;    inet6 ::1/128 scope host&#10;&gt;2: ens33: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc pfifo_fast state UP group default qlen 1000&#10;&gt;    link/ether 00:0c:29:7c:ff:ba brd ff:ff:ff:ff:ff:ff&#10;&gt;    inet 192.168.100.1/24 brd 192.168.100.255 scope global ens33&#10;&gt;       valid_lft forever preferred_lft forever&#10;&gt;    inet6 fe80::20c:29ff:fe7c:ffba/64 scope link"></div>
+<table class="stack"><thead><tr><th>Élément</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>1: lo</code></td><td data-l="Signification">la boucle locale (<i>loopback</i>), toujours présente, adresse <code>127.0.0.1/8</code> et <code>::1/128</code> : à ne jamais désactiver, des services l'utilisent pour communiquer entre eux</td></tr>
+<tr><td data-l="Élément"><code>2: ens33</code></td><td data-l="Signification">le nom de l'interface ; il dépend de l'emplacement matériel : <code>ens33</code>, <code>enp0s3</code>, <code>eno1</code>… (l'ancien <code>eth0</code> a disparu)</td></tr>
+<tr><td data-l="Élément"><code>state UP</code></td><td data-l="Signification">l'interface est active et le lien est établi ; <code>DOWN</code> : désactivée ou câble débranché</td></tr>
+<tr><td data-l="Élément"><code>link/ether</code></td><td data-l="Signification">l'adresse MAC de la carte</td></tr>
+<tr><td data-l="Élément"><code>inet 192.168.100.1/24</code></td><td data-l="Signification">l'adresse IPv4 et son masque en notation CIDR</td></tr>
+<tr><td data-l="Élément"><code>brd</code></td><td data-l="Signification">l'adresse de diffusion (<i>broadcast</i>) du réseau</td></tr>
+<tr><td data-l="Élément"><code>dynamic</code></td><td data-l="Signification">présent quand l'adresse vient du DHCP, avec sa durée de bail (<code>valid_lft 85457sec</code>)</td></tr>
+<tr><td data-l="Élément"><code>inet6 fe80::…/64</code></td><td data-l="Signification">adresse IPv6 locale au lien, calculée automatiquement à partir de l'adresse MAC</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#vue condensée, une ligne par interface&#10;ip -br a&#10;&gt;lo      UNKNOWN  127.0.0.1/8 ::1/128&#10;&gt;ens33   UP       192.168.100.1/24 fe80::20c:29ff:fe7c:ffba/64&#10;#une seule interface&#10;ip a show ens33&#10;#l'état des liens et les adresses MAC&#10;ip link"></div>
+
+<h3>Les routes : ip r</h3>
+<div class="cb" data-sh="bash" data-code="ip r&#10;&gt;default via 192.168.100.254 dev ens33 onlink&#10;&gt;192.168.100.0/24 dev ens33 proto kernel scope link src 192.168.100.1"></div>
+<table class="stack"><thead><tr><th>Ligne</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Ligne"><code>default via 192.168.100.254</code></td><td data-l="Signification">la <b>route par défaut</b> : tout ce qui n'a pas de route plus précise est confié à la passerelle</td></tr>
+<tr><td data-l="Ligne"><code>192.168.100.0/24 dev ens33</code></td><td data-l="Signification">le réseau local, joint directement par l'interface ; créée automatiquement à partir de l'adresse et du masque</td></tr>
+</tbody></table>
+
+<h3>Les DNS : /etc/resolv.conf</h3>
+<div class="cb" data-sh="bash" data-code="cat /etc/resolv.conf&#10;&gt;search entreprise.lan&#10;&gt;nameserver 192.168.100.10&#10;&gt;nameserver 9.9.9.9"></div>
+<table class="stack"><thead><tr><th>Directive</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Directive"><code>nameserver</code></td><td data-l="Rôle">un serveur DNS par ligne, trois au maximum, interrogés dans l'ordre</td></tr>
+<tr><td data-l="Directive"><code>search</code></td><td data-l="Rôle">les suffixes ajoutés aux noms courts, tous sur la même ligne : <code>ping srv-web</code> cherche <code>srv-web.entreprise.lan</code></td></tr>
+<tr><td data-l="Directive"><code># Generated by NetworkManager</code></td><td data-l="Rôle">le fichier est produit automatiquement : le modifier à la main ne sert à rien, il sera réécrit</td></tr>
+</tbody></table>
+
+<h3>Tester : ping</h3>
+<div class="cb" data-sh="bash" data-code="ping -c 4 9.9.9.9&#10;&gt;64 bytes from 9.9.9.9: icmp_seq=1 ttl=57 time=12.4 ms&#10;&gt;…&#10;&gt;4 packets transmitted, 4 received, 0% packet loss&#10;ping -c 4 debian.org&#10;&gt;PING debian.org (151.101.2.132) 56(84) bytes of data."></div>
+<div class="box note"><b>Sous Windows</b><code>ipconfig /all</code> réunit adresse, passerelle et DNS en une commande, et <code>ping</code> s'arrête seul après 4 envois. Sous Linux, <code>ping</code> continue jusqu'à <kbd>Ctrl</kbd> + <kbd>C</kbd> : l'option <code>-c 4</code> limite le nombre d'envois.</div>
+</section>
+
+<section class="ch" id="serveur" data-toc="IP fixe sur un serveur">
+<h2>Adresse fixe sur un serveur sans bureau</h2>
+<p>Sur un serveur sans interface graphique, le réseau est géré par le service <code>networking</code> (paquet <code>ifupdown</code>), qui lit le fichier <code>/etc/network/interfaces</code>.</p>
+
+<h3>Le fichier après l'installation</h3>
+<div class="cb" data-sh="bash" data-code="cat /etc/network/interfaces&#10;&gt;# The loopback network interface&#10;&gt;auto lo&#10;&gt;iface lo inet loopback&#10;&gt;&#10;&gt;# The primary network interface&#10;&gt;allow-hotplug ens33&#10;&gt;iface ens33 inet dhcp&#10;&gt;# This is an autoconfigured IPv6 interface&#10;&gt;iface ens33 inet6 auto"></div>
+<table class="stack"><thead><tr><th>Directive</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Directive"><code>auto lo</code>, <code>iface lo inet loopback</code></td><td data-l="Rôle">la boucle locale : ces lignes ne doivent jamais être supprimées</td></tr>
+<tr><td data-l="Directive"><code>auto ens33</code></td><td data-l="Rôle">active l'interface à chaque démarrage du service réseau ; le choix conseillé pour un serveur</td></tr>
+<tr><td data-l="Directive"><code>allow-hotplug ens33</code></td><td data-l="Rôle">active l'interface quand le noyau détecte la carte (au démarrage ou au branchement)</td></tr>
+<tr><td data-l="Directive"><code>iface ens33 inet dhcp</code></td><td data-l="Rôle">IPv4 automatique, par DHCP</td></tr>
+<tr><td data-l="Directive"><code>iface ens33 inet static</code></td><td data-l="Rôle">IPv4 fixe, détaillée sur les lignes suivantes</td></tr>
+<tr><td data-l="Directive"><code>iface ens33 inet6 auto</code></td><td data-l="Rôle">IPv6 automatique ; un <code>#</code> devant la désactive</td></tr>
+</tbody></table>
+
+<h3>Passer en statique</h3>
+<div class="cmp">
+<div><h4>Avant : DHCP</h4><p><code>auto lo<br>iface lo inet loopback<br><br>allow-hotplug ens33<br>iface ens33 inet dhcp</code></p></div>
+<div><h4>Après : statique</h4><p><code>auto lo<br>iface lo inet loopback<br><br>auto ens33<br>iface ens33 inet static<br>&nbsp;&nbsp;address 192.168.100.1<br>&nbsp;&nbsp;netmask 255.255.255.0<br>&nbsp;&nbsp;gateway 192.168.100.254</code></p></div>
+</div>
+<table class="stack"><thead><tr><th>Directive</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Directive"><code>address</code></td><td data-l="Rôle">l'adresse ; on peut y inclure le masque en CIDR (<code>address 10.1.1.10/16</code>) et se passer de <code>netmask</code></td></tr>
+<tr><td data-l="Directive"><code>netmask</code></td><td data-l="Rôle">le masque en notation décimale</td></tr>
+<tr><td data-l="Directive"><code>gateway</code></td><td data-l="Rôle">la passerelle par défaut ; une seule pour toute la machine</td></tr>
+<tr><td data-l="Directive"><code>dns-nameservers</code>, <code>dns-search</code></td><td data-l="Rôle">DNS dans le même fichier ; pris en compte seulement si le paquet <code>resolvconf</code> est installé</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#1. une copie de sécurité&#10;cp /etc/network/interfaces /etc/network/interfaces.bak&#10;#2. la modification&#10;vi /etc/network/interfaces&#10;#3. la prise en compte&#10;systemctl restart networking&#10;systemctl status networking&#10;#4. la vérification&#10;ip -br a&#10;ip r"></div>
+<div class="box danger"><b>Les pièges classiques</b><code>address</code> s'écrit à l'anglaise : deux « d », deux « s », sans « e » final. Ne supprimez jamais les lignes de <code>lo</code>. Et si vous êtes connecté en SSH, une erreur d'adresse vous coupe du serveur : gardez un accès console pendant la manipulation.</div>
+<div class="box astuce"><b>Quand restart ne suffit pas</b>Si l'interface garde son ancienne adresse, désactivez-la puis réactivez-la : <code>ifdown ens33</code> puis <code>ifup ens33</code>, ou <code>systemctl stop networking</code> puis <code>start</code>. L'ancienne adresse DHCP peut aussi rester affichée en plus de la nouvelle : <code>ip addr flush dev ens33</code> la retire avant de relancer.</div>
+
+<h3>Une deuxième carte</h3>
+<p>Une machine peut avoir plusieurs cartes, par exemple une vers le réseau de l'entreprise et une vers un réseau interne réservé aux serveurs. Après l'ajout, <code>ip a</code> montre la nouvelle interface, ici <code>ens35</code>, que l'on déclare à son tour :</p>
+<div class="cb" data-sh="bash" data-code="#ajout à la fin de /etc/network/interfaces&#10;&gt;auto ens35&#10;&gt;iface ens35 inet static&#10;&gt;  address 192.168.200.1/24&#10;#pas de gateway : la passerelle par défaut est déjà définie sur ens33&#10;systemctl restart networking&#10;ip -br a&#10;&gt;ens33   UP   192.168.100.1/24&#10;&gt;ens35   UP   192.168.200.1/24"></div>
+
+<h3>Modifier temporairement</h3>
+<p>La commande <code>ip</code> peut aussi modifier la configuration, mais seulement jusqu'au prochain redémarrage : pratique pour un test, jamais pour une configuration durable.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet immédiat, non conservé</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>ip addr add 192.168.100.2/24 dev ens33</code></td><td data-l="Effet">ajoute une adresse</td></tr>
+<tr><td data-l="Commande"><code>ip addr del 192.168.100.2/24 dev ens33</code></td><td data-l="Effet">retire une adresse</td></tr>
+<tr><td data-l="Commande"><code>ip link set ens33 down</code> / <code>up</code></td><td data-l="Effet">désactive / active l'interface</td></tr>
+<tr><td data-l="Commande"><code>ip route add default via 192.168.100.254</code></td><td data-l="Effet">ajoute une route par défaut</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="dns" data-toc="Les serveurs DNS">
+<h2>Les serveurs DNS</h2>
+<p>Avec une configuration statique gérée par <code>networking</code>, les DNS se déclarent directement dans <code>/etc/resolv.conf</code>. La prise en compte est <b>immédiate</b>, sans redémarrer de service : le fichier est relu à chaque résolution.</p>
+<div class="cb" data-sh="bash" data-code="vi /etc/resolv.conf&#10;&gt;search entreprise.lan formation.lan&#10;&gt;nameserver 192.168.100.10&#10;&gt;nameserver 9.9.9.9&#10;#vérifier avec un nom court, résolu grâce à search&#10;ping -c 2 srv-web&#10;&gt;PING srv-web.entreprise.lan (192.168.100.20) 56(84) bytes of data."></div>
+<div class="box retiens"><b>Une ligne search, plusieurs nameserver</b>Les suffixes se placent tous sur <b>une seule</b> ligne <code>search</code>, séparés par des espaces. Chaque serveur DNS a <b>sa propre</b> ligne <code>nameserver</code>. Il est courant de déclarer d'abord le DNS interne de l'entreprise, puis un DNS public en secours.</div>
+<table class="stack"><thead><tr><th>Outil</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Outil"><code>getent hosts debian.org</code></td><td data-l="Usage">résout un nom comme le fait le système (fichier <code>/etc/hosts</code> puis DNS)</td></tr>
+<tr><td data-l="Outil"><code>host debian.org</code>, <code>dig debian.org</code></td><td data-l="Usage">interrogent directement le DNS (paquet <code>bind9-dnsutils</code>)</td></tr>
+<tr><td data-l="Outil"><code>/etc/hosts</code></td><td data-l="Usage">correspondances nom-adresse locales, consultées avant le DNS</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="nom" data-toc="Le nom de la machine">
+<h2>Le nom de la machine</h2>
+<p>Le nom d'hôte apparaît dans le prompt, les journaux et sur le réseau. Il est enregistré à deux endroits, qu'il faut garder cohérents :</p>
+<table class="stack"><thead><tr><th>Fichier</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Fichier"><code>/etc/hostname</code></td><td data-l="Contenu">uniquement le nom court : <code>srv-deb01</code></td></tr>
+<tr><td data-l="Fichier"><code>/etc/hosts</code></td><td data-l="Contenu">la ligne <code>127.0.1.1</code> associe le nom long (FQDN) et le nom court</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="cat /etc/hosts&#10;&gt;127.0.0.1       localhost&#10;&gt;127.0.1.1       srv-deb01.entreprise.lan srv-deb01&#10;#méthode 1 : la commande qui modifie /etc/hostname et le nom actif&#10;hostnamectl set-hostname srv-deb02&#10;#puis corriger la ligne 127.0.1.1 de /etc/hosts&#10;vi /etc/hosts&#10;#vérifier&#10;hostname&#10;&gt;srv-deb02&#10;hostname -f&#10;&gt;srv-deb02.entreprise.lan"></div>
+<p>Autre méthode : modifier les deux fichiers à la main, puis appliquer le nom sans redémarrer avec <code>hostname srv-deb02</code>. Le prompt du shell déjà ouvert garde l'ancien nom : ouvrez un nouveau shell ou une nouvelle session pour le voir changer.</p>
+</section>
+
+<section class="ch" id="graphique" data-toc="Poste avec bureau">
+<h2>Sur un poste avec bureau : NetworkManager</h2>
+<p>Sur une Debian avec bureau, le réseau n'est pas géré par <code>networking</code> mais par <b>NetworkManager</b>. Ce sont deux services différents : on n'utilise pas les fichiers de l'un pour configurer l'autre. Une interface déclarée dans <code>/etc/network/interfaces</code> est ignorée par NetworkManager.</p>
+<div class="cmp">
+<div><h4>Serveur sans bureau</h4><p>service <code>networking</code><br>fichier <code>/etc/network/interfaces</code><br>DNS dans <code>/etc/resolv.conf</code><br><code>systemctl restart networking</code></p></div>
+<div><h4>Poste avec bureau</h4><p>service <code>NetworkManager</code><br>Paramètres › Réseau, <code>nmtui</code>, <code>nmcli</code><br><code>resolv.conf</code> généré automatiquement<br><code>systemctl restart NetworkManager</code></p></div>
+</div>
+
+<h3>Dans GNOME</h3>
+<ol class="steps">
+<li>Ouvrez le menu système (en haut à droite), puis les paramètres de la connexion <b>filaire</b> : la roue crantée à côté de l'interrupteur.</li>
+<li>Dans l'onglet <b>IPv4</b>, passez de <b>Automatique (DHCP)</b> à <b>Manuel</b>.</li>
+<li>Saisissez l'adresse, le masque et la passerelle, puis les serveurs DNS en désactivant leur mode automatique.</li>
+<li>Cliquez sur <b>Appliquer</b>, puis <b>désactivez et réactivez</b> la connexion avec l'interrupteur pour appliquer.</li>
+<li>Rouvrez les paramètres ou un terminal pour vérifier.</li>
+</ol>
+<table class="stack"><thead><tr><th>Champ</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Champ">Adresse</td><td data-l="Exemple"><code>192.168.100.50</code></td></tr>
+<tr><td data-l="Champ">Masque de réseau</td><td data-l="Exemple"><code>255.255.255.0</code></td></tr>
+<tr><td data-l="Champ">Passerelle</td><td data-l="Exemple"><code>192.168.100.254</code> ; à laisser vide sur un réseau isolé</td></tr>
+<tr><td data-l="Champ">DNS</td><td data-l="Exemple"><code>192.168.100.10</code> ; il n'a pas besoin d'être sur le même réseau</td></tr>
+</tbody></table>
+<div class="box note"><b>Le suffixe DNS</b>L'interface de GNOME ne propose pas de champ pour les domaines de recherche. On passe par <code>nmtui</code>, un outil semi-graphique dans le terminal (Modifier une connexion › Domaines de recherche), ou par <code>nmcli</code>.</div>
+
+<h3>En ligne de commande : nmcli</h3>
+<div class="cb" data-sh="bash" data-code="nmcli connection show&#10;&gt;NAME                 UUID                                  TYPE      DEVICE&#10;&gt;Connexion filaire 1  3e1c5b2a-…                            ethernet  ens33&#10;nmcli connection modify &quot;Connexion filaire 1&quot; ipv4.method manual ipv4.addresses 192.168.100.50/24 ipv4.gateway 192.168.100.254 ipv4.dns 192.168.100.10 ipv4.dns-search entreprise.lan&#10;nmcli connection up &quot;Connexion filaire 1&quot;&#10;#revenir au DHCP&#10;nmcli connection modify &quot;Connexion filaire 1&quot; ipv4.method auto ipv4.addresses &quot;&quot; ipv4.gateway &quot;&quot;"></div>
+<div class="box note"><b>Sous Windows</b>L'équivalent est la fenêtre « Propriétés de Protocole Internet version 4 » de la carte, ou en PowerShell <code>New-NetIPAddress</code> et <code>Set-DnsClientServerAddress</code>.</div>
+</section>
+
+<section class="ch" id="diag" data-toc="Diagnostiquer">
+<h2>Diagnostiquer une panne réseau</h2>
+<p>Face à « le réseau ne marche pas », on teste dans l'ordre, du plus proche au plus lointain. La première étape qui échoue désigne la cause.</p>
+<table class="stack"><thead><tr><th>Étape</th><th>Commande</th><th>Si ça échoue</th></tr></thead><tbody>
+<tr><td data-l="Étape">1. L'interface</td><td data-l="Commande"><code>ip -br a</code></td><td data-l="Si ça échoue">interface DOWN, pas d'adresse, mauvaise adresse : revoir la configuration</td></tr>
+<tr><td data-l="Étape">2. La passerelle</td><td data-l="Commande"><code>ping -c 2 192.168.100.254</code></td><td data-l="Si ça échoue">masque faux, câble ou carte virtuelle mal connectés</td></tr>
+<tr><td data-l="Étape">3. La route</td><td data-l="Commande"><code>ip r</code>, puis <code>ping -c 2 9.9.9.9</code></td><td data-l="Si ça échoue">pas de ligne <code>default</code>, ou passerelle erronée</td></tr>
+<tr><td data-l="Étape">4. Le DNS</td><td data-l="Commande"><code>ping -c 2 debian.org</code></td><td data-l="Si ça échoue">« Échec temporaire dans la résolution du nom » : revoir <code>/etc/resolv.conf</code></td></tr>
+<tr><td data-l="Étape">5. Le service</td><td data-l="Commande"><code>ss -tlnp</code></td><td data-l="Si ça échoue">le service distant n'écoute pas sur le port attendu</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#le service réseau a-t-il signalé une erreur ?&#10;systemctl status networking&#10;journalctl -u networking -b&#10;#les ports en écoute sur la machine&#10;ss -tlnp&#10;&gt;State   Local Address:Port   Process&#10;&gt;LISTEN  0.0.0.0:22           users:((&quot;sshd&quot;,pid=612,fd=3))"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>ip a · ip -br a</code><p>adresses des interfaces</p></div><div><code>ip r</code><p>routes et passerelle</p></div><div><code>/etc/resolv.conf</code><p>nameserver, search</p></div><div><code>ping -c 4</code><p>tester IP puis nom</p></div>
+<div><code>/etc/network/interfaces</code><p>configuration serveur</p></div><div><code>inet static · address · gateway</code><p>adresse fixe</p></div><div><code>systemctl restart networking</code><p>appliquer</p></div><div><code>ifdown · ifup</code><p>relancer une interface</p></div>
+<div><code>hostnamectl set-hostname</code><p>avec /etc/hosts</p></div><div><code>NetworkManager</code><p>poste avec bureau</p></div><div><code>nmtui · nmcli</code><p>NetworkManager en terminal</p></div><div><code>ss -tlnp</code><p>ports en écoute</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les adresses, noms d'interfaces, de machines et de domaines de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

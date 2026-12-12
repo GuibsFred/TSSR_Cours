@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La commutation Ethernet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m07-c02',module:'Infrastructures réseau',chapter:'Cours 2',short:'Table MAC, domaines, duplex, VLAN, trunk 802.1Q, port-security',quiz:[
+['Sur quelle information un commutateur décide-t-il où envoyer une trame ?',['L’adresse IP de destination','L’adresse MAC de destination, comparée à sa table d’adresses MAC','Le port TCP','Le nom d’hôte'],1,'Le commutateur travaille au niveau 2 du modèle OSI.'],
+['Que fait un commutateur d’une trame dont l’adresse MAC de destination est inconnue ?',['Il la détruit','Il l’inonde sur tous les ports du VLAN sauf celui d’arrivée','Il la renvoie à l’émetteur','Il la garde en mémoire'],1,'C’est l’inondation (flooding) ; la réponse lui apprendra où se trouve la destination.'],
+['Comment le commutateur remplit-il sa table d’adresses MAC ?',['À la main uniquement','En lisant l’adresse MAC source des trames reçues sur chaque port','Par DHCP','Par le DNS'],1,'Il associe l’adresse source au port d’arrivée, pour 300 secondes par défaut.'],
+['Que délimite un VLAN ?',['Un domaine de collision','Un domaine de diffusion','Une adresse MAC','Un câble'],1,'Les diffusions ne franchissent pas la limite d’un VLAN ; il faut un routeur pour passer de l’un à l’autre.'],
+['Quelle commande place un port dans le VLAN 10 ?',['vlan 10','switchport access vlan 10','switchport trunk vlan 10','ip vlan 10'],1,'Après switchport mode access, on désigne le VLAN du port.'],
+['Que fait la norme 802.1Q sur un lien trunk ?',['Elle chiffre les trames','Elle ajoute une étiquette de 4 octets contenant le numéro de VLAN','Elle supprime les adresses MAC','Elle compresse les trames'],1,'Le champ VLAN ID de 12 bits permet 4094 VLAN utilisables.'],
+['Que se passe-t-il pour les trames du VLAN natif sur un trunk ?',['Elles sont chiffrées','Elles circulent sans étiquette','Elles sont bloquées','Elles sont doublées'],1,'Le VLAN natif doit être identique aux deux extrémités du trunk.'],
+['Que provoque un mauvais réglage duplex (un côté full, l’autre half) ?',['Rien','Des collisions tardives et des performances très dégradées','Un arrêt du commutateur','Un changement de VLAN'],1,'Laissez l’auto-négociation des deux côtés, ou fixez la même valeur des deux côtés.'],
+['Que fait switchport port-security mac-address sticky ?',['Interdit toutes les adresses','Apprend automatiquement les adresses autorisées et les inscrit dans la configuration','Supprime la table MAC','Active le trunk'],1,'Les adresses apprises apparaissent dans la running-config ; il reste à l’enregistrer.'],
+['Que faire des ports inutilisés d’un commutateur ?',['Les laisser actifs dans le VLAN 1','Les désactiver et les placer dans un VLAN inutilisé','Les passer en trunk','Rien'],1,'Un port actif dans le VLAN par défaut est une porte d’entrée.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Infrastructures réseau · Cours 2</div>
+<h1>La commutation Ethernet</h1>
+<p class="lead">Le commutateur est l'équipement le plus nombreux d'un réseau d'entreprise : il relie les postes, les serveurs et les imprimantes au sein d'un même site. Ce cours explique comment il achemine les trames, comment découper le réseau en VLAN, comment transporter plusieurs VLAN sur un seul câble, et comment protéger ses ports.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer l'apprentissage, le filtrage et l'inondation des trames ;</li>
+<li>distinguer domaine de collision et domaine de diffusion ;</li>
+<li>régler et diagnostiquer vitesse et duplex ;</li>
+<li>créer des VLAN et y affecter des ports ;</li>
+<li>configurer un trunk 802.1Q, son VLAN natif et un VLAN voix ;</li>
+<li>sécuriser les ports d'un commutateur.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="commutateur" data-toc="Le rôle du commutateur">
+<h2>Le rôle du commutateur</h2>
+<p><b>Ethernet</b> (normes IEEE 802.3) est la technologie des réseaux locaux filaires. Les données y circulent dans des <b>trames</b>, adressées par des <b>adresses MAC</b> de 48 bits, gravées dans chaque carte réseau (cours de bases des réseaux).</p>
+<table class="stack"><thead><tr><th>Champ de la trame</th><th>Taille</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Champ">MAC de destination</td><td data-l="Taille">6 octets</td><td data-l="Rôle">à qui est destinée la trame</td></tr>
+<tr><td data-l="Champ">MAC source</td><td data-l="Taille">6 octets</td><td data-l="Rôle">qui l'envoie</td></tr>
+<tr><td data-l="Champ">Type</td><td data-l="Taille">2 octets</td><td data-l="Rôle">protocole transporté : <code>0x0800</code> IPv4, <code>0x86DD</code> IPv6, <code>0x0806</code> ARP</td></tr>
+<tr><td data-l="Champ">Données</td><td data-l="Taille">46 à 1500 octets</td><td data-l="Rôle">le paquet IP</td></tr>
+<tr><td data-l="Champ">FCS</td><td data-l="Taille">4 octets</td><td data-l="Rôle">contrôle d'erreur ; une trame abîmée est jetée</td></tr>
+</tbody></table>
+<p>Le <b>commutateur</b> (<i>switch</i>) travaille au <b>niveau 2</b> du modèle OSI. Contrairement à l'ancien concentrateur (<i>hub</i>), qui répétait tout sur tous ses ports, il n'envoie une trame que sur le port où se trouve son destinataire.</p>
+<h3>La table d'adresses MAC</h3>
+<p>Pour savoir où se trouve chaque machine, le commutateur tient une <b>table d'adresses MAC</b> (ou table CAM) : adresse, port, VLAN. Il la remplit seul, en observant le trafic.</p>
+<figure class="fig"><svg viewBox="0 0 760 230" role="img" aria-label="Algorithme de commutation">
+<defs><marker id="ar73" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="90" width="150" height="50" rx="8"/><text class="s-t" x="95" y="120">trame reçue</text>
+<rect class="s-box" x="220" y="80" width="190" height="70" rx="8"/><text class="s-t" x="315" y="108">1. apprentissage</text><text class="s-m" x="315" y="130">MAC source → port</text>
+<rect class="s-box" x="460" y="80" width="130" height="70" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="525" y="108">2. MAC dest.</text><text class="s-m" x="525" y="130">dans la table ?</text>
+<rect class="s-box" x="620" y="15" width="130" height="50" rx="8"/><text class="s-t" x="685" y="38">oui : filtrage</text><text class="s-m" x="685" y="56">un seul port</text>
+<rect class="s-box" x="620" y="165" width="130" height="50" rx="8"/><text class="s-t" x="685" y="188">non : inondation</text><text class="s-m" x="685" y="206">tous sauf l'entrée</text>
+</g>
+<path class="s-ln" d="M170 115L218 115" marker-end="url(#ar73)"/><path class="s-ln" d="M410 115L458 115" marker-end="url(#ar73)"/><path class="s-ln" d="M590 100L618 45" marker-end="url(#ar73)"/><path class="s-ln" d="M590 130L618 185" marker-end="url(#ar73)"/>
+</svg><figcaption><b>Figure 1.1</b> — Apprendre la source, puis chercher la destination.</figcaption></figure>
+<table class="stack"><thead><tr><th>Étape</th><th>Action</th></tr></thead><tbody>
+<tr><td data-l="Étape">Apprentissage</td><td data-l="Action">associe la MAC <b>source</b> au port d'arrivée ; l'entrée expire après 300 s sans trafic</td></tr>
+<tr><td data-l="Étape">Filtrage (acheminement)</td><td data-l="Action">MAC de destination connue : la trame part sur ce seul port</td></tr>
+<tr><td data-l="Étape">Inondation</td><td data-l="Action">MAC de destination inconnue, ou trame de diffusion (<code>FF:FF:FF:FF:FF:FF</code>) : envoi sur tous les ports du VLAN sauf celui d'arrivée</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ios" data-code="{SW-A-01#}show mac address-table&#10;&gt;          Mac Address Table&#10;&gt;Vlan    Mac Address       Type        Ports&#10;&gt;----    -----------       --------    -----&#10;&gt;  10    0050.56a1.2b3c    DYNAMIC     Fa0/3&#10;&gt;  10    0050.56a1.9f01    DYNAMIC     Fa0/7&#10;&gt;  20    00e0.4c68.1102    DYNAMIC     Gi0/1&#10;{SW-A-01#}clear mac address-table dynamic"></div>
+</section>
+
+<section class="ch" id="domaines" data-toc="Collision, diffusion, duplex">
+<h2>Domaines de collision, de diffusion et duplex</h2>
+<div class="cmp"><div><h4>Domaine de collision</h4><p>Zone où deux émissions simultanées se percutent. Avec un hub, tout le réseau ; avec un commutateur, <b>chaque port</b> est un domaine de collision à lui seul, et en full-duplex il n'y a plus de collision du tout.</p></div><div><h4>Domaine de diffusion</h4><p>Zone atteinte par une diffusion (requête ARP, DHCP Discover). Un commutateur la propage partout : tout le commutateur, et les commutateurs reliés, forment <b>un seul</b> domaine. Seuls un <b>routeur</b> ou un <b>VLAN</b> le limitent.</p></div></div>
+<p>Historiquement, Ethernet partagé utilisait <b>CSMA/CD</b> : écouter avant d'émettre, détecter une collision, attendre un délai aléatoire et recommencer. Les liens commutés modernes fonctionnent en <b>full-duplex</b> : émission et réception simultanées, sans collision.</p>
+<table class="stack"><thead><tr><th>Mode</th><th>Fonctionnement</th></tr></thead><tbody>
+<tr><td data-l="Mode">Half-duplex</td><td data-l="Fonctionnement">émettre ou recevoir, l'un après l'autre (talkie-walkie) ; CSMA/CD nécessaire</td></tr>
+<tr><td data-l="Mode">Full-duplex</td><td data-l="Fonctionnement">émettre et recevoir en même temps (téléphone) ; débit doublé, aucune collision</td></tr>
+<tr><td data-l="Mode">Auto-négociation</td><td data-l="Fonctionnement">les deux extrémités choisissent la meilleure vitesse et le meilleur duplex communs (réglage par défaut)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ios" data-code="{SW-A-01(config)#}interface fastEthernet 0/5&#10;{SW-A-01(config-if)#}speed 100&#10;{SW-A-01(config-if)#}duplex full&#10;{SW-A-01(config-if)#}description Imprimante IMP-A104&#10;{SW-A-01(config-if)#}end&#10;{SW-A-01#}show interfaces fastEthernet 0/5 status&#10;&gt;Port      Name               Status       Vlan       Duplex  Speed Type&#10;&gt;Fa0/5     Imprimante IMP-A104 connected   10         full    100   10/100BaseTX"></div>
+<div class="box danger"><b>Le désaccord de duplex</b>Si un côté est forcé en full-duplex et que l'autre reste en auto-négociation, ce dernier se replie souvent en half-duplex. Le lien fonctionne, mais avec des collisions tardives et des débits effondrés : un classique des pannes « le réseau est lent ». Réglez les deux extrémités de la même façon, de préférence en auto.</div>
+</section>
+
+<section class="ch" id="vlan" data-toc="Les VLAN">
+<h2>Les VLAN</h2>
+<div class="box def"><b>VLAN</b><i>Virtual LAN</i>, réseau local virtuel : découpage logique d'un commutateur (ou de plusieurs) en réseaux séparés. Chaque VLAN est un <b>domaine de diffusion</b> distinct, et correspond en général à un sous-réseau IP. Deux machines de VLAN différents ne communiquent que par un routeur (cours 3).</div>
+<table class="stack"><thead><tr><th>Intérêt</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Intérêt">Sécurité</td><td data-l="Exemple">les postes des visiteurs ne voient pas les serveurs</td></tr>
+<tr><td data-l="Intérêt">Performances</td><td data-l="Exemple">les diffusions restent confinées à chaque VLAN</td></tr>
+<tr><td data-l="Intérêt">Souplesse</td><td data-l="Exemple">regrouper par service, indépendamment de l'étage : changer un poste de VLAN se fait par configuration, sans recâbler</td></tr>
+<tr><td data-l="Intérêt">Qualité de service</td><td data-l="Exemple">un VLAN dédié à la téléphonie</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>VLAN</th><th>Nom</th><th>Réseau</th></tr></thead><tbody>
+<tr><td data-l="VLAN">10</td><td data-l="Nom">ADMINISTRATIF</td><td data-l="Réseau"><code>192.168.10.0/24</code></td></tr>
+<tr><td data-l="VLAN">20</td><td data-l="Nom">TECHNIQUE</td><td data-l="Réseau"><code>192.168.20.0/24</code></td></tr>
+<tr><td data-l="VLAN">30</td><td data-l="Nom">VOIX</td><td data-l="Réseau"><code>192.168.30.0/24</code></td></tr>
+<tr><td data-l="VLAN">99</td><td data-l="Nom">GESTION</td><td data-l="Réseau"><code>192.168.99.0/24</code></td></tr>
+<tr><td data-l="VLAN">999</td><td data-l="Nom">PARKING</td><td data-l="Réseau">aucun : ports inutilisés</td></tr>
+</tbody></table>
+<p>Par défaut, tous les ports sont dans le <b>VLAN 1</b>, qui ne peut être ni renommé ni supprimé. Les numéros 1002 à 1005 sont réservés à d'anciennes technologies.</p>
+<div class="cb" data-sh="ios" data-code="{SW-A-01(config)#}vlan 10&#10;{SW-A-01(config-vlan)#}name ADMINISTRATIF&#10;{SW-A-01(config-vlan)#}vlan 20&#10;{SW-A-01(config-vlan)#}name TECHNIQUE&#10;{SW-A-01(config-vlan)#}exit&#10;#un port, puis une plage de ports&#10;{SW-A-01(config)#}interface fastEthernet 0/1&#10;{SW-A-01(config-if)#}switchport mode access&#10;{SW-A-01(config-if)#}switchport access vlan 10&#10;{SW-A-01(config-if)#}exit&#10;{SW-A-01(config)#}interface range fastEthernet 0/11 - 20&#10;{SW-A-01(config-if-range)#}switchport mode access&#10;{SW-A-01(config-if-range)#}switchport access vlan 20&#10;{SW-A-01(config-if-range)#}end&#10;{SW-A-01#}show vlan brief&#10;&gt;VLAN Name                 Status    Ports&#10;&gt;---- -------------------- --------- ------------------------------&#10;&gt;1    default              active    Fa0/2, Fa0/3, Fa0/4 …&#10;&gt;10   ADMINISTRATIF        active    Fa0/1&#10;&gt;20   TECHNIQUE            active    Fa0/11, Fa0/12 … Fa0/20"></div>
+<p>Un port en mode <b>access</b> appartient à un seul VLAN : c'est le cas des ports reliés aux postes, imprimantes et serveurs. Les VLAN sont enregistrés dans <code>flash:vlan.dat</code>, pas dans la startup-config. <code>no vlan 20</code> supprime un VLAN, mais ses ports restent affectés à un VLAN inexistant et ne transmettent plus rien : réaffectez-les d'abord.</p>
+</section>
+
+<section class="ch" id="trunk" data-toc="Le trunk 802.1Q">
+<h2>Le trunk 802.1Q</h2>
+<p>Quand plusieurs commutateurs portent les mêmes VLAN, il faudrait un câble par VLAN pour les relier. Un lien <b>trunk</b> transporte tous les VLAN sur un seul câble : chaque trame reçoit une <b>étiquette</b> (<i>tag</i>) qui indique son VLAN.</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Lien trunk entre deux commutateurs">
+<defs><marker id="ar74" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="40" y="60" width="160" height="60" rx="8"/><text class="s-t" x="120" y="95">SW-A-01</text>
+<rect class="s-box" x="560" y="60" width="160" height="60" rx="8"/><text class="s-t" x="640" y="95">SW-A-02</text>
+<text class="s-m" x="380" y="70">trunk : VLAN 10, 20, 30, 99</text>
+<rect class="s-box" x="270" y="105" width="220" height="40" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-m s-mono" x="380" y="130">MAC dst | MAC src | 802.1Q VLAN 20 | Type | …</text>
+<text class="s-m" x="120" y="150">PC VLAN 20</text><text class="s-m" x="640" y="150">PC VLAN 20</text>
+<text class="s-m" x="380" y="185">l'étiquette est ajoutée à l'entrée du trunk et retirée à la sortie</text>
+</g>
+<path class="s-ln" d="M200 90L558 90" marker-end="url(#ar74)"/>
+</svg><figcaption><b>Figure 4.1</b> — Un seul câble, plusieurs VLAN : chaque trame porte son numéro.</figcaption></figure>
+<p>La norme <b>IEEE 802.1Q</b> insère 4 octets dans la trame, dont un champ <b>VLAN ID</b> de 12 bits (4094 VLAN utilisables) et une priorité de 3 bits pour la qualité de service. Les postes ne voient jamais ces étiquettes : elles n'existent que sur les trunks.</p>
+<div class="cb" data-sh="ios" data-code="{SW-A-01(config)#}interface gigabitEthernet 0/1&#10;{SW-A-01(config-if)#}switchport mode trunk&#10;#sur certains modèles, choisir d'abord l'encapsulation&#10;#switchport trunk encapsulation dot1q&#10;{SW-A-01(config-if)#}switchport trunk native vlan 999&#10;{SW-A-01(config-if)#}switchport trunk allowed vlan 10,20,30,99&#10;{SW-A-01(config-if)#}switchport nonegotiate&#10;{SW-A-01(config-if)#}end&#10;{SW-A-01#}show interfaces trunk&#10;&gt;Port        Mode         Encapsulation  Status        Native vlan&#10;&gt;Gi0/1       on           802.1q         trunking      999&#10;&gt;Port        Vlans allowed on trunk&#10;&gt;Gi0/1       10,20,30,99"></div>
+<table class="stack"><thead><tr><th>Réglage</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Réglage"><code>switchport mode trunk</code></td><td data-l="Rôle">force le mode trunk</td></tr>
+<tr><td data-l="Réglage"><code>native vlan</code></td><td data-l="Rôle">VLAN dont les trames circulent <b>sans étiquette</b> sur le trunk (1 par défaut). Il doit être identique des deux côtés ; un VLAN inutilisé limite les attaques par double étiquetage</td></tr>
+<tr><td data-l="Réglage"><code>allowed vlan</code></td><td data-l="Rôle">ne laisse passer que les VLAN utiles (<code>add</code> et <code>remove</code> modifient la liste sans la remplacer)</td></tr>
+<tr><td data-l="Réglage"><code>switchport nonegotiate</code></td><td data-l="Rôle">désactive DTP, le protocole Cisco de négociation automatique des trunks</td></tr>
+</tbody></table>
+<h3>Le VLAN voix</h3>
+<p>Un téléphone IP intègre souvent un petit commutateur : le PC se branche derrière lui, sur la même prise murale. Le port du commutateur transporte alors deux VLAN : les données du PC sans étiquette, et la voix étiquetée dans le <b>VLAN voix</b>, qui bénéficie d'une priorité.</p>
+<div class="cb" data-sh="ios" data-code="{SW-A-01(config)#}interface fastEthernet 0/8&#10;{SW-A-01(config-if)#}switchport mode access&#10;{SW-A-01(config-if)#}switchport access vlan 10&#10;{SW-A-01(config-if)#}switchport voice vlan 30&#10;{SW-A-01(config-if)#}mls qos trust cos"></div>
+<div class="box note"><b>Les boucles et le Spanning Tree</b>Relier deux commutateurs par deux câbles, pour la redondance, crée une <b>boucle</b> : les diffusions y tournent sans fin et saturent le réseau en quelques secondes. Le protocole <b>Spanning Tree</b> (STP, IEEE 802.1D, et sa version rapide RSTP 802.1w) bloque automatiquement les liens en trop et les réactive en cas de panne. Il est actif par défaut sur les commutateurs Cisco : ne le désactivez pas. <code>show spanning-tree</code> affiche l'état des ports.</div>
+</section>
+
+<section class="ch" id="securite" data-toc="Sécuriser les ports">
+<h2>Sécuriser les ports</h2>
+<h3>Les ports inutilisés</h3>
+<p>Une prise murale libre ne doit pas donner accès au réseau. Les ports inutilisés sont désactivés et placés dans un VLAN « parking » qui ne mène nulle part.</p>
+<div class="cb" data-sh="ios" data-code="{SW-A-01(config)#}vlan 999&#10;{SW-A-01(config-vlan)#}name PARKING&#10;{SW-A-01(config-vlan)#}exit&#10;{SW-A-01(config)#}interface range fastEthernet 0/21 - 24&#10;{SW-A-01(config-if-range)#}switchport mode access&#10;{SW-A-01(config-if-range)#}switchport access vlan 999&#10;{SW-A-01(config-if-range)#}shutdown"></div>
+<h3>La sécurité des ports (port-security)</h3>
+<p><b>Port-security</b> limite les adresses MAC autorisées sur un port d'accès : un appareil inconnu branché à la place du poste prévu est bloqué.</p>
+<div class="cb" data-sh="ios" data-code="{SW-A-01(config)#}interface fastEthernet 0/1&#10;{SW-A-01(config-if)#}switchport mode access&#10;{SW-A-01(config-if)#}switchport port-security&#10;{SW-A-01(config-if)#}switchport port-security maximum 2&#10;{SW-A-01(config-if)#}switchport port-security mac-address sticky&#10;{SW-A-01(config-if)#}switchport port-security violation shutdown&#10;{SW-A-01(config-if)#}end&#10;{SW-A-01#}show port-security interface fastEthernet 0/1&#10;&gt;Port Security              : Enabled&#10;&gt;Port Status                : Secure-up&#10;&gt;Violation Mode             : Shutdown&#10;&gt;Maximum MAC Addresses      : 2&#10;&gt;Sticky MAC Addresses       : 1"></div>
+<table class="stack"><thead><tr><th>Mode de violation</th><th>Trames interdites</th><th>Alerte</th><th>Port</th></tr></thead><tbody>
+<tr><td data-l="Mode"><code>protect</code></td><td data-l="Trames">jetées</td><td data-l="Alerte">non</td><td data-l="Port">reste actif</td></tr>
+<tr><td data-l="Mode"><code>restrict</code></td><td data-l="Trames">jetées</td><td data-l="Alerte">oui (journal, compteur)</td><td data-l="Port">reste actif</td></tr>
+<tr><td data-l="Mode"><code>shutdown</code> (défaut)</td><td data-l="Trames">jetées</td><td data-l="Alerte">oui</td><td data-l="Port">désactivé : état <b>err-disabled</b></td></tr>
+</tbody></table>
+<p>Avec <code>sticky</code>, les adresses apprises sont inscrites dans la running-config : enregistrez-la pour les conserver. Un port en <b>err-disabled</b> se réactive, une fois la cause supprimée, par <code>shutdown</code> puis <code>no shutdown</code> sur l'interface.</p>
+<div class="box astuce"><b>Aller plus loin</b>En entreprise, l'authentification <b>802.1X</b> remplace avantageusement port-security : le poste prouve son identité (certificat, compte du domaine) auprès d'un serveur RADIUS avant d'obtenir l'accès, et peut être placé automatiquement dans le bon VLAN.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>show mac address-table</code><p>MAC, port, VLAN</p></div><div><code>Apprendre · filtrer · inonder</code><p>algorithme du commutateur</p></div><div><code>1 port = 1 domaine de collision</code><p>avec un commutateur</p></div><div><code>1 VLAN = 1 domaine de diffusion</code><p>limité par un routeur</p></div>
+<div><code>speed · duplex</code><p>identiques des deux côtés</p></div><div><code>vlan 10 · name</code><p>créer un VLAN</p></div><div><code>switchport access vlan 10</code><p>affecter un port</p></div><div><code>show vlan brief</code><p>VLAN et ports</p></div>
+<div><code>switchport mode trunk</code><p>802.1Q, étiquette de 4 octets</p></div><div><code>native vlan · allowed vlan</code><p>régler le trunk</p></div><div><code>switchport voice vlan 30</code><p>téléphone + PC sur un port</p></div><div><code>port-security · shutdown</code><p>protéger les ports</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms d'équipements, numéros de VLAN et adresses de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La gestion du datacenter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m13-c08',module:'Virtualisation de serveurs',chapter:'Cours 8',short:'vCenter et datacenter, réservations, limites, parts, pools de ressources, modèles VMTX et OVF, personnalisation, rôles et permissions, vMotion et Storage vMotion',quiz:[
+['Quelle fonctionnalité exige un vCenter et n’existe pas sur un ESXi autonome ?',['La création d’une VM','vMotion','Le vSwitch standard','La console de la VM'],1,'Les modèles VMTX, le VDS, les clusters (HA, DRS) exigent aussi vCenter.'],
+['Que garantit une réservation de 4 Go de mémoire sur une VM ?',['Que la VM ne dépassera jamais 4 Go','Que 4 Go de mémoire physique lui sont assurés en permanence','Que la VM démarre plus vite','Rien'],1,'La limite est le plafond ; la réservation est le plancher garanti.'],
+['Un hôte n’a plus assez de ressources non réservées pour couvrir la réservation d’une VM. Que se passe-t-il ?',['La VM démarre quand même','La VM refuse de démarrer (contrôle d’admission)','L’hôte redémarre','La réservation est ignorée'],1,'Une réservation excessive empêche donc le démarrage d’autres VM.'],
+['À quoi servent les parts (shares) ?',['À fixer un minimum garanti','À répartir les ressources entre VM seulement en cas de contention','À limiter le disque','À partager un datastore'],1,'Niveaux Low, Normal, High (1, 2, 4) ou valeur personnalisée.'],
+['Quel est l’intérêt d’un pool de ressources « VM_TESTS » limité à 2 000 MHz ?',['Accélérer les tests','Empêcher les VM de test de consommer les ressources de la production','Sauvegarder les VM','Activer vMotion'],1,'Un pool « VM_PROD » avec réservation garantit à l’inverse le minimum à la production.'],
+['Depuis vSphere 7, sous quelle forme vCenter est-il disponible ?',['Uniquement comme application Windows','Uniquement comme appliance (VCSA)','Comme conteneur Docker','Intégré à chaque ESXi'],1,'L’installation sur Windows Server a été abandonnée.'],
+['Quel port donne accès à l’interface de gestion de l’appliance vCenter (VAMI) ?',['443','5480','3389','902'],1,'Le client vSphere est sur le port 443.'],
+['Quelle différence principale entre un modèle VMTX et un fichier OVF ?',['Aucune','Le VMTX est un modèle vSphere déployable et modifiable dans l’inventaire, l’OVF est un format standard d’échange entre solutions','L’OVF est plus rapide','Le VMTX fonctionne dans VirtualBox'],1,'Un OVA est une archive unique contenant le dossier OVF.'],
+['Pourquoi généraliser (sysprep) une VM Windows avant d’en faire un modèle ?',['Pour l’accélérer','Pour que chaque VM déployée ait un SID et un nom uniques','Pour la chiffrer','Pour installer VMware Tools'],1,'La spécification de personnalisation automatise nom, IP, domaine.'],
+['Quelle bonne pratique s’applique aux permissions vSphere ?',['Donner le rôle Administrateur à tous','Affecter des rôles à des groupes, au plus haut niveau utile, avec le moins de privilèges possible','Créer un compte par VM','Désactiver l’héritage partout'],1,'Clonez un rôle prédéfini puis retirez les privilèges inutiles.'],
+['Une vMotion échoue : « le périphérique CD/DVD est connecté à une image ISO locale ». Que faire ?',['Redémarrer l’hôte','Déconnecter l’ISO ou la placer sur un datastore partagé','Désactiver vMotion','Supprimer la VM'],1,'Autres causes fréquentes : port group absent sur la destination, processeurs incompatibles sans EVC.'],
+['Que permet Storage vMotion ?',['Déplacer une VM éteinte uniquement','Déplacer à chaud les fichiers d’une VM vers un autre datastore','Changer de vCenter','Copier une VM sur une clé USB'],1,'vMotion et Storage vMotion peuvent être combinés, même sans stockage partagé.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Virtualisation de serveurs · Cours 8</div>
+<h1>La gestion du datacenter</h1>
+<p class="lead">Un hôte ESXi seul fait tourner des VM ; un <b>datacenter</b> géré par vCenter permet de les administrer comme un ensemble. Ce dernier cours du module présente vCenter et les fonctions qu'il apporte. Il montre comment partager les ressources de façon maîtrisée (réservations, limites, parts, pools) et comment déployer des VM en série à partir de modèles. Il termine par la délégation de l'administration (rôles et permissions) et le déplacement des VM à chaud.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 55 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer ce qu'apporte vCenter à des hôtes autonomes ;</li>
+<li>régler réservations, limites et parts, et organiser des pools de ressources ;</li>
+<li>créer et déployer des modèles VMTX, importer et exporter des OVF/OVA ;</li>
+<li>déléguer l'administration avec des rôles et des permissions ;</li>
+<li>préparer et dépanner une migration vMotion ou Storage vMotion.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="vcenter" data-toc="vCenter et le datacenter">
+<h2>vCenter et le datacenter</h2>
+<p>Certaines tâches se font sur un hôte autonome, d'autres exigent que les hôtes soient regroupés dans un <b>datacenter</b> géré par <b>vCenter Server</b>.</p>
+<table class="stack"><thead><tr><th>Tâche</th><th>ESXi autonome</th><th>Datacenter avec vCenter</th></tr></thead><tbody>
+<tr><td data-l="Tâche">Réservations, limites, pools de ressources</td><td data-l="Autonome">oui, sur les ressources de l'hôte</td><td data-l="vCenter">oui, aussi à l'échelle d'un cluster</td></tr>
+<tr><td data-l="Tâche">Client web</td><td data-l="Autonome">Host Client, un hôte à la fois</td><td data-l="vCenter">client vSphere, tout l'inventaire</td></tr>
+<tr><td data-l="Tâche">Modèles VMTX, bibliothèque de contenu</td><td data-l="Autonome">non</td><td data-l="vCenter">oui</td></tr>
+<tr><td data-l="Tâche">vMotion et Storage vMotion</td><td data-l="Autonome">non</td><td data-l="vCenter">oui</td></tr>
+<tr><td data-l="Tâche">Commutateur distribué (VDS), clusters HA et DRS</td><td data-l="Autonome">non</td><td data-l="vCenter">oui</td></tr>
+<tr><td data-l="Tâche">Utilisateurs, rôles, permissions</td><td data-l="Autonome">comptes locaux de l'hôte</td><td data-l="vCenter">comptes SSO et annuaire Active Directory, sur tous les objets</td></tr>
+</tbody></table>
+
+<h3>L'inventaire</h3>
+<p>vCenter range les objets dans une hiérarchie. Le <b>datacenter</b> est le conteneur de premier niveau : il regroupe hôtes, clusters, réseaux et datastores. Les objets d'un même datacenter peuvent interagir (déplacer une VM, partager un datastore) ; deux datacenters sont isolés l'un de l'autre.</p>
+<figure class="fig"><svg viewBox="0 0 760 250" role="img" aria-label="Hiérarchie de l'inventaire vCenter">
+<defs><marker id="ar124" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="290" y="12" width="180" height="40" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="37">vcsa01 (vCenter)</text>
+<rect class="s-box" x="290" y="78" width="180" height="40" rx="8"/><text class="s-t" x="380" y="103">Datacenter DC-Nantes</text>
+<rect class="s-box" x="30" y="150" width="200" height="40" rx="8"/><text class="s-t" x="130" y="175">Cluster CL-PROD (HA, DRS)</text>
+<rect class="s-box" x="280" y="150" width="200" height="40" rx="8"/><text class="s-t" x="380" y="175">Datastores · Réseaux</text>
+<rect class="s-box" x="530" y="150" width="200" height="40" rx="8"/><text class="s-t" x="630" y="175">Dossiers VM et modèles</text>
+<rect class="s-box s-dash" x="10" y="205" width="110" height="34" rx="6"/><text class="s-mono" x="65" y="227">esxi01</text>
+<rect class="s-box s-dash" x="135" y="205" width="110" height="34" rx="6"/><text class="s-mono" x="190" y="227">RP-PROD</text>
+<rect class="s-box s-dash" x="530" y="205" width="95" height="34" rx="6"/><text class="s-mono" x="577" y="227">srv-ad01</text>
+<rect class="s-box s-dash" x="635" y="205" width="95" height="34" rx="6"/><text class="s-mono" x="682" y="227">TPL-W2025</text></g>
+<path class="s-ln" d="M380 52L380 76" marker-end="url(#ar124)"/>
+<path class="s-ln" d="M330 118L150 148" marker-end="url(#ar124)"/><path class="s-ln" d="M380 118L380 148" marker-end="url(#ar124)"/><path class="s-ln" d="M430 118L610 148" marker-end="url(#ar124)"/>
+<path class="s-ln" d="M100 190L70 203" marker-end="url(#ar124)"/><path class="s-ln" d="M160 190L185 203" marker-end="url(#ar124)"/>
+<path class="s-ln" d="M600 190L580 203" marker-end="url(#ar124)"/><path class="s-ln" d="M660 190L680 203" marker-end="url(#ar124)"/>
+</svg><figcaption><b>Figure 1.1</b> — vCenter contient des datacenters ; chaque datacenter regroupe clusters, hôtes, pools de ressources, datastores, réseaux, VM et modèles.</figcaption></figure>
+
+<h3>L'appliance vCenter (VCSA)</h3>
+<p>Depuis vSphere 7, vCenter n'existe plus que sous forme d'<b>appliance</b> : la <b>VCSA</b> (vCenter Server Appliance), une VM Linux (Photon OS) prête à l'emploi, déployée depuis une ISO sur un ESXi. La version installable sur Windows Server a été abandonnée ; vous ne la croiserez que sur d'anciennes infrastructures. La taille choisie au déploiement fixe la capacité :</p>
+<table class="stack"><thead><tr><th>Taille</th><th>Hôtes</th><th>VM</th><th>vCPU / mémoire</th></tr></thead><tbody>
+<tr><td data-l="Taille">Tiny (très petite)</td><td data-l="Hôtes">10</td><td data-l="VM">100</td><td data-l="Ressources">2 vCPU, 14 Go</td></tr>
+<tr><td data-l="Taille">Small</td><td data-l="Hôtes">100</td><td data-l="VM">1 000</td><td data-l="Ressources">4 vCPU, 21 Go</td></tr>
+<tr><td data-l="Taille">Medium</td><td data-l="Hôtes">400</td><td data-l="VM">4 000</td><td data-l="Ressources">8 vCPU, 30 Go</td></tr>
+<tr><td data-l="Taille">Large / X-Large</td><td data-l="Hôtes">1 000 / 2 000</td><td data-l="VM">10 000 / 35 000</td><td data-l="Ressources">16 à 24 vCPU, 39 à 58 Go</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Accès</th><th>Port</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Accès"><b>Client vSphere</b> (HTML5)</td><td data-l="Port">443 (HTTPS)</td><td data-l="Usage">administration de l'inventaire : hôtes, VM, réseau, stockage, permissions</td></tr>
+<tr><td data-l="Accès"><b>VAMI</b> (gestion de l'appliance)</td><td data-l="Port">5480 (HTTPS)</td><td data-l="Usage">gestion de la VM vCenter elle-même : réseau, mises à jour, sauvegarde, arrêt, services</td></tr>
+<tr><td data-l="Accès">Ancien client Flash</td><td data-l="Port">9443</td><td data-l="Usage">supprimé depuis vSphere 6.7 : ne plus l'utiliser</td></tr>
+</tbody></table>
+<p>Au déploiement, vous créez un <b>domaine SSO</b> (par défaut <code>vsphere.local</code>) et son compte <code>administrator@vsphere.local</code>. vCenter étant indispensable à vMotion, HA ou DRS, placez-le sur une VM elle-même hautement disponible, et sauvegardez-le (sauvegarde de fichiers depuis la VAMI).</p>
+<div class="box note"><b>vCenter en panne</b>Si vCenter s'arrête, les VM continuent de tourner et HA continue de fonctionner, car il est configuré sur les hôtes. En revanche, vous perdez la gestion centralisée, vMotion, DRS et le déploiement de modèles jusqu'à son retour.</div>
+</section>
+
+<section class="ch" id="ressources" data-toc="La gestion des ressources">
+<h2>La gestion des ressources</h2>
+<p>On affecte couramment aux VM d'un hôte plus de ressources que l'hôte n'en possède (surallocation), puisqu'elles ne les utilisent pas toutes en même temps. Le problème apparaît en cas de <b>contention</b> : une VM peu importante, ou attaquée, peut accaparer le processeur et la mémoire au détriment d'un serveur critique. Par défaut, aucune VM n'a de réservation ni de limite. Trois réglages, sur le processeur (MHz) et la mémoire (Mo), permettent de maîtriser ce partage.</p>
+<table class="stack"><thead><tr><th>Réglage</th><th>Rôle</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Réglage"><b>Réservation</b> (reservation)</td><td data-l="Rôle">minimum <b>garanti</b>, toujours disponible pour la VM ; si l'hôte ne peut plus le garantir, la VM <b>ne démarre pas</b> (contrôle d'admission)</td><td data-l="Exemple">srv-ad01 : 4 Go de mémoire réservés</td></tr>
+<tr><td data-l="Réglage"><b>Limite</b> (limit)</td><td data-l="Rôle"><b>plafond</b> que la VM ne peut pas dépasser, même si l'hôte est libre</td><td data-l="Exemple">VM de test plafonnée à 1 000 MHz</td></tr>
+<tr><td data-l="Réglage"><b>Parts</b> (shares)</td><td data-l="Rôle"><b>poids relatif</b> utilisé seulement en cas de contention : Low, Normal, High (rapport 1, 2, 4) ou valeur personnalisée</td><td data-l="Exemple">serveur de fichiers en High : deux fois plus servi qu'une VM Normal</td></tr>
+</tbody></table>
+<div class="box danger"><b>Ne réservez pas tout</b>Une réservation bloque la ressource même quand la VM ne s'en sert pas. Trop de réservations empêchent de démarrer d'autres VM et gênent HA, qui doit pouvoir redémarrer les VM ailleurs. Réservez seulement pour les serveurs critiques, et préférez les parts pour fixer les priorités. Une limite mémoire inférieure à la mémoire configurée provoque du swap : évitez-la.</div>
+
+<h3>Les pools de ressources</h3>
+<p>Un <b>pool de ressources</b> est un objet logique auquel on affecte une partie des ressources d'un hôte ou d'un cluster, avec ses propres réservation, limite et parts. Les VM placées dans le pool se partagent ce qui lui est attribué. On peut imbriquer des pools.</p>
+<ul>
+<li><b>Garantir</b> des ressources aux besoins cruciaux : un pool <b>RP-PROD</b> avec une réservation de 8 000 MHz et 32 Go assure ce minimum à toutes ses VM.</li>
+<li><b>Restreindre</b> un environnement : un pool <b>RP-TESTS</b> limité à 2 000 MHz ne pourra jamais dépasser ce plafond, quel que soit le nombre de VM de test.</li>
+<li><b>Déléguer</b> : une équipe reçoit des droits sur son pool seulement.</li>
+</ul>
+<p>L'option <b>réservation extensible</b> permet à un pool d'emprunter à son parent les ressources non réservées quand sa propre réservation est épuisée.</p>
+<div class="box astuce"><b>Un pool n'est pas un dossier</b>Pour ranger les VM, utilisez des <b>dossiers</b>. Placer une VM dans un pool modifie sa part des ressources : les parts d'un pool se répartissent entre toutes ses VM, si bien qu'un pool très peuplé peut donner moins à chaque VM qu'un pool qui en contient peu.</div>
+<div class="cb" data-sh="ps" data-code="#créer deux pools dans le cluster et y placer des VM (PowerCLI)&#10;{PS C:\&gt;}Connect-VIServer -Server vcsa01.entreprise.lan&#10;{PS C:\&gt;}New-ResourcePool -Location (Get-Cluster CL-PROD) -Name RP-PROD -CpuReservationMhz 8000 -MemReservationGB 32 -CpuSharesLevel High&#10;{PS C:\&gt;}New-ResourcePool -Location (Get-Cluster CL-PROD) -Name RP-TESTS -CpuLimitMhz 2000 -MemLimitGB 16&#10;{PS C:\&gt;}Move-VM -VM srv-ad01, srv-fic01 -Destination (Get-ResourcePool RP-PROD)&#10;#réservation mémoire d’une VM précise&#10;{PS C:\&gt;}Get-VM srv-ad01 | Get-VMResourceConfiguration | Set-VMResourceConfiguration -MemReservationGB 4"></div>
+</section>
+
+<section class="ch" id="modeles" data-toc="Les modèles de VM">
+<h2>Les modèles de VM</h2>
+<p>Un <b>modèle</b> (template) est une image de VM de référence servant à créer rapidement des VM identiques. Il contient le système, les pilotes et VMware Tools, les correctifs et les applications communes à l'entreprise. Deux formats coexistent.</p>
+<table class="stack"><thead><tr><th>Critère</th><th>Modèle VMTX</th><th>OVF / OVA</th></tr></thead><tbody>
+<tr><td data-l="Critère">Nature</td><td data-l="VMTX">objet de l'inventaire vCenter, marqué comme modèle (ne peut pas démarrer)</td><td data-l="OVF">format <b>standard</b> d'échange de VM (DMTF)</td></tr>
+<tr><td data-l="Critère">Prise en charge</td><td data-l="VMTX">vSphere avec vCenter uniquement</td><td data-l="OVF">vSphere, Workstation, Player, VirtualBox, XenServer ; outils de conversion pour Hyper-V et KVM</td></tr>
+<tr><td data-l="Critère">Actions</td><td data-l="VMTX">convertir, cloner, déployer, avec personnalisation automatique du système invité</td><td data-l="OVF">exporter, importer (chaque import crée une VM)</td></tr>
+<tr><td data-l="Critère">Usage</td><td data-l="VMTX">base de déploiement des nouvelles VM de l'entreprise</td><td data-l="OVF">transport d'une VM vers un autre environnement, appliances fournies par les éditeurs (comme la VCSA)</td></tr>
+</tbody></table>
+<div class="box def"><b>OVF ou OVA ?</b>Un export <b>OVF</b> est un dossier : un descripteur <code>.ovf</code> (XML décrivant matériel et réseaux), un manifeste <code>.mf</code> d'empreintes et les disques <code>.vmdk</code>. Un <b>OVA</b> est une archive unique (tar) de ce dossier, plus pratique à transmettre.</div>
+
+<h3>Créer et utiliser un modèle VMTX</h3>
+<ol class="steps">
+<li>Installer la VM de référence : système, mises à jour, VMware Tools, applications communes. Laisser la carte réseau en DHCP pour éviter les conflits d'adresses.</li>
+<li>Ne pas joindre le domaine : la personnalisation le fera pour chaque VM.</li>
+<li>La convertir en modèle (<i>Convert to Template</i>) ou la cloner en modèle (<i>Clone to Template</i>), qui garde la VM d'origine.</li>
+<li>Déployer les nouvelles VM avec <i>New VM from This Template</i>, en appliquant une <b>spécification de personnalisation</b>.</li>
+<li>Pour la mise à jour mensuelle : reconvertir le modèle en VM, appliquer les correctifs, le reconvertir en modèle.</li>
+</ol>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Conversion, clonage et déploiement de modèles">
+<defs><marker id="ar125" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="30" y="70" width="150" height="56" rx="10"/><text class="s-t" x="105" y="95">VM de référence</text><text class="s-m" x="105" y="113">srv-ref</text>
+<rect class="s-box" x="305" y="70" width="150" height="56" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="95">Modèle VMTX</text><text class="s-m" x="380" y="113">TPL-W2025</text>
+<rect class="s-box s-dash" x="580" y="12" width="150" height="44" rx="8"/><text class="s-mono" x="655" y="39">srv-web01</text>
+<rect class="s-box s-dash" x="580" y="76" width="150" height="44" rx="8"/><text class="s-mono" x="655" y="103">srv-web02</text>
+<rect class="s-box s-dash" x="580" y="140" width="150" height="44" rx="8"/><text class="s-mono" x="655" y="167">srv-app01</text>
+<text class="s-m" x="243" y="62">Convert / Clone to Template</text><text class="s-m" x="243" y="150">Convert to VM (mise à jour)</text>
+<text class="s-m" x="517" y="62">Deploy + personnalisation</text></g>
+<path class="s-ln" d="M180 88L303 88" marker-end="url(#ar125)"/><path class="s-ln s-dash" d="M305 110L182 110" marker-end="url(#ar125)"/>
+<path class="s-ln" d="M455 90L578 36" marker-end="url(#ar125)"/><path class="s-ln" d="M455 98L578 98" marker-end="url(#ar125)"/><path class="s-ln" d="M455 106L578 160" marker-end="url(#ar125)"/>
+</svg><figcaption><b>Figure 3.1</b> — La VM de référence devient un modèle ; chaque déploiement crée une VM personnalisée. Le modèle redevient une VM le temps de le mettre à jour.</figcaption></figure>
+
+<h3>La personnalisation du système invité</h3>
+<p>Une <b>spécification de personnalisation</b> (Customization Specification), enregistrée dans vCenter et exportable, automatise au déploiement :</p>
+<ul>
+<li>le nom de l'ordinateur (fixe, demandé, ou dérivé du nom de la VM) ;</li>
+<li>l'adressage IP (DHCP ou adresse saisie au déploiement) et les DNS ;</li>
+<li>la jonction au domaine <code>entreprise.lan</code> ;</li>
+<li>pour Windows : licence, mot de passe administrateur, fuseau horaire et surtout régénération du <b>SID</b> par <b>sysprep</b>.</li>
+</ul>
+<p>Prérequis : <b>VMware Tools</b> installés dans le modèle. Sysprep est intégré à Windows depuis Vista et Server 2008 ; seuls de très anciens systèmes exigeaient de copier ses fichiers sur vCenter. Pour Linux, la personnalisation passe par VMware Tools (ou cloud-init).</p>
+<div class="cb" data-sh="cmd" data-code="#généraliser à la main une VM Windows avant d’en faire un modèle (sans spécification vCenter)&#10;{C:\&gt;}C:\Windows\System32\Sysprep\sysprep.exe /generalize /oobe /shutdown /mode:vm"></div>
+<div class="cb" data-sh="ps" data-code="#transformer une VM en modèle, puis déployer une VM personnalisée (PowerCLI)&#10;{PS C:\&gt;}Get-VM srv-ref | Set-VM -ToTemplate -Confirm:$false&#10;{PS C:\&gt;}$spec = Get-OSCustomizationSpec SPEC-W2025-Domaine&#10;{PS C:\&gt;}New-VM -Name srv-web02 -Template (Get-Template TPL-W2025) -OSCustomizationSpec $spec -ResourcePool RP-PROD -Datastore VM_PROD&#10;{PS C:\&gt;}Start-VM srv-web02&#10;#exporter une VM au format OVA pour un autre environnement&#10;{PS C:\&gt;}Get-VM srv-deb01 | Export-VApp -Destination D:\Export -Format Ova"></div>
+<div class="cb" data-sh="cmd" data-code="#même opération avec l’outil en ligne de commande de VMware&#10;{C:\&gt;}ovftool vi://administrator@vsphere.local@vcsa01.entreprise.lan/DC-Nantes/vm/srv-deb01 D:\Export\srv-deb01.ova&#10;{C:\&gt;}ovftool --datastore=VM_TESTS --network=&quot;PG-LAN&quot; D:\Export\srv-deb01.ova vi://administrator@vsphere.local@vcsa01.entreprise.lan/DC-Nantes/host/CL-PROD"></div>
+<div class="box astuce"><b>Bibliothèque de contenu</b>Une <b>Content Library</b> de vCenter stocke modèles, OVF et ISO au même endroit et peut les publier vers d'autres vCenter. C'est la façon moderne de partager les modèles entre sites.</div>
+</section>
+
+<section class="ch" id="droits" data-toc="Utilisateurs, rôles et permissions">
+<h2>Utilisateurs, rôles et permissions</h2>
+<p>Dans un datacenter, tout le monde ne doit pas tout pouvoir faire : un technicien du support doit pouvoir ouvrir la console d'une VM et la redémarrer, mais pas la supprimer ni modifier un datastore. vSphere contrôle les accès avec trois notions.</p>
+<table class="stack"><thead><tr><th>Notion</th><th>Définition</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Notion"><b>Privilège</b></td><td data-l="Définition">une action élémentaire</td><td data-l="Exemple">Virtual machine › Interaction › Power on</td></tr>
+<tr><td data-l="Notion"><b>Rôle</b></td><td data-l="Définition">un ensemble nommé de privilèges</td><td data-l="Exemple">rôle « Support VM » : console, allumer, éteindre, réinitialiser</td></tr>
+<tr><td data-l="Notion"><b>Permission</b></td><td data-l="Définition">l'association d'un utilisateur ou d'un groupe, d'un rôle et d'un objet de l'inventaire, avec ou sans propagation aux objets enfants</td><td data-l="Exemple">ENTREPRISE\GG_Support + Support VM + dossier « Serveurs Nantes »</td></tr>
+</tbody></table>
+<p>Les rôles prédéfinis sont <b>Administrator</b>, <b>Read-only</b>, <b>No access</b> et quelques rôles types, dont <b>Virtual machine user</b>. On ne les modifie pas : on les <b>clone</b> puis on ajuste la copie.</p>
+
+<h3>Où sont les comptes ?</h3>
+<ul>
+<li>Sur un <b>ESXi</b>, les comptes locaux (root, comptes créés dans le Host Client) n'ont de droits que sur cet hôte et ses VM.</li>
+<li>Sur <b>vCenter</b>, le <b>SSO</b> (Single Sign-On) authentifie les comptes du domaine <code>vsphere.local</code> et ceux des <b>sources d'identité</b> ajoutées, surtout <b>Active Directory</b>. Ces comptes peuvent recevoir des droits sur toute l'infrastructure.</li>
+</ul>
+<p>Méthode : créer ou réutiliser les <b>groupes</b> dans l'annuaire, créer les <b>rôles</b> avec les privilèges utiles, puis ajouter la <b>permission</b> sur l'objet voulu.</p>
+<div class="box retiens"><b>Bonnes pratiques</b>Affectez les rôles à des <b>groupes</b>, jamais à des comptes individuels. Ne donnez pas plus de privilèges que nécessaire : clonez un rôle et retirez le superflu. Posez les permissions sur les objets de <b>plus haut niveau</b> pertinents (datacenter, dossier) et laissez l'<b>héritage</b> les propager. Gardez <code>administrator@vsphere.local</code> pour les urgences et nommez des administrateurs par leurs comptes du domaine.</div>
+<div class="cb" data-sh="ps" data-code="#rôle « Support VM » limité, affecté au groupe du support sur un dossier (PowerCLI)&#10;{PS C:\&gt;}$priv = Get-VIPrivilege -Id VirtualMachine.Interact.PowerOn, VirtualMachine.Interact.PowerOff, VirtualMachine.Interact.Reset, VirtualMachine.Interact.ConsoleInteract&#10;{PS C:\&gt;}New-VIRole -Name &quot;Support VM&quot; -Privilege $priv&#10;{PS C:\&gt;}New-VIPermission -Entity (Get-Folder &quot;Serveurs Nantes&quot;) -Principal &quot;ENTREPRISE\GG_Support&quot; -Role &quot;Support VM&quot; -Propagate:$true&#10;{PS C:\&gt;}Get-VIPermission -Entity (Get-Folder &quot;Serveurs Nantes&quot;)"></div>
+</section>
+
+<section class="ch" id="migration" data-toc="Le déplacement des VM">
+<h2>Le déplacement des VM</h2>
+<p>Une VM utilise deux familles de ressources. Le processeur, la mémoire et l'accès réseau lui sont fournis par l'<b>hôte</b>. Ses fichiers (configuration, disques) résident sur un <b>datastore</b>, qui peut être partagé entre plusieurs hôtes.</p>
+<div class="cmp"><div><b>vMotion</b><p>Déplace à chaud l'<b>exécution</b> d'une VM vers un autre hôte : sa mémoire est copiée par le réseau vMotion pendant qu'elle tourne, puis elle bascule en une fraction de seconde. Les disques restent sur le même datastore partagé. Utile pour la maintenance d'un hôte et la répartition de charge (DRS).</p></div><div><b>Storage vMotion</b><p>Déplace à chaud les <b>fichiers</b> d'une VM vers un autre datastore, sans changer d'hôte. Utile pour vider un datastore, changer de baie ou passer un disque de thick à thin. Les deux peuvent être combinés : on déplace alors une VM même sans stockage partagé.</p></div></div>
+<figure class="fig"><svg viewBox="0 0 760 230" role="img" aria-label="vMotion et Storage vMotion">
+<defs><marker id="ar126" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="40" y="15" width="220" height="80" rx="10"/><text class="s-t" x="150" y="38">esxi01</text><rect class="s-box" x="85" y="50" width="130" height="32" rx="6" style="stroke:var(--ac);stroke-width:2"/><text class="s-mono" x="150" y="71">srv-web01</text>
+<rect class="s-box" x="500" y="15" width="220" height="80" rx="10"/><text class="s-t" x="610" y="38">esxi02</text><rect class="s-box s-dash" x="545" y="50" width="130" height="32" rx="6"/><text class="s-mono" x="610" y="71">srv-web01</text>
+<text class="s-m" x="380" y="45">vMotion</text><text class="s-m" x="380" y="62">réseau vmk vMotion</text>
+<rect class="s-box" x="40" y="160" width="220" height="56" rx="10"/><text class="s-t" x="150" y="185">Datastore VM_PROD</text><text class="s-m" x="150" y="203">partagé (SAN, NFS)</text>
+<rect class="s-box" x="500" y="160" width="220" height="56" rx="10"/><text class="s-t" x="610" y="185">Datastore VM_PROD2</text><text class="s-m" x="610" y="203">nouvelle baie</text>
+<text class="s-m" x="380" y="180">Storage vMotion</text></g>
+<path class="s-ln" d="M262 72L498 72" marker-end="url(#ar126)"/><path class="s-ln" d="M262 192L498 192" marker-end="url(#ar126)"/>
+<path class="s-ln s-dash" d="M150 95L150 158"/><path class="s-ln s-dash" d="M610 95L170 158"/>
+</svg><figcaption><b>Figure 5.1</b> — vMotion change l'hôte d'exécution ; les deux hôtes voient le même datastore. Storage vMotion change le datastore des fichiers.</figcaption></figure>
+
+<h3>Les prérequis de vMotion</h3>
+<ul>
+<li>Des hôtes gérés par le <b>même vCenter</b>, avec une licence qui inclut vMotion.</li>
+<li>Sur chaque hôte, un <b>port VMkernel</b> avec le service <b>vMotion</b> coché, sur un réseau dédié et rapide (10 Gb/s ou plus), dans le <b>même domaine de diffusion</b> (même VLAN et sous-réseau, par exemple 192.168.2.0/24).</li>
+<li>Un <b>stockage accessible aux deux hôtes</b>, sauf si l'on combine vMotion et Storage vMotion.</li>
+<li>Le même <b>port group</b> (même nom) sur l'hôte de destination, ou mieux un <b>VDS</b> commun aux deux hôtes.</li>
+<li>Des <b>processeurs compatibles</b> : même fabricant (Intel ou AMD), et des jeux d'instructions alignés grâce au mode <b>EVC</b> du cluster quand les générations diffèrent.</li>
+<li>Assez de processeur et de mémoire libres sur l'hôte de destination.</li>
+</ul>
+<table class="stack"><thead><tr><th>Message ou symptôme</th><th>Cause</th><th>Solution</th></tr></thead><tbody>
+<tr><td data-l="Symptôme">périphérique CD/DVD connecté à un fichier local ou à un lecteur de l'hôte</td><td data-l="Cause">ISO sur le stockage local ou lecteur physique de l'hôte source</td><td data-l="Solution">déconnecter le lecteur, ou placer les ISO sur un datastore partagé</td></tr>
+<tr><td data-l="Symptôme">réseau introuvable sur l'hôte de destination</td><td data-l="Cause">port group absent ou nommé différemment</td><td data-l="Solution">créer le port group identique, ou passer sur un VDS</td></tr>
+<tr><td data-l="Symptôme">incompatibilité du processeur hôte</td><td data-l="Cause">générations ou fabricants de CPU différents</td><td data-l="Solution">activer EVC sur le cluster (VM éteintes pour en baisser le niveau) ; entre Intel et AMD, migration à froid seulement</td></tr>
+<tr><td data-l="Symptôme">vMotion bloquée à 14 % ou interface vMotion injoignable</td><td data-l="Cause">port VMkernel mal adressé, VLAN ou MTU différents</td><td data-l="Solution">vérifier avec <code>vmkping -I vmk1</code> vers l'autre hôte</td></tr>
+<tr><td data-l="Symptôme">datastore inaccessible depuis la destination</td><td data-l="Cause">LUN ou partage NFS non présenté au second hôte</td><td data-l="Solution">présenter le stockage, ou migrer aussi le stockage</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#vérifier le port vMotion de l’hôte et joindre celui de l’autre hôte&#10;{[root@esxi01:~]}esxcli network ip interface list | grep -E &quot;Name|Portgroup&quot;&#10;{[root@esxi01:~]}esxcli network ip interface tag get -i vmk1&#10;&gt;Tags: VMotion&#10;{[root@esxi01:~]}vmkping -I vmk1 192.168.2.2"></div>
+<div class="cb" data-sh="ps" data-code="#vMotion, Storage vMotion, puis les deux à la fois (PowerCLI)&#10;{PS C:\&gt;}Move-VM -VM srv-web01 -Destination (Get-VMHost esxi02.entreprise.lan)&#10;{PS C:\&gt;}Move-VM -VM srv-web01 -Datastore (Get-Datastore VM_PROD2) -DiskStorageFormat Thin&#10;{PS C:\&gt;}Move-VM -VM srv-web01 -Destination (Get-VMHost esxi02.entreprise.lan) -Datastore (Get-Datastore VM_PROD2)&#10;#vider un hôte avant maintenance : le mode maintenance déplace les VM si DRS est automatique&#10;{PS C:\&gt;}Get-VMHost esxi01.entreprise.lan | Set-VMHost -State Maintenance -Evacuate"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>vCenter (VCSA)</code><p>gestion centrale, appliance seule depuis vSphere 7</p></div><div><code>443 · 5480</code><p>client vSphere · gestion de l'appliance</p></div><div><code>datacenter</code><p>conteneur des hôtes, clusters, réseaux, datastores</p></div><div><code>vsphere.local</code><p>domaine SSO, plus Active Directory</p></div>
+<div><code>réservation</code><p>minimum garanti</p></div><div><code>limite</code><p>plafond</p></div><div><code>parts</code><p>priorité en cas de contention</p></div><div><code>pool de ressources</code><p>garantir ou restreindre un ensemble de VM</p></div>
+<div><code>VMTX · OVF/OVA</code><p>modèle vSphere · format d'échange</p></div><div><code>sysprep + spécification</code><p>VM uniques : nom, SID, IP, domaine</p></div><div><code>privilège · rôle · permission</code><p>action · ensemble · affectation sur un objet</p></div><div><code>vMotion · Storage vMotion</code><p>change d'hôte · change de datastore</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Ce cours clôt le module de virtualisation de serveurs.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

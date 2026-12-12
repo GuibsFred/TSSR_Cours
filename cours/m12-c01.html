@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Présentation du langage PowerShell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m12-c01',module:'Initiation à PowerShell',chapter:'Cours 1',short:'Windows PowerShell et PowerShell 7, cmdlets, Get-Command, Get-Help, stratégie d’exécution, modules, profil',quiz:[
+['Quelle est la différence principale entre Windows PowerShell 5.1 et PowerShell 7 ?',['Aucune','5.1 est intégré à Windows et figé ; PowerShell 7 est open source, multiplateforme et évolue','PowerShell 7 ne fonctionne que sous Linux','5.1 est plus récent'],1,'Les deux coexistent : powershell.exe pour 5.1, pwsh.exe pour 7.'],
+['Comment est construit le nom d’une cmdlet ?',['nom_verbe','Verbe-Nom, nom au singulier','Nom-Verbe','verbe.nom'],1,'Get-Service, Stop-Process, New-LocalUser…'],
+['Quelle commande liste les verbes approuvés ?',['Get-Verb','Get-Command -Verb','Get-Help verb','Show-Verb'],0,'Get-Command -Verb New liste les commandes utilisant le verbe New.'],
+['Comment trouver toutes les commandes dont le nom se termine par Service ?',['Get-Help Service','Get-Command -Name *-Service','Find-Service','Get-Service -List'],1,'L’étoile remplace n’importe quelle suite de caractères.'],
+['Quel paramètre de Get-Help n’affiche que les exemples ?',['-Full','-Examples','-Online','-Detailed'],1,'-Full affiche tout, -Online ouvre la version web la plus à jour.'],
+['Pourquoi lancer Update-Help ?',['Pour mettre à jour PowerShell','Pour télécharger les fichiers d’aide complets et à jour','Pour mettre à jour Windows','Pour activer les scripts'],1,'Sans cela, l’aide affichée est souvent réduite à la syntaxe.'],
+['Quelle stratégie d’exécution est appliquée par défaut sur Windows Server ?',['Restricted','RemoteSigned','Unrestricted','Bypass'],1,'Sur un poste client Windows, c’est Restricted.'],
+['Que permet RemoteSigned ?',['Aucun script','Les scripts locaux ; ceux téléchargés doivent être signés','Tous les scripts sans condition','Seulement les scripts signés'],1,'C’est le réglage conseillé pour un poste d’administration.'],
+['Quelle variable contient les dossiers où PowerShell cherche les modules ?',['$PATH','$env:PSModulePath','$Modules','$PROFILE'],1,'Un module placé dans l’un de ces dossiers est chargé automatiquement à la première utilisation.'],
+['Que contient $PROFILE ?',['Le nom de l’utilisateur','Le chemin du script exécuté à chaque ouverture de la console','La version de PowerShell','La liste des modules'],1,'On le crée avec New-Item -Path $PROFILE -ItemType File -Force.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Initiation à PowerShell · Cours 1</div>
+<h1>Présentation du langage PowerShell</h1>
+<p class="lead">PowerShell est à la fois un shell en ligne de commande et un langage de script, conçu pour administrer Windows, puis étendu à Linux, macOS et aux services cloud. Ce cours présente ses deux éditions, la construction de ses commandes (les cmdlets), et les outils pour trouver une commande et apprendre à l'utiliser. Il traite aussi de la protection contre les scripts indésirables, des modules et de la personnalisation de la console.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>distinguer Windows PowerShell 5.1 et PowerShell 7 ;</li>
+<li>lire et construire une cmdlet avec ses paramètres ;</li>
+<li>rechercher une commande avec <code>Get-Command</code> et lire son aide ;</li>
+<li>régler la stratégie d'exécution des scripts ;</li>
+<li>ajouter un module et personnaliser la console avec un profil.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="historique" data-toc="Historique et éditions">
+<h2>Historique et éditions</h2>
+<p>PowerShell 1.0 sort en 2006 pour Windows XP SP2, Vista et Windows Server 2003 SP1, avec 129 commandes. Chaque version apporte de nouvelles commandes, des modules et des améliorations de l'interpréteur. De nombreux éditeurs (VMware, Cisco, Veeam, Microsoft 365, Azure…) publient aussi des modules pour piloter leurs produits depuis PowerShell.</p>
+<p>Depuis 2016, PowerShell est <b>open source</b> et repose sur .NET (anciennement .NET Core). Deux éditions coexistent aujourd'hui :</p>
+<table class="stack"><thead><tr><th>Critère</th><th>Windows PowerShell 5.1</th><th>PowerShell 7</th></tr></thead><tbody>
+<tr><td data-l="Critère">Exécutable</td><td data-l="5.1"><code>powershell.exe</code></td><td data-l="7"><code>pwsh.exe</code> (<code>pwsh</code> sous Linux)</td></tr>
+<tr><td data-l="Critère">Installation</td><td data-l="5.1">intégré à Windows 10/11 et Windows Server 2016 à 2025</td><td data-l="7">à installer, s'installe à côté de 5.1</td></tr>
+<tr><td data-l="Critère">Évolution</td><td data-l="5.1">figée, correctifs de sécurité seulement</td><td data-l="7">nouvelles versions régulières, dont des versions LTS</td></tr>
+<tr><td data-l="Critère">Plateformes</td><td data-l="5.1">Windows uniquement</td><td data-l="7">Windows, Linux (Debian, Ubuntu, RHEL…), macOS</td></tr>
+<tr><td data-l="Critère">Moteur</td><td data-l="5.1">.NET Framework 4.x</td><td data-l="7">.NET moderne</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#installer PowerShell 7 sur Windows&#10;{PS C:\&gt;}winget install --id Microsoft.PowerShell --source winget&#10;#connaître la version du shell en cours&#10;{PS C:\&gt;}$PSVersionTable.PSVersion&#10;&gt;Major  Minor  Patch&#10;&gt;-----  -----  -----&#10;&gt;7      5      4"></div>
+<div class="box note"><b>Points d'attention avec PowerShell 7</b>Sous Linux, les commandes propres à Windows (WMI/CIM, services Windows, tâches planifiées, Active Directory) ne sont pas disponibles, et la casse des chemins compte. Sous Windows, la plupart des modules de 5.1 fonctionnent ; les rares incompatibles se chargent grâce à une couche de compatibilité. Le remoting est possible par WinRM et par SSH (cours 5).</div>
+<div class="box retiens"><b>Lequel utiliser ?</b>Les deux suffisent pour administrer un serveur Windows. Utilisez PowerShell 7 pour les nouveaux scripts et pour Linux. Gardez 5.1 pour les scripts existants et les rares modules qui l'exigent. Les exemples de ce module fonctionnent dans les deux éditions, sauf mention contraire.</div>
+</section>
+
+<section class="ch" id="cmdlets" data-toc="Les cmdlets">
+<h2>Les cmdlets</h2>
+<p>Les commandes PowerShell, appelées <b>cmdlets</b> (prononcer « commandlettes »), suivent toujours la forme <b>Verbe-Nom</b>. Le verbe indique l'action, le nom (au <b>singulier</b>) l'objet concerné : leur rôle se devine à la lecture.</p>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Anatomie d'une commande PowerShell">
+<defs><marker id="ar110" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="20" width="120" height="50" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-mono" x="80" y="51">Get</text>
+<rect class="s-box" x="150" y="20" width="150" height="50" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-mono" x="225" y="51">-LocalUser</text>
+<rect class="s-box" x="320" y="20" width="120" height="50" rx="8"/><text class="s-mono" x="380" y="51">-Name</text>
+<rect class="s-box" x="450" y="20" width="130" height="50" rx="8"/><text class="s-mono" x="515" y="51">user01</text>
+<text class="s-t" x="80" y="130">Verbe</text><text class="s-m" x="80" y="150">l'action</text>
+<text class="s-t" x="225" y="130">Nom</text><text class="s-m" x="225" y="150">l'objet, au singulier</text>
+<text class="s-t" x="380" y="130">Paramètre</text><text class="s-m" x="380" y="150">précédé d'un tiret</text>
+<text class="s-t" x="515" y="130">Argument</text><text class="s-m" x="515" y="150">la valeur</text>
+<text class="s-m" x="670" y="40">cmdlet complète :</text><text class="s-mono" x="670" y="60">Get-LocalUser</text></g>
+<path class="s-ln" d="M80 72L80 110" marker-end="url(#ar110)"/><path class="s-ln" d="M225 72L225 110" marker-end="url(#ar110)"/><path class="s-ln" d="M380 72L380 110" marker-end="url(#ar110)"/><path class="s-ln" d="M515 72L515 110" marker-end="url(#ar110)"/>
+</svg><figcaption><b>Figure 2.1</b> — Une cmdlet suivie d'un paramètre et de son argument.</figcaption></figure>
+<p>Exemples : <code>Get-ChildItem</code>, <code>Get-Process</code>, <code>Get-Service</code>, <code>Get-Volume</code>, <code>Get-SmbShare</code>. Les verbes sont normalisés (<code>Get</code>, <code>Set</code>, <code>New</code>, <code>Remove</code>, <code>Start</code>, <code>Stop</code>…), et <code>Get-Verb</code> les liste par groupe.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-LocalUser -Name user01&#10;&gt;Name   Enabled Description&#10;&gt;----   ------- -----------&#10;&gt;user01 True    Compte du service comptable&#10;{PS C:\&gt;}Get-LocalGroupMember -Group Administrateurs -Member user01&#10;{PS C:\&gt;}Set-LocalUser -Name user01 -Description &quot;Opérateur&quot;"></div>
+<ul>
+<li>Les paramètres commencent par un <b>tiret</b> ; la valeur qui suit est l'<b>argument</b>. Une valeur contenant des espaces se met entre guillemets.</li>
+<li>La <b>casse</b> n'a pas d'importance : <code>get-service</code> fonctionne.</li>
+<li>La touche <kbd>Tab</kbd> complète les noms de commandes, de paramètres et de chemins ; <kbd>Ctrl</kbd>+<kbd>Espace</kbd> affiche toutes les possibilités.</li>
+<li>Des <b>alias</b> raccourcissent les commandes courantes : <code>ls</code>, <code>dir</code> et <code>gci</code> pour <code>Get-ChildItem</code>, <code>cd</code> pour <code>Set-Location</code>. <code>Get-Alias</code> les liste.</li>
+</ul>
+<div class="box astuce"><b>Alias dans les scripts</b>Les alias font gagner du temps en ligne de commande. Dans un script, écrivez les noms complets : le code est plus lisible, et certains alias (<code>ls</code>, <code>curl</code>…) n'existent pas sous Linux avec PowerShell 7.</div>
+</section>
+
+<section class="ch" id="getcommand" data-toc="Trouver une commande">
+<h2>Trouver une commande</h2>
+<p><code>Get-Command</code> recherche les commandes disponibles. Le caractère <code>*</code> remplace n'importe quelle suite de caractères.</p>
+<div class="cb" data-sh="ps" data-code="#toutes les commandes relatives aux services&#10;{PS C:\&gt;}Get-Command -Name *-Service&#10;&gt;CommandType  Name             Version  Source&#10;&gt;-----------  ----             -------  ------&#10;&gt;Cmdlet       Get-Service      7.0.0.0  Microsoft.PowerShell.Management&#10;&gt;Cmdlet       New-Service      7.0.0.0  Microsoft.PowerShell.Management&#10;&gt;Cmdlet       Restart-Service  7.0.0.0  Microsoft.PowerShell.Management&#10;#par verbe, par nom&#10;{PS C:\&gt;}Get-Command -Verb Stop&#10;{PS C:\&gt;}Get-Command -Noun *User*&#10;#commandes d'un module, nombre total de commandes&#10;{PS C:\&gt;}Get-Command -Module Microsoft.PowerShell.LocalAccounts&#10;{PS C:\&gt;}(Get-Command).Count"></div>
+<p>La colonne <b>Source</b> indique le module d'origine de la commande. <code>Get-Command Get-LocalUser</code> montre ainsi qu'elle vient du module <code>Microsoft.PowerShell.LocalAccounts</code>.</p>
+</section>
+
+<section class="ch" id="gethelp" data-toc="Lire l'aide">
+<h2>Lire l'aide</h2>
+<p>Toute cmdlet a sa page d'aide, affichée par <code>Get-Help</code>.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Affiche</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>Get-Help Get-Service</code></td><td data-l="Affiche">le résumé : syntaxe, description</td></tr>
+<tr><td data-l="Commande"><code>Get-Help Get-Service -Examples</code></td><td data-l="Affiche">uniquement les exemples</td></tr>
+<tr><td data-l="Commande"><code>Get-Help Get-Service -Full</code></td><td data-l="Affiche">toutes les sections : paramètres détaillés, entrées, sorties, notes</td></tr>
+<tr><td data-l="Commande"><code>Get-Help Get-Service -Parameter Name</code></td><td data-l="Affiche">l'aide d'un seul paramètre</td></tr>
+<tr><td data-l="Commande"><code>Get-Help Get-Service -Online</code></td><td data-l="Affiche">la version web, la plus à jour, dans le navigateur</td></tr>
+<tr><td data-l="Commande"><code>Get-Help Get-Service -ShowWindow</code></td><td data-l="Affiche">une fenêtre avec champ de recherche (Windows PowerShell 5.1)</td></tr>
+<tr><td data-l="Commande"><code>Get-Help about_*</code></td><td data-l="Affiche">les rubriques sur le langage lui-même (<code>about_If</code>, <code>about_Variables</code>…)</td></tr>
+<tr><td data-l="Commande"><code>Get-Service -?</code></td><td data-l="Affiche">raccourci du résumé d'aide</td></tr>
+</tbody></table>
+<h3>Mettre à jour l'aide</h3>
+<p>Les fichiers d'aide ne sont pas installés complets avec Windows : sans mise à jour, l'aide se limite souvent à la syntaxe. <code>Update-Help</code>, dans une console <b>administrateur</b>, les télécharge.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Update-Help -UICulture en-US -ErrorAction SilentlyContinue&#10;#poste sans Internet : enregistrer l'aide sur un partage depuis une machine connectée…&#10;{PS C:\&gt;}Save-Help -DestinationPath \\srv-fic01\aide-ps -UICulture en-US&#10;#…puis la mettre à jour depuis ce partage&#10;{PS C:\&gt;}Update-Help -SourcePath \\srv-fic01\aide-ps -UICulture en-US"></div>
+<div class="box note"><b>Aide en français</b>Très peu de modules disposent de fichiers d'aide traduits : <code>-UICulture fr-FR</code> échoue pour la plupart. L'aide en anglais, ou l'aide en ligne qui existe en français sur le site de Microsoft, reste la référence. Certains modules n'ont aucune aide téléchargeable : les erreurs correspondantes sont sans gravité.</div>
+</section>
+
+<section class="ch" id="protection" data-toc="Stratégie d'exécution">
+<h2>Stratégie d'exécution</h2>
+<p>Pour limiter l'exécution de scripts malveillants, PowerShell applique une <b>stratégie d'exécution</b> (<i>execution policy</i>) aux fichiers <code>.ps1</code>.</p>
+<table class="stack"><thead><tr><th>Stratégie</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Stratégie"><code>Restricted</code></td><td data-l="Effet">aucun script, commandes interactives seulement (défaut des postes clients Windows)</td></tr>
+<tr><td data-l="Stratégie"><code>AllSigned</code></td><td data-l="Effet">uniquement les scripts signés par un éditeur approuvé</td></tr>
+<tr><td data-l="Stratégie"><code>RemoteSigned</code></td><td data-l="Effet">scripts locaux autorisés ; ceux téléchargés doivent être signés (défaut de Windows Server)</td></tr>
+<tr><td data-l="Stratégie"><code>Unrestricted</code></td><td data-l="Effet">tous les scripts, avec avertissement pour ceux téléchargés</td></tr>
+<tr><td data-l="Stratégie"><code>Bypass</code></td><td data-l="Effet">aucun contrôle ni avertissement (automatisation)</td></tr>
+<tr><td data-l="Stratégie"><code>Undefined</code> / <code>Default</code></td><td data-l="Effet">aucune stratégie définie à cette portée / retour à la valeur par défaut</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Get-ExecutionPolicy&#10;&gt;Restricted&#10;{PS C:\&gt;}Get-ExecutionPolicy -List&#10;#autoriser les scripts locaux pour l'utilisateur courant (pas besoin d'être administrateur)&#10;{PS C:\&gt;}Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser&#10;#débloquer un script téléchargé, après l'avoir relu&#10;{PS C:\&gt;}Unblock-File -Path .\inventaire.ps1"></div>
+<div class="box danger"><b>Ce n'est pas une protection absolue</b>La stratégie d'exécution évite de lancer un script par erreur, mais un utilisateur peut la contourner. Ne choisissez pas <code>Unrestricted</code> ou <code>Bypass</code> durablement sur un poste : préférez <code>RemoteSigned</code>, et lisez toujours un script avant de le débloquer. En entreprise, la stratégie se fixe par GPO.</div>
+</section>
+
+<section class="ch" id="modules" data-toc="Les modules">
+<h2>Les modules</h2>
+<p>Chaque cmdlet appartient à un <b>module</b> : un dossier contenant un fichier <code>.psm1</code> (le code) et souvent un manifeste <code>.psd1</code>. Les modules placés dans l'un des dossiers de <code>$env:PSModulePath</code> sont chargés <b>automatiquement</b> dès qu'on utilise l'une de leurs commandes.</p>
+<div class="cb" data-sh="ps" data-code="#modules chargés, modules disponibles sur le système&#10;{PS C:\&gt;}Get-Module&#10;{PS C:\&gt;}Get-Module -ListAvailable&#10;#dossiers de recherche des modules&#10;{PS C:\&gt;}$env:PSModulePath -split ';'&#10;&gt;C:\Users\admin\Documents\PowerShell\Modules&#10;&gt;C:\Program Files\PowerShell\Modules&#10;&gt;C:\Program Files\PowerShell\7\Modules&#10;&gt;C:\Program Files\WindowsPowerShell\Modules&#10;&gt;C:\Windows\system32\WindowsPowerShell\v1.0\Modules&#10;#charger explicitement un module copié à la main, puis lister ses commandes&#10;{PS C:\&gt;}Import-Module -Name ActiveDirectory&#10;{PS C:\&gt;}Get-Command -Module ActiveDirectory | Measure-Object"></div>
+<h3>Installer depuis la PowerShell Gallery</h3>
+<p>La <b>PowerShell Gallery</b> est le dépôt public de modules. On y cherche et installe un module en une commande.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}Find-Module -Name *Teams*&#10;{PS C:\&gt;}Install-Module -Name MicrosoftTeams -Scope CurrentUser&#10;{PS C:\&gt;}Update-Module -Name MicrosoftTeams&#10;#PowerShell 7 : nouvelle génération de ces commandes&#10;{PS C:\&gt;}Install-PSResource -Name MicrosoftTeams"></div>
+<div class="box note"><b>Fonctionnalités Windows</b>Certains modules ne viennent pas de la Gallery mais de Windows : le module <code>ActiveDirectory</code> s'installe avec les outils RSAT (<code>Add-WindowsCapability -Online -Name Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0</code> sur Windows 11, <code>Install-WindowsFeature RSAT-AD-PowerShell</code> sur un serveur).</div>
+</section>
+
+<section class="ch" id="console" data-toc="Personnaliser la console">
+<h2>Personnaliser la console</h2>
+<p>La police, la taille et les couleurs se règlent dans les paramètres du <b>Terminal Windows</b>, l'application qui héberge par défaut les consoles sous Windows 11 (ou par clic droit sur la barre de titre de l'ancienne console, puis <b>Propriétés</b>).</p>
+<h3>Le profil</h3>
+<p>Le <b>profil</b> est un script exécuté à chaque ouverture de la console : on y place des alias, des fonctions, un message d'accueil ou une invite personnalisée. Son chemin est dans <code>$PROFILE</code> ; chaque utilisateur et chaque édition de PowerShell a le sien.</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}$PROFILE&#10;&gt;C:\Users\admin\Documents\PowerShell\Microsoft.PowerShell_profile.ps1&#10;#créer le fichier s'il n'existe pas, puis l'éditer&#10;{PS C:\&gt;}if (-not (Test-Path $PROFILE)) { New-Item -Path $PROFILE -ItemType File -Force }&#10;{PS C:\&gt;}notepad $PROFILE"></div>
+<div class="cb" data-sh="ps" data-code="&gt;# Microsoft.PowerShell_profile.ps1&#10;&gt;Write-Host &quot;Bonjour $env:USERNAME, nous sommes le $(Get-Date -Format 'dddd dd MMMM HH:mm')&quot; -ForegroundColor Cyan&#10;&gt;Set-Alias -Name np -Value notepad&#10;&gt;# invite personnalisée : heure et dossier courant&#10;&gt;function prompt {&#10;&gt;    &quot;[$(Get-Date -Format HH:mm)] $(Get-Location)&gt; &quot;&#10;&gt;}"></div>
+<div class="box retiens"><b>Le profil est un script</b>La stratégie d'exécution s'applique aussi au profil : avec <code>Restricted</code>, il n'est pas chargé et un message d'erreur s'affiche à l'ouverture de la console.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>powershell · pwsh</code><p>Windows PowerShell 5.1, PowerShell 7</p></div><div><code>$PSVersionTable</code><p>version du shell</p></div><div><code>Verbe-Nom</code><p>forme des cmdlets</p></div><div><code>Get-Verb · Get-Alias</code><p>verbes, alias</p></div>
+<div><code>Get-Command -Name *-Service</code><p>trouver une commande</p></div><div><code>Get-Help cmd -Examples · -Full</code><p>lire l'aide</p></div><div><code>Update-Help · Save-Help</code><p>mettre à jour l'aide</p></div><div><code>Get-/Set-ExecutionPolicy</code><p>stratégie d'exécution</p></div>
+<div><code>RemoteSigned</code><p>réglage conseillé</p></div><div><code>Get-Module -ListAvailable</code><p>modules disponibles</p></div><div><code>Install-Module</code><p>module de la PowerShell Gallery</p></div><div><code>$PROFILE</code><p>script d'ouverture de la console</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les numéros de version et les chemins affichés varient selon le système et l'édition installée.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

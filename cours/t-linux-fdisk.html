@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partitionner et formater un disque avec fdisk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'t-linux-fdisk',module:'Tutoriel Linux',chapter:'Stockage',short:'fdisk, ext4 et XFS'}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Tutoriel Linux · Stockage</div>
+<h1>Partitionner et formater un disque avec fdisk</h1>
+<p class="lead">Sur un serveur Debian 13, un disque secondaire de 40 Gio est découpé en trois partitions principales, puis formatées : <code>PROFILS</code> et <code>DATA</code> en ext4, <code>LOGS</code> en XFS. Le montage n'est pas traité ici : il fait l'objet du tutoriel sur la migration de <code>/home</code>.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 20 min</span><span>Debian 13</span><span>Terminal root</span></div>
+<div class="obj"><b>Prérequis et résultat attendu</b><ul>
+<li>un accès root (ou <code>sudo</code>) sur le serveur <code>srv-deb01</code> ;</li>
+<li>un disque vide <code>/dev/sdb</code> de 40 Gio ;</li>
+<li>en fin de procédure : <code>sdb1</code> PROFILS (ext4, 15 Gio), <code>sdb2</code> DATA (ext4, 15 Gio), <code>sdb3</code> LOGS (XFS, le reste).</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principe" data-toc="Le plan de découpage">
+<h2>Le plan de découpage</h2>
+<p>Deux opérations distinctes : <b>partitionner</b> découpe le disque en zones, <b>formater</b> crée dans chaque zone un système de fichiers qui saura ranger fichiers et droits. On garde une table <b>MBR</b> (« dos » pour fdisk), suffisante pour un disque de 40 Gio et trois partitions.</p>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Disque sdb de 40 Gio : sdb1 PROFILS ext4 15 Gio, sdb2 DATA ext4 15 Gio, sdb3 LOGS XFS 10 Gio">
+<defs><marker id="ar156" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<text class="s-t" x="20" y="30">/dev/sdb · 40 Gio · table MBR</text>
+<rect class="s-box" x="20" y="44" width="270" height="70" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="155" y="72" text-anchor="middle">sdb1 · PROFILS</text><text class="s-m" x="155" y="96" text-anchor="middle">ext4 · 15 Gio</text>
+<rect class="s-box" x="300" y="44" width="270" height="70" rx="8"/><text class="s-t" x="435" y="72" text-anchor="middle">sdb2 · DATA</text><text class="s-m" x="435" y="96" text-anchor="middle">ext4 · 15 Gio</text>
+<rect class="s-box" x="580" y="44" width="160" height="70" rx="8"/><text class="s-t" x="660" y="72" text-anchor="middle">sdb3 · LOGS</text><text class="s-m" x="660" y="96" text-anchor="middle">XFS · ≈ 10 Gio</text>
+<text class="s-m" x="20" y="146">Partitionner : fdisk (n, p, w)</text><line class="s-ln" x1="255" y1="141" x2="320" y2="141" marker-end="url(#ar156)"/><text class="s-m" x="330" y="146">Formater : mkfs.ext4 -L, mkfs.xfs -L</text>
+</svg><figcaption><b>Figure 1</b> — Trois partitions principales, chacune avec son étiquette.</figcaption></figure>
+</section>
+
+<section class="ch" id="identifier" data-toc="Identifier le disque">
+<h2>Étape 1 — Identifier le bon disque</h2>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}lsblk&#10;&gt;NAME   MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS&#10;&gt;sda      8:0    0   20G  0 disk&#10;&gt;├─sda1   8:1    0  975M  0 part /boot&#10;&gt;├─sda2   8:2    0 17,1G  0 part /&#10;&gt;└─sda3   8:3    0  1,9G  0 part [SWAP]&#10;&gt;sdb      8:16   0   40G  0 disk"></div>
+<p><code>sdb</code> n'a aucune partition : c'est le disque ajouté. <code>fdisk -l /dev/sdb</code> donne le détail (taille exacte, nombre de secteurs, type de table).</p>
+<div class="box danger"><b>Attention au nom</b>Les lettres suivent l'ordre de détection. On relit toujours la taille avant d'agir : ici 40 Gio pour <code>sdb</code>, 20 Gio pour le disque système <code>sda</code>.</div>
+</section>
+
+<section class="ch" id="partitionner" data-toc="Créer les partitions">
+<h2>Étape 2 — Créer les trois partitions</h2>
+<p>fdisk est interactif : chaque lettre tapée est une commande. Pour un disque vierge, <code>o</code> crée d'abord une table MBR vide.</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}fdisk /dev/sdb&#10;&gt;Commande (m pour l'aide) : o&#10;&gt;Création d'une nouvelle étiquette pour disque de partitions DOS.&#10;&gt;Commande (m pour l'aide) : n&#10;&gt;Sélectionnez (p par défaut) : p&#10;&gt;Numéro de partition (1-4, 1 par défaut) : 1&#10;&gt;Premier secteur (2048-83886079, 2048 par défaut) :&#10;&gt;Dernier secteur, +/-secteurs ou +/-taille{K,M,G,T,P} (2048-83886079, 83886079 par défaut) : +15G&#10;&gt;Une nouvelle partition 1 de type « Linux » et de taille 15 GiB a été créée."></div>
+<p>On répète <code>n</code> pour les deux autres partitions :</p>
+<table class="stack"><thead><tr><th>Partition</th><th>Type</th><th>Premier secteur</th><th>Dernier secteur</th></tr></thead><tbody>
+<tr><td data-l="Partition"><b>sdb1</b></td><td data-l="Type"><code>p</code>, numéro 1</td><td data-l="Premier secteur">Entrée</td><td data-l="Dernier secteur"><code>+15G</code></td></tr>
+<tr><td data-l="Partition"><b>sdb2</b></td><td data-l="Type"><code>p</code>, numéro 2</td><td data-l="Premier secteur">Entrée</td><td data-l="Dernier secteur"><code>+15G</code></td></tr>
+<tr><td data-l="Partition"><b>sdb3</b></td><td data-l="Type"><code>p</code>, numéro 3</td><td data-l="Premier secteur">Entrée</td><td data-l="Dernier secteur">Entrée (tout le reste)</td></tr>
+</tbody></table>
+<div class="box note"><b>« Valeur hors limites » ?</b>Le dernier secteur est une <b>position</b> sur le disque. Taper <code>15G</code> sans signe désigne la position 15 Gio… qui peut tomber avant le premier secteur choisi. Le signe <code>+</code> indique une <b>taille</b> comptée à partir du premier secteur.</div>
+</section>
+
+<section class="ch" id="ecrire" data-toc="Contrôler et écrire">
+<h2>Étape 3 — Contrôler puis écrire la table</h2>
+<p>Tant qu'on n'a pas tapé <code>w</code>, rien n'est écrit : <code>p</code> affiche la table en mémoire, <code>q</code> abandonne tout.</p>
+<div class="cb" data-sh="bash" data-code="&gt;Commande (m pour l'aide) : p&#10;&gt;Périphérique Amorçage    Début      Fin Secteurs Taille Id Type&#10;&gt;/dev/sdb1                2048 31459327 31457280    15G 83 Linux&#10;&gt;/dev/sdb2            31459328 62916607 31457280    15G 83 Linux&#10;&gt;/dev/sdb3            62916608 83886079 20969472    10G 83 Linux&#10;&gt;Commande (m pour l'aide) : w&#10;&gt;La table de partitions a été altérée.&#10;&gt;Synchronisation des disques."></div>
+</section>
+
+<section class="ch" id="ext4" data-toc="Formater en ext4">
+<h2>Étape 4 — Formater PROFILS et DATA en ext4</h2>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}mkfs.ext4 -L PROFILS /dev/sdb1&#10;{root@srv-deb01:~#}mkfs.ext4 -L DATA /dev/sdb2"></div>
+<p><code>mkfs</code> (<i>make file system</i>) crée le système de fichiers ; <code>-L</code> lui donne une <b>étiquette</b>, plus parlante qu'un UUID et utilisable dans <code>/etc/fstab</code> (<code>LABEL=PROFILS</code>).</p>
+<div class="box danger"><b>mkfs efface</b>Formater détruit le contenu de la partition. On ne formate que des partitions neuves et non montées.</div>
+</section>
+
+<section class="ch" id="xfs" data-toc="Formater en XFS">
+<h2>Étape 5 — Installer les outils XFS et formater LOGS</h2>
+<p>Debian n'installe pas les utilitaires XFS par défaut : <code>mkfs.xfs</code> répond « commande introuvable ».</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}apt update&#10;{root@srv-deb01:~#}apt install xfsprogs&#10;{root@srv-deb01:~#}mkfs.xfs -L LOGS /dev/sdb3"></div>
+<div class="box astuce"><b>Pourquoi XFS pour des journaux ?</b>XFS encaisse bien les écritures continues et les gros fichiers. Il ne peut en revanche pas être <b>réduit</b> : on le dimensionne avec un peu de marge.</div>
+</section>
+
+<section class="ch" id="verifier" data-toc="Vérifier">
+<h2>Étape 6 — Vérifier le résultat</h2>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT /dev/sdb&#10;&gt;NAME   SIZE FSTYPE LABEL   MOUNTPOINT&#10;&gt;sdb     40G&#10;&gt;├─sdb1  15G ext4   PROFILS&#10;&gt;├─sdb2  15G ext4   DATA&#10;&gt;└─sdb3  10G xfs    LOGS"></div>
+<p>Les trois partitions portent le bon type et la bonne étiquette, et aucune n'est montée : le disque est prêt. <code>lsblk -f</code> ajoute les UUID.</p>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>lsblk · fdisk -l</code><p>repérer le disque</p></div><div><code>fdisk /dev/sdb</code><p>mode interactif</p></div><div><code>o · n · p</code><p>table MBR, nouvelle partition principale</p></div><div><code>+15G</code><p>une taille, pas une position</p></div>
+<div><code>p · w · q</code><p>voir, écrire, abandonner</p></div><div><code>mkfs.ext4 -L PROFILS</code><p>ext4 avec étiquette</p></div><div><code>apt install xfsprogs</code><p>outils XFS</p></div><div><code>lsblk -o …,FSTYPE,LABEL</code><p>vérifier</p></div>
+</div>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de machines, tailles et numéros de secteurs de ce tutoriel sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

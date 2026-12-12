@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les fonctions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m11-c08',module:'Scripting Bash',chapter:'Cours 8',short:'Déclarer et appeler une fonction, paramètres, variables locales, return, fichiers de fonctions',quiz:[
+['Quel est l’intérêt principal d’une fonction ?',['Accélérer le processeur','Regrouper des commandes réutilisables plusieurs fois dans le script','Remplacer les variables','Rendre le script exécutable'],1,'On écrit le code une fois et on l’appelle autant de fois que nécessaire.'],
+['Où doit se trouver l’appel d’une fonction ?',['Avant sa déclaration','Après sa déclaration','N’importe où','Dans un autre fichier obligatoirement'],1,'Bash lit le script de haut en bas : la fonction doit être connue au moment de l’appel.'],
+['Comment appelle-t-on la fonction func_infos ?',['func_infos()','call func_infos','func_infos','$func_infos'],2,'On l’appelle comme une commande, sans parenthèses.'],
+['Dans une fonction, que contient $1 ?',['Le premier paramètre du script','Le premier paramètre passé à la fonction','Le nom de la fonction','Rien'],1,'Les paramètres positionnels sont propres à chaque appel de fonction.'],
+['Une variable modifiée dans une fonction sans local est-elle modifiée dans le script ?',['Non','Oui, les variables sont globales par défaut','Seulement si elle est exportée','Seulement avec return'],1,'local limite la variable à la fonction.'],
+['Que fait return 1 dans une fonction ?',['Quitte le script avec le code 1','Termine la fonction avec le code de retour 1','Renvoie la chaîne « 1 »','Recommence la fonction'],1,'exit, au contraire, termine tout le script.'],
+['Comment récupérer dans une variable un texte produit par une fonction ?',['var=return func','var=$(func)','var=func','func > var'],1,'La fonction affiche le résultat avec echo ; $( ) le capture.'],
+['Quelle commande charge un fichier de fonctions dans le script ?',['source fichier ou . fichier','include fichier','import fichier','./fichier'],0,'./fichier l’exécuterait dans un shell enfant : les fonctions seraient perdues.'],
+['Le fichier de fonctions doit-il être exécutable ?',['Oui','Non, le droit de lecture suffit','Oui, avec le bit SUID','Seulement pour root'],1,'Il est lu par source, pas exécuté.'],
+['Quelle convention de nommage est conseillée pour les fonctions ?',['Majuscules','Minuscules avec un préfixe comme func_','Commencer par un chiffre','Le même nom qu’une commande système'],1,'On distingue ainsi d’un coup d’œil un appel de fonction d’une commande.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Scripting Bash · Cours 8</div>
+<h1>Les fonctions</h1>
+<p class="lead">Quand un script grandit, des blocs de commandes reviennent plusieurs fois : afficher un message d'erreur, vérifier un compte, journaliser une action. Une fonction regroupe ces commandes sous un nom, qu'on appelle comme une commande. Ce cours explique comment déclarer et appeler une fonction, lui passer des paramètres, gérer ses variables et son code de retour, puis ranger les fonctions dans un fichier réutilisable par plusieurs scripts.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>déclarer et appeler une fonction ;</li>
+<li>lui passer des paramètres ;</li>
+<li>limiter la portée d'une variable avec <code>local</code> ;</li>
+<li>renvoyer un code de retour ou un résultat ;</li>
+<li>externaliser des fonctions dans un fichier chargé par <code>source</code>.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principe" data-toc="Principe d'une fonction">
+<h2>Principe d'une fonction</h2>
+<div class="box def"><b>Fonction</b>Bloc de commandes nommé, déclaré une fois dans le script et exécuté chaque fois qu'on appelle son nom. Comme une commande, une fonction accepte des paramètres et renvoie un code de retour.</div>
+<p>Les fonctions apportent trois avantages :</p>
+<ul>
+<li><b>réutilisation</b> : le code n'est écrit qu'une fois, une correction s'applique partout ;</li>
+<li><b>lisibilité</b> : le corps du script se lit comme une suite d'étapes nommées ;</li>
+<li><b>mise au point</b> : chaque fonction se teste séparément.</li>
+</ul>
+<p>Leur mise en œuvre se fait en deux étapes : la <b>déclaration</b> de la fonction et de son contenu, puis son <b>appel</b>. Nommez vos fonctions en minuscules, avec un préfixe comme <code>func_</code> : on distingue ainsi un appel de fonction d'une commande du système.</p>
+</section>
+
+<section class="ch" id="declaration" data-toc="Déclarer et appeler">
+<h2>Déclarer et appeler</h2>
+<div class="cmp"><div><b>Syntaxe recommandée</b><p><code>nom_fonction() {</code><br>&nbsp;&nbsp;<code>ACTIONS</code><br><code>}</code></p></div><div><b>Syntaxe avec le mot-clé function</b><p><code>function nom_fonction {</code><br>&nbsp;&nbsp;<code>ACTIONS</code><br><code>}</code><br>propre à Bash, absente de <code>sh</code></p></div></div>
+<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;# Déclaration&#10;&gt;func_infos() {&#10;&gt;    echo &quot;Informations sur le système&quot;&#10;&gt;    grep PRETTY_NAME /etc/os-release&#10;&gt;    uname -r&#10;&gt;}&#10;&gt;# Appel, sans parenthèses, comme une commande&#10;&gt;func_infos&#10;{user01@srv-deb01:~$}./infos.sh&#10;&gt;Informations sur le système&#10;&gt;PRETTY_NAME=&quot;Debian GNU/Linux 13 (trixie)&quot;&#10;&gt;6.12.48+deb13-amd64"></div>
+<div class="box danger"><b>Déclarer avant d'appeler</b>Bash lit le script de haut en bas. Si l'appel précède la déclaration, il affiche <samp>func_infos : commande introuvable</samp>. On regroupe donc toutes les fonctions en tête du script, juste après les variables.</div>
+<div class="cb" data-sh="bash" data-code="#lister les fonctions définies dans le shell courant, afficher le code de l'une d'elles&#10;{user01@srv-deb01:~$}declare -F&#10;{user01@srv-deb01:~$}type func_infos&#10;#supprimer une fonction&#10;{user01@srv-deb01:~$}unset -f func_infos"></div>
+</section>
+
+<section class="ch" id="parametres" data-toc="Passer des paramètres">
+<h2>Passer des paramètres</h2>
+<p>Les arguments placés après le nom de la fonction lors de l'appel sont reçus dans <code>$1</code>, <code>$2</code>… <code>$#</code> et <code>"$@"</code>, exactement comme les paramètres d'un script. Ce sont ceux de l'<b>appel</b>, pas ceux du script ; <code>$0</code> reste le nom du script.</p>
+<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;func_accueil() {&#10;&gt;    echo &quot;Bonjour $1 $2&quot;&#10;&gt;    echo &quot;Bienvenue sur la machine $HOSTNAME&quot;&#10;&gt;}&#10;&gt;read -p &quot;Prénom et nom (ex. Marc Dubois) : &quot; prenom nom&#10;&gt;func_accueil &quot;$prenom&quot; &quot;$nom&quot;&#10;&gt;Prénom et nom (ex. Marc Dubois) : Sofia Durand&#10;&gt;Bonjour Sofia Durand&#10;&gt;Bienvenue sur la machine srv-deb01"></div>
+<p>Pour transmettre à une fonction tous les paramètres reçus par le script, on écrit <code>func_traiter "$@"</code>.</p>
+</section>
+
+<section class="ch" id="variables" data-toc="Variables et portée">
+<h2>Variables et portée</h2>
+<p>Par défaut, les variables <b>traversent</b> les fonctions : une variable du script est lisible dans la fonction, et une variable modifiée ou créée dans la fonction l'est aussi pour le reste du script.</p>
+<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;nbr=50&#10;&gt;func_majnbr() {&#10;&gt;    nbr=100&#10;&gt;}&#10;&gt;echo &quot;nbr avant la fonction : $nbr&quot;&#10;&gt;func_majnbr&#10;&gt;echo &quot;nbr après la fonction : $nbr&quot;&#10;&gt;nbr avant la fonction : 50&#10;&gt;nbr après la fonction : 100"></div>
+<p>Pour éviter qu'une fonction écrase une variable du script par mégarde, on déclare ses variables de travail avec <code>local</code> : elles n'existent que pendant l'exécution de la fonction.</p>
+<div class="cb" data-sh="bash" data-code="&gt;fic=&quot;rapport.txt&quot;&#10;&gt;func_compter() {&#10;&gt;    local fic=$1&#10;&gt;    local nb&#10;&gt;    nb=$(wc -l &lt; &quot;$fic&quot;)&#10;&gt;    echo &quot;$fic : $nb lignes&quot;&#10;&gt;}&#10;&gt;func_compter /etc/passwd&#10;&gt;echo &quot;$fic&quot;&#10;&gt;/etc/passwd : 34 lignes&#10;&gt;rapport.txt"></div>
+<div class="box retiens"><b>Bonne pratique</b>Toute variable qui ne sert qu'à l'intérieur d'une fonction se déclare avec <code>local</code>. Les variables globales sont réservées aux informations partagées par tout le script : chemins, couleurs, options.</div>
+</section>
+
+<section class="ch" id="retour" data-toc="Code de retour et résultat">
+<h2>Code de retour et résultat</h2>
+<p>Une fonction renvoie un code de retour, comme toute commande : celui de sa dernière commande, ou celui fixé par <code>return n</code> (0 à 255). On peut alors l'utiliser directement dans un <code>if</code> ou avec <code>&amp;&amp;</code> et <code>||</code>.</p>
+<div class="cb" data-sh="bash" data-code="&gt;func_compte_existe() {&#10;&gt;    id &quot;$1&quot; &amp;&gt;/dev/null || return 1&#10;&gt;    return 0&#10;&gt;}&#10;&gt;if func_compte_existe user01 ; then&#10;&gt;    echo &quot;user01 existe&quot;&#10;&gt;fi&#10;&gt;func_compte_existe invite || echo &quot;invite n'existe pas&quot;"></div>
+<div class="cmp"><div><b>return n</b><p>Termine la <b>fonction</b> ; le script reprend après l'appel. <code>$?</code> vaut <code>n</code>.</p></div><div><b>exit n</b><p>Termine <b>tout le script</b>, même appelé depuis une fonction.</p></div></div>
+<p><code>return</code> ne renvoie qu'un nombre. Pour qu'une fonction produise un <b>résultat</b> (texte, calcul), elle l'affiche avec <code>echo</code> et l'appelant le capture avec <code>$( )</code>.</p>
+<div class="cb" data-sh="bash" data-code="&gt;func_usage_disque() {&#10;&gt;    df --output=pcent &quot;$1&quot; | tail -n 1 | tr -dc '0-9'&#10;&gt;}&#10;&gt;usage=$(func_usage_disque /)&#10;&gt;(( usage &gt; 80 )) &amp;&amp; echo &quot;Attention : / rempli à $usage %&quot;"></div>
+<div class="box astuce"><b>Messages d'erreur</b>Dans une fonction qui renvoie un résultat par <code>echo</code>, écrivez les messages d'erreur sur la sortie d'erreur (<code>echo "Erreur" &gt;&amp;2</code>) : sinon ils seraient capturés avec le résultat.</div>
+</section>
+
+<section class="ch" id="fichier" data-toc="Fichier de fonctions">
+<h2>Fichier de fonctions</h2>
+<p>Les fonctions peuvent être déclarées dans un <b>fichier indépendant</b>, chargé par le script avec <code>source</code> ou <code>.</code> (point). Le contenu du fichier est alors interprété dans le shell du script, qui dispose de toutes ses fonctions.</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Chargement d'un fichier de fonctions par plusieurs scripts">
+<defs><marker id="ar109" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="45" width="240" height="110" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="140" y="72">fonctions.sh</text>
+<text class="s-mono" x="140" y="98">func_log()</text><text class="s-mono" x="140" y="118">func_compte_existe()</text><text class="s-m" x="140" y="140">lecture seule suffit</text>
+<rect class="s-box" x="490" y="15" width="250" height="70" rx="8"/><text class="s-t" x="615" y="42">creer-comptes.sh</text><text class="s-mono" x="615" y="66">source ./fonctions.sh</text>
+<rect class="s-box" x="490" y="115" width="250" height="70" rx="8"/><text class="s-t" x="615" y="142">sauvegarde.sh</text><text class="s-mono" x="615" y="166">. ./fonctions.sh</text>
+<text class="s-m" x="375" y="95">chargé par</text></g>
+<path class="s-ln" d="M260 85L488 50" marker-end="url(#ar109)"/><path class="s-ln" d="M260 115L488 150" marker-end="url(#ar109)"/>
+</svg><figcaption><b>Figure 8.1</b> — Un même fichier de fonctions sert à plusieurs scripts.</figcaption></figure>
+<div class="cb" data-sh="bash" data-code="&gt;# ~/scripts/fonctions.sh : fonctions communes&#10;&gt;func_accueil() {&#10;&gt;    echo &quot;Bonjour $1 $2&quot;&#10;&gt;    echo &quot;Bienvenue sur la machine $HOSTNAME&quot;&#10;&gt;}&#10;&gt;func_log() {&#10;&gt;    echo &quot;$(date '+%F %T') $*&quot; &gt;&gt; /var/log/outils/scripts.log&#10;&gt;}"></div>
+<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;# accueil.sh&#10;&gt;source ~/scripts/fonctions.sh&#10;&gt;read -p &quot;Prénom et nom : &quot; prenom nom&#10;&gt;func_accueil &quot;$prenom&quot; &quot;$nom&quot;&#10;&gt;func_log &quot;Connexion de $prenom $nom&quot;"></div>
+<table class="stack"><thead><tr><th>Avantage</th><th>Explication</th></tr></thead><tbody>
+<tr><td data-l="Avantage">Lisibilité</td><td data-l="Explication">le script principal ne contient que la logique générale</td></tr>
+<tr><td data-l="Avantage">Mise au point</td><td data-l="Explication">les fonctions se testent indépendamment (<code>source fonctions.sh</code> puis appel dans le terminal)</td></tr>
+<tr><td data-l="Avantage">Réutilisation</td><td data-l="Explication">plusieurs scripts partagent les mêmes fonctions</td></tr>
+</tbody></table>
+<div class="box note"><b>Pas besoin de chmod +x</b>Le fichier de fonctions est lu par <code>source</code>, pas exécuté : le droit de lecture suffit. À l'inverse, <code>./fonctions.sh</code> le lancerait dans un shell enfant et les fonctions disparaîtraient aussitôt.</div>
+<div class="box exemple"><b>Menu de sauvegarde des scripts</b>Le script principal affiche un menu et appelle des fonctions déclarées dans un fichier séparé.<div class="cb" data-sh="bash" data-code="&gt;# fonctions-sauv.sh&#10;&gt;func_sauvegarder() {&#10;&gt;    local f&#10;&gt;    for f in *.sh ; do&#10;&gt;        cp -p &quot;$f&quot; &quot;$f.save&quot;&#10;&gt;    done&#10;&gt;}&#10;&gt;func_supprimer() {&#10;&gt;    rm -f *.save&#10;&gt;}&#10;&gt;func_lister() {&#10;&gt;    local f&#10;&gt;    for f in *.sh ; do&#10;&gt;        if [[ -f $f.save ]] ; then&#10;&gt;            echo -e &quot;\033[1;32m$f\033[0m (sauvegardé)&quot;&#10;&gt;        else&#10;&gt;            echo -e &quot;\033[1;31m$f\033[0m (sans sauvegarde)&quot;&#10;&gt;        fi&#10;&gt;    done&#10;&gt;}"></div><div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;# sauv-scripts.sh&#10;&gt;. ./fonctions-sauv.sh&#10;&gt;while true ; do&#10;&gt;    echo &quot;S : sauvegarder   D : supprimer les sauvegardes&quot;&#10;&gt;    echo &quot;L : lister        Q : quitter&quot;&#10;&gt;    read -p &quot;Action [S/D/L/Q] : &quot; rep&#10;&gt;    case $rep in&#10;&gt;        [sS]) func_sauvegarder ;;&#10;&gt;        [dD]) func_supprimer ;;&#10;&gt;        [lL]) func_lister ;;&#10;&gt;        [qQ]) exit 0 ;;&#10;&gt;        *) echo -e &quot;\033[31mErreur de saisie\033[0m&quot; ;;&#10;&gt;    esac&#10;&gt;done"></div></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>func_nom() { … }</code><p>déclarer</p></div><div><code>func_nom arg1 arg2</code><p>appeler</p></div><div><code>$1 $2 $# "$@"</code><p>paramètres de l'appel</p></div><div><code>func "$@"</code><p>transmettre les paramètres du script</p></div>
+<div><code>local var</code><p>variable propre à la fonction</p></div><div><code>return n</code><p>quitter la fonction avec un code</p></div><div><code>exit n</code><p>quitter tout le script</p></div><div><code>res=$(func)</code><p>récupérer un résultat</p></div>
+<div><code>source f · . f</code><p>charger un fichier de fonctions</p></div><div><code>declare -F</code><p>lister les fonctions</p></div><div><code>unset -f func</code><p>supprimer une fonction</p></div><div><code>echo … &gt;&amp;2</code><p>erreurs hors du résultat</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Ce cours termine l'initiation au scripting Bash. Le module suivant aborde PowerShell.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

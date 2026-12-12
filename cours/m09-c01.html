@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Introduction aux services réseau Linux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m09-c01',module:'Services réseau Linux',chapter:'Cours 1',short:'Des besoins aux services, architecture de référence, gérer et observer un service',quiz:[
+['Que cherche finalement un utilisateur quand il utilise le système d’information ?',['Un serveur précis','Des services, quel que soit l’appareil ou le lieu','Une adresse IP','Un câble'],1,'Messagerie, fichiers, applications : les services sont le cœur du SI.'],
+['Pourquoi séparer le LAN des clients et le LAN des serveurs ?',['Pour économiser des adresses','Pour filtrer les flux entre les deux et limiter la propagation d’un incident','Parce que Linux l’impose','Pour le DHCP'],1,'Le routeur-pare-feu entre les deux contrôle qui accède à quoi.'],
+['Quel service permet aux postes d’obtenir automatiquement leur configuration IP ?',['DNS','DHCP','SSH','NAT'],1,'Sous Debian : isc-dhcp-server ou Kea.'],
+['Quel logiciel est le serveur DNS de référence sous Linux ?',['Apache','BIND (paquet bind9)','Samba','Postfix'],1,'D’autres existent : Unbound (résolveur), PowerDNS, Knot.'],
+['Quelle commande indique si un service est actif et démarré au boot ?',['service --list','systemctl status nom','ps nom','netstat nom'],1,'systemctl is-active et is-enabled donnent une réponse courte.'],
+['Quelle commande liste les ports en écoute et les processus associés ?',['ip a','ss -tulpn','ping','dig'],1,'t : TCP, u : UDP, l : en écoute, p : processus, n : numérique.'],
+['Après avoir modifié le fichier de configuration d’un service, que faut-il faire ?',['Rien','Le tester si un outil existe, puis le recharger ou le redémarrer','Redémarrer le serveur','Supprimer le service'],1,'Ex. : named-checkconf, sshd -t, puis systemctl reload.'],
+['Où consulter les journaux d’un service géré par systemd ?',['/etc/service.log','journalctl -u nom-du-service','dmesg uniquement','/var/www'],1,'On ajoute -f pour suivre en direct, -e pour aller à la fin.'],
+['Pourquoi les serveurs sont-ils installés sans environnement graphique ?',['C’est obligatoire','Moins de ressources, moins de paquets à mettre à jour, moins de failles','Pour aller plus vite à l’installation seulement','Pour le DHCP'],1,'Ils s’administrent en ligne de commande, souvent à distance par SSH.'],
+['Dans un laboratoire virtualisé, à quoi servent des réseaux virtuels distincts ?',['À rien','À isoler les réseaux logiques comme le feraient des switchs ou VLAN séparés','À accélérer les VM','À partager Internet'],1,'Chaque réseau virtuel joue le rôle d’un domaine de diffusion.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services réseau Linux · Cours 1</div>
+<h1>Introduction aux services réseau Linux</h1>
+<p class="lead">Les postes de travail d'une entreprise n'ont de valeur que par les services qu'ils atteignent : adressage automatique, résolution de noms, accès à Internet, administration à distance. Sous Linux, chacun de ces services est un logiciel libre que l'on installe et configure sur des serveurs Debian. Ce premier cours présente les services étudiés dans le module, l'architecture réseau qui sert de fil conducteur et les gestes communs à tous les services.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 45 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>relier les besoins des utilisateurs aux services d'infrastructure ;</li>
+<li>décrire une architecture réseau d'entreprise type ;</li>
+<li>citer les logiciels Linux qui rendent chaque service ;</li>
+<li>démarrer, recharger et observer un service avec systemd ;</li>
+<li>vérifier qu'un service écoute sur le réseau.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="besoins" data-toc="Des besoins aux services">
+<h2>Des besoins aux services</h2>
+<p>Les utilisateurs accèdent au système d'information depuis différents <b>appareils</b> (ordinateur, téléphone, tablette) et différents <b>lieux</b> (bureau, agence, domicile, déplacement). Ce qu'ils utilisent, au bout du compte, ce sont des <b>services</b>. Ces services sont gérés par l'équipe informatique de l'entreprise ou confiés à un prestataire.</p>
+<p>Derrière les services visibles (messagerie, fichiers, applications métier), des services d'<b>infrastructure</b> font fonctionner le réseau. Ce sont eux que ce module met en place sous Linux.</p>
+<table class="stack"><thead><tr><th>Service</th><th>Besoin couvert</th><th>Logiciel sous Debian</th><th>Cours</th></tr></thead><tbody>
+<tr><td data-l="Service">Adressage</td><td data-l="Besoin">configurer les interfaces des serveurs</td><td data-l="Logiciel"><code>ip</code>, ifupdown, NetworkManager</td><td data-l="Cours">2</td></tr>
+<tr><td data-l="Service">Routage et NAT</td><td data-l="Besoin">relier les réseaux, sortir sur Internet</td><td data-l="Logiciel">noyau Linux, nftables (ou un pfSense)</td><td data-l="Cours">3</td></tr>
+<tr><td data-l="Service">Administration à distance</td><td data-l="Besoin">gérer les serveurs sans écran ni clavier</td><td data-l="Logiciel">OpenSSH</td><td data-l="Cours">4</td></tr>
+<tr><td data-l="Service">DNS résolveur</td><td data-l="Besoin">résoudre les noms d'Internet pour les postes</td><td data-l="Logiciel">BIND (<code>bind9</code>), Unbound</td><td data-l="Cours">5</td></tr>
+<tr><td data-l="Service">DHCP</td><td data-l="Besoin">configurer automatiquement les postes</td><td data-l="Logiciel">isc-dhcp-server, Kea</td><td data-l="Cours">6</td></tr>
+<tr><td data-l="Service">DNS faisant autorité</td><td data-l="Besoin">nommer les machines de l'entreprise</td><td data-l="Logiciel">BIND</td><td data-l="Cours">7</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="architecture" data-toc="L'architecture de référence">
+<h2>L'architecture de référence</h2>
+<p>Tout le module s'appuie sur la même architecture, typique d'une PME : un réseau pour les postes, un réseau pour les serveurs, et un routeur-pare-feu qui les relie entre eux et à Internet.</p>
+<figure class="fig"><svg viewBox="0 0 760 300" role="img" aria-label="Architecture de référence">
+<defs><marker id="ar94" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box s-dash" x="20" y="20" width="220" height="110" rx="12"/><text class="s-t" x="130" y="46">LAN Clients</text><text class="s-m s-mono" x="130" y="66">172.18.10.0/24</text><text class="s-m" x="130" y="90">postes Debian, Windows</text><text class="s-m" x="130" y="110">adresses par DHCP</text>
+<rect class="s-box s-dash" x="20" y="170" width="220" height="110" rx="12"/><text class="s-t" x="130" y="196">LAN Serveurs</text><text class="s-m s-mono" x="130" y="216">192.168.10.0/24</text><text class="s-m" x="130" y="240">srv-deb01 : DNS, DHCP</text><text class="s-m" x="130" y="260">srv-deb02 : DNS secondaire</text>
+<rect class="s-box" x="320" y="110" width="150" height="80" rx="40" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="395" y="145">routeur</text><text class="s-m" x="395" y="163">pare-feu, NAT</text>
+<rect class="s-box s-dash" x="540" y="110" width="200" height="80" rx="12"/><text class="s-t" x="640" y="138">réseau de l'opérateur</text><text class="s-m s-mono" x="640" y="158">box 192.168.1.254</text><text class="s-m" x="640" y="176">puis Internet</text>
+<text class="s-m s-mono" x="280" y="90">.254</text><text class="s-m s-mono" x="280" y="225">.254</text>
+</g>
+<path class="s-ln" d="M240 80L330 130" marker-end="url(#ar94)"/><path class="s-ln" d="M240 220L330 172" marker-end="url(#ar94)"/><path class="s-ln" d="M470 150L538 150" marker-end="url(#ar94)"/>
+</svg><figcaption><b>Figure 2.1</b> — Deux réseaux internes reliés par un routeur-pare-feu, lui-même relié à l'accès Internet.</figcaption></figure>
+<ul>
+<li>Le <b>LAN Clients</b> reçoit ses adresses par DHCP et résout les noms avec le DNS interne.</li>
+<li>Le <b>LAN Serveurs</b> contient les serveurs, en adresses fixes et <b>sans interface graphique</b> : moins de ressources consommées, moins de paquets à maintenir, moins de failles possibles.</li>
+<li>Le <b>routeur</b> (une machine Debian avec plusieurs cartes, ou un pfSense) relie les réseaux, filtre et traduit les adresses vers Internet.</li>
+</ul>
+<div class="box note"><b>En virtualisation</b>Cette architecture se reproduit facilement avec un hyperviseur : chaque réseau devient un réseau virtuel isolé (VMnet, commutateur virtuel), qui joue le rôle d'un commutateur ou d'un VLAN séparé. Le réseau de l'opérateur correspond au réseau de la box, auquel la carte WAN du routeur est reliée en mode pont.</div>
+<div class="box astuce"><b>Adapter les adresses</b>Le réseau « opérateur » dépend de votre accès : celui de votre box est souvent <code>192.168.1.0/24</code>, avec la box en <code>.1</code> ou <code>.254</code>. Vérifiez qu'aucun réseau interne ne chevauche celui de la box.</div>
+</section>
+
+<section class="ch" id="services" data-toc="Gérer un service">
+<h2>Gérer un service avec systemd</h2>
+<p>Chaque service réseau est un <b>démon</b> (programme en arrière-plan) piloté par systemd. Les mêmes commandes servent pour tous : seuls les noms changent (<code>ssh</code>, <code>named</code>, <code>isc-dhcp-server</code>…).</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}apt install bind9&#10;{root@srv-deb01:~#}systemctl status named&#10;&gt;● named.service - BIND Domain Name Server&#10;&gt;     Loaded: loaded (/lib/systemd/system/named.service; enabled)&#10;&gt;     Active: active (running) since Thu 2026-12-10 09:14:02 CET&#10;#démarrer, arrêter, redémarrer&#10;{root@srv-deb01:~#}systemctl restart named&#10;#relire la configuration sans couper le service (si le démon le permet)&#10;{root@srv-deb01:~#}systemctl reload named&#10;#démarrage automatique au boot&#10;{root@srv-deb01:~#}systemctl enable --now named&#10;{root@srv-deb01:~#}systemctl is-enabled named&#10;&gt;enabled"></div>
+<table class="stack"><thead><tr><th>Action</th><th>Effet</th><th>Quand l'utiliser</th></tr></thead><tbody>
+<tr><td data-l="Action"><code>reload</code></td><td data-l="Effet">relit la configuration, sans couper les connexions</td><td data-l="Quand">après une modification, si le service le permet</td></tr>
+<tr><td data-l="Action"><code>restart</code></td><td data-l="Effet">arrête puis relance le démon</td><td data-l="Quand">changement important, ou service qui ne gère pas reload</td></tr>
+<tr><td data-l="Action"><code>enable</code> / <code>disable</code></td><td data-l="Effet">active ou désactive le démarrage au boot</td><td data-l="Quand">mise en service ou retrait</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Tester avant d'appliquer</b>La plupart des services fournissent un outil qui vérifie la configuration : <code>sshd -t</code>, <code>named-checkconf</code>, <code>named-checkzone</code>, <code>dhcpd -t</code>. Une erreur de syntaxe détectée avant le redémarrage évite de couper un service en production.</div>
+</section>
+
+<section class="ch" id="observer" data-toc="Observer un service">
+<h2>Observer un service</h2>
+<p>Un service peut être « actif » sans être joignable : il faut vérifier qu'il <b>écoute</b> sur le bon port et la bonne adresse, puis lire ses <b>journaux</b>.</p>
+<div class="cb" data-sh="bash" data-code="#ports en écoute : TCP, UDP, en écoute, processus, sans résolution de noms&#10;{root@srv-deb01:~#}ss -tulpn&#10;&gt;Netid State  Local Address:Port  Process&#10;&gt;udp   UNCONN 192.168.10.11:53     users:((&quot;named&quot;,pid=812))&#10;&gt;tcp   LISTEN 192.168.10.11:53     users:((&quot;named&quot;,pid=812))&#10;&gt;tcp   LISTEN 0.0.0.0:22           users:((&quot;sshd&quot;,pid=640))&#10;#journaux d'un service, en direct&#10;{root@srv-deb01:~#}journalctl -u named -f&#10;#seulement depuis le dernier démarrage, à partir de la fin&#10;{root@srv-deb01:~#}journalctl -u named -b -e&#10;#tester un port depuis une autre machine&#10;{user01@cli-deb01:~$}nc -zv 192.168.10.11 53"></div>
+<table class="stack"><thead><tr><th>Constat</th><th>Interprétation</th></tr></thead><tbody>
+<tr><td data-l="Constat">Écoute sur <code>127.0.0.1</code> seulement</td><td data-l="Interprétation">service limité à la machine elle-même : réglage d'écoute à revoir</td></tr>
+<tr><td data-l="Constat">Écoute sur <code>0.0.0.0</code> ou <code>[::]</code></td><td data-l="Interprétation">service joignable sur toutes les interfaces</td></tr>
+<tr><td data-l="Constat">Port en écoute, mais injoignable depuis un poste</td><td data-l="Interprétation">pare-feu de la machine ou du routeur, route manquante</td></tr>
+<tr><td data-l="Constat">Service en échec</td><td data-l="Interprétation">lire <code>journalctl -u</code> : erreur de syntaxe, port déjà utilisé, droits</td></tr>
+</tbody></table>
+<div class="box note"><b>Équivalent Windows</b>Sous Windows, <code>Get-Service</code> et <code>Restart-Service</code> jouent le rôle de <code>systemctl</code>, <code>Get-NetTCPConnection -State Listen</code> celui de <code>ss -tln</code>, et l'Observateur d'événements celui de <code>journalctl</code>.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>Besoins → services</code><p>le cœur du SI</p></div><div><code>LAN Clients · LAN Serveurs</code><p>réseaux séparés</p></div><div><code>Routeur-pare-feu</code><p>relie, filtre, traduit</p></div><div><code>Serveurs sans GUI</code><p>sobres et sûrs</p></div>
+<div><code>bind9 · isc-dhcp-server</code><p>DNS et DHCP</p></div><div><code>openssh-server</code><p>accès à distance</p></div><div><code>systemctl status</code><p>état d'un service</p></div><div><code>reload · restart</code><p>appliquer une configuration</p></div>
+<div><code>enable --now</code><p>démarrer et activer</p></div><div><code>named-checkconf · sshd -t</code><p>tester avant</p></div><div><code>ss -tulpn</code><p>ports en écoute</p></div><div><code>journalctl -u -f</code><p>journaux d'un service</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les commandes de ce module sont données pour Debian 12 ; elles fonctionnent à l'identique sur Debian 13.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

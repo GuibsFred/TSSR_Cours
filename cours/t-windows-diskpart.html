@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Créer une partition DATA avec DiskPart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'t-windows-diskpart',module:'Tutoriel Windows',chapter:'Stockage',short:'Partition NTFS avec DiskPart'}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Tutoriel Windows · Stockage</div>
+<h1>Créer une partition DATA avec DiskPart</h1>
+<p class="lead">Sur un poste Windows 11, un second disque de 40 Go vient d'être ajouté. On y crée une partition principale de 15 Go, formatée en NTFS, montée sur la lettre <code>D:</code> et nommée <code>DATA</code>, en laissant le reste du disque libre pour plus tard. Tout se fait en ligne de commande avec <code>diskpart</code>.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 15 min</span><span>Windows 11</span><span>Invite de commandes</span></div>
+<div class="obj"><b>Prérequis et résultat attendu</b><ul>
+<li>un compte administrateur sur le poste ;</li>
+<li>un disque secondaire vide (ici <b>Disque 1</b>, 40 Go) ;</li>
+<li>en fin de procédure : un volume <b>DATA</b>, NTFS, lettre <b>D:</b>, environ 15 Go, et 25 Go non alloués.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principe" data-toc="Le principe">
+<h2>Le principe</h2>
+<p><b>DiskPart</b> est l'outil de partitionnement en ligne de commande de Windows. Il fonctionne par <b>sélection</b> : on choisit un objet (disque, partition ou volume) avec <code>select</code>, puis chaque commande suivante s'applique à cet objet. DiskPart ne demande aucune confirmation : une erreur de sélection se paie immédiatement.</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Disque 1 de 40 Go : 15 Go pour la partition DATA en D:, 25 Go non alloués">
+<defs><marker id="ar155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<text class="s-t" x="20" y="30">Disque 0 · 32 Go · système</text>
+<rect class="s-box s-dash" x="20" y="42" width="720" height="34" rx="8"/><text class="s-m" x="380" y="64" text-anchor="middle">C: Windows · partitions EFI et récupération : on n'y touche pas</text>
+<text class="s-t" x="20" y="116">Disque 1 · 40 Go · secondaire</text>
+<rect class="s-box" x="20" y="128" width="270" height="50" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="155" y="150" text-anchor="middle">D: DATA</text><text class="s-m" x="155" y="168" text-anchor="middle">NTFS · 15 Go</text>
+<rect class="s-box s-dash" x="300" y="128" width="440" height="50" rx="8"/><text class="s-m" x="520" y="158" text-anchor="middle">Non alloué · ≈ 25 Go, gardé pour plus tard</text>
+</svg><figcaption><b>Figure 1</b> — L'état visé : seul le disque 1 est modifié.</figcaption></figure>
+<div class="box danger"><b>Une seule règle d'or</b>Toujours vérifier le disque sélectionné avec <code>detail disk</code> avant de créer, formater ou nettoyer quoi que ce soit.</div>
+</section>
+
+<section class="ch" id="identifier" data-toc="Identifier le disque">
+<h2>Étape 1 — Identifier le bon disque</h2>
+<p>Ouvrir l'invite de commandes <b>en administrateur</b> (menu Démarrer, taper <code>cmd</code>, puis « Exécuter en tant qu'administrateur »), lancer DiskPart et afficher les disques :</p>
+<div class="cb" data-sh="cmd" data-code="{C:\Windows\System32&gt;}diskpart&#10;{DISKPART&gt;}list disk&#10;&gt;  N° disque  Statut         Taille   Libre    Dyn  GPT&#10;&gt;  ---------  -------------  -------  -------  ---  ---&#10;&gt;  Disque 0    En ligne         32 G octets      0 octets        *&#10;&gt;  Disque 1    En ligne         40 G octets    40 G octets"></div>
+<p>Le disque 0 (32 Go, GPT) porte Windows. Le disque 1 (40 Go, entièrement libre) est celui qu'on vient d'ajouter.</p>
+<div class="box note"><b>Disque hors ligne ?</b>Un disque neuf peut apparaître « Hors ligne » ou « Non initialisé ». Après l'avoir sélectionné : <code>online disk</code>, puis <code>convert gpt</code> (ou <code>convert mbr</code>) pour l'initialiser.</div>
+</section>
+
+<section class="ch" id="selectionner" data-toc="Sélectionner">
+<h2>Étape 2 — Sélectionner et contrôler le disque</h2>
+<div class="cb" data-sh="cmd" data-code="{DISKPART&gt;}select disk 1&#10;&gt;Le disque 1 est maintenant le disque sélectionné.&#10;{DISKPART&gt;}detail disk&#10;&gt;VMware Virtual NVMe Disk&#10;&gt;Type     : NVMe&#10;&gt;Aucun volume."></div>
+<p>« Aucun volume » confirme qu'on est sur le disque vide. Si des volumes s'affichent alors qu'on attendait un disque neuf, on s'arrête et on vérifie.</p>
+</section>
+
+<section class="ch" id="creer" data-toc="Créer la partition">
+<h2>Étape 3 — Créer la partition principale de 15 Go</h2>
+<div class="cb" data-sh="cmd" data-code="{DISKPART&gt;}create partition primary size=15360&#10;&gt;DiskPart a réussi à créer la partition spécifiée."></div>
+<table class="stack"><thead><tr><th>Élément</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>create partition primary</code></td><td data-l="Rôle">crée une partition principale sur le disque sélectionné ; elle devient la partition sélectionnée</td></tr>
+<tr><td data-l="Élément"><code>size=15360</code></td><td data-l="Rôle">taille en <b>Mio</b> : 15 × 1024 = 15 360. Sans <code>size</code>, la partition occupe tout l'espace libre</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="formater" data-toc="Lettre et NTFS">
+<h2>Étape 4 — Formater en NTFS et attribuer D:</h2>
+<div class="cb" data-sh="cmd" data-code="{DISKPART&gt;}format fs=ntfs quick label=&quot;DATA&quot;&#10;&gt;  100 pour cent effectués&#10;&gt;DiskPart a formaté le volume.&#10;{DISKPART&gt;}assign letter=D&#10;&gt;DiskPart a correctement assigné la lettre de lecteur ou le point de montage."></div>
+<table class="stack"><thead><tr><th>Élément</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>fs=ntfs</code></td><td data-l="Rôle">système de fichiers NTFS (droits, quotas, compression) ; <code>exfat</code> ou <code>fat32</code> pour un support amovible</td></tr>
+<tr><td data-l="Élément"><code>quick</code></td><td data-l="Rôle">formatage rapide, sans relecture de chaque secteur</td></tr>
+<tr><td data-l="Élément"><code>label="DATA"</code></td><td data-l="Rôle">nom du volume affiché dans l'Explorateur</td></tr>
+<tr><td data-l="Élément"><code>assign letter=D</code></td><td data-l="Rôle">monte le volume sur la lettre D:</td></tr>
+</tbody></table>
+<div class="box astuce"><b>D: est déjà prise par le lecteur DVD</b>Repérer le numéro du DVD avec <code>list volume</code>, puis <code>select volume 0</code> et <code>assign letter=E</code> : D: est libérée. Revenir ensuite sur la nouvelle partition avec <code>select volume &lt;n°&gt;</code>.</div>
+</section>
+
+<section class="ch" id="verifier" data-toc="Vérifier">
+<h2>Étape 5 — Vérifier le résultat</h2>
+<div class="cb" data-sh="cmd" data-code="{DISKPART&gt;}list volume&#10;&gt;  N° volume   Ltr  Nom          Fs     Type        Taille   Statut     Info&#10;&gt;  ----------  ---  -----------  -----  ----------  -------  ---------  --------&#10;&gt;  Volume 0     E                       DVD-ROM         0 o  Aucun média&#10;&gt;  Volume 1     C                NTFS   Partition     31 G   Sain       Démarrage&#10;&gt;  Volume 2                      FAT32  Partition    100 M   Sain       Système&#10;&gt;* Volume 3     D   DATA         NTFS   Partition     15 G   Sain&#10;{DISKPART&gt;}exit"></div>
+<p>Le volume <b>DATA</b> apparaît en NTFS, sur D:, avec environ 15 Go. Dans <b>Gestion des disques</b> (<code>diskmgmt.msc</code>), le disque 1 montre la partition DATA suivie de 25 Go non alloués.</p>
+<p>La même opération en PowerShell, pour un script :</p>
+<div class="cb" data-sh="ps" data-code="{PS C:\&gt;}New-Partition -DiskNumber 1 -Size 15GB -DriveLetter D | Format-Volume -FileSystem NTFS -NewFileSystemLabel DATA"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>list disk</code><p>repérer les disques</p></div><div><code>select disk 1</code><p>choisir la cible</p></div><div><code>detail disk</code><p>contrôler avant d'écrire</p></div><div><code>create partition primary size=15360</code><p>15 Go en Mio</p></div>
+<div><code>format fs=ntfs quick label="DATA"</code><p>formater et nommer</p></div><div><code>assign letter=D</code><p>monter sur D:</p></div><div><code>list volume</code><p>vérifier</p></div><div><code>exit</code><p>quitter DiskPart</p></div>
+</div>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les tailles de disques, numéros de volumes et noms de ce tutoriel sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

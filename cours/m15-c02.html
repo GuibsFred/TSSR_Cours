@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Types de sauvegarde</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m15-c02',module:'Sauvegarde et restauration',chapter:'Cours 2',short:'Sauvegarde à chaud et à froid, VSS, bit d’archive et dates, sauvegardes complète, différentielle et incrémentielle, synthétique, rotation GFS, bases de données, Sauvegarde Windows Server (wbadmin), méthodes de restauration et bare metal',quiz:[
+['Qu’est-ce qu’une sauvegarde à chaud ?',['Une sauvegarde faite en été','Une sauvegarde réalisée pendant que les données restent utilisées','Une sauvegarde chiffrée','Une sauvegarde sur bande'],1,'Elle demande un mécanisme d’instantané, comme VSS sous Windows, pour obtenir une copie cohérente.'],
+['À quoi sert le service VSS de Windows ?',['À chiffrer les disques','À figer un instantané cohérent d’un volume pour le sauvegarder sans arrêter les applications','À dupliquer les DNS','À compresser les fichiers'],1,'Les « writers » VSS de SQL Server, Exchange ou AD vident leurs écritures avant l’instantané.'],
+['Quand Windows met-il le bit d’archive d’un fichier à 1 ?',['Quand le fichier est sauvegardé','Quand le fichier est créé ou modifié','Quand le fichier est compressé','Jamais automatiquement'],1,'Le logiciel de sauvegarde le remet à 0 selon le type de sauvegarde.'],
+['Que sauvegarde une sauvegarde différentielle ?',['Les modifications depuis la sauvegarde précédente, quelle qu’elle soit','Les modifications depuis la dernière sauvegarde complète','Tous les fichiers','Uniquement les fichiers système'],1,'Elle ne remet pas le bit d’archive à 0 : elle grossit de jour en jour jusqu’à la complète suivante.'],
+['Que sauvegarde une sauvegarde incrémentielle ?',['Les modifications depuis la dernière sauvegarde, complète ou incrémentielle','Les modifications depuis la dernière complète','Tous les fichiers','Les fichiers cachés'],0,'Elle remet le bit d’archive à 0 après la copie.'],
+['Avec une complète le lundi et des incrémentielles du mardi au vendredi, que faut-il pour restaurer l’état du vendredi ?',['La seule sauvegarde du vendredi','La complète du lundi et celle du vendredi','La complète du lundi et toutes les incrémentielles du mardi au vendredi','Toutes les sauvegardes du mois'],2,'Si une seule incrémentielle de la chaîne est illisible, les suivantes sont inutilisables.'],
+['Avec une complète le lundi et des différentielles ensuite, que faut-il pour restaurer l’état du vendredi ?',['La complète du lundi et la différentielle du vendredi','Toutes les différentielles','La seule différentielle du vendredi','La complète seulement'],0,'Deux jeux suffisent : c’est l’atout de la différentielle.'],
+['Quel type de sauvegarde occupe le moins de place et se termine le plus vite ?',['Complète','Différentielle','Incrémentielle','Miroir'],2,'Mais sa restauration est la plus longue.'],
+['Qu’est-ce qu’une sauvegarde complète synthétique ?',['Une complète fabriquée sur le serveur de sauvegarde à partir de la dernière complète et des incrémentielles, sans relire la production','Une sauvegarde de test','Une sauvegarde sans données','Une copie d’une bande'],0,'Elle évite de relire tout le serveur source chaque semaine.'],
+['Dans une rotation Grand-père/Père/Fils sur 5 jours, que représente le Père ?',['La sauvegarde quotidienne','La sauvegarde hebdomadaire','La sauvegarde mensuelle','La sauvegarde annuelle'],1,'Fils : quotidienne. Grand-père : mensuelle.'],
+['Combien de supports faut-il environ pour une rotation GFS de 5 jours sur un an ?',['7','12','21','52'],2,'4 quotidiens + 5 hebdomadaires + 12 mensuels.'],
+['Comment sauvegarder correctement une base MySQL en fonctionnement ?',['Copier les fichiers de la base avec l’explorateur','Utiliser l’outil de l’éditeur, par exemple mysqldump, ou un agent applicatif','Arrêter Windows','Compresser le dossier data'],1,'Une copie brute des fichiers d’une base ouverte est souvent incohérente.'],
+['Qu’est-ce qu’une restauration bare metal ?',['La restauration d’un fichier','La reconstruction complète d’un serveur, système compris, sur un disque ou un matériel vierge','Une restauration dans le cloud','La restauration d’une base de données'],1,'On démarre sur un média de récupération, puis on restaure l’image.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Sauvegarde et restauration · Cours 2</div>
+<h1>Types de sauvegarde</h1>
+<p class="lead">Tout sauvegarder chaque nuit est simple mais coûte cher en temps et en stockage. Ce cours présente les différentes méthodes de sauvegarde, leur fonctionnement, leurs avantages et leurs limites. Il explique aussi comment les combiner dans une rotation et comment sauvegarder les bases de données et les serveurs complets. Il se termine par les méthodes de restauration, la seule étape qui compte vraiment.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 55 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>distinguer sauvegarde à chaud et à froid et expliquer le rôle de VSS ;</li>
+<li>expliquer le bit d'archive et le fonctionnement des sauvegardes complète, différentielle et incrémentielle ;</li>
+<li>construire une rotation Grand-père/Père/Fils ;</li>
+<li>sauvegarder une base de données et un serveur Windows ;</li>
+<li>choisir une méthode de restauration.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="chaud" data-toc="À chaud ou à froid">
+<h2>À chaud ou à froid</h2>
+<p>Pendant la sauvegarde, les données restent-elles accessibles aux utilisateurs ? La réponse détermine la méthode.</p>
+<div class="cmp">
+<div><h4>Sauvegarde à froid</h4><p>Le service ou la machine est <b>arrêté</b> pendant la copie : personne ne modifie les données.</p><ul><li>+ mise en œuvre simple</li><li>+ copie parfaitement cohérente, facile à restaurer</li><li>− interruption de service pendant toute la sauvegarde</li></ul></div>
+<div><h4>Sauvegarde à chaud</h4><p>Les données sont copiées <b>pendant qu'elles sont utilisées</b>.</p><ul><li>+ aucune interruption, données toujours accessibles</li><li>− mise en œuvre plus complexe</li><li>− risque de copie incohérente sans mécanisme adapté (un fichier modifié pendant sa lecture)</li></ul></div>
+</div>
+<h3>VSS : la sauvegarde à chaud sous Windows</h3>
+<p>Le <b>service de cliché instantané des volumes</b> (VSS, Volume Shadow Copy Service) résout le problème de cohérence. À la demande du logiciel de sauvegarde, il fige en une fraction de seconde un <b>instantané</b> du volume. La sauvegarde lit cet instantané pendant que les utilisateurs continuent de travailler sur le volume réel.</p>
+<ol class="steps">
+<li>Le logiciel de sauvegarde (le <b>demandeur</b>) demande un instantané.</li>
+<li>Les applications compatibles (les <b>writers</b> : SQL Server, Exchange, Active Directory, Hyper-V) terminent leurs transactions et vident leurs écritures sur le disque.</li>
+<li>Le <b>fournisseur</b> VSS crée l'instantané ; les applications reprennent aussitôt.</li>
+<li>La sauvegarde copie l'instantané, puis celui-ci est supprimé.</li>
+</ol>
+<div class="cb" data-sh="cmd" data-code="#applications compatibles VSS et leur état (invite de commandes en administrateur)&#10;{C:\&gt;}vssadmin list writers&#10;#instantanés existants et espace qui leur est réservé&#10;{C:\&gt;}vssadmin list shadows&#10;{C:\&gt;}vssadmin list shadowstorage"></div>
+<div class="box note"><b>Linux et machines virtuelles</b>Sous Linux, le même rôle est joué par les instantanés LVM, ZFS ou Btrfs. Pour une VM, l'hyperviseur prend un snapshot ; les outils invités (VMware Tools, services d'intégration Hyper-V) déclenchent VSS dans la VM pour qu'elle soit cohérente.</div>
+</section>
+
+<section class="ch" id="archive" data-toc="Repérer les fichiers modifiés">
+<h2>Repérer les fichiers modifiés</h2>
+<p>Pour ne copier que ce qui a changé, le logiciel doit savoir quels fichiers ont été modifiés depuis la dernière sauvegarde. Deux méthodes existent.</p>
+<h3>Le bit d'archive (Windows)</h3>
+<p>Chaque fichier NTFS possède un attribut <b>A</b> (archive) :</p>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Cycle du bit d'archive">
+<defs><marker id="ar133" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="50" width="190" height="70" rx="10"/><text class="s-t" x="115" y="80">fichier sauvegardé</text><text class="s-mono" x="115" y="102">archive = 0</text>
+<rect class="s-box" x="285" y="50" width="190" height="70" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="80">fichier modifié</text><text class="s-mono" x="380" y="102">archive = 1</text>
+<rect class="s-box" x="550" y="50" width="190" height="70" rx="10"/><text class="s-t" x="645" y="80">sauvegarde</text><text class="s-m" x="645" y="102">le fichier est copié</text>
+<text class="s-m" x="247" y="40">création ou</text><text class="s-m" x="247" y="54">modification</text><text class="s-m" x="512" y="40">lecture de</text><text class="s-m" x="512" y="54">l'attribut</text>
+<text class="s-m" x="380" y="160">complète et incrémentielle remettent à 0 · différentielle laisse à 1</text></g>
+<path class="s-ln" d="M210 85L283 85" marker-end="url(#ar133)"/><path class="s-ln" d="M475 85L548 85" marker-end="url(#ar133)"/>
+<path class="s-ln s-dash" d="M645 120L645 140L115 140L115 122" marker-end="url(#ar133)"/>
+</svg><figcaption><b>Figure 2.1</b> — Windows met le bit d'archive à 1 à chaque création ou modification ; c'est le logiciel de sauvegarde qui le remet à 0, ou non, selon le type de sauvegarde.</figcaption></figure>
+<div class="cb" data-sh="cmd" data-code="#afficher les attributs (A = archive, H = caché, S = système, R = lecture seule)&#10;{C:\&gt;}attrib D:\Partages\Compta\*.*&#10;#lister seulement les fichiers ayant le bit d'archive, donc modifiés depuis la dernière sauvegarde&#10;{C:\&gt;}dir D:\Partages\Compta /a:a /s&#10;#mettre ou retirer l'attribut à la main, récursivement&#10;{C:\&gt;}attrib +a D:\Partages\Compta\*.* /s&#10;{C:\&gt;}attrib -a D:\Partages\Compta\*.* /s"></div>
+<div class="cb" data-sh="ps" data-code="#même contrôle en PowerShell : fichiers marqués Archive&#10;{PS C:\&gt;}Get-ChildItem D:\Partages\Compta -Recurse -File -Attributes Archive | Select-Object FullName, LastWriteTime"></div>
+<h3>La date de modification</h3>
+<p>Méthode plus simple, utilisée sous Unix et Linux (qui n'ont pas de bit d'archive) et par la plupart des logiciels modernes : on compare la date de modification du fichier à la date de la dernière sauvegarde. Les sauvegardes d'images de VM vont plus loin : l'hyperviseur suit les <b>blocs</b> modifiés (Changed Block Tracking chez VMware, Resilient Change Tracking chez Hyper-V), ce qui évite de parcourir tous les fichiers.</p>
+</section>
+
+<section class="ch" id="types" data-toc="Complète, différentielle, incrémentielle">
+<h2>Complète, différentielle, incrémentielle</h2>
+<figure class="fig"><svg viewBox="0 0 760 250" role="img" aria-label="Volume sauvegardé chaque jour selon le type">
+<g text-anchor="middle">
+<text class="s-m" x="215" y="22">lun</text><text class="s-m" x="325" y="22">mar</text><text class="s-m" x="435" y="22">mer</text><text class="s-m" x="545" y="22">jeu</text><text class="s-m" x="655" y="22">ven</text>
+<text class="s-t" x="75" y="72">Complète</text><text class="s-t" x="75" y="147">Différentielle</text><text class="s-t" x="75" y="222">Incrémentielle</text></g>
+<g>
+<rect class="s-box" x="170" y="40" width="90" height="50" rx="5" style="stroke:var(--ac);stroke-width:2"/><rect class="s-box" x="280" y="40" width="90" height="50" rx="5" style="stroke:var(--ac);stroke-width:2"/><rect class="s-box" x="390" y="40" width="90" height="50" rx="5" style="stroke:var(--ac);stroke-width:2"/><rect class="s-box" x="500" y="40" width="90" height="50" rx="5" style="stroke:var(--ac);stroke-width:2"/><rect class="s-box" x="610" y="40" width="90" height="50" rx="5" style="stroke:var(--ac);stroke-width:2"/>
+<rect class="s-box" x="170" y="115" width="90" height="50" rx="5" style="stroke:var(--ac);stroke-width:2"/><rect class="s-box" x="280" y="153" width="90" height="12" rx="3"/><rect class="s-box" x="390" y="143" width="90" height="22" rx="3"/><rect class="s-box" x="500" y="133" width="90" height="32" rx="3"/><rect class="s-box" x="610" y="123" width="90" height="42" rx="3"/>
+<rect class="s-box" x="170" y="190" width="90" height="50" rx="5" style="stroke:var(--ac);stroke-width:2"/><rect class="s-box" x="280" y="228" width="90" height="12" rx="3"/><rect class="s-box" x="390" y="228" width="90" height="12" rx="3"/><rect class="s-box" x="500" y="228" width="90" height="12" rx="3"/><rect class="s-box" x="610" y="228" width="90" height="12" rx="3"/>
+</g>
+</svg><figcaption><b>Figure 2.2</b> — Volume copié chaque jour : la différentielle grossit jusqu'à la complète suivante, l'incrémentielle reste petite.</figcaption></figure>
+
+<h3>La sauvegarde complète</h3>
+<p>Elle copie <b>tous</b> les fichiers, modifiés ou non, sans tenir compte du bit d'archive, puis remet ce bit à 0. C'est la <b>base</b> de toute stratégie : différentielles et incrémentielles s'appuient sur elle.</p>
+<div class="cmp">
+<div><h4>Avantages</h4><ul><li>restauration la plus simple et la plus rapide : un seul jeu</li><li>la plus fiable</li><li>chaque sauvegarde est indépendante : on supprime les anciennes sans risque</li></ul></div>
+<div><h4>Inconvénients</h4><ul><li>la plus longue</li><li>très gourmande en stockage : chaque complète occupe le volume total</li><li>les fichiers inchangés sont copiés encore et encore</li></ul></div>
+</div>
+
+<h3>La sauvegarde différentielle</h3>
+<p>Aussi appelée <b>cumulative</b>. Elle copie tout ce qui a été créé ou modifié <b>depuis la dernière sauvegarde complète</b> (la « base différentielle »). Elle prend les fichiers dont le bit d'archive vaut 1 mais <b>ne le remet pas à 0</b> : le mardi, elle copie les changements du mardi ; le mercredi, ceux du mardi et du mercredi ; le vendredi, tous ceux de la semaine.</p>
+<div class="cmp">
+<div><h4>Avantages</h4><ul><li>restauration simple et rapide : la complète + la dernière différentielle</li><li>temps de sauvegarde modéré</li><li>plus fiable qu'une chaîne d'incrémentielles</li></ul></div>
+<div><h4>Inconvénients</h4><ul><li>plus longue et plus volumineuse qu'une incrémentielle, de plus en plus au fil des jours</li><li>sur un support unique réécrit chaque jour, aucun historique des versions intermédiaires</li></ul></div>
+</div>
+
+<h3>La sauvegarde incrémentielle</h3>
+<p>Elle copie ce qui a changé <b>depuis la dernière sauvegarde, quelle qu'elle soit</b> (complète ou incrémentielle), puis <b>remet le bit d'archive à 0</b>. Chaque jour ne contient que les changements du jour.</p>
+<div class="cmp">
+<div><h4>Avantages</h4><ul><li>le moins d'espace de stockage</li><li>la sauvegarde la plus rapide</li><li>la plus faible consommation de bande passante (sites distants, cloud)</li></ul></div>
+<div><h4>Inconvénients</h4><ul><li>restauration la plus longue : la complète, puis chaque incrémentielle dans l'ordre</li><li>fragilité : si un maillon de la chaîne est illisible, les suivants sont inutilisables</li></ul></div>
+</div>
+
+<h3>Comparaison</h3>
+<table class="stack"><thead><tr><th>Méthode</th><th>Données copiées</th><th>Sauvegarde</th><th>Restauration</th><th>Espace</th><th>Pour restaurer vendredi</th></tr></thead><tbody>
+<tr><td data-l="Méthode"><b>Complète</b></td><td data-l="Données">toutes</td><td data-l="Sauvegarde">lente</td><td data-l="Restauration">rapide</td><td data-l="Espace">élevé</td><td data-l="Pour vendredi">la complète de vendredi</td></tr>
+<tr><td data-l="Méthode"><b>Différentielle</b></td><td data-l="Données">modifiées depuis la dernière complète</td><td data-l="Sauvegarde">modérée, croissante</td><td data-l="Restauration">rapide</td><td data-l="Espace">modéré</td><td data-l="Pour vendredi">complète du lundi + différentielle du vendredi</td></tr>
+<tr><td data-l="Méthode"><b>Incrémentielle</b></td><td data-l="Données">modifiées depuis la dernière sauvegarde</td><td data-l="Sauvegarde">rapide</td><td data-l="Restauration">la plus longue</td><td data-l="Espace">le plus faible</td><td data-l="Pour vendredi">complète du lundi + incrémentielles du mardi au vendredi</td></tr>
+</tbody></table>
+<p>La copie en ligne de commande illustre bien la différence : <code>robocopy</code> et <code>xcopy</code> savent ne prendre que les fichiers marqués archive, en remettant le bit à 0 (incrémentielle) ou non (différentielle).</p>
+<div class="cb" data-sh="cmd" data-code="#complète : tout copier (miroir), journal dans un fichier&#10;{C:\&gt;}robocopy D:\Partages\Compta \\srv-nas01\Sauvegardes\Compta\complet /MIR /R:1 /W:5 /LOG:C:\Logs\complet.log&#10;#différentielle : fichiers marqués archive, bit laissé à 1 (/A)&#10;{C:\&gt;}robocopy D:\Partages\Compta \\srv-nas01\Sauvegardes\Compta\diff-mardi /S /A&#10;#incrémentielle : fichiers marqués archive, bit remis à 0 (/M)&#10;{C:\&gt;}robocopy D:\Partages\Compta \\srv-nas01\Sauvegardes\Compta\incr-mardi /S /M&#10;#xcopy fait de même : /A (laisse le bit) ou /M (le remet à 0)&#10;{C:\&gt;}xcopy D:\Partages\Compta \\srv-nas01\Sauvegardes\Compta\incr /S /M /I /Y"></div>
+<div class="cb" data-sh="bash" data-code="#sous Linux : complète puis incrémentielles avec tar et un fichier d'état&#10;{$}sudo tar --listed-incremental=/var/backups/etat.snar -czf /mnt/sauv/complet-$(date +%F).tar.gz /srv/partages&#10;{$}sudo tar --listed-incremental=/var/backups/etat.snar -czf /mnt/sauv/incr-$(date +%F).tar.gz /srv/partages&#10;#rsync : copie incrémentielle, les fichiers inchangés sont des liens vers la sauvegarde de la veille&#10;{$}rsync -a --delete --link-dest=/mnt/sauv/hier /srv/partages/ /mnt/sauv/aujourdhui/"></div>
+
+<h3>Les méthodes modernes</h3>
+<p>Les logiciels actuels (Veeam, Backup Exec, Proxmox Backup Server) travaillent par blocs et combinent ces méthodes :</p>
+<ul>
+<li><b>complète synthétique</b> : le serveur de sauvegarde fabrique une nouvelle complète à partir de la dernière complète et des incrémentielles, sans relire la production ;</li>
+<li><b>incrémentielle permanente</b> (forever forward incremental) : une seule complète au départ, puis uniquement des incrémentielles ; les plus anciennes sont fusionnées dans la complète à mesure que la rétention avance ;</li>
+<li><b>incrémentielle inversée</b> (reverse incremental) : la complète est toujours le point le plus récent, les points anciens sont conservés sous forme de différences. La dernière version se restaure très vite ;</li>
+<li><b>déduplication et compression</b> : un bloc identique n'est stocké qu'une fois, même s'il apparaît dans plusieurs VM ou plusieurs sauvegardes.</li>
+</ul>
+</section>
+
+<section class="ch" id="rotation" data-toc="La rotation des supports">
+<h2>La rotation des supports</h2>
+<p>Une politique de sauvegarde précise combien de temps chaque sauvegarde est conservée avant que son support (bande, disque, emplacement) soit réutilisé. La rotation la plus répandue est <b>Grand-père/Père/Fils</b> (GPF, en anglais GFS : Grandfather-Father-Son).</p>
+<table class="stack"><thead><tr><th>Niveau</th><th>Fréquence</th><th>Nombre de supports</th><th>Conservation</th></tr></thead><tbody>
+<tr><td data-l="Niveau"><b>Fils</b></td><td data-l="Fréquence">quotidienne (lundi à jeudi), souvent incrémentielle</td><td data-l="Supports">4</td><td data-l="Conservation">une semaine, puis réutilisés</td></tr>
+<tr><td data-l="Niveau"><b>Père</b></td><td data-l="Fréquence">hebdomadaire (le vendredi), complète</td><td data-l="Supports">5</td><td data-l="Conservation">5 semaines, puis réutilisés</td></tr>
+<tr><td data-l="Niveau"><b>Grand-père</b></td><td data-l="Fréquence">mensuelle (dernier vendredi du mois), complète</td><td data-l="Supports">12</td><td data-l="Conservation">12 mois, puis réutilisés</td></tr>
+</tbody></table>
+<p>Une rotation GFS sur 5 jours demande donc environ <b>21 supports</b> par an (4 + 5 + 12). Sur 7 jours, il faut deux supports quotidiens de plus, soit <b>23</b>. Ces chiffres augmentent si le volume dépasse la capacité d'un support, ou si l'on conserve aussi une sauvegarde annuelle (archivage légal).</p>
+<div class="box exemple"><b>Exemple</b>Un fichier supprimé il y a 3 jours se restaure depuis un Fils, il y a 3 semaines depuis un Père, il y a 6 mois depuis un Grand-père, mais dans l'état de la fin du mois concerné. Plus on remonte dans le temps, moins on a de points de restauration.</div>
+<div class="box note"><b>Sur disque</b>Le même principe s'applique aux sauvegardes sur disque : Veeam et Backup Exec proposent une rétention « GFS » qui marque certaines complètes comme hebdomadaires, mensuelles ou annuelles et les garde plus longtemps.</div>
+</section>
+
+<section class="ch" id="bdd" data-toc="Bases de données et serveurs">
+<h2>Bases de données et serveurs</h2>
+<h3>Les bases de données</h3>
+<p>Une base de données (SQL Server, MySQL/MariaDB, PostgreSQL, Oracle, MongoDB) écrit en permanence dans ses fichiers. Copier ces fichiers pendant qu'elle tourne donne souvent une copie <b>incohérente</b>, inutilisable. Chaque SGBD fournit ses propres méthodes, ou s'appuie sur VSS et un agent du logiciel de sauvegarde.</p>
+<table class="stack"><thead><tr><th>SGBD</th><th>Sauvegarde</th><th>Restauration</th></tr></thead><tbody>
+<tr><td data-l="SGBD">SQL Server</td><td data-l="Sauvegarde">SQL Server Management Studio, T-SQL <code>BACKUP DATABASE</code>, PowerShell <code>Backup-SqlDatabase</code> ; complète, différentielle et journal des transactions</td><td data-l="Restauration">SSMS, <code>RESTORE DATABASE</code>, <code>Restore-SqlDatabase</code></td></tr>
+<tr><td data-l="SGBD">MySQL / MariaDB</td><td data-l="Sauvegarde"><code>mysqldump</code> : export en fichier .sql</td><td data-l="Restauration">import du fichier avec <code>mysql</code></td></tr>
+<tr><td data-l="SGBD">PostgreSQL</td><td data-l="Sauvegarde"><code>pg_dump</code></td><td data-l="Restauration"><code>pg_restore</code> ou <code>psql</code></td></tr>
+<tr><td data-l="SGBD">Oracle</td><td data-l="Sauvegarde">RMAN (Recovery Manager), Data Pump (<code>expdp</code>)</td><td data-l="Restauration">RMAN, <code>impdp</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#MySQL : export cohérent d'une base sans bloquer les tables InnoDB, compressé&#10;{$}mysqldump -u sauvegarde -p --single-transaction --routines --triggers gestion | gzip &gt; /mnt/sauv/gestion-$(date +%F).sql.gz&#10;#toutes les bases du serveur&#10;{$}mysqldump -u root -p --all-databases --single-transaction &gt; /mnt/sauv/toutes-bases.sql&#10;#restauration&#10;{$}gunzip &lt; /mnt/sauv/gestion-2026-12-10.sql.gz | mysql -u root -p gestion&#10;#PostgreSQL : export au format personnalisé, puis restauration&#10;{$}sudo -u postgres pg_dump -Fc gestion -f /mnt/sauv/gestion.dump&#10;{$}sudo -u postgres pg_restore -d gestion --clean /mnt/sauv/gestion.dump"></div>
+<div class="cb" data-sh="ps" data-code="#SQL Server avec le module SqlServer : complète, puis journal des transactions&#10;{PS C:\&gt;}Backup-SqlDatabase -ServerInstance srv-sql01 -Database Gestion -BackupFile &quot;\\srv-nas01\Sauvegardes\SQL\Gestion-full.bak&quot; -CompressionOption On&#10;{PS C:\&gt;}Backup-SqlDatabase -ServerInstance srv-sql01 -Database Gestion -BackupAction Log -BackupFile &quot;\\srv-nas01\Sauvegardes\SQL\Gestion-log.trn&quot;&#10;#restauration en écrasant la base existante&#10;{PS C:\&gt;}Restore-SqlDatabase -ServerInstance srv-sql01 -Database Gestion -BackupFile &quot;\\srv-nas01\Sauvegardes\SQL\Gestion-full.bak&quot; -ReplaceDatabase"></div>
+<div class="cb" data-sh="bash" data-code="#Oracle : RMAN, sauvegarde incrémentielle de niveau 0 (base de référence) avec les journaux archivés&#10;{$}rman target /&#10;{RMAN&gt;}BACKUP INCREMENTAL LEVEL 0 DATABASE PLUS ARCHIVELOG;&#10;#puis chaque jour, niveau 1 : seulement les blocs modifiés&#10;{RMAN&gt;}BACKUP INCREMENTAL LEVEL 1 DATABASE PLUS ARCHIVELOG;"></div>
+
+<h3>Sauvegarde Windows Server</h3>
+<p>Windows Server intègre une fonctionnalité de sauvegarde, à installer : <b>Sauvegarde Windows Server</b>. Elle s'utilise via la console <code>wbadmin.msc</code>, la commande <code>wbadmin</code> ou les cmdlets <code>*-WB*</code>. Elle sauvegarde des volumes, des dossiers, l'état du système (registre, Active Directory, SYSVOL) ou le serveur complet pour une restauration bare metal. Elle travaille par blocs avec VSS : après la première complète, les sauvegardes suivantes ne copient que les blocs modifiés.</p>
+<div class="cb" data-sh="ps" data-code="#installer la fonctionnalité&#10;{PS C:\&gt;}Install-WindowsFeature Windows-Server-Backup -IncludeManagementTools"></div>
+<div class="cb" data-sh="cmd" data-code="#sauvegarde ponctuelle du volume D: vers un partage&#10;{C:\&gt;}wbadmin start backup -backupTarget:\\srv-nas01\Sauvegardes\srv-fic01 -include:D: -quiet&#10;#sauvegarde complète pour restauration bare metal (volumes critiques + état du système)&#10;{C:\&gt;}wbadmin start backup -backupTarget:E: -allCritical -systemState -vssFull -quiet&#10;#état du système seul (contrôleur de domaine)&#10;{C:\&gt;}wbadmin start systemstatebackup -backupTarget:E: -quiet&#10;#lister les versions disponibles&#10;{C:\&gt;}wbadmin get versions -backupTarget:E:&#10;#restaurer un dossier d'une version donnée vers un autre emplacement&#10;{C:\&gt;}wbadmin start recovery -version:12/10/2026-21:00 -itemType:File -items:D:\Partages\Compta -recoveryTarget:D:\Restaure -recursive"></div>
+<div class="cb" data-sh="ps" data-code="#planifier une sauvegarde quotidienne à 21 h avec les cmdlets&#10;{PS C:\&gt;}$pol = New-WBPolicy&#10;{PS C:\&gt;}Add-WBVolume -Policy $pol -Volume (Get-WBVolume -VolumePath D:)&#10;{PS C:\&gt;}Add-WBSystemState -Policy $pol&#10;{PS C:\&gt;}Add-WBBackupTarget -Policy $pol -Target (New-WBBackupTarget -NetworkPath \\srv-nas01\Sauvegardes\srv-fic01)&#10;{PS C:\&gt;}Set-WBSchedule -Policy $pol -Schedule 21:00&#10;{PS C:\&gt;}Set-WBPolicy -Policy $pol&#10;#résultat des dernières sauvegardes&#10;{PS C:\&gt;}Get-WBSummary&#10;{PS C:\&gt;}Get-WBJob -Previous 3"></div>
+<div class="box note"><b>Limite</b>Une destination réseau ne conserve qu'<b>une seule</b> version : chaque sauvegarde écrase la précédente. Pour garder un historique avec Sauvegarde Windows Server, utilisez un disque dédié, ou un vrai logiciel de sauvegarde.</div>
+</section>
+
+<section class="ch" id="restaurer" data-toc="Les méthodes de restauration">
+<h2>Les méthodes de restauration</h2>
+<div class="box retiens"><b>À retenir</b>On n'a jamais de problème de sauvegarde, seulement des problèmes de restauration. Les sauvegardes doivent <b>obligatoirement être testées</b> à intervalle régulier ; un plan de sauvegarde n'est complet qu'une fois ces tests faits.</div>
+<h3>La restauration à la demande</h3>
+<p>C'est le cas le plus courant : des fichiers perdus, effacés ou altérés. Plusieurs choix sont possibles :</p>
+<table class="stack"><thead><tr><th>Destination</th><th>Usage</th><th>Précaution</th></tr></thead><tbody>
+<tr><td data-l="Destination">Emplacement d'origine</td><td data-l="Usage">remettre le fichier à sa place</td><td data-l="Précaution">écrase la version actuelle : risque de perdre le travail récent</td></tr>
+<tr><td data-l="Destination">Autre emplacement, même serveur</td><td data-l="Usage">le plus utilisé : l'utilisateur compare et récupère ce dont il a besoin</td><td data-l="Précaution">aucune donnée écrasée</td></tr>
+<tr><td data-l="Destination">Autre serveur</td><td data-l="Usage">contrôler avant de remettre en production, contourner un problème de stockage, restaurer une VM complète ailleurs</td><td data-l="Précaution">droits NTFS et chemins à vérifier</td></tr>
+<tr><td data-l="Destination">Version précédente</td><td data-l="Usage">clichés instantanés des dossiers partagés, historique de versions SharePoint ou OneDrive</td><td data-l="Précaution">l'utilisateur peut le faire seul</td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="#activer les clichés instantanés du volume D: (onglet « Versions précédentes » côté utilisateur)&#10;{C:\&gt;}vssadmin add shadowstorage /for=D: /on=D: /maxsize=10%&#10;{C:\&gt;}vssadmin create shadow /for=D:"></div>
+<h3>La restauration complète d'un serveur (bare metal)</h3>
+<p>La restauration <b>bare metal</b> (Bare Metal Recovery) reconstruit un système complet sur un disque ou un matériel vierge, sans réinstaller Windows au préalable.</p>
+<ol class="steps">
+<li>Vérifier que la cible est compatible avec la source (architecture, contrôleur de disques, taille des disques au moins égale).</li>
+<li>Démarrer sur un média de récupération : DVD ou clé d'installation de Windows (option « Réparer l'ordinateur »), ou média fourni par le logiciel de sauvegarde.</li>
+<li>Restaurer l'image de sauvegarde (système et volumes critiques).</li>
+<li>Restaurer les données modifiées entre la date de l'image et le moment de la restauration (incrémentielles, journaux de transactions).</li>
+<li>Vérifier le service, puis reconnecter le serveur au réseau.</li>
+</ol>
+<div class="box danger"><b>Contrôleur de domaine</b>Restaurer un contrôleur de domaine depuis une ancienne image peut créer des incohérences dans la réplication Active Directory. On préfère reconstruire un DC neuf qui se réplique depuis les autres, ou suivre la procédure de restauration de l'état du système (mode restauration des services d'annuaire). La corbeille AD permet de récupérer un objet supprimé sans restauration.</div>
+<h3>La restauration d'une base de données</h3>
+<p>Comme pour la sauvegarde, chaque SGBD a sa méthode : import du fichier .sql pour MySQL, <code>RESTORE DATABASE</code> pour SQL Server (complète, puis différentielle, puis journaux dans l'ordre), RMAN ou Data Pump pour Oracle. On restaure de préférence sous un <b>autre nom</b> pour vérifier avant de remplacer la base de production.</p>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>à froid / à chaud</code><p>service arrêté / service en ligne</p></div><div><code>VSS</code><p>instantané cohérent à chaud</p></div><div><code>bit d'archive</code><p>1 = modifié depuis la sauvegarde</p></div><div><code>complète</code><p>tout, bit remis à 0</p></div>
+<div><code>différentielle</code><p>depuis la complète, bit laissé à 1</p></div><div><code>incrémentielle</code><p>depuis la dernière, bit remis à 0</p></div><div><code>synthétique</code><p>complète fabriquée sans relire la source</p></div><div><code>GFS</code><p>fils · père · grand-père = 21 supports</p></div>
+<div><code>mysqldump · Backup-SqlDatabase</code><p>sauvegarder une base</p></div><div><code>wbadmin</code><p>Sauvegarde Windows Server</p></div><div><code>autre emplacement</code><p>restauration sans écraser</p></div><div><code>bare metal</code><p>serveur complet sur matériel vierge</p></div>
+</div>
+<h3>Quiz : 13 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Cours suivant : la gestion du stockage des sauvegardes (supports, NAS, SAN, cloud).</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

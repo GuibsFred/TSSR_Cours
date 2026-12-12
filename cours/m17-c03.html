@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote Desktop Services (RDS) - Publication d'applications</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m17-c03',module:'Services transverses Microsoft (RDS/WDS)',chapter:'Cours 3',short:'RemoteApp : principe, publication depuis une collection, portail RD Web Access et client web, flux pour le menu Démarrer, certificats et déploiement par GPO, dossiers, filtrage par collection et par application, profils, authentification unique, passerelle et Broker',quiz:[
+['Où s’exécute une application publiée en RemoteApp ?',['Sur le poste client','Sur l’hôte de session ; seule sa fenêtre est affichée sur le poste, comme une application locale','Dans le cloud','Dans le navigateur'],1,'Une session RDP est ouverte en arrière-plan, invisible pour l’utilisateur.'],
+['Quel est le principal avantage de la publication d’applications ?',['Elle évite le réseau','L’application est installée et mise à jour une seule fois, sur les hôtes de session, pour tous les utilisateurs','Elle supprime les licences','Elle accélère les postes'],1,'Elle évite aussi de présenter un bureau complet quand l’utilisateur n’a besoin que d’un outil.'],
+['Que faut-il faire avant de publier une application ?',['Rien','L’installer et la tester sur tous les hôtes de session de la collection','La copier sur les postes','Redémarrer le contrôleur de domaine'],1,'Sinon l’application ne se lancera pas pour les utilisateurs dirigés vers un hôte où elle manque.'],
+['Où publie-t-on une RemoteApp dans le Gestionnaire de serveur ?',['Dans le DNS','Dans une collection, zone Programmes RemoteApp, tâche Publier des programmes RemoteApp','Dans les Services','Dans IIS'],1,'La collection est obligatoire.'],
+['Que faire si l’application n’apparaît pas dans la liste proposée ?',['Abandonner','Utiliser le bouton Ajouter pour désigner son exécutable','Réinstaller Windows','La copier dans System32'],1,'L’assistant ne liste que les programmes du menu Démarrer de l’hôte.'],
+['Quelle adresse donne accès au portail web RDS ?',['http://serveur:3389','https://serveur/RDWeb','https://serveur/admin','ftp://serveur'],1,'Le service Accès Bureau à distance par le Web s’appuie sur IIS.'],
+['Quelle adresse configure-t-on dans « Connexions RemoteApp et Bureau à distance » pour afficher les applications dans le menu Démarrer ?',['https://serveur/RDWeb/Feed/webfeed.aspx','https://serveur/RDWeb/admin','http://serveur/feed.xml','\\\\serveur\\apps'],0,'Les raccourcis apparaissent dans un dossier Work Resources.'],
+['Pourquoi les postes doivent-ils faire confiance au certificat du serveur RDS ?',['Pour la licence','Sinon le flux et le portail échouent ou affichent des erreurs de certificat','Pour le DHCP','Ce n’est pas utile'],1,'Le mieux est un certificat émis par l’AC d’entreprise ; à défaut, on déploie le certificat par GPO dans les autorités racines de confiance.'],
+['Où restreindre une application à un seul groupe ?',['Dans le DNS','Dans les propriétés de la RemoteApp, onglet Affectation d’utilisateurs','Sur le poste client','Dans le pare-feu'],1,'Le filtrage de la collection s’applique d’abord ; celui de l’application l’affine.'],
+['Un utilisateur membre du groupe autorisé sur la collection mais pas sur une application la voit-il dans le portail ?',['Oui','Non, l’application n’apparaît pas pour lui','Oui, mais grisée','Seulement en mode administrateur'],1,'Le portail n’affiche que les ressources autorisées.'],
+['À quoi sert l’authentification unique (SSO) pour RDS ?',['À supprimer les mots de passe','À éviter que l’utilisateur ressaisisse ses identifiants au lancement de chaque application, grâce à la délégation des informations d’identification','À chiffrer le disque','À gérer les licences'],1,'Paramètre de GPO : Autoriser la délégation d’informations d’identification par défaut.'],
+['Quelle cmdlet publie une RemoteApp ?',['Add-RDRemoteApp','New-RDRemoteApp','Publish-RemoteApp','Set-RDApp'],1,'Set-RDRemoteApp modifie, Get-RDRemoteApp liste, Remove-RDRemoteApp retire.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services transverses Microsoft (RDS/WDS) · Cours 3</div>
+<h1>Remote Desktop Services (RDS) - Publication d'applications</h1>
+<p class="lead">Tous les utilisateurs n'ont pas besoin d'un bureau distant complet : souvent, une seule application métier suffit. Avec RemoteApp, RDS publie des applications qui s'exécutent sur le serveur mais s'affichent sur le poste comme des programmes locaux. Ce cours montre comment les publier, les mettre à disposition, en restreindre l'accès et améliorer l'expérience utilisateur.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 40 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer le principe de RemoteApp ;</li>
+<li>publier des applications dans une collection ;</li>
+<li>les mettre à disposition par le portail web et le menu Démarrer ;</li>
+<li>régler le problème des certificats ;</li>
+<li>filtrer l'accès par collection et par application ;</li>
+<li>situer SSO, licences, passerelle et Broker dans une infrastructure complète.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principe" data-toc="Le principe de RemoteApp">
+<h2>Le principe de RemoteApp</h2>
+<p>La publication d'applications fait partie des services de RDS. Avec <b>RemoteApp</b>, l'utilisateur clique sur une icône et la fenêtre de l'application apparaît sur son écran, dans sa barre des tâches, comme si elle était installée localement. En réalité, une session RDP s'ouvre en arrière-plan sur un hôte de session, où l'application s'exécute ; seul son affichage est transmis.</p>
+<div class="cmp">
+<div><h4>Bureau distant complet</h4><p>Tout l'environnement Windows est sur le serveur. Adapté aux clients légers et aux utilisateurs qui travaillent entièrement à distance.</p></div>
+<div><h4>Application publiée</h4><p>L'utilisateur garde son poste et lance seulement certaines applications à distance : logiciel métier, application lourde à maintenir, application à garder près de ses données.</p></div>
+</div>
+<p>Avantage majeur : l'application est <b>installée et mise à jour une seule fois</b>, sur les hôtes de session, et tous les utilisateurs bénéficient immédiatement de la nouvelle version.</p>
+<div class="box note"><b>Bureau ou applications dans une collection</b>Une collection de sessions présente soit le bureau complet, soit des applications : dès qu'on y publie des RemoteApp, l'icône du bureau disparaît du portail. Pour offrir les deux, on crée deux collections, ou on republie le bureau.</div>
+</section>
+
+<section class="ch" id="publier" data-toc="Publier une application">
+<h2>Publier une application</h2>
+<ol class="steps">
+<li><b>Installer</b> l'application sur <b>tous les hôtes de session</b> de la collection (en mode installation : <code>change user /install</code>), puis vérifier qu'elle fonctionne.</li>
+<li>Gestionnaire de serveur &gt; Services Bureau à distance &gt; <b>Collections</b> &gt; la collection voulue.</li>
+<li>Zone <b>Programmes RemoteApp</b> &gt; Tâches &gt; <b>Publier des programmes RemoteApp</b>.</li>
+<li>L'assistant analyse l'hôte et liste les programmes de son menu Démarrer : cocher ceux à publier (LibreOffice Calc, Writer…). Pour un exécutable non listé, bouton <b>Ajouter</b>.</li>
+<li>Confirmer : les programmes sont publiés.</li>
+<li>Dans les propriétés de chaque RemoteApp : <b>dossier</b> d'affichage (Bureautique, Outils), paramètres de ligne de commande, <b>affectation d'utilisateurs</b>, types de fichiers associés.</li>
+</ol>
+<div class="cb" data-sh="ps" data-code="#publier deux applications, rangées dans le dossier Bureautique&#10;{PS C:\&gt;}New-RDRemoteApp -CollectionName Applications -DisplayName &quot;LibreOffice Calc&quot; -FilePath &quot;C:\Program Files\LibreOffice\program\scalc.exe&quot; -FolderName Bureautique -ConnectionBroker srv-rds01.entreprise.lan&#10;{PS C:\&gt;}New-RDRemoteApp -CollectionName Applications -DisplayName &quot;LibreOffice Writer&quot; -FilePath &quot;C:\Program Files\LibreOffice\program\swriter.exe&quot; -FolderName Bureautique&#10;#une application réservée au service informatique&#10;{PS C:\&gt;}New-RDRemoteApp -CollectionName Applications -DisplayName FileZilla -FilePath &quot;C:\Program Files\FileZilla FTP Client\filezilla.exe&quot; -FolderName Outils -UserGroups &quot;ENTREPRISE\GG_Informatique&quot;&#10;#lister, modifier, retirer&#10;{PS C:\&gt;}Get-RDRemoteApp -CollectionName Applications | Select-Object DisplayName, Alias, FolderName, UserGroups&#10;{PS C:\&gt;}Set-RDRemoteApp -CollectionName Applications -Alias scalc -FolderName Tableurs&#10;{PS C:\&gt;}Remove-RDRemoteApp -CollectionName Applications -Alias filezilla -Force"></div>
+</section>
+
+<section class="ch" id="acces" data-toc="Accéder aux applications">
+<h2>Accéder aux applications</h2>
+<table class="stack"><thead><tr><th>Méthode</th><th>Adresse ou outil</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Méthode"><b>Portail Accès Bureau à distance par le Web</b></td><td data-l="Adresse"><code>https://srv-rds01.entreprise.lan/RDWeb</code></td><td data-l="Usage">l'utilisateur s'authentifie et clique sur l'icône : un fichier .rdp ouvre l'application ; le service s'appuie sur IIS</td></tr>
+<tr><td data-l="Méthode">Client web HTML5</td><td data-l="Adresse"><code>https://srv-rds01.entreprise.lan/RDWeb/webclient</code></td><td data-l="Usage">application affichée directement dans le navigateur, sans client RDP (paquet à installer sur le serveur Accès Web)</td></tr>
+<tr><td data-l="Méthode"><b>Menu Démarrer</b></td><td data-l="Adresse">Panneau de configuration &gt; Connexions RemoteApp et Bureau à distance, URL <code>https://srv-rds01.entreprise.lan/RDWeb/Feed/webfeed.aspx</code></td><td data-l="Usage">les raccourcis apparaissent dans le dossier <b>Work Resources</b> du menu Démarrer et se mettent à jour automatiquement</td></tr>
+<tr><td data-l="Méthode">Application Windows App</td><td data-l="Adresse">abonnement au même flux</td><td data-l="Usage">macOS, iOS, Android</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Accès aux RemoteApp">
+<defs><marker id="ar146" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="50" width="150" height="70" rx="10"/><text class="s-t" x="85" y="78">Poste</text><text class="s-m" x="85" y="98">portail ou menu Démarrer</text>
+<rect class="s-box" x="220" y="10" width="170" height="60" rx="10"/><text class="s-t" x="305" y="36">Accès Web (IIS)</text><text class="s-m" x="305" y="55">liste filtrée, fichier .rdp</text>
+<rect class="s-box" x="220" y="100" width="170" height="60" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="305" y="126">Service Broker</text><text class="s-m" x="305" y="145">choisit l'hôte</text>
+<rect class="s-box" x="460" y="55" width="290" height="70" rx="10"/><text class="s-t" x="605" y="83">Hôte de session</text><text class="s-m" x="605" y="103">exécute Calc ; seule la fenêtre est transmise</text></g>
+<path class="s-ln" d="M160 75L218 45" marker-end="url(#ar146)"/><path class="s-ln" d="M160 100L218 128" marker-end="url(#ar146)"/><path class="s-ln" d="M390 128L458 100" marker-end="url(#ar146)"/><path class="s-ln s-dash" d="M460 80L162 85" marker-end="url(#ar146)"/>
+</svg><figcaption><b>Figure 3.1</b> — Le portail présente les applications autorisées ; à l'ouverture, le Broker dirige la connexion vers un hôte de session.</figcaption></figure>
+<h3>Le certificat du serveur</h3>
+<p>Par défaut, RDS utilise des certificats auto-signés : le navigateur affiche une erreur, et le flux du menu Démarrer refuse de fonctionner. La bonne solution est d'attribuer au déploiement un <b>certificat</b> émis par l'AC d'entreprise (ou public pour un accès externe), au nom utilisé par les clients. À défaut, en laboratoire, on exporte le certificat du serveur (format X.509 encodé en base 64) et on le distribue par <b>stratégie de groupe</b> : Configuration ordinateur &gt; Stratégies &gt; Paramètres Windows &gt; Paramètres de sécurité &gt; Stratégies de clé publique &gt; <b>Autorités de certification racines de confiance</b> &gt; Importer.</p>
+<div class="cb" data-sh="ps" data-code="#attribuer un certificat (.pfx) aux rôles Accès Web, Broker et Publication&#10;{PS C:\&gt;}$mdp = Read-Host -AsSecureString &quot;Mot de passe du pfx&quot;&#10;{PS C:\&gt;}&quot;RDWebAccess&quot;,&quot;RDRedirector&quot;,&quot;RDPublishing&quot; | ForEach-Object { Set-RDCertificate -Role $_ -ImportPath C:\certs\rds.pfx -Password $mdp -ConnectionBroker srv-rds01.entreprise.lan -Force }&#10;{PS C:\&gt;}Get-RDCertificate"></div>
+<div class="cb" data-sh="cmd" data-code="#sur le poste : appliquer la GPO qui déploie le certificat, puis vérifier&#10;{C:\&gt;}gpupdate /force&#10;{C:\&gt;}gpresult /r /scope computer"></div>
+</section>
+
+<section class="ch" id="filtrage" data-toc="Filtrer l'accès">
+<h2>Filtrer l'accès</h2>
+<p>L'accès se règle à deux niveaux, toujours avec des <b>groupes</b> Active Directory :</p>
+<div class="cmp">
+<div><h4>1. La collection</h4><p>Propriétés de la collection &gt; Groupes d'utilisateurs : qui a le droit d'utiliser l'ensemble des ressources. On retire « Utilisateurs du domaine » et on ajoute GG_Direction, GG_Pedagogie, GG_Informatique.</p></div>
+<div><h4>2. L'application</h4><p>Propriétés de la RemoteApp &gt; <b>Affectation d'utilisateurs</b> : restreindre une application précise à certains groupes, par exemple FileZilla au seul service informatique.</p></div>
+</div>
+<p>Le portail n'affiche à chaque utilisateur que les ressources autorisées : un membre de la direction ne voit pas le dossier Outils.</p>
+<table class="stack"><thead><tr><th>Utilisateur</th><th>Groupe</th><th>Applications visibles</th></tr></thead><tbody>
+<tr><td data-l="Utilisateur">jmartin</td><td data-l="Groupe">GG_Direction</td><td data-l="Visibles">Bureautique (Calc, Writer)</td></tr>
+<tr><td data-l="Utilisateur">pdurand</td><td data-l="Groupe">GG_Pedagogie</td><td data-l="Visibles">Bureautique</td></tr>
+<tr><td data-l="Utilisateur">admin01</td><td data-l="Groupe">GG_Informatique</td><td data-l="Visibles">Bureautique et Outils (FileZilla)</td></tr>
+<tr><td data-l="Utilisateur">user01</td><td data-l="Groupe">aucun des trois</td><td data-l="Visibles">rien : accès refusé</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#niveau collection&#10;{PS C:\&gt;}Set-RDSessionCollectionConfiguration -CollectionName Applications -UserGroup &quot;ENTREPRISE\GG_Direction&quot;,&quot;ENTREPRISE\GG_Pedagogie&quot;,&quot;ENTREPRISE\GG_Informatique&quot;&#10;#niveau application&#10;{PS C:\&gt;}Set-RDRemoteApp -CollectionName Applications -Alias filezilla -UserGroups &quot;ENTREPRISE\GG_Informatique&quot;"></div>
+<h3>Les profils dans une ferme</h3>
+<p>Avec plusieurs hôtes de session, un utilisateur peut atterrir sur un serveur différent chaque jour. Un profil local resterait sur le premier serveur. On stocke donc le profil sur un partage réseau : <b>disques de profil utilisateur</b> (option de la collection) ou, solution aujourd'hui recommandée, conteneurs de profil <b>FSLogix</b>.</p>
+</section>
+
+<section class="ch" id="loin" data-toc="Pour aller plus loin">
+<h2>Pour aller plus loin</h2>
+<table class="stack"><thead><tr><th>Élément</th><th>Apport</th></tr></thead><tbody>
+<tr><td data-l="Élément"><b>Authentification unique</b> (SSO)</td><td data-l="Apport">l'utilisateur s'authentifie le matin sur son poste et n'a plus à ressaisir ses identifiants au lancement des applications ; GPO sur les postes : Système &gt; Délégation d'informations d'identification &gt; <b>Autoriser la délégation d'informations d'identification par défaut</b>, avec <code>TERMSRV/*.entreprise.lan</code></td></tr>
+<tr><td data-l="Élément"><b>Licences</b></td><td data-l="Apport">chaque connexion demande une licence (RDS CAL) au serveur de licences ; si le pool est épuisé, plus personne ne se connecte ; console Gestionnaire de licences des services Bureau à distance</td></tr>
+<tr><td data-l="Élément"><b>Passerelle</b></td><td data-l="Apport">accès depuis l'extérieur en HTTPS (443), sur un serveur dédié en DMZ, avec MFA ; alternative au VPN pour les nomades</td></tr>
+<tr><td data-l="Élément"><b>Service Broker</b></td><td data-l="Apport">suit les sessions de toute la ferme, répartit la charge et reconnecte l'utilisateur à sa session existante ; on peut le mettre en haute disponibilité (base SQL)</td></tr>
+</tbody></table>
+<div class="box retiens"><b>À retenir</b>Publier une RemoteApp, c'est installer l'application sur tous les hôtes de la collection, la publier, puis contrôler qui la voit avec des groupes, au niveau de la collection puis de l'application. Pour une expérience fluide, il faut un certificat de confiance, le flux dans le menu Démarrer et l'authentification unique.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>RemoteApp</code><p>application distante, fenêtre locale</p></div><div><code>installer sur tous les hôtes</code><p>avant de publier</p></div><div><code>Publier des programmes</code><p>dans la collection</p></div><div><code>bouton Ajouter</code><p>exécutable non listé</p></div>
+<div><code>/RDWeb</code><p>portail web (IIS)</p></div><div><code>webfeed.aspx</code><p>flux pour le menu Démarrer</p></div><div><code>certificat</code><p>AC d'entreprise ou GPO</p></div><div><code>dossiers</code><p>Bureautique, Outils</p></div>
+<div><code>filtrage collection</code><p>accès global</p></div><div><code>affectation d'utilisateurs</code><p>accès par application</p></div><div><code>profils en ferme</code><p>disques de profil, FSLogix</p></div><div><code>SSO</code><p>délégation des identifiants</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Prochain cours : le déploiement d'un système d'exploitation.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

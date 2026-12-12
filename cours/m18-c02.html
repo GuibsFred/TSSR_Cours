@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notions de base sur Word</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m18-c02',module:'Microsoft 365 – Outils collaboratifs',chapter:'Cours 2',short:'Interface de Word, méthode de rédaction, caractères non imprimables, styles de titres et de paragraphes, numérotation hiérarchique, alignement, retraits, espacement, tabulations, sauts de page et de section, page de garde, table des matières, enregistrement, collaboration et dépannage',quiz:[
+['Où sont regroupées les commandes de Word par onglets thématiques (Accueil, Insertion, Références…) ?',['Dans la barre d’état','Dans le ruban','Dans la barre de titre','Dans la règle'],1,'La barre d’accès rapide, personnalisable, reprend les commandes favorites.'],
+['Pourquoi afficher les caractères non imprimables ?',['Pour imprimer plus vite','Pour voir les espaces, marques de paragraphe, tabulations et sauts, et repérer les paragraphes vides ou les espaces en trop','Pour changer la police','Pour activer la licence'],1,'Raccourci : Ctrl+Maj+8 (bouton ¶ de l’onglet Accueil).'],
+['Que signifie rédiger « au kilomètre » ?',['Écrire très vite','Saisir tout le texte d’abord, sans mise en forme, puis appliquer la mise en forme ensuite','Écrire sur une seule ligne','Utiliser la dictée'],1,'On reste concentré sur le fond ; la forme vient après, par les styles.'],
+['Quel est l’intérêt principal des styles ?',['Ils colorent le texte','Ils appliquent une mise en forme identique partout, se modifient en un seul endroit et alimentent la table des matières et le volet de navigation','Ils protègent le document','Ils réduisent la taille du fichier'],1,'Modifier le style Titre 1 met à jour tous les titres de niveau 1.'],
+['Comment éviter les grands blancs créés par des appuis répétés sur Entrée ?',['Avec des espaces','Avec l’espacement avant et après défini dans le style de paragraphe','Avec des tabulations','Avec des sauts de colonne'],1,'Un paragraphe vide n’est pas une mise en forme.'],
+['Quel taquet aligne des nombres sur leur virgule ?',['Le taquet gauche','Le taquet décimal','Le taquet centré','Le retrait de première ligne'],1,'Les taquets gauche, centré, droit et décimal se posent sur la règle.'],
+['Comment passer à la page suivante proprement ?',['En appuyant plusieurs fois sur Entrée','Avec un saut de page (Ctrl+Entrée)','Avec des espaces','En réduisant la police'],1,'Le texte ne se décale plus quand on modifie ce qui précède.'],
+['Comment mettre une seule page en orientation paysage ?',['C’est impossible','En l’encadrant par des sauts de section « page suivante » et en changeant l’orientation de cette section','Avec un saut de page','Avec un saut de colonne'],1,'Chaque section a sa propre mise en page, ses en-têtes et pieds de page.'],
+['Sur quoi repose une table des matières automatique ?',['Sur le texte en gras','Sur les styles de titres (Titre 1, Titre 2…)','Sur les tabulations','Sur les commentaires'],1,'Références > Table des matières, puis Mettre à jour la table (F9).'],
+['Quand l’enregistrement automatique est-il actif ?',['Toujours','Quand le document est stocké sur OneDrive ou SharePoint','Seulement en PDF','Jamais dans Word'],1,'Il permet aussi la coédition et l’historique des versions.'],
+['Quelle extension correspond à un modèle Word ?',['.docx','.dotx','.pdf','.rtf'],1,'Normal.dotm est le modèle par défaut de tous les nouveaux documents.'],
+['Word plante à l’ouverture chez un utilisateur. Quel premier test faire ?',['Réinstaller Windows','Lancer winword /safe pour démarrer sans compléments ni personnalisations','Supprimer ses documents','Changer d’imprimante'],1,'Si Word fonctionne en mode sans échec, désactiver les compléments un par un.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Microsoft 365 – Outils collaboratifs · Cours 2</div>
+<h1>Notions de base sur Word</h1>
+<p class="lead">Word est l'outil de rédaction le plus utilisé en entreprise. Bien s'en servir, ce n'est pas multiplier les espaces et les retours à la ligne, mais structurer le document avec des styles, des tabulations et des sauts. Ce cours présente l'interface, une méthode de rédaction efficace, les outils de mise en forme automatique, et quelques réflexes de dépannage utiles au technicien.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 40 min</span><span>Théorie et pratique</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>vous repérer dans l'interface de Word ;</li>
+<li>appliquer une méthode de rédaction puis de mise en forme ;</li>
+<li>créer et modifier des styles de titres et de paragraphes ;</li>
+<li>gérer alignements, retraits, espacements et tabulations ;</li>
+<li>utiliser les sauts et générer une table des matières ;</li>
+<li>enregistrer, partager et dépanner Word.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="interface" data-toc="L'interface">
+<h2>L'interface</h2>
+<p>Au démarrage, Word propose de créer un <b>document vierge</b>, de partir d'un <b>modèle</b> ou de rouvrir un <b>document récent</b>.</p>
+<figure class="fig"><svg viewBox="0 0 760 300" role="img" aria-label="Interface de Word">
+<defs><marker id="ar151" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="150" y="10" width="460" height="280" rx="8"/>
+<rect class="s-box" x="150" y="10" width="460" height="28" rx="8" style="stroke:var(--ac)"/>
+<rect class="s-box" x="150" y="38" width="460" height="46"/>
+<rect class="s-box s-dash" x="150" y="84" width="460" height="16"/>
+<rect class="s-box" x="200" y="108" width="360" height="152"/>
+<rect class="s-box" x="590" y="100" width="20" height="160"/>
+<rect class="s-box" x="150" y="268" width="460" height="22"/>
+<g text-anchor="middle"><text class="s-m" x="380" y="29">Document1 - Word</text><text class="s-m" x="380" y="66">Accueil · Insertion · Mise en page · Références · Révision · Affichage</text><text class="s-m" x="380" y="96">règle</text><text class="s-m" x="380" y="190">zone de rédaction</text><text class="s-m" x="380" y="283">Page 1 sur 3 · 742 mots · zoom</text></g>
+<g text-anchor="end"><text class="s-t" x="130" y="22">Accès rapide</text><text class="s-t" x="130" y="66">Ruban</text><text class="s-t" x="130" y="96">Règle</text><text class="s-t" x="130" y="283">Barre d'état</text></g>
+<g text-anchor="start"><text class="s-t" x="630" y="22">Compte, licence</text><text class="s-t" x="630" y="66">Onglets</text><text class="s-t" x="630" y="180">Défilement</text></g>
+<path class="s-ln" d="M134 18L160 22" marker-end="url(#ar151)"/><path class="s-ln" d="M134 62L160 62" marker-end="url(#ar151)"/><path class="s-ln" d="M134 92L160 92" marker-end="url(#ar151)"/><path class="s-ln" d="M134 280L160 280" marker-end="url(#ar151)"/><path class="s-ln" d="M626 18L600 22" marker-end="url(#ar151)"/><path class="s-ln" d="M626 62L600 62" marker-end="url(#ar151)"/><path class="s-ln" d="M626 176L612 176" marker-end="url(#ar151)"/>
+</svg><figcaption><b>Figure 2.1</b> — Les zones de la fenêtre de Word.</figcaption></figure>
+<table class="stack"><thead><tr><th>Zone</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Zone">Barre de titre</td><td data-l="Rôle">nom du fichier et de l'application ; interrupteur d'<b>enregistrement automatique</b></td></tr>
+<tr><td data-l="Zone"><b>Ruban</b></td><td data-l="Rôle">commandes classées par onglets thématiques ; des onglets contextuels apparaissent (Tableau, Image)</td></tr>
+<tr><td data-l="Zone">Barre d'accès rapide</td><td data-l="Rôle">commandes favorites, personnalisable (enregistrer, annuler, imprimer…)</td></tr>
+<tr><td data-l="Zone">Zone utilisateur</td><td data-l="Rôle">compte Microsoft 365 connecté, qui active la licence</td></tr>
+<tr><td data-l="Zone">Règles</td><td data-l="Rôle">marges, retraits et taquets de tabulation</td></tr>
+<tr><td data-l="Zone">Barre d'état</td><td data-l="Rôle">numéro de page, nombre de mots, langue, modes d'affichage, zoom</td></tr>
+<tr><td data-l="Zone">Volet de navigation</td><td data-l="Rôle">(Affichage &gt; Volet de navigation) plan du document construit à partir des titres</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="methode" data-toc="Une méthode de travail">
+<h2>Une méthode de travail</h2>
+<ol class="steps">
+<li><b>Afficher les caractères non imprimables</b> (bouton ¶, Ctrl+Maj+8) : espaces (·), marques de paragraphe (¶), tabulations (→), sauts.</li>
+<li><b>Prévoir la structure</b> : insérer dès le départ les sauts de page pour la page de garde et la table des matières.</li>
+<li><b>Rédiger au kilomètre</b> : saisir tout le texte, sans mise en forme, pour rester concentré sur le fond.</li>
+<li><b>Identifier les éléments</b> : titres et niveaux, paragraphes, listes, tableaux.</li>
+<li><b>Appliquer les styles</b>, puis ajuster les styles eux-mêmes plutôt que le texte.</li>
+<li><b>Générer la table des matières</b> et la mettre à jour en fin de travail.</li>
+</ol>
+<div class="box danger"><b>Les mauvaises habitudes</b>Des espaces pour aligner, des Entrée répétés pour descendre d'une page, du gras et une taille de police posés à la main sur chaque titre : le document se déforme à la moindre modification et la table des matières devient impossible. Les styles, les tabulations et les sauts règlent ces trois problèmes.</div>
+</section>
+
+<section class="ch" id="styles" data-toc="Les styles">
+<h2>Les styles</h2>
+<p>Un <b>style</b> est un ensemble nommé de mises en forme (police, taille, couleur, alignement, retraits, espacements, numérotation). On l'applique depuis la galerie de l'onglet <b>Accueil</b>.</p>
+<h3>Les titres</h3>
+<p>Les styles <b>Titre 1</b> à <b>Titre 9</b> définissent la hiérarchie. On choisit d'abord la numérotation (1, 1.1, 1.1.1 ; I, A, 1 ; lettres) avec une <b>liste à plusieurs niveaux</b> liée aux styles de titres, puis la police, la casse, la taille et les retraits entre le numéro et le texte.</p>
+<ul>
+<li>Mettre en forme un titre à la main, puis clic droit sur le style &gt; <b>Mettre à jour Titre 1 pour correspondre à la sélection</b> ;</li>
+<li>ou clic droit sur le style &gt; <b>Modifier</b> &gt; bouton <b>Format</b> (Police, Paragraphe, Tabulations, Numérotation).</li>
+</ul>
+<h3>Les paragraphes</h3>
+<p>On crée un style de paragraphe propre au document (par exemple « Corps de texte entreprise ») : police, taille, alignement justifié, espacements. Dans la fenêtre de création, l'option <b>Style du paragraphe suivant</b> enchaîne automatiquement les styles : après un Titre 1, la touche Entrée passe au style de paragraphe.</p>
+<div class="box astuce"><b>Astuce</b>Pour réutiliser ses styles dans tous les documents de l'équipe, on les enregistre dans un <b>modèle</b> (.dotx), éventuellement partagé depuis SharePoint. Le modèle <code>Normal.dotm</code> est celui de tout nouveau document vierge.</div>
+</section>
+
+<section class="ch" id="paragraphe" data-toc="Alignement, retraits, espacement">
+<h2>Alignement, retraits, espacement</h2>
+<table class="stack"><thead><tr><th>Réglage</th><th>Options</th><th>Raccourci</th></tr></thead><tbody>
+<tr><td data-l="Réglage">Alignement</td><td data-l="Options">gauche, centré, droite, <b>justifié</b> (le texte occupe toute la largeur, aspect formel)</td><td data-l="Raccourci">Ctrl+G, Ctrl+E, Ctrl+D, Ctrl+J</td></tr>
+<tr><td data-l="Réglage">Retraits</td><td data-l="Options">gauche, droit, première ligne, négatif (suspendu)</td><td data-l="Raccourci">taquets de la règle</td></tr>
+<tr><td data-l="Réglage">Espacement</td><td data-l="Options">espace <b>avant</b> et <b>après</b> le paragraphe, en points</td><td data-l="Raccourci">Accueil &gt; Interligne et espacement</td></tr>
+<tr><td data-l="Réglage">Interligne</td><td data-l="Options">simple, 1,15, 1,5, double, exactement, au moins</td><td data-l="Raccourci">Ctrl+1, Ctrl+5, Ctrl+2</td></tr>
+</tbody></table>
+<p>Sur la règle, le taquet <b>supérieur</b> règle le retrait de la première ligne ; les taquets <b>inférieurs</b> règlent le retrait négatif et le retrait gauche. La zone gris foncé de la règle est hors marges.</p>
+<p>L'espacement se règle dans le style (Modifier &gt; Format &gt; Paragraphe) : la modification s'applique d'un coup à tous les paragraphes de ce style. Plus besoin de paragraphes vides.</p>
+</section>
+
+<section class="ch" id="tabulations" data-toc="Les tabulations">
+<h2>Les tabulations</h2>
+<p>Une tabulation aligne du texte sur une position précise de la page, ce que des espaces ne font jamais correctement. On choisit le type de taquet au bout gauche de la règle, puis on clique sur la règle pour le poser.</p>
+<table class="stack"><thead><tr><th>Taquet</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Taquet">Gauche</td><td data-l="Effet">le texte commence au taquet</td></tr>
+<tr><td data-l="Taquet">Centré</td><td data-l="Effet">le texte est centré sur le taquet</td></tr>
+<tr><td data-l="Taquet">Droit</td><td data-l="Effet">le texte se termine au taquet</td></tr>
+<tr><td data-l="Taquet">Décimal</td><td data-l="Effet">les nombres s'alignent sur leur virgule</td></tr>
+<tr><td data-l="Taquet">Barre</td><td data-l="Effet">trace un trait vertical</td></tr>
+</tbody></table>
+<p>Chaque appui sur Tab mène au taquet suivant : un caractère tabulation par taquet. Dans la fenêtre <b>Tabulations</b> (double-clic sur un taquet), on choisit des <b>points de suite</b> (……) comme dans un sommaire. Les taquets peuvent être intégrés à un style pour être réutilisés.</p>
+</section>
+
+<section class="ch" id="sauts" data-toc="Sauts et table des matières">
+<h2>Sauts et table des matières</h2>
+<table class="stack"><thead><tr><th>Saut</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Saut"><b>Saut de page</b> (Ctrl+Entrée)</td><td data-l="Usage">passer à la page suivante quelle que soit la quantité de texte</td></tr>
+<tr><td data-l="Saut">Saut de colonne</td><td data-l="Usage">passer à la colonne suivante dans une mise en page en colonnes</td></tr>
+<tr><td data-l="Saut"><b>Saut de section page suivante</b></td><td data-l="Usage">nouvelle section sur une nouvelle page : orientation paysage, marges, en-têtes et pieds de page différents</td></tr>
+<tr><td data-l="Saut">Saut de section continu</td><td data-l="Usage">nouvelle section sur la même page : passer en deux colonnes au milieu d'une page</td></tr>
+</tbody></table>
+<h3>La page de garde</h3>
+<p>Insertion &gt; <b>Page de garde</b> : choisir un modèle, puis remplir ses champs (titre, sous-titre, date, auteur).</p>
+<h3>La table des matières</h3>
+<ol class="steps">
+<li>Se placer sur la page prévue après la page de garde.</li>
+<li><b>Références</b> &gt; <b>Table des matières</b> : table automatique, ou <b>Table des matières personnalisée</b> (nombre de niveaux, caractères de suite, mise en forme des styles TM 1, TM 2…).</li>
+<li>Après des modifications : clic sur la table &gt; <b>Mettre à jour la table</b> (F9), numéros de page seulement ou table entière.</li>
+</ol>
+<div class="box note"><b>Une table fidèle aux styles</b>La table reprend exactement les styles de titres. Un titre mis en forme à la main n'y apparaît pas ; un paragraphe ordinaire auquel on a appliqué un style de titre y apparaît. Une hiérarchie de styles cohérente évite tout bricolage.</div>
+</section>
+
+<section class="ch" id="partage" data-toc="Enregistrer, partager, dépanner">
+<h2>Enregistrer, partager, dépanner</h2>
+<table class="stack"><thead><tr><th>Format</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Format"><code>.docx</code></td><td data-l="Usage">document Word standard</td></tr>
+<tr><td data-l="Format"><code>.dotx</code> / <code>.dotm</code></td><td data-l="Usage">modèle, sans ou avec macros</td></tr>
+<tr><td data-l="Format"><code>.docm</code></td><td data-l="Usage">document avec macros (à manier avec prudence)</td></tr>
+<tr><td data-l="Format"><code>.pdf</code></td><td data-l="Usage">diffusion non modifiable (Fichier &gt; Exporter)</td></tr>
+<tr><td data-l="Format"><code>.odt</code></td><td data-l="Usage">format ouvert, échange avec LibreOffice</td></tr>
+</tbody></table>
+<p>Stocké sur <b>OneDrive</b> ou <b>SharePoint</b>, le document bénéficie de l'<b>enregistrement automatique</b>, de l'<b>historique des versions</b> et de la <b>coédition</b> : plusieurs personnes modifient en même temps et voient les curseurs des autres. L'onglet <b>Révision</b> apporte les commentaires et le <b>suivi des modifications</b>, qui garde trace de chaque changement jusqu'à son acceptation ou son refus.</p>
+<h3>Le dépannage</h3>
+<div class="cb" data-sh="cmd" data-code="#démarrer Word sans compléments ni personnalisations (mode sans échec)&#10;{C:\&gt;}winword /safe&#10;#réinitialiser le modèle par défaut s'il est corrompu (Word fermé) : il sera recréé&#10;{C:\&gt;}ren &quot;%APPDATA%\Microsoft\Templates\Normal.dotm&quot; Normal.old&#10;#réparer l'installation de Microsoft 365 Apps (réparation rapide puis en ligne)&#10;{C:\&gt;}&quot;C:\Program Files\Common Files\microsoft shared\ClickToRun\OfficeClickToRun.exe&quot; scenario=Repair platform=x64 culture=fr-fr RepairType=QuickRepair"></div>
+<div class="box retiens"><b>À retenir</b>Afficher les caractères non imprimables, rédiger d'abord puis mettre en forme avec des styles, aligner avec des tabulations, découper avec des sauts de page et de section, et laisser Word construire la table des matières : le document reste propre, cohérent et facile à modifier.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>ruban</code><p>commandes par onglets</p></div><div><code>¶ Ctrl+Maj+8</code><p>caractères non imprimables</p></div><div><code>au kilomètre</code><p>le fond, puis la forme</p></div><div><code>Titre 1 à 9</code><p>hiérarchie des titres</p></div>
+<div><code>liste à plusieurs niveaux</code><p>numérotation des titres</p></div><div><code>style suivant</code><p>enchaîner automatiquement</p></div><div><code>espacement avant/après</code><p>pas de paragraphes vides</p></div><div><code>taquets</code><p>gauche, centré, droit, décimal</p></div>
+<div><code>Ctrl+Entrée</code><p>saut de page</p></div><div><code>saut de section</code><p>mise en page différente</p></div><div><code>Références &gt; Table</code><p>table des matières, F9</p></div><div><code>winword /safe</code><p>dépannage</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Prochain cours : Excel.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

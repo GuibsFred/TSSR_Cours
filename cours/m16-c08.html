@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connecter les collaborateurs entre sites</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m16-c08',module:'Réseau et sécurité',chapter:'Cours 8',short:'Interconnexion de sites (lien dédié, SD-WAN, VPN), IPsec : IKE phase 1 et phase 2, ESP et AH, modes tunnel et transport, NAT-T, algorithmes recommandés, configuration d’un tunnel site à site sur pfSense, règles, vérification et dépannage',quiz:[
+['Quel est l’objectif d’un VPN site à site ?',['Connecter un utilisateur nomade','Relier en permanence les réseaux de deux sites à travers Internet, sans action des utilisateurs','Remplacer le DNS','Publier un site web'],1,'Les postes de l’agence joignent les serveurs du siège comme sur un réseau local.'],
+['Quel est le rôle de la phase 1 d’IPsec (IKE) ?',['Chiffrer les données des utilisateurs','Authentifier les deux passerelles et établir un canal sécurisé pour négocier la suite','Attribuer des adresses','Filtrer le trafic web'],1,'Authentification par clé pré-partagée ou par certificats.'],
+['Que définit la phase 2 ?',['Le mot de passe administrateur','Les associations de sécurité qui chiffrent les données, et les réseaux locaux et distants concernés','Les routes BGP','Le nom du tunnel'],1,'Une phase 2 par paire de réseaux à relier.'],
+['Quel protocole IPsec chiffre les données ?',['AH','ESP','IKE','GRE'],1,'AH authentifie sans chiffrer et ne supporte pas le NAT.'],
+['Quels ports et protocoles faut-il autoriser entre les deux passerelles IPsec ?',['TCP 443','UDP 500, UDP 4500 et le protocole ESP (IP 50)','UDP 1194','TCP 1723'],1,'UDP 4500 sert au NAT-T, quand une passerelle est derrière un NAT.'],
+['Pourquoi les deux sites ne doivent-ils pas utiliser le même plan d’adressage ?',['Pour le DNS','Si les réseaux se chevauchent, les passerelles ne savent pas de quel côté router les paquets','Pour économiser des adresses','Ce n’est pas un problème'],1,'D’où l’intérêt de planifier un adressage distinct par site (172.20.20.0/24, 172.20.30.0/24…).'],
+['Que doit-on vérifier en premier si la phase 1 ne monte pas ?',['La taille du disque','Que les paramètres sont identiques des deux côtés : version IKE, adresses des pairs, clé pré-partagée, algorithmes','Le fond d’écran','Les règles du LAN'],1,'Les journaux IPsec indiquent généralement la cause (« no proposal chosen », « authentication failed »).'],
+['Quelle version d’IKE faut-il choisir ?',['IKEv1','IKEv2','IKEv0','Aucune'],1,'Plus simple, plus robuste et plus sûre.'],
+['Que signifie PFS (Perfect Forward Secrecy) ?',['Une clé unique pour toujours','Chaque nouvelle clé de session est issue d’un nouvel échange Diffie-Hellman : la compromission d’une clé n’expose pas les autres échanges','Un pare-feu parfait','Un protocole de routage'],1,'Se règle par le groupe DH de la phase 2.'],
+['Sur pfSense, où se règlent les flux autorisés à travers le tunnel ?',['Dans l’onglet WAN','Dans l’onglet de règles IPsec','Dans le DNS','Dans le NAT sortant'],1,'Comme pour OpenVPN, on évite la règle « tout autoriser ».'],
+['Quel mode IPsec est utilisé pour relier deux réseaux ?',['Le mode transport','Le mode tunnel','Le mode passif','Le mode miroir'],1,'Le paquet entier est encapsulé ; le mode transport protège seulement la charge utile entre deux hôtes.'],
+['Quelle alternative au VPN propose plusieurs liens Internet pilotés de façon centralisée ?',['Le RAID','Le SD-WAN','Le DHCP','Le proxy'],1,'Il choisit dynamiquement le meilleur lien selon l’application.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Réseau et sécurité · Cours 8</div>
+<h1>Connecter les collaborateurs entre sites</h1>
+<p class="lead">Une entreprise qui a un siège et des agences doit relier ses réseaux pour que tous les collaborateurs accèdent aux mêmes serveurs et applications. Le VPN site à site IPsec crée ce lien permanent et chiffré à travers Internet, entre deux passerelles, sans rien installer sur les postes. Ce cours explique le fonctionnement d'IPsec, sa configuration sur pfSense, la vérification du tunnel et le dépannage.</p>
+<div class="meta"><span>Niveau avancé</span><span>≈ 45 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>comparer les solutions d'interconnexion de sites ;</li>
+<li>expliquer les deux phases d'IPsec et le rôle d'IKE et d'ESP ;</li>
+<li>choisir des paramètres cryptographiques recommandés ;</li>
+<li>configurer un tunnel IPsec site à site entre deux pfSense ;</li>
+<li>vérifier et dépanner un tunnel.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="interco" data-toc="Relier des sites">
+<h2>Relier des sites</h2>
+<table class="stack"><thead><tr><th>Solution</th><th>Principe</th><th>Points forts</th><th>Limites</th></tr></thead><tbody>
+<tr><td data-l="Solution">Lien dédié, MPLS</td><td data-l="Principe">réseau privé fourni par un opérateur entre les sites</td><td data-l="Points forts">débit et latence garantis, qualité de service</td><td data-l="Limites">coûteux, délais de mise en service</td></tr>
+<tr><td data-l="Solution"><b>VPN IPsec site à site</b></td><td data-l="Principe">tunnel chiffré entre deux passerelles, à travers Internet</td><td data-l="Points forts">économique, standard, interopérable entre constructeurs</td><td data-l="Limites">dépend de la qualité des accès Internet</td></tr>
+<tr><td data-l="Solution">SD-WAN</td><td data-l="Principe">plusieurs liens (fibre, 4G/5G, MPLS) pilotés de façon centralisée, tunnels chiffrés automatiques</td><td data-l="Points forts">choix dynamique du meilleur lien selon l'application, déploiement simple d'agences</td><td data-l="Limites">solution d'éditeur, abonnement</td></tr>
+<tr><td data-l="Solution">WireGuard, OpenVPN</td><td data-l="Principe">mêmes outils que pour l'accès distant, en mode pair à pair</td><td data-l="Points forts">simples entre deux pfSense ou serveurs Linux</td><td data-l="Limites">moins standard entre constructeurs différents</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 180" role="img" aria-label="VPN site à site">
+<defs><marker id="ar143" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="55" width="130" height="70" rx="10"/><text class="s-t" x="75" y="84">Siège</text><text class="s-mono" x="75" y="104">172.20.20.0/24</text>
+<rect class="s-box" x="165" y="60" width="110" height="60" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="220" y="86">fw-siege</text><text class="s-mono" x="220" y="104">203.0.113.10</text>
+<rect class="s-box" x="300" y="70" width="160" height="40" rx="20" style="stroke:var(--ac);stroke-width:2"/><text class="s-m" x="380" y="95">tunnel IPsec</text>
+<text class="s-m" x="380" y="52">Internet</text><text class="s-m" x="380" y="140">IKE : UDP 500/4500 · données : ESP</text>
+<rect class="s-box" x="485" y="60" width="110" height="60" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="540" y="86">fw-agence</text><text class="s-mono" x="540" y="104">198.51.100.30</text>
+<rect class="s-box" x="620" y="55" width="130" height="70" rx="10"/><text class="s-t" x="685" y="84">Agence</text><text class="s-mono" x="685" y="104">172.20.30.0/24</text></g>
+<path class="s-ln" d="M140 90L163 90" marker-end="url(#ar143)"/><path class="s-ln" d="M275 90L298 90" marker-end="url(#ar143)"/><path class="s-ln" d="M460 90L483 90" marker-end="url(#ar143)"/><path class="s-ln" d="M595 90L618 90" marker-end="url(#ar143)"/>
+</svg><figcaption><b>Figure 8.1</b> — Les deux passerelles chiffrent et déchiffrent ; les postes des deux sites communiquent avec leurs adresses privées, sans client VPN.</figcaption></figure>
+<div class="box danger"><b>Plans d'adressage distincts</b>Les réseaux des deux sites ne doivent pas se chevaucher. Si le siège et l'agence utilisent tous deux <code>192.168.1.0/24</code>, aucune passerelle ne sait de quel côté envoyer un paquet. Prévoyez dès le départ une plage par site.</div>
+</section>
+
+<section class="ch" id="ipsec" data-toc="Le fonctionnement d'IPsec">
+<h2>Le fonctionnement d'IPsec</h2>
+<p><b>IPsec</b> est une suite de protocoles standard qui sécurise IP au niveau de la couche 3. Il se met en place en deux phases.</p>
+<div class="cmp">
+<div><h4>Phase 1 — IKE</h4><p>Le protocole <b>IKE</b> (Internet Key Exchange, UDP 500) authentifie les deux passerelles, avec une <b>clé pré-partagée</b> (PSK) identique des deux côtés ou des <b>certificats</b>. Il négocie les algorithmes et établit, par un échange Diffie-Hellman, un canal sécurisé : l'association de sécurité IKE. Ce canal sert ensuite à négocier la phase 2 et à renouveler les clés.</p></div>
+<div><h4>Phase 2 — IPsec (ESP)</h4><p>Dans le canal IKE, les passerelles négocient les <b>associations de sécurité IPsec</b> qui protègent réellement les données, et les <b>réseaux</b> concernés : réseau local et réseau distant (sélecteurs de trafic). Les données sont chiffrées par <b>ESP</b>. Il faut une phase 2 par paire de réseaux à relier.</p></div>
+</div>
+<table class="stack"><thead><tr><th>Élément</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Élément"><b>ESP</b> (protocole IP 50)</td><td data-l="Rôle">chiffre et authentifie les paquets : c'est le protocole utilisé en pratique</td></tr>
+<tr><td data-l="Élément">AH (protocole IP 51)</td><td data-l="Rôle">authentifie sans chiffrer ; incompatible avec le NAT, il n'est presque plus utilisé</td></tr>
+<tr><td data-l="Élément"><b>Mode tunnel</b></td><td data-l="Rôle">le paquet entier est chiffré et encapsulé dans un nouveau paquet entre les passerelles : mode des VPN site à site</td></tr>
+<tr><td data-l="Élément">Mode transport</td><td data-l="Rôle">seule la charge utile est protégée, les en-têtes d'origine restent : communication sécurisée entre deux hôtes</td></tr>
+<tr><td data-l="Élément"><b>NAT-T</b> (UDP 4500)</td><td data-l="Rôle">encapsule ESP dans UDP quand une passerelle est derrière un NAT (box, routeur d'opérateur)</td></tr>
+</tbody></table>
+<h3>Les paramètres recommandés</h3>
+<p>Les paramètres doivent être <b>identiques des deux côtés</b>. Les choix actuels, conformes aux recommandations de l'ANSSI :</p>
+<table class="stack"><thead><tr><th>Paramètre</th><th>Recommandé</th><th>À éviter</th></tr></thead><tbody>
+<tr><td data-l="Paramètre">Version d'IKE</td><td data-l="Recommandé">IKEv2</td><td data-l="À éviter">IKEv1 (mode agressif surtout)</td></tr>
+<tr><td data-l="Paramètre">Chiffrement</td><td data-l="Recommandé">AES-256-GCM (ou AES-256 avec SHA-256)</td><td data-l="À éviter">DES, 3DES</td></tr>
+<tr><td data-l="Paramètre">Intégrité</td><td data-l="Recommandé">SHA-256 ou plus</td><td data-l="À éviter">MD5, SHA-1</td></tr>
+<tr><td data-l="Paramètre">Groupe Diffie-Hellman</td><td data-l="Recommandé">19 ou 20 (courbes elliptiques), 14 au minimum</td><td data-l="À éviter">groupes 1, 2, 5</td></tr>
+<tr><td data-l="Paramètre">PFS (phase 2)</td><td data-l="Recommandé">activé, même groupe DH</td><td data-l="À éviter">désactivé</td></tr>
+<tr><td data-l="Paramètre">Authentification</td><td data-l="Recommandé">certificats, ou clé pré-partagée longue et aléatoire</td><td data-l="À éviter">mot de passe court ou réutilisé</td></tr>
+</tbody></table>
+<div class="box note"><b>PFS</b>Avec la confidentialité persistante (Perfect Forward Secrecy), chaque renouvellement de clé de phase 2 repose sur un nouvel échange Diffie-Hellman. Un attaquant qui obtiendrait une clé ne pourrait pas déchiffrer les échanges passés ni futurs.</div>
+</section>
+
+<section class="ch" id="pfsense" data-toc="Le tunnel sur pfSense">
+<h2>Le tunnel sur pfSense</h2>
+<p>La configuration se fait <b>en miroir</b> sur les deux pare-feu, de préférence en parallèle : ce qui est « local » d'un côté est « distant » de l'autre. Menu VPN &gt; IPsec &gt; Tunnels.</p>
+<h3>Phase 1</h3>
+<ol class="steps">
+<li><b>Ajouter P1</b>, description explicite : <code>Tunnel vers agence (198.51.100.30)</code>.</li>
+<li>Version de l'échange de clés : <b>IKEv2</b> ; protocole IPv4 ; interface <b>WAN</b>.</li>
+<li><b>Passerelle distante</b> : l'adresse WAN publique de l'autre pare-feu.</li>
+<li>Authentification : <b>Mutual PSK</b> ; cliquer sur « Générer une nouvelle clé » pour obtenir une clé longue et aléatoire, puis la recopier à l'identique sur l'autre pare-feu (par un canal sûr). Ou Mutual RSA avec des certificats.</li>
+<li>Algorithmes : AES-256-GCM (ou AES 256 + SHA-256), groupe DH 19 ou 14 ; même chose de l'autre côté.</li>
+<li>Enregistrer.</li>
+</ol>
+<h3>Phase 2</h3>
+<ol class="steps">
+<li>Sous la phase 1, « Afficher les entrées de phase 2 » puis <b>Ajouter P2</b>, description <code>LAN siège ↔ LAN agence</code>.</li>
+<li>Mode : <b>Tunnel IPv4</b>.</li>
+<li><b>Réseau local</b> : le réseau du site accessible par l'autre (<code>172.20.20.0/24</code> au siège) ; <b>réseau distant</b> : celui de l'autre site (<code>172.20.30.0/24</code>). Inverser exactement de l'autre côté.</li>
+<li>Protocole ESP, algorithmes AES-256-GCM, groupe PFS identique à la phase 1.</li>
+<li>Enregistrer, appliquer. Ajouter une phase 2 par réseau supplémentaire à relier (LAN serveurs, DMZ…).</li>
+</ol>
+<h3>Les règles de pare-feu</h3>
+<ul>
+<li>Sur le <b>WAN</b> : pfSense autorise automatiquement IKE (UDP 500, 4500) et ESP depuis le pair déclaré.</li>
+<li>Sur l'onglet <b>IPsec</b> des règles : c'est là que l'on autorise le trafic venant de l'autre site. Créer des règles précises (les postes de l'agence vers les serveurs de fichiers et l'intranet du siège), et non une règle « tout autoriser ».</li>
+<li>Sur les <b>LAN</b> : vérifier que les postes ont le droit d'émettre vers le réseau distant.</li>
+</ul>
+<div class="box astuce"><b>Astuce</b>Si l'un des pfSense est derrière une box qui fait du NAT, il faut rediriger UDP 500 et 4500 de la box vers lui, et renseigner l'identifiant de la phase 1 (« Mon identifiant ») avec son adresse publique ou un nom, car son adresse WAN réelle est privée.</div>
+</section>
+
+<section class="ch" id="verif" data-toc="Vérifier et dépanner">
+<h2>Vérifier et dépanner</h2>
+<p><b>Statut &gt; IPsec</b> affiche l'état de chaque phase 1 (Established) et de chaque phase 2, avec les compteurs d'octets échangés ; un bouton permet de forcer la connexion. Le tunnel se monte aussi automatiquement dès qu'un paquet doit le traverser. On teste ensuite de bout en bout, depuis un poste de chaque site :</p>
+<div class="cb" data-sh="cmd" data-code="#depuis un poste du siège vers un poste de l'agence, puis l'inverse&#10;{C:\&gt;}ping 172.20.30.10&#10;{C:\&gt;}tracert -d 172.20.30.10"></div>
+<div class="cb" data-sh="ps" data-code="#un service plutôt qu'un ping (ICMP peut être filtré par les règles)&#10;{PS C:\&gt;}Test-NetConnection srv-fic02.entreprise.lan -Port 445"></div>
+<div class="cb" data-sh="bash" data-code="#en console pfSense (option 8) : associations de sécurité IKE et IPsec actives&#10;{[admin@fw-siege.entreprise.lan]/root:}swanctl --list-sas&#10;#journal IPsec en direct&#10;{[admin@fw-siege.entreprise.lan]/root:}clog -f /var/log/ipsec.log"></div>
+<div class="cb" data-sh="ios" data-code="#si l'autre extrémité est un routeur Cisco : état des phases 1 et 2&#10;{R1#}show crypto ikev2 sa&#10;{R1#}show crypto ipsec sa"></div>
+<h3>Les pannes classiques</h3>
+<table class="stack"><thead><tr><th>Symptôme</th><th>Cause probable</th></tr></thead><tbody>
+<tr><td data-l="Symptôme">La phase 1 ne monte pas, « no proposal chosen »</td><td data-l="Cause">algorithmes, groupe DH ou version IKE différents des deux côtés</td></tr>
+<tr><td data-l="Symptôme">« Authentication failed »</td><td data-l="Cause">clé pré-partagée différente, identifiants de phase 1 incohérents (NAT)</td></tr>
+<tr><td data-l="Symptôme">Rien dans les journaux</td><td data-l="Cause">UDP 500/4500 bloqués en amont, mauvaise adresse de passerelle distante</td></tr>
+<tr><td data-l="Symptôme">Phase 1 établie, phase 2 refusée</td><td data-l="Cause">réseaux local et distant non symétriques entre les deux côtés</td></tr>
+<tr><td data-l="Symptôme">Tunnel monté mais pas de communication</td><td data-l="Cause">règles manquantes dans l'onglet IPsec ou sur le LAN, pare-feu local du poste, passerelle par défaut des postes qui n'est pas le pfSense</td></tr>
+<tr><td data-l="Symptôme">Certains sites ne répondent pas</td><td data-l="Cause">réseaux qui se chevauchent, phase 2 manquante pour un sous-réseau</td></tr>
+</tbody></table>
+<div class="box retiens"><b>À retenir</b>Un tunnel site à site rapproche deux réseaux : une machine compromise d'un côté peut attaquer l'autre. On filtre le trafic dans le tunnel comme entre deux zones, et on surveille l'état du tunnel (alerte si la phase 1 tombe).</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>site à site</code><p>deux réseaux, liaison permanente</p></div><div><code>MPLS · IPsec · SD-WAN</code><p>opérateur · Internet · liens pilotés</p></div><div><code>phase 1 IKE</code><p>authentifier les pairs, canal sûr</p></div><div><code>phase 2 ESP</code><p>chiffrer les données, réseaux concernés</p></div>
+<div><code>UDP 500 · 4500 · ESP</code><p>flux à autoriser entre pairs</p></div><div><code>mode tunnel</code><p>pour relier deux réseaux</p></div><div><code>IKEv2 · AES-GCM · DH 19</code><p>paramètres recommandés</p></div><div><code>PFS</code><p>nouvelle clé à chaque renouvellement</p></div>
+<div><code>configuration en miroir</code><p>local ↔ distant inversés</p></div><div><code>onglet IPsec</code><p>règles du trafic du tunnel</p></div><div><code>swanctl --list-sas</code><p>état sur pfSense</p></div><div><code>adressages distincts</code><p>pas de chevauchement</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Ce cours clôt le module Réseau et sécurité. Module suivant : services transverses Microsoft (RDS/WDS).</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

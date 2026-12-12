@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121315"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/img/icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/img/icone-180.png">
+<title>TSSR.lab — Outils &amp; Aide-mémoire</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('tssr-theme')||'dark'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/cours.css">
+<link rel="stylesheet" href="assets/css/outils.css">
+</head>
+<body class="root" data-page="outils">
+<div class="layout">
+<main id="main">
+
+<section class="c-head up" data-bloc="En-tête" aria-labelledby="o-titre">
+<div class="c-top">
+<div>
+<div class="c-sur">Boîte à outils</div>
+<h1 id="o-titre">Outils &amp; aide-mémoire</h1>
+<p class="c-lead">Les calculs du quotidien d'un technicien et les tableaux à garder sous la main. Tout se calcule dans le navigateur, même sans connexion.</p>
+</div>
+<div class="o-dl">
+<button type="button" class="btn" data-dl="html" title="Un seul fichier à ouvrir dans le navigateur : tous les calculateurs, sans connexion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Outils hors ligne (HTML)</button>
+<button type="button" class="btn" data-dl="pdf" title="Ports, masques CIDR et codes HTTP, prêts à imprimer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Aide-mémoire (PDF)</button>
+</div>
+</div>
+</section>
+
+<nav class="o-tabs up" id="tabs" style="animation-delay:.1s" aria-label="Outils"></nav>
+
+<!-- ============ Calculateur IPv4 ============ -->
+<section class="o-card up" id="ipv4" data-t="Calculateur IPv4" data-g="Calculs" style="animation-delay:.2s">
+<header class="o-h"><h2>Calculateur IPv4</h2><p>Adresse et masque : réseau, diffusion, plage d'hôtes, en décimal et en binaire.</p></header>
+<div class="o-form">
+<label class="o-f"><span>Adresse / préfixe ou masque</span><input id="ip-in" value="192.168.10.37/26" spellcheck="false" autocomplete="off" inputmode="decimal" aria-describedby="ip-aide"></label>
+<p class="o-aide" id="ip-aide">Exemples : <button type="button" data-ex="192.168.10.37/26">192.168.10.37/26</button> <button type="button" data-ex="10.4.200.9 255.255.240.0">10.4.200.9 255.255.240.0</button> <button type="button" data-ex="172.16.5.1/30">172.16.5.1/30</button></p>
+</div>
+<div id="ip-out" aria-live="polite"></div>
+</section>
+
+<!-- ============ VLSM ============ -->
+<section class="o-card up" id="vlsm" data-t="Découpage VLSM" data-g="Calculs" hidden>
+<header class="o-h"><h2>Découpage VLSM</h2><p>Un réseau de départ et les besoins de chaque service : les sous-réseaux sont attribués du plus grand au plus petit.</p></header>
+<div class="o-form">
+<label class="o-f"><span>Réseau de départ</span><input id="vl-base" value="192.168.50.0/24" spellcheck="false" autocomplete="off"></label>
+</div>
+<div class="o-needs" id="vl-needs"></div>
+<p><button type="button" class="btn" id="vl-add">+ Ajouter un besoin</button></p>
+<div id="vl-out" aria-live="polite"></div>
+</section>
+
+<!-- ============ Convertisseur ============ -->
+<section class="o-card up" id="conv" data-t="Convertisseur" data-g="Calculs" hidden>
+<header class="o-h"><h2>Convertisseur de bases</h2><p>Saisis un nombre dans n'importe quel champ : les autres se mettent à jour.</p></header>
+<div class="o-grid4">
+<label class="o-f"><span>Décimal (base 10)</span><input id="cv-10" value="192" spellcheck="false" autocomplete="off" inputmode="numeric"></label>
+<label class="o-f"><span>Binaire (base 2)</span><input id="cv-2" spellcheck="false" autocomplete="off" inputmode="numeric"></label>
+<label class="o-f"><span>Hexadécimal (base 16)</span><input id="cv-16" spellcheck="false" autocomplete="off"></label>
+<label class="o-f"><span>Octal (base 8)</span><input id="cv-8" spellcheck="false" autocomplete="off" inputmode="numeric"></label>
+</div>
+<div id="cv-out" aria-live="polite"></div>
+<h3 class="o-h3">Unités de stockage</h3>
+<div class="o-tw"><table class="o-t">
+<thead><tr><th>Préfixe décimal (SI)</th><th>Valeur</th><th>Préfixe binaire (CEI)</th><th>Valeur</th></tr></thead>
+<tbody>
+<tr><td>1 ko (kilooctet)</td><td>10<sup>3</sup> = 1 000 octets</td><td>1 Kio (kibioctet)</td><td>2<sup>10</sup> = 1 024 octets</td></tr>
+<tr><td>1 Mo (mégaoctet)</td><td>10<sup>6</sup> octets</td><td>1 Mio (mébioctet)</td><td>2<sup>20</sup> = 1 048 576 octets</td></tr>
+<tr><td>1 Go (gigaoctet)</td><td>10<sup>9</sup> octets</td><td>1 Gio (gibioctet)</td><td>2<sup>30</sup> octets</td></tr>
+<tr><td>1 To (téraoctet)</td><td>10<sup>12</sup> octets</td><td>1 Tio (tébioctet)</td><td>2<sup>40</sup> octets</td></tr>
+</tbody></table></div>
+<p class="o-aide">1 octet = 8 bits. Les débits se comptent en bits par seconde : 100 Mbit/s ≈ 12,5 Mo/s. Un disque vendu « 1 To » affiche environ 931 Gio dans le système.</p>
+</section>
+
+<!-- ============ chmod ============ -->
+<section class="o-card up" id="chmod" data-t="Droits chmod" data-g="Calculs" hidden>
+<header class="o-h"><h2>Calculateur de droits Linux</h2><p>Coche les droits ou saisis la valeur octale : <code>chmod</code> en notation octale et symbolique.</p></header>
+<div class="o-chmod" id="ch-grid"></div>
+<div class="o-form">
+<label class="o-f" style="max-width:220px"><span>Valeur octale</span><input id="ch-oct" value="754" spellcheck="false" autocomplete="off" inputmode="numeric" maxlength="4"></label>
+</div>
+<div id="ch-out" aria-live="polite"></div>
+</section>
+
+<!-- ============ Ports ============ -->
+<section class="o-card up" id="ports" data-t="Ports" data-g="Aide-mémoire" hidden>
+<header class="o-h"><h2>Ports et protocoles courants</h2><p>Les ports à connaître pour l'administration et le dépannage.</p></header>
+<label class="c-find" style="max-width:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="pt-find" type="search" placeholder="Filtrer : 443, DNS, LDAP…" aria-label="Filtrer les ports" autocomplete="off"></label>
+<div class="o-tw"><table class="o-t" id="pt-t"><thead><tr><th>Port</th><th>Transport</th><th>Service</th><th>Usage</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- ============ CIDR ============ -->
+<section class="o-card up" id="cidr" data-t="Masques CIDR" data-g="Aide-mémoire" hidden>
+<header class="o-h"><h2>Préfixes CIDR et masques</h2><p>Du /8 au /32 : masque, nombre d'adresses et d'hôtes utilisables.</p></header>
+<div class="o-tw"><table class="o-t" id="ci-t"><thead><tr><th>Préfixe</th><th>Masque</th><th>Masque générique</th><th>Adresses</th><th>Hôtes</th></tr></thead><tbody></tbody></table></div>
+<p class="o-aide">Hôtes = adresses − 2 (adresse réseau et diffusion). Exceptions : /31 sert aux liaisons point à point (2 adresses utilisables), /32 désigne un hôte unique.</p>
+</section>
+
+<!-- ============ HTTP ============ -->
+<section class="o-card up" id="http" data-t="Codes HTTP" data-g="Aide-mémoire" hidden>
+<header class="o-h"><h2>Codes de réponse HTTP</h2><p>Les codes que l'on croise en dépannant un site ou un proxy.</p></header>
+<div class="o-tw"><table class="o-t" id="ht-t"><thead><tr><th>Code</th><th>Signification</th><th>Ce que ça veut dire</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+</main>
+</div>
+<script src="assets/data/donnees.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/outils.js"></script>
+</body>
+</html>

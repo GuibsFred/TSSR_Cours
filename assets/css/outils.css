@@ -1,0 +1,107 @@
+/* ==========================================================================
+   TSSR.lab — onglet « Outils & aide-mémoire » (outils.html)
+   Un outil affiché à la fois, choisi par les onglets (adresse : outils.html#vlsm).
+   ========================================================================== */
+
+/* ---------- Onglets ---------- */
+.o-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.o-tg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px;border-radius:12px;background:var(--s1);border:1px solid var(--bd)}
+.o-tg>span{padding:0 8px 0 6px;font:700 11px 'Plus Jakarta Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.o-tg a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:9px;color:var(--mu);font:600 13px 'Plus Jakarta Sans',sans-serif}
+.o-tg a:hover{color:var(--tx)}
+.o-tg a[aria-current=true]{background:var(--ac);color:#FFFFFF}
+
+/* ---------- Carte d'un outil ---------- */
+.o-card{display:flex;flex-direction:column;gap:18px;padding:26px 28px;border-radius:24px;background:var(--s1);border:1px solid var(--bd)}
+.o-h h2{margin:0;font:600 28px/1.15 'Outfit',sans-serif}
+.o-h p{margin:6px 0 0;max-width:70ch;color:var(--mu);font-size:15px}
+.o-h3{margin:6px 0 0;font:600 19px 'Outfit',sans-serif}
+.o-card code{font:13px 'JetBrains Mono',monospace;padding:1px 6px;border-radius:6px;background:var(--s2);border:1px solid var(--bd)}
+.o-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px}
+.o-f{display:flex;flex-direction:column;gap:6px;flex:1 1 260px;max-width:460px}
+.o-f>span{font-size:12.5px;font-weight:700;color:var(--mu)}
+.o-f input,.o-f select{width:100%;min-width:0;height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);font:500 16px 'JetBrains Mono',monospace;outline:none}
+.o-f input:focus{border-color:var(--ac)}
+.o-f input[aria-invalid=true]{border-color:#FF6B5E}
+.o-aide{margin:0;font-size:13.5px;line-height:1.55;color:var(--mu)}
+.o-aide button{margin:2px 2px 0 0;padding:2px 8px;border-radius:7px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);font:500 12.5px 'JetBrains Mono',monospace;cursor:pointer}
+.o-aide button:hover{border-color:var(--ac);color:var(--ac)}
+.o-card [aria-live]>*+*{margin-top:12px}
+.o-err{margin:0;padding:12px 14px;border-radius:12px;border-left:4px solid #FF6B5E;background:var(--s2);font-size:14.5px}
+
+/* ---------- Résultats ---------- */
+.o-res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:10px}
+.o-r{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:14px;background:var(--s2);border:1px solid var(--bd);min-width:0}
+.o-r span{font-size:12px;font-weight:700;color:var(--mu)}
+.o-r b{font:600 16px/1.35 'JetBrains Mono',monospace;word-break:break-all}
+.o-r.hl{border-color:var(--ac)}
+.o-bin{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;background:var(--s2);border:1px solid var(--bd);overflow-x:auto}
+.o-bin div{display:flex;align-items:baseline;gap:14px;white-space:nowrap;font:500 14.5px 'JetBrains Mono',monospace}
+.o-bin div>span:first-child{flex:none;width:92px;font:700 12px 'Plus Jakarta Sans',sans-serif;color:var(--mu)}
+.o-bin .n{color:#4FA8FF}.o-bin .h{color:#F08A35}
+.o-leg{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;font-weight:600;color:var(--mu)}
+.o-leg i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px;vertical-align:-1px}
+
+/* ---------- Tableaux ---------- */
+.o-tw{overflow-x:auto;border-radius:14px;border:1px solid var(--bd)}
+.o-t{width:100%;border-collapse:collapse;font-size:14px}
+.o-t th{position:sticky;top:0;padding:10px 14px;background:var(--s2);text-align:left;font:700 12px 'Plus Jakarta Sans',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);white-space:nowrap}
+.o-t td{padding:9px 14px;border-top:1px solid var(--bd);vertical-align:top}
+.o-t td:first-child{font:600 14px 'JetBrains Mono',monospace;white-space:nowrap}
+.o-t tbody tr:hover td{background:color-mix(in srgb,var(--ac) 7%,transparent)}
+.o-t .mono{font-family:'JetBrains Mono',monospace;white-space:nowrap}
+.o-t tr.sep td{background:var(--s2);font:700 12px 'Plus Jakarta Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ac)}
+.o-t .c2{color:#4CC38A}.o-t .c3{color:#4FA8FF}.o-t .c4{color:#F08A35}.o-t .c5{color:#FF6B5E}
+html[data-theme=light] .o-t .c2{color:#1E8A57}html[data-theme=light] .o-t .c4{color:#B45A12}
+
+/* ---------- VLSM ---------- */
+.o-needs{display:flex;flex-direction:column;gap:8px}
+.o-need{display:grid;grid-template-columns:minmax(0,1fr) 150px 42px;gap:8px;align-items:center}
+.o-need input{height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);font:500 15px 'Plus Jakarta Sans',sans-serif;outline:none;min-width:0}
+.o-need input:focus{border-color:var(--ac)}
+.o-need input[type=number]{font-family:'JetBrains Mono',monospace}
+.o-need button{height:42px;border-radius:10px;border:1px solid var(--bd);background:none;color:var(--mu);font-size:18px;cursor:pointer}
+.o-need button:hover{border-color:#FF6B5E;color:#FF6B5E}
+.o-sum{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;font-weight:600;color:var(--mu)}
+.o-sum b{color:var(--tx)}
+
+/* ---------- chmod ---------- */
+.o-chmod{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}
+.o-who{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:var(--s2);border:1px solid var(--bd)}
+.o-who b{font:600 16px 'Outfit',sans-serif}
+.o-who b small{margin-left:6px;font:700 13px 'JetBrains Mono',monospace;color:var(--ac)}
+.o-who label{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
+.o-who input{width:18px;height:18px;accent-color:var(--ac)}
+.o-grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+.o-grid4 .o-f{max-width:none}
+
+@media (max-width:640px){
+  .o-card{padding:20px 16px;gap:16px}
+  .o-h h2{font-size:24px}
+  .o-need{grid-template-columns:minmax(0,1fr) 96px 42px}
+  .o-bin div>span:first-child{width:70px}
+}
+
+/* ---------- Téléchargements ---------- */
+.o-dl{display:flex;flex-wrap:wrap;gap:10px}
+.o-dl .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Impression : l'aide-mémoire seul (ports, CIDR, codes HTTP) ---------- */
+@media print{
+  @page{margin:12mm}
+  body.root{background:#fff!important;color:#111!important}
+  html{--s1:#FFFFFF;--s2:#F3F0EB;--bd:#D9D2C7;--tx:#111111;--mu:#555555;--ac:#B45A12}
+  .top,.side,.o-tabs,.c-head,.o-dl,.o-noprint,.c-find{display:none!important}
+  main{padding:0!important;max-width:none!important;gap:14px!important}
+  .o-card[data-g="Calculs"]{display:none!important}
+  .o-card[data-g="Aide-mémoire"][hidden]{display:flex!important}
+  .root *,.up{animation:none!important;transition:none!important;opacity:1!important}
+  .o-card{padding:0;border:0;border-radius:0;gap:8px;break-inside:auto}
+  .o-card+.o-card{break-before:page}
+  .o-h h2{font-size:20px}.o-h p{font-size:12px;margin-top:2px}
+  .o-tw{overflow:visible;border-radius:0}
+  .o-t{font-size:11px}.o-t th,.o-t td{padding:4px 8px}.o-t td:first-child{font-size:11px}
+  .o-t tr{break-inside:avoid}
+  .o-t th,.o-t tr.sep td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .o-aide{font-size:11px}
+}

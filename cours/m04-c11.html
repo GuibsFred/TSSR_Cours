@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les droits sur les fichiers et répertoires</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m04-c11',module:'Administration GNU/Linux',chapter:'Cours 11',short:'rwx, chmod, chown, umask, SUID, SGID, sticky bit',quiz:[
+['Que signifie -rw-r----- pour un fichier ?',['Seul le propriétaire peut le lire','Le propriétaire lit et écrit, le groupe lit, les autres n’ont rien','Tout le monde peut le lire','Le fichier est exécutable'],1,'Trois blocs : rw- (propriétaire), r-- (groupe), --- (autres).'],
+['Quel mode octal correspond à rwxr-x--- ?',['750','755','640','570'],0,'rwx = 7, r-x = 5, --- = 0, soit 750.'],
+['Quel droit faut-il sur un dossier pour y entrer avec cd ?',['r','w','x','Aucun'],2,'Sur un dossier, x signifie « traverser » : sans lui, cd est refusé.'],
+['Vous avez w sur un dossier mais pas sur un fichier qu’il contient. Pouvez-vous supprimer ce fichier ?',['Non','Oui, la suppression modifie la liste du dossier','Seulement avec x sur le fichier','Seulement en root'],1,'Supprimer, créer ou renommer modifie le dossier : c’est son droit w qui compte, sauf si le sticky bit est posé.'],
+['Que fait chmod -R +X /data/commun ?',['Rend tous les fichiers exécutables','Ajoute x aux dossiers (et aux fichiers déjà exécutables), pas aux fichiers ordinaires','Retire x partout','Change le propriétaire'],1,'X majuscule rétablit la traversée des dossiers sans rendre exécutables les documents.'],
+['Qui peut changer le propriétaire d’un fichier avec chown ?',['Son propriétaire','Les membres du groupe','root seulement','Tout le monde'],2,'Seul root peut donner un fichier à un autre utilisateur ; le propriétaire peut seulement changer le groupe, vers un groupe dont il est membre.'],
+['Avec un umask de 027, quels droits reçoit un nouveau dossier ?',['755','750','640','770'],1,'777 - 027 = 750 pour un dossier ; 666 - 027 = 640 pour un fichier.'],
+['Pourquoi passwd, lancé par un simple utilisateur, peut-il modifier /etc/shadow ?',['Parce que shadow est en 777','Parce que /usr/bin/passwd a le droit SetUID et appartient à root','Parce que l’utilisateur est dans le groupe shadow','Parce que passwd utilise sudo'],1,'Le SetUID (s dans le bloc du propriétaire) fait exécuter le programme avec les droits de son propriétaire.'],
+['Quel effet a le SetGID sur un dossier ?',['Les fichiers créés dedans héritent du groupe du dossier','Seul le propriétaire peut supprimer','Le dossier devient exécutable','Les fichiers deviennent en lecture seule'],0,'Pratique pour un dossier partagé : tout fichier créé appartient au groupe de l’équipe.'],
+['Que garantit le sticky bit sur /tmp ?',['Que les fichiers restent en mémoire','Que chacun ne peut supprimer que ses propres fichiers','Que /tmp est vidé au démarrage','Que seul root peut écrire'],1,'Le t dans le bloc des autres limite la suppression au propriétaire du fichier, au propriétaire du dossier et à root.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Administration GNU/Linux · Cours 11</div>
+<h1>Les droits sur les fichiers et répertoires</h1>
+<p class="lead">Donner aux utilisateurs les droits suffisants, ni plus ni moins. Ce cours explique comment lire les droits d'un fichier, les modifier en octal ou en symbolique, changer de propriétaire, régler les droits par défaut avec l'umask, et utiliser les droits spéciaux pour les programmes et les dossiers partagés.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>lire une ligne de <code>ls -l</code> et en déduire qui peut faire quoi ;</li>
+<li>distinguer le sens de r, w et x sur un fichier et sur un dossier ;</li>
+<li>modifier les droits avec <code>chmod</code>, en octal et en symbolique ;</li>
+<li>changer propriétaire et groupe avec <code>chown</code> et <code>chgrp</code> ;</li>
+<li>calculer et régler l'umask ;</li>
+<li>utiliser SetUID, SetGID et sticky bit à bon escient.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="lire" data-toc="Lire les droits">
+<h2>Lire les droits d'un fichier</h2>
+<p>Les droits sont inscrits dans l'<b>inode</b> de chaque fichier ou dossier (cours 9). Ils sont répartis en trois catégories, toujours dans cet ordre :</p>
+<table class="stack"><thead><tr><th>Catégorie</th><th>Lettre</th><th>Qui</th></tr></thead><tbody>
+<tr><td data-l="Catégorie">Utilisateur propriétaire</td><td data-l="Lettre"><code>u</code> (<i>user</i>)</td><td data-l="Qui">le propriétaire du fichier</td></tr>
+<tr><td data-l="Catégorie">Groupe propriétaire</td><td data-l="Lettre"><code>g</code> (<i>group</i>)</td><td data-l="Qui">les membres du groupe du fichier</td></tr>
+<tr><td data-l="Catégorie">Les autres</td><td data-l="Lettre"><code>o</code> (<i>others</i>)</td><td data-l="Qui">tous les autres utilisateurs</td></tr>
+</tbody></table>
+<p>Pour chaque catégorie, trois droits : <code>r</code> (lecture), <code>w</code> (écriture), <code>x</code> (exécution). Un tiret signifie « droit absent ». Le système applique <b>une seule</b> catégorie : celle du propriétaire si c'est lui, sinon celle du groupe s'il en est membre, sinon celle des autres.</p>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Anatomie des droits dans ls -l">
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="30" width="60" height="50" rx="8"/><text class="s-t s-mono" x="50" y="61">-</text>
+<rect class="s-box" x="90" y="30" width="130" height="50" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t s-mono" x="155" y="61">rwx</text>
+<rect class="s-box" x="230" y="30" width="130" height="50" rx="8"/><text class="s-t s-mono" x="295" y="61">r-x</text>
+<rect class="s-box" x="370" y="30" width="130" height="50" rx="8"/><text class="s-t s-mono" x="435" y="61">r--</text>
+<text class="s-t s-mono" x="560" y="61">user01</text><text class="s-t s-mono" x="680" y="61">compta</text>
+<text class="s-m" x="50" y="105">type</text><text class="s-m" x="155" y="105">propriétaire (u)</text><text class="s-m" x="295" y="105">groupe (g)</text><text class="s-m" x="435" y="105">autres (o)</text><text class="s-m" x="560" y="105">propriétaire</text><text class="s-m" x="680" y="105">groupe</text>
+<text class="s-m s-mono" x="155" y="135">4+2+1 = 7</text><text class="s-m s-mono" x="295" y="135">4+0+1 = 5</text><text class="s-m s-mono" x="435" y="135">4+0+0 = 4</text>
+<text class="s-m" x="560" y="155" text-anchor="middle">mode octal : 754</text>
+</g>
+</svg><figcaption><b>Figure 1.1</b> — Le type, puis trois blocs de trois droits.</figcaption></figure>
+<div class="cb" data-sh="bash" data-code="ls -l&#10;&gt;-rw------- 1 user01 user01  616 10 déc.  09:34 edition&#10;&gt;drwxr-xr-x 2 user01 user01 4096 10 déc.  17:36 nantes&#10;&gt;lrwxrwxrwx 1 user01 user01   15 10 déc.  17:38 quimper -&gt; rennes/quimper/&#10;&gt;-rw-r--r-- 1 user01 user01   33 10 déc.  17:35 todo.list&#10;#-d : les droits du dossier lui-même, pas de son contenu&#10;ls -ld /srv/partage"></div>
+<table class="stack"><thead><tr><th>Élément</th><th>Lecture</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>edition</code></td><td data-l="Lecture">fichier accessible au seul propriétaire, en lecture et écriture</td></tr>
+<tr><td data-l="Élément"><code>nantes</code></td><td data-l="Lecture">dossier que tout le monde peut lister et traverser, mais dont seul le propriétaire peut modifier le contenu</td></tr>
+<tr><td data-l="Élément"><code>quimper</code></td><td data-l="Lecture">lien symbolique : ses droits affichés (<code>rwxrwxrwx</code>) ne comptent pas, ce sont ceux de la cible qui s'appliquent</td></tr>
+<tr><td data-l="Élément"><code>todo.list</code></td><td data-l="Lecture">fichier lisible par tous, modifiable par le seul propriétaire</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="fichier-dossier" data-toc="Fichier ou dossier">
+<h2>Le même droit n'a pas le même sens</h2>
+<p>Sur un fichier, <code>r</code>, <code>w</code> et <code>x</code> portent sur son contenu. Sur un <b>dossier</b>, ils portent sur sa <b>liste d'éléments</b>.</p>
+<table class="stack"><thead><tr><th>Droit</th><th>Octal</th><th>Sur un fichier</th><th>Sur un dossier</th></tr></thead><tbody>
+<tr><td data-l="Droit"><code>r</code> lecture</td><td data-l="Octal">4</td><td data-l="Fichier">lire, ouvrir le fichier (<code>cat</code>)</td><td data-l="Dossier">lister son contenu (<code>ls</code>)</td></tr>
+<tr><td data-l="Droit"><code>w</code> écriture</td><td data-l="Octal">2</td><td data-l="Fichier">modifier le contenu (le droit de lecture doit être présent pour l'éditer)</td><td data-l="Dossier">créer, copier, renommer, supprimer des éléments dedans (<code>mkdir</code>, <code>cp</code>, <code>mv</code>, <code>rm</code>)</td></tr>
+<tr><td data-l="Droit"><code>x</code> exécution</td><td data-l="Octal">1</td><td data-l="Fichier">l'exécuter comme programme ou script (lecture nécessaire pour un script)</td><td data-l="Dossier">y entrer et le traverser (<code>cd</code>, accès aux fichiers qu'il contient)</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Supprimer dépend du dossier</b>Supprimer ou renommer un fichier modifie la liste du dossier : c'est donc le droit <code>w</code> du <b>dossier</b> qui compte, pas celui du fichier. Un fichier en lecture seule peut être supprimé par quiconque a <code>w</code> sur son dossier, sauf si le sticky bit est posé.</div>
+<div class="box astuce"><b>Un dossier a besoin de x</b>Sans <code>x</code>, on ne peut ni entrer dans un dossier ni ouvrir les fichiers qu'il contient, même avec <code>r</code>. C'est pourquoi un dossier est presque toujours en <code>755</code>, <code>750</code> ou <code>770</code>, et un document en <code>644</code>, <code>640</code> ou <code>660</code>.</div>
+</section>
+
+<section class="ch" id="octal" data-toc="La notation octale">
+<h2>La notation octale</h2>
+<p>Chaque droit vaut un chiffre : <code>r</code> = 4, <code>w</code> = 2, <code>x</code> = 1, aucun = 0. On additionne pour chaque bloc, et on écrit toujours les trois blocs dans l'ordre propriétaire, groupe, autres.</p>
+<table class="stack"><thead><tr><th>Bloc</th><th>Calcul</th><th>Valeur</th></tr></thead><tbody>
+<tr><td data-l="Bloc"><code>rwx</code></td><td data-l="Calcul">4 + 2 + 1</td><td data-l="Valeur">7</td></tr>
+<tr><td data-l="Bloc"><code>rw-</code></td><td data-l="Calcul">4 + 2</td><td data-l="Valeur">6</td></tr>
+<tr><td data-l="Bloc"><code>r-x</code></td><td data-l="Calcul">4 + 1</td><td data-l="Valeur">5</td></tr>
+<tr><td data-l="Bloc"><code>r--</code></td><td data-l="Calcul">4</td><td data-l="Valeur">4</td></tr>
+<tr><td data-l="Bloc"><code>---</code></td><td data-l="Calcul">0</td><td data-l="Valeur">0</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Mode</th><th>Symbolique</th><th>Usage typique</th></tr></thead><tbody>
+<tr><td data-l="Mode"><code>755</code></td><td data-l="Symbolique"><code>rwxr-xr-x</code></td><td data-l="Usage">dossier ou programme accessible à tous, modifiable par le propriétaire</td></tr>
+<tr><td data-l="Mode"><code>750</code></td><td data-l="Symbolique"><code>rwxr-x---</code></td><td data-l="Usage">dossier ou script réservé au propriétaire et à son groupe</td></tr>
+<tr><td data-l="Mode"><code>770</code></td><td data-l="Symbolique"><code>rwxrwx---</code></td><td data-l="Usage">dossier de travail d'une équipe</td></tr>
+<tr><td data-l="Mode"><code>644</code></td><td data-l="Symbolique"><code>rw-r--r--</code></td><td data-l="Usage">document lisible par tous</td></tr>
+<tr><td data-l="Mode"><code>640</code>, <code>660</code></td><td data-l="Symbolique"><code>rw-r-----</code>, <code>rw-rw----</code></td><td data-l="Usage">document lu, ou modifié, par le groupe</td></tr>
+<tr><td data-l="Mode"><code>600</code></td><td data-l="Symbolique"><code>rw-------</code></td><td data-l="Usage">fichier privé : clé SSH, mot de passe</td></tr>
+</tbody></table>
+<div class="box danger"><b>Attention à 777</b>Donner tous les droits à tout le monde « pour que ça marche » masque le vrai problème et permet à n'importe quel utilisateur de modifier, remplacer ou supprimer. Cherchez d'abord le bon propriétaire, le bon groupe et les droits minimaux.</div>
+</section>
+
+<section class="ch" id="chmod" data-toc="Modifier : chmod">
+<h2>Modifier les droits avec chmod</h2>
+<p><code>chmod</code> (<i>change mode</i>) s'utilise de deux façons : de manière <b>absolue</b>, en octal ou en symbolique avec <code>=</code>, qui fixe tous les droits ; ou de manière <b>relative</b>, en symbolique avec <code>+</code> ou <code>-</code>, qui ne touche qu'aux droits cités. Seuls le propriétaire et root peuvent changer les droits d'un fichier.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>u</code>, <code>g</code>, <code>o</code>, <code>a</code></td><td data-l="Signification">propriétaire, groupe, autres, tous (<code>a</code> = <code>ugo</code>, par défaut si l'on ne précise rien)</td></tr>
+<tr><td data-l="Élément"><code>+</code>, <code>-</code>, <code>=</code></td><td data-l="Signification">ajouter, retirer, fixer exactement</td></tr>
+<tr><td data-l="Élément"><code>r</code>, <code>w</code>, <code>x</code>, <code>X</code></td><td data-l="Signification">les droits ; <code>X</code> majuscule : exécution seulement pour les dossiers et les fichiers déjà exécutables</td></tr>
+<tr><td data-l="Élément"><code>-R</code></td><td data-l="Signification">récursif : le dossier et tout son contenu</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#symbolique : écriture au groupe, plus rien pour les autres&#10;chmod g+w,o-rx /data/commun&#10;#octal : même résultat d'un coup&#10;chmod 770 /data/commun&#10;#le dossier et tout son contenu&#10;chmod -R g+w,o-rx /data/commun&#10;#rendre un script exécutable par son propriétaire&#10;chmod u+x sauvegarde.sh&#10;#fixer explicitement chaque bloc&#10;chmod u=rwx,g=rx,o= sauvegarde.sh&#10;ls -l sauvegarde.sh&#10;&gt;-rwxr-x--- 1 user01 user01 412 10 déc.  10:12 sauvegarde.sh"></div>
+<div class="box danger"><b>La récursivité, avec réflexion</b><code>chmod -R</code> s'applique sans distinction aux dossiers et aux fichiers. Exemple classique : <code>chmod -R -x /data/commun</code> retire <code>x</code> à tous les dossiers, qui deviennent inaccessibles. La réparation : <code>chmod -R +X /data/commun</code>, qui rend <code>x</code> aux dossiers sans rendre les documents exécutables. De même, <code>chmod -R 755</code> rendrait exécutables tous les documents : préférez <code>chmod -R u=rwX,go=rX</code>.</div>
+</section>
+
+<section class="ch" id="chown" data-toc="Propriétaire : chown, chgrp">
+<h2>Changer le propriétaire et le groupe</h2>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>chown lucas:compta /data/commun</code></td><td data-l="Effet">change le propriétaire et le groupe</td></tr>
+<tr><td data-l="Commande"><code>chown lucas /data/commun</code></td><td data-l="Effet">change seulement le propriétaire</td></tr>
+<tr><td data-l="Commande"><code>chown :compta /data/commun</code></td><td data-l="Effet">change seulement le groupe</td></tr>
+<tr><td data-l="Commande"><code>chgrp compta /data/commun</code></td><td data-l="Effet">change seulement le groupe, commande dédiée</td></tr>
+<tr><td data-l="Commande"><code>chown -R lucas:compta /data/commun</code></td><td data-l="Effet">le dossier et tout son contenu</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Qui peut faire quoi ?</b>Seul <b>root</b> peut changer le propriétaire d'un fichier : un utilisateur ne peut pas « donner » ses fichiers. Le propriétaire peut changer le <b>groupe</b>, mais uniquement vers un groupe dont il est membre.</div>
+<div class="cb" data-sh="bash" data-code="ls -l&#10;&gt;drwxr-xr-x 2 user01 user01 4096 10 déc.  14:26 testdir&#10;&gt;-rw-r--r-- 1 user01 user01    0 10 déc.  10:42 testfichier&#10;chmod 770 testdir&#10;chmod 660 testfichier&#10;chgrp informatique testdir testfichier&#10;ls -l&#10;&gt;drwxrwx--- 2 user01 informatique 4096 10 déc.  14:26 testdir&#10;&gt;-rw-rw---- 1 user01 informatique    0 10 déc.  10:42 testfichier&#10;#le contenu existant de testdir n'a pas suivi : propager&#10;chown -R :informatique testdir&#10;chmod -R g+w,o-rx testdir"></div>
+</section>
+
+<section class="ch" id="umask" data-toc="Droits par défaut : umask">
+<h2>Les droits par défaut : l'umask</h2>
+<p>À la création, un fichier ou un dossier reçoit des droits calculés à partir de valeurs maximales, auxquelles on retire un <b>masque</b>, l'<b>umask</b> :</p>
+<table class="stack"><thead><tr><th>Élément créé</th><th>Droits maximaux</th><th>Umask 022</th><th>Résultat</th></tr></thead><tbody>
+<tr><td data-l="Élément">Dossier</td><td data-l="Maximum"><code>777</code></td><td data-l="Umask"><code>- 022</code></td><td data-l="Résultat"><code>755</code> <code>rwxr-xr-x</code></td></tr>
+<tr><td data-l="Élément">Fichier</td><td data-l="Maximum"><code>666</code> (jamais <code>x</code> à la création)</td><td data-l="Umask"><code>- 022</code></td><td data-l="Résultat"><code>644</code> <code>rw-r--r--</code></td></tr>
+</tbody></table>
+<p>L'umask s'écrit sur quatre chiffres (<code>0022</code>) : le premier concerne les droits spéciaux et est ignoré dans le calcul. Plus exactement, l'umask <b>retire</b> des droits : un fichier ne reçoit jamais de <code>x</code>, même si le masque ne l'enlève pas.</p>
+<table class="stack"><thead><tr><th>Umask</th><th>Dossier</th><th>Fichier</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Umask"><code>022</code></td><td data-l="Dossier"><code>755</code></td><td data-l="Fichier"><code>644</code></td><td data-l="Usage">le défaut de Debian ; à garder pour root et les comptes de service</td></tr>
+<tr><td data-l="Umask"><code>027</code></td><td data-l="Dossier"><code>750</code></td><td data-l="Fichier"><code>640</code></td><td data-l="Usage">rien pour les autres</td></tr>
+<tr><td data-l="Umask"><code>007</code></td><td data-l="Dossier"><code>770</code></td><td data-l="Fichier"><code>660</code></td><td data-l="Usage">travail en équipe : le groupe a tous les droits</td></tr>
+<tr><td data-l="Umask"><code>077</code></td><td data-l="Dossier"><code>700</code></td><td data-l="Fichier"><code>600</code></td><td data-l="Usage">tout privé</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Calculer un umask</b>On part toujours des droits voulus pour les <b>dossiers</b>, sinon ils perdraient le <code>x</code>. Pour obtenir <code>770</code> : <code>777 - 770 = 007</code>, soit l'umask <code>0007</code>. Un umask de <code>133</code>, pensé pour des fichiers en <code>644</code>, donnerait des dossiers en <code>644</code>, impossibles à traverser.</div>
+<div class="cb" data-sh="bash" data-code="umask&#10;&gt;0022&#10;touch test01 ; mkdir dir01&#10;ls -ld test01 dir01&#10;&gt;drwxr-xr-x 2 user01 user01 4096 10 déc.  15:09 dir01&#10;&gt;-rw-r--r-- 1 user01 user01    0 10 déc.  15:09 test01&#10;umask 027&#10;touch test03 ; mkdir dir03&#10;ls -ld test03 dir03&#10;&gt;drwxr-x--- 2 user01 user01 4096 10 déc.  15:14 dir03&#10;&gt;-rw-r----- 1 user01 user01    0 10 déc.  15:14 test03&#10;#rendre le réglage permanent pour cet utilisateur&#10;echo 'umask 027' &gt;&gt; ~/.bashrc"></div>
+<p>La commande <code>umask</code> ne vaut que pour le shell en cours, et ne change rien aux fichiers déjà créés. Pour un réglage durable, on l'ajoute au fichier de démarrage du shell, <code>~/.bashrc</code>.</p>
+</section>
+
+<section class="ch" id="speciaux" data-toc="Les droits spéciaux">
+<h2>Les droits spéciaux</h2>
+<p>Trois droits supplémentaires s'affichent à la place du <code>x</code> d'un des blocs. Une lettre minuscule signifie que le <code>x</code> est aussi présent ; une majuscule, qu'il est absent (situation généralement anormale).</p>
+<table class="stack"><thead><tr><th>Droit</th><th>Octal</th><th>Affichage</th><th>Sur un fichier</th><th>Sur un dossier</th></tr></thead><tbody>
+<tr><td data-l="Droit"><b>SetUID</b></td><td data-l="Octal"><code>4000</code></td><td data-l="Affichage"><code>s</code>/<code>S</code> dans le bloc du propriétaire</td><td data-l="Fichier">le programme s'exécute avec les droits de son <b>propriétaire</b></td><td data-l="Dossier">sans effet</td></tr>
+<tr><td data-l="Droit"><b>SetGID</b></td><td data-l="Octal"><code>2000</code></td><td data-l="Affichage"><code>s</code>/<code>S</code> dans le bloc du groupe</td><td data-l="Fichier">le programme s'exécute avec les droits de son <b>groupe</b></td><td data-l="Dossier">tout ce qui est créé dedans <b>hérite du groupe</b> du dossier ; les sous-dossiers héritent aussi du SetGID</td></tr>
+<tr><td data-l="Droit"><b>Sticky bit</b></td><td data-l="Octal"><code>1000</code></td><td data-l="Affichage"><code>t</code>/<code>T</code> dans le bloc des autres</td><td data-l="Fichier">historique, ignoré par Linux</td><td data-l="Dossier">un fichier ne peut être supprimé ou renommé que par <b>son propriétaire</b>, celui du dossier ou root</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#SetUID : passwd s'exécute en root pour écrire dans /etc/shadow&#10;ls -l /usr/bin/passwd&#10;&gt;-rwsr-xr-x 1 root root 118168 10 avril 2026 /usr/bin/passwd&#10;#SetGID : crontab s'exécute avec le groupe crontab&#10;ls -l /usr/bin/crontab&#10;&gt;-rwxr-sr-x 1 root crontab 47480 2 mars 2026 /usr/bin/crontab&#10;#sticky bit : chacun peut écrire dans /tmp, mais ne supprime que ses fichiers&#10;ls -ld /tmp&#10;&gt;drwxrwxrwt 12 root root 4096 10 déc.  08:12 /tmp"></div>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>chmod u+s fichier</code> / <code>chmod 4755 fichier</code></td><td data-l="Effet">pose le SetUID</td></tr>
+<tr><td data-l="Commande"><code>chmod g+s dossier</code> / <code>chmod 2770 dossier</code></td><td data-l="Effet">pose le SetGID</td></tr>
+<tr><td data-l="Commande"><code>chmod o+t dossier</code> / <code>chmod 1777 dossier</code></td><td data-l="Effet">pose le sticky bit</td></tr>
+<tr><td data-l="Commande"><code>find / -perm -4000 -type f 2&gt;/dev/null</code></td><td data-l="Effet">liste les programmes SetUID du système, à surveiller</td></tr>
+</tbody></table>
+<div class="box danger"><b>SetUID : une porte dérobée potentielle</b>Un programme SetUID root s'exécute avec tous les pouvoirs, quel que soit l'utilisateur qui le lance. N'en posez jamais sur un script ou un programme personnel, et surveillez la liste de ceux du système : un SetUID inattendu est un signe classique de compromission.</div>
+
+<h3>Le dossier partagé d'une équipe</h3>
+<p>Le cas d'usage typique combine groupe, SetGID, umask et sticky bit :</p>
+<div class="cb" data-sh="bash" data-code="mkdir /srv/partage_info&#10;chown :informatique /srv/partage_info&#10;chmod 770 /srv/partage_info&#10;#sans SetGID, un fichier créé appartient au groupe principal de son auteur&#10;touch /srv/partage_info/serveurs.txt ; ls -l /srv/partage_info&#10;&gt;-rw-r--r-- 1 user01 user01 0 10 déc.  15:19 serveurs.txt&#10;#avec SetGID, il hérite du groupe informatique&#10;chmod g+s /srv/partage_info&#10;rm /srv/partage_info/serveurs.txt&#10;umask 002 ; touch /srv/partage_info/serveurs.txt ; ls -l /srv/partage_info&#10;&gt;-rw-rw-r-- 1 user01 informatique 0 10 déc.  15:20 serveurs.txt&#10;#sticky bit : chacun peut modifier, mais seul l'auteur peut supprimer&#10;chmod o+t /srv/partage_info&#10;ls -ld /srv/partage_info&#10;&gt;drwxrws--T 2 user01 informatique 4096 10 déc.  15:23 /srv/partage_info"></div>
+<p>Le <code>T</code> majuscule indique que les autres n'ont pas <code>x</code> : c'est voulu ici, puisqu'ils ne doivent pas accéder au dossier. Le sticky bit protège quand même les membres du groupe les uns des autres.</p>
+</section>
+
+<section class="ch" id="exemple" data-toc="Une arborescence complète">
+<h2>Exemple : une arborescence de partage</h2>
+<p>Quatre besoins courants sur un serveur de fichiers, sous <code>/srv</code>, le dossier des données servies par la machine :</p>
+<table class="stack"><thead><tr><th>Dossier</th><th>Besoin</th><th>Réglage</th><th>Résultat</th></tr></thead><tbody>
+<tr><td data-l="Dossier"><code>public</code></td><td data-l="Besoin">lecture et écriture pour tous</td><td data-l="Réglage"><code>chmod 777</code></td><td data-l="Résultat"><code>drwxrwxrwx</code></td></tr>
+<tr><td data-l="Dossier"><code>depot</code></td><td data-l="Besoin">tous déposent, chacun ne supprime que ses fichiers</td><td data-l="Réglage"><code>chmod 1777</code></td><td data-l="Résultat"><code>drwxrwxrwt</code></td></tr>
+<tr><td data-l="Dossier"><code>admin</code></td><td data-l="Besoin">réservé au groupe admin</td><td data-l="Réglage"><code>chgrp admin</code>, <code>chmod 770</code></td><td data-l="Résultat"><code>drwxrwx---</code></td></tr>
+<tr><td data-l="Dossier"><code>documentation</code></td><td data-l="Besoin">lecture pour tous, écriture pour le groupe, fichiers au groupe</td><td data-l="Réglage"><code>chgrp documentation</code>, <code>chmod 2775</code></td><td data-l="Résultat"><code>drwxrwsr-x</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="mkdir -p /srv/partage/{public,depot,admin,documentation}&#10;cd /srv/partage&#10;chmod o+w public&#10;chmod o+wt depot&#10;chgrp admin admin ; chmod g+w,o-rx admin&#10;chgrp documentation documentation ; chmod g+ws documentation&#10;ls -l&#10;&gt;drwxrwx--- 2 root admin         4096 10 déc.  16:02 admin&#10;&gt;drwxr-xrwt 2 root root          4096 10 déc.  16:02 depot&#10;&gt;drwxrwsr-x 2 root documentation 4096 10 déc.  16:02 documentation&#10;&gt;drwxr-xrwx 2 root root          4096 10 déc.  16:02 public"></div>
+<div class="box note"><b>Aller plus loin : les ACL</b>Le modèle propriétaire-groupe-autres ne permet qu'un seul groupe par fichier. Les <b>listes de contrôle d'accès</b> (ACL) ajoutent des droits pour d'autres utilisateurs ou groupes : <code>setfacl -m g:compta:rx /srv/partage/admin</code>, et <code>getfacl</code> pour les lire. Un <code>+</code> en fin de droits dans <code>ls -l</code> signale leur présence. C'est l'équivalent des permissions NTFS de Windows, beaucoup plus fines par défaut.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>ls -l · ls -ld</code><p>lire les droits</p></div><div><code>u g o</code><p>propriétaire, groupe, autres</p></div><div><code>r=4 w=2 x=1</code><p>notation octale</p></div><div><code>x · w sur dossier</code><p>traverser, modifier la liste</p></div>
+<div><code>chmod 750 · chmod g+w,o-rx</code><p>absolu, relatif</p></div><div><code>chmod -R +X</code><p>x aux seuls dossiers</p></div><div><code>chown user:groupe · chgrp</code><p>propriétaire (root), groupe</p></div><div><code>umask 022 · 027 · 007</code><p>droits par défaut</p></div>
+<div><code>SetUID 4 · s</code><p>droits du propriétaire</p></div><div><code>SetGID 2 · s</code><p>héritage du groupe</p></div><div><code>sticky 1 · t</code><p>suppression par l'auteur</p></div><div><code>find -perm -4000</code><p>surveiller les SetUID</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms d'utilisateurs, de groupes et de fichiers de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

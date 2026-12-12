@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les listes de contrôle d'accès</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m07-c05',module:'Infrastructures réseau',chapter:'Cours 5',short:'ACL standard et étendues, masque générique, matrice de flux',quiz:[
+['Comment un routeur parcourt-il une ACL ?',['Il lit toutes les lignes et applique la plus restrictive','De haut en bas, et applique la première ligne qui correspond','De bas en haut','Au hasard'],1,'L’ordre des lignes est donc essentiel : du plus précis au plus général.'],
+['Que se passe-t-il pour un paquet qui ne correspond à aucune ligne ?',['Il est autorisé','Il est refusé par le « deny any » implicite de fin de liste','Il est renvoyé à l’émetteur','Il est mis en file d’attente'],1,'Une ACL ne contenant que des deny bloque donc tout.'],
+['Sur quel critère filtre une ACL standard ?',['L’adresse source uniquement','Source et destination','Le port TCP','Le protocole'],0,'Les ACL étendues filtrent aussi la destination, le protocole et les ports.'],
+['Quel masque générique correspond au réseau 192.168.10.0/24 ?',['255.255.255.0','0.0.0.255','0.0.0.0','255.255.255.255'],1,'0 = bit à vérifier, 1 = bit indifférent : on inverse le masque de sous-réseau.'],
+['Que signifie host 10.0.0.5 dans une ACL ?',['Tout le réseau 10.0.0.0','Uniquement l’adresse 10.0.0.5 (masque 0.0.0.0)','N’importe quelle adresse','Le routeur 10.0.0.5'],1,'any équivaut à 0.0.0.0 255.255.255.255.'],
+['Où placer une ACL standard ?',['Au plus près de la source','Au plus près de la destination','Sur toutes les interfaces','Sur la console'],1,'Ne filtrant que la source, placée près de la source elle bloquerait aussi l’accès à d’autres destinations.'],
+['Où placer une ACL étendue ?',['Au plus près de la source','Au plus près de la destination','Uniquement en sortie','Sur le commutateur'],0,'Elle est assez précise pour arrêter le trafic indésirable dès son entrée dans le réseau.'],
+['Combien d’ACL peut-on appliquer au maximum sur une interface ?',['Une seule en tout','Une par sens et par protocole (une IPv4 entrante, une IPv4 sortante…)','Dix','Illimité'],1,'Une nouvelle commande ip access-group dans le même sens remplace la précédente.'],
+['Quelle commande limite les connexions SSH aux postes d’administration ?',['ip access-group sur l’interface','access-class sur les lignes vty','service password-encryption','transport input none'],1,'access-class applique une ACL standard aux lignes VTY.'],
+['Que laisse passer le mot-clé established dans une ACL étendue TCP ?',['Toutes les connexions','Les segments des connexions déjà ouvertes (bits ACK ou RST positionnés)','Uniquement les nouvelles connexions','Le trafic UDP'],1,'Les réponses reviennent, mais une connexion ne peut pas être ouverte depuis l’extérieur.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Infrastructures réseau · Cours 5</div>
+<h1>Les listes de contrôle d'accès</h1>
+<p class="lead">Par défaut, un routeur achemine tout ce qu'il peut. Les listes de contrôle d'accès (ACL) lui font trier le trafic : tel réseau peut joindre tel serveur, sur tel port, et rien d'autre. C'est la première brique du filtrage réseau, avant les pare-feu. Ce cours présente leur fonctionnement, la matrice de flux qui les prépare, puis les ACL standard et étendues.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer le traitement d'une ACL et le refus implicite ;</li>
+<li>calculer un masque générique ;</li>
+<li>rédiger une matrice de flux ;</li>
+<li>créer, appliquer, vérifier et modifier une ACL standard ;</li>
+<li>protéger l'accès d'administration d'un équipement ;</li>
+<li>écrire des ACL étendues, avec ports et état de connexion.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="principes" data-toc="Principes des ACL">
+<h2>Principes des ACL</h2>
+<p>Une <b>ACL</b> (<i>Access Control List</i>) est une liste ordonnée de règles, les <b>ACE</b> (<i>Access Control Entries</i>). Chacune autorise (<code>permit</code>) ou refuse (<code>deny</code>) les paquets qui correspondent à ses critères. Une ACL ne fait rien tant qu'elle n'est pas <b>appliquée</b> à une interface, dans un sens.</p>
+<figure class="fig"><svg viewBox="0 0 760 240" role="img" aria-label="Traitement d'une ACL">
+<defs><marker id="ar78" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="15" width="140" height="40" rx="8"/><text class="s-t" x="90" y="40">paquet</text>
+<rect class="s-box" x="220" y="15" width="220" height="40" rx="8"/><text class="s-t" x="330" y="40">ligne 10 correspond ?</text>
+<rect class="s-box" x="220" y="85" width="220" height="40" rx="8"/><text class="s-t" x="330" y="110">ligne 20 correspond ?</text>
+<rect class="s-box" x="220" y="155" width="220" height="40" rx="8"/><text class="s-t" x="330" y="180">… dernière ligne ?</text>
+<rect class="s-box" x="520" y="60" width="220" height="50" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="630" y="82">oui : permit ou deny</text><text class="s-m" x="630" y="100">fin du traitement</text>
+<rect class="s-box" x="220" y="205" width="220" height="30" rx="8"/><text class="s-m" x="330" y="225">aucune : deny any implicite</text>
+<text class="s-m" x="470" y="30">oui</text><text class="s-m" x="345" y="72">non</text><text class="s-m" x="345" y="142">non</text>
+</g>
+<path class="s-ln" d="M160 35L218 35" marker-end="url(#ar78)"/><path class="s-ln" d="M440 35L518 75" marker-end="url(#ar78)"/><path class="s-ln" d="M440 105L518 90" marker-end="url(#ar78)"/><path class="s-ln" d="M330 55L330 83" marker-end="url(#ar78)"/><path class="s-ln" d="M330 125L330 153" marker-end="url(#ar78)"/><path class="s-ln" d="M330 195L330 203" marker-end="url(#ar78)"/>
+</svg><figcaption><b>Figure 1.1</b> — La première correspondance décide ; sans correspondance, le paquet est refusé.</figcaption></figure>
+<div class="box retiens"><b>Trois règles d'or</b><ul>
+<li><b>Première correspondance</b> : les lignes sont lues de haut en bas, la première qui correspond s'applique, les suivantes sont ignorées. On écrit donc du plus précis au plus général.</li>
+<li><b>Refus implicite</b> : toute ACL se termine par un <code>deny any</code> invisible. Une ACL qui ne contient que des <code>deny</code> bloque tout : il faut au moins un <code>permit</code>.</li>
+<li><b>Une ACL par interface, par sens et par protocole</b> : une en entrée et une en sortie pour IPv4, idem pour IPv6.</li>
+</ul></div>
+<div class="cmp"><div><h4>En entrée (in)</h4><p>Le paquet est filtré dès son arrivée sur l'interface, avant la décision de routage : un paquet refusé ne consomme pas de ressources de routage.</p></div><div><h4>En sortie (out)</h4><p>Le paquet est d'abord routé, puis filtré avant de quitter l'interface : utile quand le trafic de plusieurs entrées converge vers une même sortie.</p></div></div>
+<h3>Standard ou étendue</h3>
+<table class="stack"><thead><tr><th>Type</th><th>Numéros</th><th>Critères</th><th>Placement</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Standard</b></td><td data-l="Numéros">1-99, 1300-1999</td><td data-l="Critères">adresse <b>source</b> uniquement</td><td data-l="Placement">près de la <b>destination</b></td></tr>
+<tr><td data-l="Type"><b>Étendue</b></td><td data-l="Numéros">100-199, 2000-2699</td><td data-l="Critères">protocole, source, destination, ports, état TCP</td><td data-l="Placement">près de la <b>source</b></td></tr>
+</tbody></table>
+<p>Les deux types existent aussi sous forme <b>nommée</b> (<code>ip access-list standard NOM</code>) : un nom explicite (<code>FILTRE-ADMIN</code>) se comprend mieux qu'un numéro, et chaque ligne se modifie individuellement.</p>
+</section>
+
+<section class="ch" id="wildcard" data-toc="Le masque générique">
+<h2>Le masque générique</h2>
+<p>Les ACL désignent des plages d'adresses avec un <b>masque générique</b> (<i>wildcard mask</i>), qui fonctionne à l'inverse d'un masque de sous-réseau :</p>
+<ul>
+<li>un bit à <b>0</b> doit être <b>identique</b> à l'adresse indiquée ;</li>
+<li>un bit à <b>1</b> est <b>indifférent</b>.</li>
+</ul>
+<p>Pour un réseau, il suffit de soustraire le masque de sous-réseau de <code>255.255.255.255</code>.</p>
+<table class="stack"><thead><tr><th>Cible</th><th>Masque de sous-réseau</th><th>Masque générique</th><th>Écriture dans l'ACL</th></tr></thead><tbody>
+<tr><td data-l="Cible">réseau 192.168.10.0/24</td><td data-l="Masque">255.255.255.0</td><td data-l="Générique"><code>0.0.0.255</code></td><td data-l="Écriture"><code>192.168.10.0 0.0.0.255</code></td></tr>
+<tr><td data-l="Cible">réseau 172.16.0.0/16</td><td data-l="Masque">255.255.0.0</td><td data-l="Générique"><code>0.0.255.255</code></td><td data-l="Écriture"><code>172.16.0.0 0.0.255.255</code></td></tr>
+<tr><td data-l="Cible">sous-réseau 192.168.10.64/26</td><td data-l="Masque">255.255.255.192</td><td data-l="Générique"><code>0.0.0.63</code></td><td data-l="Écriture"><code>192.168.10.64 0.0.0.63</code></td></tr>
+<tr><td data-l="Cible">une seule machine</td><td data-l="Masque">255.255.255.255</td><td data-l="Générique"><code>0.0.0.0</code></td><td data-l="Écriture"><code>host 192.168.10.5</code></td></tr>
+<tr><td data-l="Cible">toutes les adresses</td><td data-l="Masque">0.0.0.0</td><td data-l="Générique"><code>255.255.255.255</code></td><td data-l="Écriture"><code>any</code></td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="matrice" data-toc="La matrice de flux">
+<h2>Préparer le filtrage : la matrice de flux</h2>
+<p>Un <b>flux</b> est un échange entre une source et une destination, avec un protocole et un port : « les postes du service RH consultent le serveur de paie en HTTPS ». Côté réseau, une connexion est identifiée par deux <b>sockets</b> (adresse IP et port de chaque extrémité) : le client utilise un port <b>éphémère</b> (49152-65535 sous Windows), le serveur un port <b>connu</b> (443 pour HTTPS).</p>
+<p>Avant d'écrire la moindre ACL, on rédige une <b>matrice de flux</b> : la liste de tous les flux autorisés. Tout ce qui n'y figure pas sera refusé.</p>
+<table class="stack"><thead><tr><th>Source</th><th>Destination</th><th>Protocole</th><th>Port</th><th>Action</th><th>Justification</th></tr></thead><tbody>
+<tr><td data-l="Source">LAN RH 192.168.20.0/24</td><td data-l="Destination">srv-paie 192.168.50.10</td><td data-l="Protocole">TCP</td><td data-l="Port">443</td><td data-l="Action">autoriser</td><td data-l="Justification">application de paie</td></tr>
+<tr><td data-l="Source">Tous les LAN</td><td data-l="Destination">srv-ad01 192.168.50.1</td><td data-l="Protocole">UDP / TCP</td><td data-l="Port">53</td><td data-l="Action">autoriser</td><td data-l="Justification">résolution DNS</td></tr>
+<tr><td data-l="Source">LAN Admin 192.168.99.0/24</td><td data-l="Destination">équipements réseau</td><td data-l="Protocole">TCP</td><td data-l="Port">22</td><td data-l="Action">autoriser</td><td data-l="Justification">administration SSH</td></tr>
+<tr><td data-l="Source">LAN Invités 192.168.40.0/24</td><td data-l="Destination">réseaux internes</td><td data-l="Protocole">tous</td><td data-l="Port">—</td><td data-l="Action">refuser</td><td data-l="Justification">invités : Internet seulement</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Une documentation vivante</b>La matrice de flux sert aussi d'archive : chaque règle a un demandeur et une raison. Lors d'un audit ou d'un nettoyage, on sait pourquoi une règle existe et si elle peut disparaître.</div>
+</section>
+
+<section class="ch" id="standard" data-toc="Les ACL standard">
+<h2>Les ACL standard</h2>
+<p>Une ACL standard ne regarde que la source. Placée près de la source, elle empêcherait celle-ci de joindre <b>toutes</b> les destinations situées derrière ; on la place donc <b>au plus près de la destination</b> à protéger.</p>
+<div class="box exemple"><b>Objectif</b>Le LAN des serveurs de paie (192.168.60.0/24), derrière l'interface G0/2 de R1, ne doit être joint que par le LAN RH (192.168.20.0/24) ; le poste 192.168.20.66, en libre accès, en est exclu.</div>
+<div class="cb" data-sh="ios" data-code="#forme numérotée : l'exception précise d'abord, puis la règle générale&#10;{R1(config)#}access-list 10 remark Acces au LAN paie&#10;{R1(config)#}access-list 10 deny host 192.168.20.66&#10;{R1(config)#}access-list 10 permit 192.168.20.0 0.0.0.255&#10;#application en sortie, vers le LAN des serveurs&#10;{R1(config)#}interface gigabitEthernet 0/2&#10;{R1(config-if)#}ip access-group 10 out&#10;#forme nommée équivalente&#10;{R1(config)#}ip access-list standard VERS-PAIE&#10;{R1(config-std-nacl)#}deny host 192.168.20.66&#10;{R1(config-std-nacl)#}permit 192.168.20.0 0.0.0.255"></div>
+<h3>Vérifier</h3>
+<div class="cb" data-sh="ios" data-code="{R1#}show access-lists&#10;&gt;Standard IP access list 10&#10;&gt;    10 deny   192.168.20.66 (4 matches)&#10;&gt;    20 permit 192.168.20.0, wildcard bits 0.0.0.255 (152 matches)&#10;{R1#}show ip interface gigabitEthernet 0/2 | include access list&#10;&gt;  Outgoing access list is 10&#10;&gt;  Inbound  access list is not set&#10;#remettre les compteurs à zéro avant un test&#10;{R1#}clear access-list counters 10"></div>
+<p>Les compteurs <i>matches</i> montrent quelles lignes sont utilisées : une ligne qui reste à zéro est peut-être mal écrite, ou masquée par une ligne précédente.</p>
+<h3>Modifier et supprimer</h3>
+<p>Chaque ligne porte un <b>numéro de séquence</b> (10, 20, 30…). En passant par le mode nommé, même pour une ACL numérotée, on insère ou retire une ligne sans tout réécrire :</p>
+<div class="cb" data-sh="ios" data-code="{R1(config)#}ip access-list standard 10&#10;#insérer une ligne entre 10 et 20&#10;{R1(config-std-nacl)#}15 deny host 192.168.20.67&#10;#supprimer une ligne&#10;{R1(config-std-nacl)#}no 15&#10;{R1(config-std-nacl)#}exit&#10;#retirer l'ACL de l'interface, puis la supprimer&#10;{R1(config)#}interface gigabitEthernet 0/2&#10;{R1(config-if)#}no ip access-group 10 out&#10;{R1(config-if)#}exit&#10;{R1(config)#}no access-list 10"></div>
+<div class="box danger"><b>Travailler à distance</b>Modifier une ACL appliquée à l'interface par laquelle vous êtes connecté peut vous couper l'accès, car le refus implicite s'applique dès la première ligne saisie. Retirez d'abord l'ACL de l'interface, ou programmez un <code>reload in 10</code> de sécurité (cours 1).</div>
+</section>
+
+<section class="ch" id="vty" data-toc="Protéger l'administration">
+<h2>Protéger l'accès d'administration</h2>
+<p>Une ACL standard appliquée aux <b>lignes VTY</b> avec <code>access-class</code> limite les connexions SSH à l'équipement lui-même, quelle que soit l'interface d'arrivée.</p>
+<div class="cb" data-sh="ios" data-code="{R1(config)#}ip access-list standard ADMIN-SSH&#10;{R1(config-std-nacl)#}permit 192.168.99.0 0.0.0.255&#10;{R1(config-std-nacl)#}deny any log&#10;{R1(config-std-nacl)#}exit&#10;{R1(config)#}line vty 0 15&#10;{R1(config-line)#}access-class ADMIN-SSH in&#10;{R1(config-line)#}transport input ssh"></div>
+<p>Le mot-clé <code>log</code> journalise les tentatives refusées : précieux pour repérer des connexions inattendues.</p>
+</section>
+
+<section class="ch" id="etendues" data-toc="Les ACL étendues">
+<h2>Les ACL étendues</h2>
+<p>Une ACL étendue précise le <b>protocole</b>, la <b>source</b>, la <b>destination</b> et éventuellement les <b>ports</b>. Assez précise pour ne viser que le trafic indésirable, elle se place <b>au plus près de la source</b>, en entrée : le trafic refusé ne traverse pas inutilement le réseau.</p>
+<div class="cb" data-sh="ios" data-code="#syntaxe&#10;#access-list numéro permit|deny protocole source masque [port] destination masque [opérateur port]&#10;{R1(config)#}ip access-list extended RH-ENTREE&#10;{R1(config-ext-nacl)#}permit tcp 192.168.20.0 0.0.0.255 host 192.168.50.10 eq 443&#10;{R1(config-ext-nacl)#}permit udp 192.168.20.0 0.0.0.255 host 192.168.50.1 eq 53&#10;{R1(config-ext-nacl)#}permit tcp 192.168.20.0 0.0.0.255 host 192.168.50.1 eq 53&#10;{R1(config-ext-nacl)#}deny ip 192.168.20.0 0.0.0.255 192.168.50.0 0.0.0.255&#10;{R1(config-ext-nacl)#}permit ip 192.168.20.0 0.0.0.255 any&#10;{R1(config-ext-nacl)#}exit&#10;{R1(config)#}interface gigabitEthernet 0/1&#10;{R1(config-if)#}ip access-group RH-ENTREE in"></div>
+<table class="stack"><thead><tr><th>Élément</th><th>Valeurs</th></tr></thead><tbody>
+<tr><td data-l="Élément">Protocole</td><td data-l="Valeurs"><code>ip</code> (tout IPv4), <code>tcp</code>, <code>udp</code>, <code>icmp</code>, <code>ospf</code>…</td></tr>
+<tr><td data-l="Élément">Opérateurs de port</td><td data-l="Valeurs"><code>eq</code> égal, <code>neq</code> différent, <code>gt</code> supérieur, <code>lt</code> inférieur, <code>range 20 21</code> plage</td></tr>
+<tr><td data-l="Élément">Noms de ports</td><td data-l="Valeurs"><code>www</code> (80), <code>ftp</code> (21), <code>telnet</code> (23), <code>smtp</code> (25), <code>domain</code> (53) ; les numéros sont plus lisibles</td></tr>
+<tr><td data-l="Élément">Position du port</td><td data-l="Valeurs">après la source : port <b>source</b> ; après la destination : port <b>destination</b> (le cas le plus fréquent)</td></tr>
+</tbody></table>
+<div class="box note"><b>Le DNS en deux lignes</b>Le DNS utilise UDP 53 pour les requêtes courantes et TCP 53 pour les réponses volumineuses et les transferts de zone : autorisez les deux.</div>
+<h3>Le suivi de connexion : established</h3>
+<p>Problème classique : autoriser les postes internes à naviguer sur Internet, mais refuser toute connexion initiée depuis l'extérieur. Une ACL entrante sur l'interface Internet doit pourtant laisser revenir les réponses.</p>
+<p>Le mot-clé <code>established</code> laisse passer les segments TCP dont les bits <b>ACK</b> ou <b>RST</b> sont positionnés, c'est-à-dire ceux qui appartiennent à une connexion déjà ouverte. Le premier segment d'une connexion (SYN seul) venant de l'extérieur est refusé.</p>
+<div class="cb" data-sh="ios" data-code="{R1(config)#}ip access-list extended INTERNET-ENTREE&#10;{R1(config-ext-nacl)#}permit tcp any 192.168.0.0 0.0.255.255 established&#10;{R1(config-ext-nacl)#}permit icmp any any echo-reply&#10;{R1(config-ext-nacl)#}deny ip any any log&#10;{R1(config-ext-nacl)#}exit&#10;{R1(config)#}interface gigabitEthernet 0/0&#10;{R1(config-if)#}ip access-group INTERNET-ENTREE in"></div>
+<div class="box astuce"><b>Limites des ACL</b><code>established</code> ne fonctionne que pour TCP : les réponses DNS en UDP doivent être autorisées à part. Une ACL ne mémorise aucun état. Les <b>pare-feu à états</b> (pfSense, OPNsense, Stormshield, Fortinet) suivent chaque connexion, TCP comme UDP, et laissent revenir automatiquement les réponses : c'est la solution des accès Internet d'entreprise.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>Première correspondance</code><p>de haut en bas</p></div><div><code>deny any implicite</code><p>en fin de liste</p></div><div><code>1 ACL / interface / sens</code><p>par protocole</p></div><div><code>0.0.0.255</code><p>masque générique d'un /24</p></div>
+<div><code>host · any</code><p>une adresse, toutes</p></div><div><code>Matrice de flux</code><p>préparer le filtrage</p></div><div><code>access-list 10 permit …</code><p>standard, près de la destination</p></div><div><code>ip access-group 10 out</code><p>appliquer</p></div>
+<div><code>show access-lists</code><p>vérifier, compteurs</p></div><div><code>access-class … in</code><p>protéger les VTY</p></div><div><code>permit tcp … eq 443</code><p>étendue, près de la source</p></div><div><code>established</code><p>réponses TCP seulement</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms d'équipements, de listes et les plans d'adressage de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

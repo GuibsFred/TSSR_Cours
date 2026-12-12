@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maintenance du système</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m02-c11',module:'Système client Microsoft',chapter:'Cours 11',short:'Maintenance du système',quiz:[
+['Quels sont les quatre composants surveillés en priorité pour évaluer les performances ?',['Écran, clavier, souris, imprimante','Processeur, mémoire, disque, réseau','BIOS, UEFI, TPM, GPU','Registre, pilotes, services, profils'],1,'Ce sont les quatre ressources que le Gestionnaire des tâches et le Moniteur de ressources détaillent.'],
+['Quel outil donne une vue synthétique de l’état de santé du système, jour par jour ?',['Le Gestionnaire des tâches','L’historique de fiabilité (perfmon /rel)','diskpart','ipconfig'],1,'Un indice de stabilité de 1 à 10, avec les échecs d’applications, de Windows et les installations, pour relier une panne à un changement.'],
+['Quel outil détaille, pour chaque processus, les fichiers ouverts et les ports réseau utilisés ?',['Le Moniteur de ressources (resmon)','L’Observateur d’événements','msinfo32','sysdm.cpl'],0,'Le Moniteur de ressources détaille les quatre composants principaux, processus par processus.'],
+['Quel est l’inconvénient des outils de résolution automatique des problèmes ?',['Ils sont payants','Ils ne précisent pas la solution qu’ils appliquent','Ils effacent les données','Ils ne fonctionnent qu’en mode sans échec'],1,'Orientés utilisateur, ils ne permettent ni de choisir ni de consulter la solution appliquée.'],
+['Que sauvegarde un point de restauration système ?',['Les documents de l’utilisateur','Le registre, certains fichiers système et les programmes, mais pas les données','Tout le disque, octet par octet','Uniquement les pilotes d’impression'],1,'Une restauration système ne touche pas aux fichiers personnels : ce n’est pas une sauvegarde.'],
+['Par défaut, la protection du système est…',['activée sur tous les volumes','désactivée : on l’active volume par volume dans sysdm.cpl','activée uniquement sur D:','impossible à activer sur C:'],1,'On l’active sur le volume système (onglet Protection du système), en lui réservant quelques pourcents d’espace.'],
+['Que se passe-t-il quand l’espace réservé aux points de restauration est plein ?',['Plus aucun point n’est créé','Les plus anciens points sont supprimés (méthode FIFO)','Le disque se met en lecture seule','Windows supprime les documents'],1,'Premier entré, premier sorti : les nouveaux points remplacent les plus anciens.'],
+['Quelle commande redémarre directement dans l’environnement de récupération WinRE ?',['shutdown /s /t 0','shutdown /r /o','winre /start','bcdedit /winre'],1,'/r redémarre, /o ouvre le menu des options de démarrage avancées. Depuis le menu Démarrer : Maj + Redémarrer.'],
+['Quand WinRE se charge-t-il automatiquement ?',['À chaque démarrage','Après deux échecs consécutifs du démarrage, ou deux arrêts imprévus moins de deux minutes après le démarrage','Après chaque mise à jour','Jamais'],1,'Windows considère alors que le système principal ne sait plus démarrer.'],
+['Quel outil de WinRE répare un MBR ou un magasin BCD corrompu ?',['Restauration du système','Outil de redémarrage système','Récupération de l’image système','Désinstaller des mises à jour'],1,'Il diagnostique les problèmes de démarrage ; en ligne de commande, bootrec et bcdboot font le même travail à la main.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Système client Microsoft · Cours 11</div>
+<h1>Maintenance du système</h1>
+<p class="lead">Lenteurs, plantages, écran bleu, poste qui ne démarre plus : le technicien doit savoir s'informer sur l'état du système, en temps réel comme sur une période passée, puis enquêter et réparer ou restaurer. Ce cours présente les outils de diagnostic de Windows, les points de restauration et l'environnement de récupération WinRE.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>distinguer problèmes de performances et de fiabilité ;</li>
+<li>choisir l'outil d'analyse en temps réel ou sur un historique ;</li>
+<li>utiliser les diagnostics automatiques et réparer les fichiers système ;</li>
+<li>activer la protection du système et gérer les points de restauration ;</li>
+<li>lancer WinRE et choisir l'outil de récupération adapté.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="problemes" data-toc="Les problématiques de maintenance">
+<h2>Les problématiques de maintenance</h2>
+
+<h3>Performances et fiabilité</h3>
+<div class="cmp">
+<div><h4>Performances</h4><p>Le système est-il en mesure de réaliser les tâches demandées, dans des délais acceptables ? Quatre composants sont surveillés en priorité : <b>processeur</b>, <b>mémoire</b>, <b>disque</b>, <b>réseau</b>.</p></div>
+<div><h4>Fiabilité</h4><p>Le système a-t-il le comportement attendu ? Au démarrage, au lancement des services, à l'ouverture des applications, à l'arrêt…</p></div>
+</div>
+
+<h3>Les méthodes d'analyse</h3>
+<table class="stack"><thead><tr><th>Méthode</th><th>Question posée</th><th>Outils</th></tr></thead><tbody>
+<tr><td data-l="Méthode"><b>Analyse en temps réel</b></td><td data-l="Question">que se passe-t-il en ce moment ?</td><td data-l="Outils">Gestionnaire des tâches, Moniteur de ressources, Analyseur de performances, Observateur d'événements</td></tr>
+<tr><td data-l="Méthode"><b>Analyse sur un historique</b></td><td data-l="Question">que s'est-il passé dernièrement, ou il y a longtemps ?</td><td data-l="Outils">Historique de fiabilité, journaux de l'Observateur d'événements, collecteurs de l'Analyseur de performances</td></tr>
+<tr><td data-l="Méthode"><b>Diagnostic automatique</b></td><td data-l="Question">Windows peut-il trouver (et corriger) le problème seul ?</td><td data-l="Outils">Diagnostic de mémoire, utilitaires de résolution des problèmes</td></tr>
+</tbody></table>
+
+<h3>La démarche de diagnostic</h3>
+<p>Les outils ne servent qu'à <b>trouver des indices</b> pour comprendre le problème et faire des recherches. La méthode reste la même :</p>
+<ol class="steps">
+<li><b>Recueillir</b> les faits : quoi, depuis quand, sur un seul poste ou plusieurs, après quel changement ? Peut-on reproduire le problème ?</li>
+<li><b>Observer</b> avec les outils : en temps réel, puis dans l'historique.</li>
+<li><b>Formuler une hypothèse</b> et la tester en changeant <b>une seule chose à la fois</b>.</li>
+<li><b>Corriger</b>, vérifier avec l'utilisateur, puis <b>documenter</b> dans le ticket (cause, solution).</li>
+</ol>
+<div class="box retiens"><b>Le dernier changement</b>La question la plus utile : « Qu'est-ce qui a changé ? » Une mise à jour, un nouveau pilote, un logiciel installé la veille expliquent une grande partie des pannes.</div>
+<div class="box astuce"><b>Chercher en ligne, avec méthode</b>Recherchez le <b>code exact</b> (ID et source d'événement, code d'arrêt d'un écran bleu, code d'erreur 0x8007…) dans l'aide Windows, la documentation Microsoft Learn, les forums et blogs spécialisés. Méfiez-vous des « optimiseurs » et « nettoyeurs de registre » proposés en premier résultat.</div>
+</section>
+
+<section class="ch" id="tempsreel" data-toc="L'analyse en temps réel">
+<h2>L'analyse en temps réel</h2>
+
+<h3>Le Gestionnaire des tâches</h3>
+<p><kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>Échap</kbd>, ou <code>taskmgr</code>. C'est le premier réflexe face à un poste lent.</p>
+<table class="stack"><thead><tr><th>Onglet</th><th>Ce qu'on y trouve</th></tr></thead><tbody>
+<tr><td data-l="Onglet"><b>Processus</b></td><td data-l="Contenu">applications et processus, avec leur consommation de processeur, mémoire, disque, réseau et GPU ; un clic sur une colonne trie, « Fin de tâche » arrête un processus bloqué</td></tr>
+<tr><td data-l="Onglet"><b>Performance</b></td><td data-l="Contenu">courbes en temps réel de chaque composant ; lien vers le Moniteur de ressources</td></tr>
+<tr><td data-l="Onglet"><b>Historique des applications</b></td><td data-l="Contenu">consommation cumulée des applications</td></tr>
+<tr><td data-l="Onglet"><b>Applications de démarrage</b></td><td data-l="Contenu">programmes lancés à l'ouverture de session et leur impact ; on désactive ceux qui sont inutiles</td></tr>
+<tr><td data-l="Onglet"><b>Utilisateurs</b></td><td data-l="Contenu">sessions ouvertes et leur consommation</td></tr>
+<tr><td data-l="Onglet"><b>Détails</b> et <b>Services</b></td><td data-l="Contenu">tous les processus avec leur PID ; état des services (démarrer, arrêter)</td></tr>
+</tbody></table>
+
+<h3>Le Moniteur de ressources</h3>
+<p><code>resmon</code> affiche un détail fin des <b>quatre composants principaux</b> : quel processus écrit sur quel fichier, utilise quel port réseau, consomme combien de mémoire. La recherche de <b>handles</b> (onglet Processeur) indique quel processus verrouille un fichier qu'on n'arrive pas à supprimer.</p>
+
+<h3>L'Analyseur de performances</h3>
+<p><code>perfmon</code> affiche les performances à partir de <b>compteurs</b> précis, choisis dans une longue liste. Quelques compteurs utiles :</p>
+<table class="stack"><thead><tr><th>Compteur</th><th>Signe d'alerte</th></tr></thead><tbody>
+<tr><td data-l="Compteur"><code>Processeur\% temps processeur</code></td><td data-l="Alerte">durablement au-dessus de 80 à 90 %</td></tr>
+<tr><td data-l="Compteur"><code>Mémoire\Mégaoctets disponibles</code></td><td data-l="Alerte">très faible : le système utilise le fichier d'échange</td></tr>
+<tr><td data-l="Compteur"><code>Disque physique\Longueur moyenne de file d'attente du disque</code></td><td data-l="Alerte">élevée en permanence : le disque est le goulot d'étranglement</td></tr>
+<tr><td data-l="Compteur"><code>Interface réseau\Octets total/s</code></td><td data-l="Alerte">proche du débit maximal de la carte</td></tr>
+</tbody></table>
+
+<h3>L'Observateur d'événements</h3>
+<p><code>eventvwr.msc</code> contient tous les événements enregistrés par le système, au fil de l'eau. Il sert en temps réel comme sur l'historique (voir la section suivante).</p>
+<div class="box exemple"><b>Exemple</b>On lance une grosse copie de fichier depuis un partage, une console PowerShell et un navigateur. Dans le Gestionnaire des tâches, le tri par colonne montre le processus qui consomme le plus sur chaque composant ; le Moniteur de ressources confirme que la copie charge le réseau et le disque. Les valeurs relevées dépendent du matériel et de la bande passante.</div>
+</section>
+
+<section class="ch" id="historique" data-toc="L'analyse sur un historique">
+<h2>L'analyse sur un historique</h2>
+
+<h3>L'historique de fiabilité</h3>
+<p>Recherche « Afficher l'historique de fiabilité », ou <code>perfmon /rel</code>. Il offre une <b>vue synthétique</b> de l'état de santé du système dans le temps : un <b>indice de stabilité</b> de 1 à 10, jour par jour, avec les échecs d'applications, les échecs de Windows, les avertissements et les installations.</p>
+<figure class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Indice de fiabilité qui chute le jour d'un échec puis remonte">
+<line class="s-ln" x1="50" y1="20" x2="50" y2="150"/><line class="s-ln" x1="50" y1="150" x2="740" y2="150"/>
+<text class="s-m" x="40" y="34" text-anchor="end">10</text><text class="s-m" x="40" y="150" text-anchor="end">1</text>
+<polyline class="s-ln s-ac" fill="none" points="70,30 160,30 250,30 340,110 430,96 520,80 610,64 700,50"/>
+<circle class="s-acf" cx="340" cy="110" r="6"/>
+<text class="s-t" x="340" y="135" text-anchor="middle">échec critique</text>
+<text class="s-m" x="430" y="174" text-anchor="middle">jours suivants : l'indice remonte peu à peu</text>
+<text class="s-m" x="160" y="174" text-anchor="middle">système stable</text>
+</svg><figcaption><b>Figure 3.1</b> — L'indice chute le jour d'un échec, puis remonte si rien ne se reproduit.</figcaption></figure>
+<p>Un double clic sur un événement en affiche le détail (application en cause, code d'erreur), et le lien « Afficher les détails techniques » ouvre le rapport complet.</p>
+
+<h3>Les journaux de l'Observateur d'événements</h3>
+<p>Les événements sont mémorisés dans des <b>journaux</b> (fichiers de 20 Mo par défaut, les plus anciens événements étant écrasés une fois la taille atteinte).</p>
+<table class="stack"><thead><tr><th>Journal</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Journal"><b>Application</b></td><td data-l="Contenu">événements des programmes</td></tr>
+<tr><td data-l="Journal"><b>Sécurité</b></td><td data-l="Contenu">audit : ouvertures de session, accès aux objets</td></tr>
+<tr><td data-l="Journal"><b>Installation</b></td><td data-l="Contenu">installation des mises à jour et des rôles</td></tr>
+<tr><td data-l="Journal"><b>Système</b></td><td data-l="Contenu">pilotes, services, démarrage et arrêt du système</td></tr>
+</tbody></table>
+<p>Chaque événement porte un <b>niveau</b> (Critique, Erreur, Avertissement, Information), une <b>source</b> et un <b>ID</b>. « Filtrer le journal actuel » trie par niveau, source ou ID ; l'affichage personnalisé <b>Événements d'administration</b> regroupe toutes les erreurs et avertissements. L'ID <b>41</b> (source Kernel-Power) signale un arrêt inattendu.</p>
+<div class="cb" data-sh="ps" data-code="#les 20 dernières erreurs du journal Système&#10;Get-WinEvent -FilterHashtable @{LogName='System'; Level=2} -MaxEvents 20 | Format-Table TimeCreated, Id, ProviderName, Message -AutoSize&#10;#les arrêts inattendus&#10;Get-WinEvent -FilterHashtable @{LogName='System'; Id=41} -MaxEvents 5"></div>
+
+<h3>Les collecteurs de données</h3>
+<p>L'Analyseur de performances permet de <b>planifier des compteurs</b> sur des plages horaires (ensembles de collecteurs de données) pour une analyse <b>a posteriori</b> : on enregistre la journée de travail, puis on lit le rapport. <code>perfmon /report</code> génère un diagnostic système complet en une minute.</p>
+
+<h3>Les écrans bleus</h3>
+<p>Après un arrêt sur erreur (écran bleu), le <b>code d'arrêt</b> affiché (par exemple <code>IRQL_NOT_LESS_OR_EQUAL</code>) et le fichier de vidage <code>C:\Windows\Minidump\*.dmp</code> désignent souvent le pilote en cause. L'Observateur d'événements en garde aussi la trace.</p>
+</section>
+
+<section class="ch" id="auto" data-toc="Diagnostic automatique et réparation">
+<h2>Diagnostic automatique et réparation</h2>
+
+<h3>Les diagnostics de Windows</h3>
+<table class="stack"><thead><tr><th>Outil</th><th>Fonctionnement</th></tr></thead><tbody>
+<tr><td data-l="Outil"><b>Diagnostic de mémoire Windows</b> (<code>mdsched</code>)</td><td data-l="Fonctionnement">redémarre automatiquement le système et lance une série de tests sur la mémoire physique ; le résultat s'affiche à l'ouverture de session suivante</td></tr>
+<tr><td data-l="Outil"><b>Résolution des problèmes</b></td><td data-l="Fonctionnement">série de packs intégrés à Windows (réseau, audio, imprimante, Windows Update…) ; sous Windows 11, ils passent par l'application Obtenir de l'aide</td></tr>
+</tbody></table>
+<div class="box danger"><b>Des outils pour l'utilisateur</b>Les utilitaires de résolution sont orientés utilisateur : il n'est pas possible de choisir ni de consulter la solution qu'ils appliquent. Le technicien préfère comprendre la cause avec les outils d'analyse.</div>
+
+<h3>Réparer les fichiers système et le disque</h3>
+<ul>
+<li><code>sfc /scannow</code> vérifie et remplace les fichiers système protégés endommagés.</li>
+<li>S'il n'y parvient pas, on répare d'abord le <b>magasin de composants</b> avec <code>DISM /Online /Cleanup-Image /RestoreHealth</code>, puis on relance <code>sfc</code>.</li>
+<li><code>chkdsk</code> vérifie le système de fichiers ; l'état matériel (SMART) du disque se lit avec <code>Get-StorageReliabilityCounter</code>.</li>
+</ul>
+<div class="cb" data-sh="cmd" data-code="#console en administrateur&#10;sfc /scannow&#10;&gt;Le programme de protection des ressources Windows a trouvé des fichiers endommagés et les a réparés.&#10;DISM /Online /Cleanup-Image /ScanHealth&#10;DISM /Online /Cleanup-Image /RestoreHealth&#10;chkdsk C: /scan"></div>
+<div class="cb" data-sh="ps" data-code="Get-PhysicalDisk | Get-StorageReliabilityCounter | Select-Object DeviceId, Temperature, Wear, ReadErrorsTotal"></div>
+</section>
+
+<section class="ch" id="restauration" data-toc="Les points de restauration">
+<h2>Les points de restauration</h2>
+
+<h3>Principe</h3>
+<p>Tel un journal, la <b>Protection du système</b> enregistre les modifications du système et propose de le <b>restaurer à un état antérieur</b>, ce qui est plus rapide qu'une restauration complète.</p>
+<div class="cmp">
+<div><h4>Ce qui est sauvegardé</h4><p>Le <b>registre</b>, certains <b>fichiers système</b>, les <b>programmes</b> et les pilotes installés.</p></div>
+<div><h4>Ce qui ne l'est pas</h4><p>Les <b>données</b> de l'utilisateur : documents, images, bureau. Un point de restauration n'est pas une sauvegarde.</p></div>
+</div>
+<ul>
+<li>La protection est <b>désactivée par défaut</b>.</li>
+<li>Elle s'active <b>lecteur par lecteur</b> (en pratique, sur le volume système C:).</li>
+<li>Un <b>espace protégé</b> est alloué au stockage des points ; quand il est plein, les plus anciens sont supprimés (méthode <b>FIFO</b> : premier entré, premier sorti).</li>
+</ul>
+
+<h3>Création des points</h3>
+<table class="stack"><thead><tr><th>Déclencheur</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Déclencheur"><b>Chaque jour</b></td><td data-l="Exemple">point automatique planifié</td></tr>
+<tr><td data-l="Déclencheur"><b>Événement important</b></td><td data-l="Exemple">installation d'un pilote, d'une mise à jour, désinstallation d'un logiciel…</td></tr>
+<tr><td data-l="Déclencheur"><b>Manuellement</b></td><td data-l="Exemple">avant une intervention risquée, par <code>sysdm.cpl</code> ou PowerShell</td></tr>
+</tbody></table>
+<ol class="steps">
+<li><code>sysdm.cpl</code> › onglet <b>Protection du système</b>.</li>
+<li>Sélectionner <b>Disque local (C:) (Système)</b> › <b>Configurer…</b></li>
+<li>Cocher <b>Activer la protection du système</b> et régler l'espace réservé (environ 5 % du disque) › Appliquer.</li>
+<li><b>Créer…</b>, donner un nom explicite au point (« Avant pilote graphique »).</li>
+</ol>
+<div class="cb" data-sh="ps" data-code="Enable-ComputerRestore -Drive &quot;C:\&quot;&#10;Checkpoint-Computer -Description &quot;Avant pilote graphique&quot; -RestorePointType MODIFY_SETTINGS&#10;Get-ComputerRestorePoint&#10;#lancer l'assistant de restauration&#10;rstrui"></div>
+
+<h3>Restaurer</h3>
+<p>La restauration se lance depuis Windows (<code>rstrui</code>, ou bouton <b>Restauration du système</b> de sysdm.cpl) ou, si Windows ne démarre plus, depuis <b>WinRE</b>. Le bouton « Rechercher les programmes concernés » liste ce qui sera désinstallé ou rétabli.</p>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Chronologie : point de restauration, puis fichiers créés et fonctionnalités désinstallées, puis restauration">
+<defs><marker id="ar32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<line class="s-ln" x1="30" y1="70" x2="730" y2="70" marker-end="url(#ar32)"/>
+<circle class="s-acf" cx="100" cy="70" r="7"/><text class="s-t" x="100" y="50" text-anchor="middle">Point « Atelier »</text>
+<circle class="s-acf" cx="300" cy="70" r="5"/><text class="s-m" x="300" y="50" text-anchor="middle">fichiers créés dans Documents</text>
+<circle class="s-acf" cx="480" cy="70" r="5"/><text class="s-m" x="480" y="50" text-anchor="middle">fonctionnalité désinstallée</text>
+<circle class="s-acf" cx="650" cy="70" r="7"/><text class="s-t" x="650" y="50" text-anchor="middle">Restauration</text>
+<text class="s-m" x="300" y="110" text-anchor="middle">conservés après restauration</text>
+<text class="s-m" x="480" y="110" text-anchor="middle">de retour après restauration</text>
+<path class="s-ln s-dash" fill="none" d="M650 80 Q 380 150 106 80" marker-end="url(#ar32)"/>
+</svg><figcaption><b>Figure 5.1</b> — La restauration ramène le système à l'état du point, sans toucher aux données.</figcaption></figure>
+<div class="box exemple"><b>Exemple</b>On crée un point de restauration, puis on crée des fichiers dans Documents et on désinstalle une fonctionnalité facultative (Paramètres › Système › Fonctionnalités facultatives). Après restauration du point depuis WinRE, la fonctionnalité est revenue : elle était présente au moment du point. Les fichiers de Documents sont toujours là, bien qu'ils aient été créés après : la restauration n'affecte pas les données utilisateurs.</div>
+<div class="box retiens"><b>Un fichier supprimé par erreur ?</b>Ce n'est pas le rôle de la restauration système. On cherche dans la corbeille, les versions précédentes, l'Historique des fichiers, OneDrive ou la sauvegarde de l'entreprise.</div>
+</section>
+
+<section class="ch" id="winre" data-toc="Récupérer le système avec WinRE">
+<h2>Récupérer le système avec WinRE</h2>
+
+<h3>Qu'est-ce que WinRE ?</h3>
+<div class="box def"><b>WinRE (Windows Recovery Environment)</b>Environnement de récupération du système d'exploitation principal : un système léger, stocké dans la partition de récupération, qui démarre indépendamment de Windows quand celui-ci ne peut plus démarrer. Il embarque des outils de <b>diagnostic</b>, des outils de <b>réparation</b> et la possibilité de <b>réinitialiser le PC</b> (retour à la configuration d'usine).</div>
+
+<h3>Lancer WinRE</h3>
+<figure class="fig"><svg viewBox="0 0 760 230" role="img" aria-label="Quatre façons manuelles et un chargement automatique mènent à WinRE">
+<defs><marker id="ar33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="10" y="10" width="300" height="38" rx="9"/><text class="s-m" x="160" y="34" text-anchor="middle">Menu Démarrer : Maj + Redémarrer</text>
+<rect class="s-box" x="10" y="58" width="300" height="38" rx="9"/><text class="s-mono" x="160" y="82" text-anchor="middle">shutdown /r /o</text>
+<rect class="s-box" x="10" y="106" width="300" height="38" rx="9"/><text class="s-m" x="160" y="130" text-anchor="middle">Paramètres › Récupération › Redémarrer</text>
+<rect class="s-box" x="10" y="154" width="300" height="38" rx="9"/><text class="s-m" x="160" y="178" text-anchor="middle">Support d'installation › Réparer l'ordinateur</text>
+<rect class="s-box" x="500" y="70" width="240" height="70" rx="12"/><text class="s-t" x="620" y="100" text-anchor="middle">WinRE</text><text class="s-m" x="620" y="120" text-anchor="middle">Dépannage › Options avancées</text>
+<line class="s-ln" x1="310" y1="29" x2="496" y2="90" marker-end="url(#ar33)"/>
+<line class="s-ln" x1="310" y1="77" x2="496" y2="100" marker-end="url(#ar33)"/>
+<line class="s-ln" x1="310" y1="125" x2="496" y2="110" marker-end="url(#ar33)"/>
+<line class="s-ln" x1="310" y1="173" x2="496" y2="120" marker-end="url(#ar33)"/>
+<text class="s-m" x="620" y="175" text-anchor="middle">automatique : 2 démarrages ratés</text>
+<text class="s-m" x="620" y="193" text-anchor="middle">ou 2 arrêts imprévus en moins de 2 min</text>
+<line class="s-ln s-dash" x1="620" y1="160" x2="620" y2="144" marker-end="url(#ar33)"/>
+</svg><figcaption><b>Figure 6.1</b> — Les chemins vers l'environnement de récupération.</figcaption></figure>
+<ul>
+<li>Depuis le <b>menu Démarrer</b> : maintenir <kbd>Maj</kbd> et cliquer sur <b>Redémarrer</b>.</li>
+<li>En ligne de commande : <code>shutdown /r /o</code> (ajouter <code>/t 0</code> pour ne pas attendre).</li>
+<li>Paramètres › Système › <b>Récupération</b> › Démarrage avancé › <b>Redémarrer maintenant</b>.</li>
+<li>Depuis le <b>support d'installation</b> : menu <b>Réparer l'ordinateur</b>, si la partition de récupération est elle-même inutilisable.</li>
+<li><b>Chargement automatique</b> après 2 échecs consécutifs du démarrage, ou après 2 arrêts imprévus survenus moins de 2 minutes après le démarrage.</li>
+</ul>
+<div class="cb" data-sh="cmd" data-code="shutdown /r /o /t 0&#10;#état et emplacement de WinRE&#10;reagentc /info&#10;&gt;État de Windows RE :         Enabled&#10;reagentc /enable"></div>
+
+<h3>Les options avancées</h3>
+<p>Menu <b>Dépannage › Options avancées</b> :</p>
+<table class="stack"><thead><tr><th>Outil</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Outil"><b>Restauration du système</b></td><td data-l="Usage">revenir à un point de restauration ; un compte d'administration et son mot de passe sont demandés</td></tr>
+<tr><td data-l="Outil"><b>Récupération de l'image système</b></td><td data-l="Usage">restaurer une sauvegarde complète de l'image système, si elle existe ; le média source est requis (disque dur externe, DVD…)</td></tr>
+<tr><td data-l="Outil"><b>Invite de commandes</b></td><td data-l="Usage">outils de diagnostic et de réparation en ligne de commande ; cmd s'exécute en tant qu'administrateur</td></tr>
+<tr><td data-l="Outil"><b>Désinstaller des mises à jour</b></td><td data-l="Usage">retirer la dernière mise à jour qualité ou de fonctionnalités, si la panne suit une mise à jour</td></tr>
+<tr><td data-l="Outil"><b>Revenir à la version précédente</b></td><td data-l="Usage">après une mise à niveau (MAN) ou une mise à jour de fonctionnalités, pendant une durée limitée (10 jours par défaut) ; impossible une fois les fichiers de l'ancienne version supprimés</td></tr>
+<tr><td data-l="Outil"><b>Paramètres</b> (de démarrage)</td><td data-l="Usage">redémarrer avec un choix spécifique : <b>mode sans échec</b> (touche 4, avec réseau 5), mode vidéo basse résolution, désactivation du contrôle obligatoire des signatures de pilotes…</td></tr>
+<tr><td data-l="Outil"><b>Outil de redémarrage système</b></td><td data-l="Usage">reconstruit ou répare le <b>MBR</b> manquant ou corrompu et le magasin <b>BCD</b> ; journal dans <code>C:\Windows\System32\LogFiles\Srt\SrtTrail.txt</code></td></tr>
+<tr><td data-l="Outil"><b>Paramètres du microprogramme UEFI</b></td><td data-l="Usage">redémarrer directement dans le firmware (ordre de démarrage, démarrage sécurisé)</td></tr>
+</tbody></table>
+
+<h3>Réparer le démarrage en ligne de commande</h3>
+<div class="cb" data-sh="cmd" data-code="#depuis l'invite de commandes de WinRE&#10;bcdedit /enum&#10;bootrec /fixmbr&#10;bootrec /fixboot&#10;bootrec /scanos&#10;bootrec /rebuildbcd&#10;#reconstruire les fichiers de démarrage UEFI sur la partition EFI (lettre S:)&#10;bcdboot C:\Windows /s S: /f UEFI&#10;#réparer les fichiers système d'un Windows hors ligne&#10;sfc /scannow /offbootdir=C:\ /offwindir=C:\Windows"></div>
+<div class="box astuce"><b>Les lettres changent dans WinRE</b>Dans WinRE, le volume Windows ne porte pas toujours la lettre C:. <code>diskpart</code> puis <code>list volume</code> permet de les repérer ; on attribue une lettre à la partition EFI (FAT32, environ 100 Mo) avec <code>select volume</code> et <code>assign letter=S</code>.</div>
+
+<h3>Réinitialiser ce PC</h3>
+<p>Dernier recours, <b>Réinitialiser ce PC</b> (Dépannage, ou Paramètres › Récupération) réinstalle Windows : en <b>conservant les fichiers</b> personnels ou en <b>supprimant tout</b>, à partir des fichiers locaux ou d'un <b>téléchargement depuis le cloud</b>. Les applications installées sont perdues dans les deux cas.</p>
+<div class="box danger"><b>BitLocker</b>Sur un poste chiffré, WinRE et l'invite de commandes demandent la <b>clé de récupération BitLocker</b> (48 chiffres) pour accéder au disque. Vérifiez qu'elle est sauvegardée (compte Microsoft, Active Directory, Entra ID) <b>avant</b> d'en avoir besoin : <code>manage-bde -protectors -get C:</code>.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>processeur · mémoire · disque · réseau</code><p>les 4 composants</p></div><div><code>qu'est-ce qui a changé ?</code><p>la question clé</p></div><div><code>taskmgr · resmon · perfmon</code><p>temps réel</p></div><div><code>perfmon /rel · eventvwr.msc</code><p>historique</p></div>
+<div><code>mdsched</code><p>test de la mémoire</p></div><div><code>sfc · DISM RestoreHealth</code><p>fichiers système</p></div><div><code>sysdm.cpl · rstrui</code><p>points de restauration</p></div><div><code>pas les données</code><p>ce n'est pas une sauvegarde</p></div>
+<div><code>shutdown /r /o</code><p>ouvrir WinRE</p></div><div><code>2 échecs de démarrage</code><p>WinRE automatique</p></div><div><code>bootrec · bcdboot</code><p>réparer le démarrage</p></div><div><code>Réinitialiser ce PC</code><p>dernier recours</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les sorties de commandes, lettres de volumes et identifiants d'événements cités sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

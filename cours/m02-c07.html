@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La sécurité NTFS et les ACL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m02-c07',module:'Système client Microsoft',chapter:'Cours 7',short:'La sécurité NTFS et les ACL',quiz:[
+['Que contient une DACL NTFS ?',['Une liste de mots de passe','Une liste d’entrées (ACE) : chacune associe un utilisateur ou un groupe à des autorisations accordées ou refusées','La liste des fichiers du dossier','Les adresses IP autorisées'],1,'Une ACE = une identité (SID) + des droits + Autoriser ou Refuser + des règles d’héritage.'],
+['Un utilisateur n’apparaît dans aucune ACE d’un dossier, ni lui ni ses groupes. Résultat ?',['Lecture seule','Accès refusé (refus implicite)','Contrôle total','Il hérite des droits de l’Administrateur'],1,'Ce qui n’est pas explicitement autorisé est refusé.'],
+['Alix est dans L_Collegues (Modification) et dans Utilisateurs (Lecture). Quel est son accès ?',['Lecture','Modification : les autorisations se cumulent','Aucun','Contrôle total'],1,'Sans refus, l’accès effectif est la somme des autorisations de l’utilisateur et de tous ses groupes.'],
+['Quelle autorisation de base permet de supprimer des fichiers ?',['Écriture','Lecture et exécution','Modification','Affichage du contenu du dossier'],2,'Écriture permet de créer et modifier, pas de supprimer ; Modification ajoute la suppression.'],
+['Pourquoi ne pas donner Contrôle total aux utilisateurs d’un dossier de travail ?',['C’est plus lent','Ils pourraient modifier les autorisations et prendre possession','Ce n’est pas possible sur NTFS','Cela désactive l’héritage'],1,'Modification suffit pour travailler ; Contrôle total est réservé aux administrateurs et à SYSTEM.'],
+['Un refus explicite et une autorisation explicite de même niveau s’appliquent à un utilisateur. Que se passe-t-il ?',['L’autorisation l’emporte','Le refus l’emporte','Le plus récent l’emporte','Windows demande à l’utilisateur'],1,'Le refus explicite l’emporte ; en revanche, une autorisation explicite l’emporte sur un refus hérité.'],
+['Un fichier est COPIÉ d’un dossier vers un autre du même volume. Ses autorisations ?',['Il conserve les siennes','Il hérite de celles du dossier de destination','Il n’en a plus','Il devient accessible à tous'],1,'Une copie crée un nouveau fichier, qui hérite de sa destination.'],
+['Un fichier est DÉPLACÉ sur le même volume. Ses autorisations explicites ?',['Elles sont perdues','Elles sont conservées','Elles deviennent des refus','Elles sont copiées dans le parent'],1,'Déplacement sur le même volume = conservation ; entre deux volumes = héritage de la destination.'],
+['Où vérifier rapidement les droits réels d’un utilisateur sur un dossier ?',['Dans le Gestionnaire des tâches','Dans Avancé › Accès effectif','Dans ipconfig','Dans le Panneau de configuration › Son'],1,'L’onglet Accès effectif calcule le résultat en tenant compte de tous les groupes.'],
+['Dans icacls, que signifie (OI)(CI) ?',['Lecture et écriture','L’ACE s’hérite aux fichiers (Object Inherit) et aux sous-dossiers (Container Inherit)','Propriétaire et Invité','Ignorer l’héritage'],1,'(OI)(CI) = ce dossier, ses sous-dossiers et ses fichiers.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Système client Microsoft · Cours 7</div>
+<h1>La sécurité NTFS et les ACL</h1>
+<p class="lead">Sur un volume NTFS, chaque dossier et chaque fichier porte une liste de contrôle d'accès qui dit qui peut faire quoi. Ce cours détaille la structure des ACL, les autorisations de base et spéciales, les règles de calcul (cumul, refus, héritage), l'effet des copies et déplacements, les bonnes pratiques, puis les outils pour vérifier et modifier les droits.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>lire une ACL : DACL, ACE, propriétaire ;</li>
+<li>choisir les autorisations de base adaptées ;</li>
+<li>calculer l'accès effectif d'un utilisateur ;</li>
+<li>maîtriser l'héritage et l'effet des copies et déplacements ;</li>
+<li>appliquer les bonnes pratiques de configuration ;</li>
+<li>gérer les droits avec l'onglet Sécurité, icacls et PowerShell.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="acl" data-toc="NTFS et les ACL">
+<h2>NTFS et les ACL</h2>
+
+<h3>Le principe</h3>
+<p>Sur un volume formaté en <b>NTFS</b>, tous les dossiers et tous les fichiers sont soumis à la sécurité NTFS. Des <b>autorisations</b> définissent qui a le droit d'y accéder et comment. Quand un utilisateur ouvre un fichier, il présente son <b>jeton d'accès</b> (son SID et ceux de ses groupes, vus au cours précédent) ; la ressource le compare à ses autorisations et accepte ou refuse.</p>
+<p>Les autorisations sont stockées dans l'index du système de fichiers et s'appliquent <b>toujours</b>, sur le poste comme à travers le réseau. Elles n'existent que sur NTFS (et ReFS) : un fichier copié sur une clé FAT32 ou exFAT perd ses protections.</p>
+
+<h3>Le descripteur de sécurité</h3>
+<p>Chaque objet possède un <b>descripteur de sécurité</b> qui contient :</p>
+<ul>
+<li>le <b>propriétaire</b>, qui peut toujours modifier les autorisations de l'objet ;</li>
+<li>la <b>DACL</b> (<i>Discretionary Access Control List</i>, liste de contrôle d'accès discrétionnaire) : la liste des utilisateurs et groupes et de leurs autorisations. C'est ce qu'on appelle couramment « l'ACL » ;</li>
+<li>la <b>SACL</b> : une liste d'audit, qui dit quels accès consigner dans le journal Sécurité.</li>
+</ul>
+<p>La DACL est une suite d'<b>ACE</b> (<i>Access Control Entries</i>, entrées de contrôle d'accès). Une ACE porte les privilèges d'accès d'une identité :</p>
+<figure class="fig"><svg viewBox="0 0 640 170" role="img" aria-label="Structure d'une ACL : une DACL contenant plusieurs ACE">
+<rect class="s-box" x="20" y="14" width="600" height="146" rx="10" style="stroke:var(--ac)"/><text class="s-t" x="36" y="36">DACL du dossier D:\DATA\Echange</text>
+<rect class="s-box" x="36" y="48" width="568" height="30" rx="6"/><text class="s-mono" x="48" y="68">ACE · Administrateurs · Autoriser · Contrôle total · hérité de D:\</text>
+<rect class="s-box" x="36" y="84" width="568" height="30" rx="6"/><text class="s-mono" x="48" y="104">ACE · L_Collegues · Autoriser · Modification · explicite</text>
+<rect class="s-box" x="36" y="120" width="568" height="30" rx="6"/><text class="s-mono" x="48" y="140">ACE · Utilisateurs · Autoriser · Lecture · hérité de D:\</text>
+</svg><figcaption><b>Figure 1.1</b> — Une ACE = une identité, un type (Autoriser ou Refuser), des droits, une origine (explicite ou héritée) et une portée.</figcaption></figure>
+<p>Une DACL peut contenir des utilisateurs, des groupes locaux, des groupes prédéfinis et des entités de sécurité intégrées (Tout le monde, Utilisateurs authentifiés, SYSTEM…).</p>
+
+<h3>L'onglet Sécurité</h3>
+<p>Clic droit sur un dossier ou un fichier › <b>Propriétés</b> › onglet <b>Sécurité</b> : la partie haute liste les identités de la DACL, la partie basse leurs autorisations. Le bouton <b>Modifier</b> change les autorisations de base ; le bouton <b>Avancé</b> donne accès au propriétaire, aux autorisations spéciales, à l'héritage et à l'accès effectif.</p>
+<div class="box exemple"><b>Les autorisations par défaut d'un volume de données</b>Un dossier créé à la racine d'un nouveau volume NTFS (par exemple D:\DATA\Echange) reçoit par héritage du volume : <b>SYSTEM</b> et <b>Administrateurs</b> en Contrôle total, <b>Utilisateurs authentifiés</b> en Modification, <b>Utilisateurs</b> en Lecture. Les coches grisées indiquent que ces autorisations sont héritées.</div>
+</section>
+
+<section class="ch" id="niveaux" data-toc="Autorisations de base et spéciales">
+<h2>Autorisations de base et spéciales</h2>
+
+<h3>Les autorisations de base</h3>
+<p>Pour les besoins courants, on utilise les six <b>autorisations de base</b>, configurables depuis le bouton Modifier. Elles sont <b>cumulatives</b> : cocher Modification coche automatiquement Écriture, Lecture et exécution, etc.</p>
+<table class="stack"><thead><tr><th>Famille</th><th>Autorisation</th><th>Permet</th><th>icacls</th></tr></thead><tbody>
+<tr><td data-l="Famille" rowspan="3">Lecture</td><td data-l="Autorisation"><b>Lecture</b></td><td data-l="Permet">voir le contenu et les attributs</td><td data-l="icacls"><code>R</code></td></tr>
+<tr><td data-l="Autorisation"><b>Affichage du contenu du dossier</b></td><td data-l="Permet">lister et parcourir (dossiers seulement, non hérité par les fichiers)</td><td data-l="icacls"><code>RX</code> sur les conteneurs</td></tr>
+<tr><td data-l="Autorisation"><b>Lecture et exécution</b></td><td data-l="Permet">lire et lancer des programmes</td><td data-l="icacls"><code>RX</code></td></tr>
+<tr><td data-l="Famille" rowspan="2">Modification</td><td data-l="Autorisation"><b>Écriture</b></td><td data-l="Permet">créer des fichiers et dossiers, modifier le contenu, mais pas supprimer</td><td data-l="icacls"><code>W</code></td></tr>
+<tr><td data-l="Autorisation"><b>Modification</b></td><td data-l="Permet">lire, écrire, créer et <b>supprimer</b></td><td data-l="icacls"><code>M</code></td></tr>
+<tr><td data-l="Famille">Contrôle total</td><td data-l="Autorisation"><b>Contrôle total</b></td><td data-l="Permet">tout, y compris <b>modifier les autorisations</b> et prendre possession</td><td data-l="icacls"><code>F</code></td></tr>
+</tbody></table>
+<div class="box retiens"><b>Modification plutôt que Contrôle total</b>Les utilisateurs qui travaillent dans un dossier ont besoin de <b>Modification</b>. Le Contrôle total leur permettrait aussi de changer les autorisations : il est réservé aux administrateurs et à SYSTEM.</div>
+
+<h3>Les autorisations spéciales</h3>
+<p>Pour des besoins précis, le bouton <b>Avancé</b> donne accès aux <b>autorisations spéciales</b>, qui affinent les privilèges : parcourir le dossier, lister le dossier, lire les attributs, créer des fichiers, créer des dossiers, supprimer, supprimer les sous-dossiers et les fichiers, lire les autorisations, modifier les autorisations, <b>appropriation</b>… Exemple d'usage : un dossier de dépôt où l'on peut créer des fichiers sans pouvoir supprimer ceux des autres.</p>
+</section>
+
+<section class="ch" id="regles" data-toc="Les règles de calcul">
+<h2>Les règles de calcul</h2>
+
+<h3>Cinq règles</h3>
+<table class="stack"><thead><tr><th>Règle</th><th>Explication</th></tr></thead><tbody>
+<tr><td data-l="Règle"><b>Règles explicites</b></td><td data-l="Explication">les permissions reposent sur les ACE présentes dans la DACL</td></tr>
+<tr><td data-l="Règle"><b>Refus implicite</b></td><td data-l="Explication">un utilisateur ou un groupe absent de la DACL se voit refuser l'accès. Pas besoin d'écrire un refus pour interdire</td></tr>
+<tr><td data-l="Règle"><b>Cumul</b></td><td data-l="Explication">plusieurs règles peuvent s'appliquer au même utilisateur (son compte et ses groupes) : elles s'additionnent et la plus permissive l'emporte</td></tr>
+<tr><td data-l="Règle"><b>Refus explicite</b></td><td data-l="Explication">chaque règle peut autoriser ou refuser ; un refus explicite l'emporte sur une autorisation</td></tr>
+<tr><td data-l="Règle"><b>Explicite avant hérité</b></td><td data-l="Explication">ordre réel d'évaluation : refus explicite, autorisation explicite, refus hérité, autorisation héritée. Une autorisation posée directement sur un sous-dossier l'emporte donc sur un refus hérité du parent</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Exemple de calcul</b>Romain est seulement membre d'Utilisateurs (Lecture) : il lit le dossier Echange mais ne peut rien y créer. Alix est membre d'Utilisateurs (Lecture) et de L_Collegues (Modification) : par cumul, elle a Modification ; elle crée et supprime des fichiers, mais ne peut pas changer les autorisations. François est membre d'Administrateurs (Contrôle total) : il peut aussi modifier les ACL.</div>
+<div class="box danger"><b>Prudence avec les refus</b>Un refus posé sur un groupe très large, comme <b>Utilisateurs authentifiés</b> ou <b>Tout le monde</b>, bloquerait aussi les administrateurs. On préfère ne pas accorder (refus implicite) plutôt que refuser.</div>
+
+<h3>Le double jeton des administrateurs</h3>
+<p>Un administrateur travaille par défaut avec un jeton filtré (UAC). Si un dossier n'est accessible qu'au groupe Administrateurs, l'Explorateur affiche « Vous n'avez actuellement pas l'autorisation d'accéder à ce dossier » et propose <b>Continuer</b> : en cliquant, Windows ajoute <b>définitivement</b> une ACE pour le compte de cet administrateur. Les DACL se remplissent alors de comptes individuels. Il vaut mieux donner l'accès par un groupe dont l'administrateur est membre, ou travailler depuis une console élevée.</p>
+</section>
+
+<section class="ch" id="heritage" data-toc="L'héritage">
+<h2>L'héritage</h2>
+
+<h3>La propagation</h3>
+<p>Par défaut, un dossier <b>propage ses autorisations</b> à ses objets enfants : sous-dossiers et fichiers, créés maintenant ou plus tard. Les autorisations héritées apparaissent <b>grisées</b> et ne sont pas modifiables à cet endroit. On définit donc les droits le plus haut possible (le dossier racine d'une arborescence) et on laisse l'héritage faire le reste. Dans la fenêtre Avancé, la colonne <b>S'applique à</b> précise la portée : ce dossier seulement, ce dossier et ses sous-dossiers, les fichiers seulement…</p>
+
+<h3>Modifier des autorisations héritées</h3>
+<p>Pour qu'un objet ait des droits différents de son parent, deux possibilités :</p>
+<ol class="steps">
+<li><b>Modifier les autorisations du dossier parent</b>, voire celles de la racine du volume. Exemple : retirer « Utilisateurs authentifiés » à la racine de D: pour que plus aucun dossier n'en hérite.</li>
+<li><b>Casser l'héritage</b> sur l'objet, à faire avec précaution : Avancé › <b>Désactiver l'héritage</b>, puis choisir une option.</li>
+</ol>
+<div class="cmp">
+<div><h4>Convertir en autorisations explicites</h4><p>Les ACE héritées sont recopiées et deviennent modifiables. Le choix habituel : on retire ensuite ce qui ne doit plus s'appliquer.</p></div>
+<div><h4>Supprimer toutes les autorisations héritées</h4><p>L'ACL ne garde que les ACE explicites, parfois aucune : plus personne n'a accès. À utiliser en connaissance de cause.</p></div>
+</div>
+<p>La case « Remplacer toutes les entrées d'autorisation des objets enfants » repropage les droits du dossier à toute l'arborescence, en écrasant les exceptions.</p>
+
+<h3>Copier ou déplacer</h3>
+<table class="stack"><thead><tr><th>Opération</th><th>Au sein d'un même volume</th><th>Entre deux volumes</th></tr></thead><tbody>
+<tr><td data-l="Opération"><b>Déplacement</b></td><td data-l="Même volume"><b>conservation</b> des ACE explicites ; les ACE héritées sont recalculées depuis le nouveau parent</td><td data-l="Deux volumes"><b>héritage</b> de la destination (c'est une copie suivie d'une suppression)</td></tr>
+<tr><td data-l="Opération"><b>Copie</b></td><td data-l="Même volume"><b>héritage</b> de la destination (nouveau fichier)</td><td data-l="Deux volumes"><b>héritage</b> de la destination</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Conserver les droits lors d'une migration</b>Pour copier une arborescence en gardant les ACL (vers un nouveau disque), on utilise <code>robocopy</code> en administrateur avec l'option <code>/COPYALL</code> ou <code>/SEC</code>.</div>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}robocopy D:\DATA E:\DATA /E /COPYALL"></div>
+</section>
+
+<section class="ch" id="pratiques" data-toc="Vérifier et bonnes pratiques">
+<h2>Vérifier et bonnes pratiques</h2>
+
+<h3>Tester les accès</h3>
+<p>Une fois les ACL configurées, on vérifie toujours le résultat, de deux façons :</p>
+<div class="cmp">
+<div><h4>En grandeur réelle</h4><p>Fermer la session (<code>logoff</code>), ouvrir une session avec chaque utilisateur concerné, et tester : ouvrir le dossier, créer un fichier, le supprimer, ouvrir l'onglet Sécurité. La méthode la plus probante.</p></div>
+<div><h4>Avec l'accès effectif</h4><p>Propriétés › Sécurité › Avancé › onglet <b>Accès effectif</b> › Sélectionner un utilisateur › <b>Afficher l'accès effectif</b>. Windows calcule le résultat en tenant compte de tous ses groupes. Plus rapide.</p></div>
+</div>
+
+<h3>Les bonnes pratiques</h3>
+<p>Les ACL se manipulent avec précaution. Pour éviter les effets de bord et les mauvaises surprises :</p>
+<ul>
+<li>mettre des <b>groupes</b> dans les DACL, pas des utilisateurs : on gère ensuite l'appartenance aux groupes ;</li>
+<li>utiliser au maximum les <b>autorisations de base</b> ;</li>
+<li><b>privilégier l'héritage</b> et garder en tête ses mécanismes, en particulier lors des copies et des déplacements ;</li>
+<li><b>privilégier le refus implicite</b> au refus explicite ;</li>
+<li>laisser <b>SYSTEM</b> et <b>Administrateurs</b> en Contrôle total sur les dossiers de données ;</li>
+<li><b>toujours tester</b> les accès ;</li>
+<li>se méfier du <b>double jeton</b> des administrateurs.</li>
+</ul>
+<div class="box danger"><b>Ne pas toucher aux droits du système</b>Ne modifiez pas les ACL de <code>C:\Windows</code> ou <code>C:\Program Files</code> : sauvegardes, antivirus et mises à jour en dépendent.</div>
+</section>
+
+<section class="ch" id="outils" data-toc="Gérer les ACL en ligne de commande">
+<h2>Gérer les ACL en ligne de commande</h2>
+
+<h3>Le propriétaire et la prise de possession</h3>
+<p>Le créateur d'un fichier en devient <b>propriétaire</b>. Un administrateur peut <b>prendre possession</b> de n'importe quel objet, même sans y avoir accès, puis rétablir des autorisations : c'est le recours quand un dossier est devenu inaccessible à tous. Graphiquement : Avancé › Propriétaire › Modifier.</p>
+<div class="cb" data-sh="cmd" data-code="#prendre possession récursivement, en répondant Oui aux questions&#10;{C:\&gt;}takeown /F D:\DATA\Archives /R /D O&#10;#puis rendre le contrôle total aux administrateurs&#10;{C:\&gt;}icacls D:\DATA\Archives /grant Administrateurs:(OI)(CI)F /T"></div>
+
+<h3>icacls</h3>
+<p><code>icacls</code> affiche et modifie les ACL. Sans option, il affiche l'ACL de l'objet.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>/grant</code></td><td data-l="Signification">ajoute une autorisation ; <code>/grant:r</code> remplace les autorisations explicites existantes de cette identité</td></tr>
+<tr><td data-l="Élément"><code>/deny</code></td><td data-l="Signification">pose un refus explicite</td></tr>
+<tr><td data-l="Élément"><code>/remove</code></td><td data-l="Signification">retire toutes les ACE d'une identité</td></tr>
+<tr><td data-l="Élément"><code>/inheritance:d</code> / <code>:r</code> / <code>:e</code></td><td data-l="Signification">désactive l'héritage en convertissant (d), en supprimant (r), ou le réactive (e)</td></tr>
+<tr><td data-l="Élément"><code>(OI)(CI)</code></td><td data-l="Signification">héritage aux fichiers (<i>Object Inherit</i>) et aux sous-dossiers (<i>Container Inherit</i>) ; <code>(IO)</code> = seulement aux enfants, <code>(NP)</code> = un seul niveau</td></tr>
+<tr><td data-l="Élément"><code>F M RX R W D</code></td><td data-l="Signification">les droits : contrôle total, modification, lecture et exécution, lecture, écriture, suppression</td></tr>
+<tr><td data-l="Élément"><code>/T</code></td><td data-l="Signification">traite aussi tout le contenu existant, récursivement</td></tr>
+<tr><td data-l="Élément"><code>/save</code> / <code>/restore</code></td><td data-l="Signification">sauvegarde ou restaure les ACL d'une arborescence dans un fichier</td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}icacls D:\DATA\Echange&#10;&gt;D:\DATA\Echange PC-01\L_Collegues:(OI)(CI)(M)&#10;&gt;                BUILTIN\Administrateurs:(I)(OI)(CI)(F)&#10;&gt;                AUTORITE NT\Système:(I)(OI)(CI)(F)&#10;&gt;                BUILTIN\Utilisateurs:(I)(OI)(CI)(RX)&#10;#donner Modification au groupe L_Collegues, héritée par tout le contenu&#10;{C:\&gt;}icacls D:\DATA\Echange /grant L_Collegues:(OI)(CI)M&#10;#désactiver l'héritage en convertissant, puis retirer Utilisateurs&#10;{C:\&gt;}icacls D:\DATA\Echange /inheritance:d&#10;{C:\&gt;}icacls D:\DATA\Echange /remove Utilisateurs&#10;#sauvegarder puis restaurer les ACL&#10;{C:\&gt;}icacls D:\DATA /save C:\Admin\acl.txt /T&#10;{C:\&gt;}icacls D:\ /restore C:\Admin\acl.txt"></div>
+<p>Dans l'affichage, <code>(I)</code> marque une ACE héritée.</p>
+
+<h3>PowerShell</h3>
+<p><code>Get-Acl</code> lit le descripteur de sécurité d'un objet, <code>Set-Acl</code> l'écrit.</p>
+<div class="cb" data-sh="ps" data-code="#les droits d'accès au dossier&#10;Get-Acl D:\DATA\Echange&#10;#le détail des ACE&#10;(Get-Acl D:\DATA\Echange).Access | Format-Table IdentityReference, FileSystemRights, AccessControlType, IsInherited&#10;#copier l'ACL d'un dossier sur un autre&#10;Get-Acl D:\DATA\Echange | Set-Acl D:\DATA\Echange2"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>ACL = DACL + ACE</code><p>liste et entrées d'autorisation</p></div><div><code>Lecture · Modification · Contrôle total</code><p>autorisations de base</p></div><div><code>refus implicite</code><p>non autorisé = interdit</p></div><div><code>cumul · refus explicite</code><p>calcul de l'accès</p></div>
+<div><code>explicite &gt; hérité</code><p>ordre d'évaluation</p></div><div><code>copie = héritage</code><p>déplacement même volume = conserve</p></div><div><code>Accès effectif</code><p>vérifier</p></div><div><code>icacls · Get-Acl · takeown</code><p>en ligne de commande</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de dossiers, de groupes et d'utilisateurs de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

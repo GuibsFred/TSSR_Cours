@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debian en mode maintenance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m04-c04',module:'Administration GNU/Linux',chapter:'Cours 4',short:'Mode maintenance : GRUB et média de secours',quiz:[
+['Pour démarrer en mode maintenance avec « single », que faut-il connaître ?',['Rien','Le mot de passe de root','Le mot de passe du premier utilisateur','L’adresse IP du serveur'],1,'Le mode single (rescue.target) demande le mot de passe root. Si root est verrouillé (installation avec sudo), il faut une autre méthode.'],
+['Par quoi remplace-t-on quiet dans la méthode sans mot de passe ?',['single','init=/bin/bash','rw','root=/bin/bash'],1,'Le noyau lance alors un shell bash à la place de systemd, connecté en root.'],
+['Après un démarrage avec init=/bin/bash, pourquoi passwd échoue-t-elle d’abord ?',['Le clavier est en QWERTY','La racine est montée en lecture seule','passwd n’existe pas dans ce mode','Il faut redémarrer avant'],1,'Il faut d’abord remonter la racine en écriture : mount -o remount,rw /'],
+['Pourquoi lancer sync avant d’éteindre une machine démarrée avec init=/bin/bash ?',['Pour synchroniser l’heure','Pour écrire sur le disque les données encore en mémoire','Pour relancer systemd','Pour mettre à jour GRUB'],1,'Dans ce mode, pas d’arrêt propre possible : sync force l’écriture des données avant l’arrêt forcé.'],
+['Avec init=/bin/bash, /home est vide. Pourquoi ?',['Les utilisateurs ont été supprimés','/home est sur un autre volume, qui n’est pas encore monté','Le clavier est en QWERTY','Il faut être root'],1,'Seule la racine est montée. mount /home (ou mount -a) monte les autres volumes listés dans /etc/fstab.'],
+['Dans le mode single, quelle séquence poursuit le démarrage une fois la réparation finie ?',['Ctrl + C','Ctrl + D','Ctrl + Alt + Suppr','F10'],1,'Ctrl + D ferme le shell de maintenance et laisse systemd continuer le démarrage.'],
+['Pour obtenir le caractère / sur un clavier AZERTY interprété en QWERTY, on appuie sur :',['la touche /','la touche !','la touche :','la touche *'],1,'La touche ! d’un clavier AZERTY se trouve à l’emplacement du / en QWERTY.'],
+['Quel avantage offre le mode secours du média d’installation ?',['Il ne nécessite aucun support','Il est en français, ne demande pas le mot de passe root et permet un arrêt propre','Il est plus rapide que GRUB','Il répare tout automatiquement'],1,'L’installateur propose un Rescue mode en français, sans mot de passe root, avec un arrêt propre.'],
+['Dans le mode secours du média, pourquoi des volumes LVM bien nommés aident-ils ?',['Ils démarrent plus vite','On reconnaît immédiatement le volume qui contient la racine','Ils évitent le mot de passe','Ils réinstallent GRUB'],1,'Choisir srv-deb01-vg/root est évident ; entre /dev/sda1 et /dev/sda5, il faut connaître le partitionnement.'],
+['Comment empêcher quelqu’un qui a accès à la console de modifier les options de GRUB ?',['C’est impossible','En protégeant GRUB et le firmware par un mot de passe','En supprimant /boot','En désactivant le clavier'],1,'Un mot de passe GRUB et celui du firmware empêchent d’éditer les entrées et de démarrer sur un autre support.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Administration GNU/Linux · Cours 4</div>
+<h1>Debian en mode maintenance</h1>
+<p class="lead">Un système qui ne démarre plus, un mot de passe root perdu, une mise à jour qui a mal tourné : ce cours présente trois méthodes pour reprendre la main sur une Debian inaccessible, depuis le menu de GRUB ou depuis le média d'installation, et les précautions qui vont avec.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>reconnaître les situations qui demandent un mode maintenance ;</li>
+<li>démarrer en mode single avec le mot de passe root ;</li>
+<li>réinitialiser un mot de passe root perdu avec <code>init=/bin/bash</code> ;</li>
+<li>utiliser le mode secours d'un média d'installation ;</li>
+<li>choisir la bonne méthode et sécuriser la console contre ces mêmes méthodes.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="pourquoi" data-toc="Quand et comment">
+<h2>Quand passer en mode maintenance ?</h2>
+<p>Le mode maintenance sert à réparer un système qu'on ne peut plus utiliser normalement. Les causes les plus fréquentes :</p>
+<table class="stack"><thead><tr><th>Situation</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Situation">Mise à jour ou installation ratée</td><td data-l="Exemple">un nouveau noyau ou un pilote empêche le démarrage</td></tr>
+<tr><td data-l="Situation">Fichier de configuration cassé</td><td data-l="Exemple">une erreur dans <code>/etc/fstab</code> bloque le montage des disques</td></tr>
+<tr><td data-l="Situation">Mot de passe root perdu</td><td data-l="Exemple">le compte d'administration n'est plus utilisable</td></tr>
+<tr><td data-l="Situation">Récupération de données</td><td data-l="Exemple">copier des fichiers d'un système qui ne démarre plus</td></tr>
+</tbody></table>
+<p>Trois méthodes existent, à choisir selon ce dont vous disposez : un mot de passe root, un accès à la console, un média d'installation.</p>
+<figure class="fig"><svg viewBox="0 0 760 230" role="img" aria-label="Choisir la méthode de maintenance">
+<defs><marker id="ar54" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="20" width="200" height="60" rx="12"/><text class="s-t" x="120" y="46">GRUB s'affiche ?</text><text class="s-m" x="120" y="66">menu au démarrage</text>
+<rect class="s-box" x="290" y="20" width="200" height="60" rx="12"/><text class="s-t" x="390" y="46">Mot de passe root ?</text><text class="s-m" x="390" y="66">connu et non verrouillé</text>
+<rect class="s-box" x="560" y="20" width="180" height="60" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="650" y="46">Méthode 1</text><text class="s-m s-mono" x="650" y="66">single</text>
+<rect class="s-box" x="290" y="140" width="200" height="60" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="390" y="166">Méthode 2</text><text class="s-m s-mono" x="390" y="186">init=/bin/bash</text>
+<rect class="s-box" x="20" y="140" width="200" height="60" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="120" y="166">Méthode 3</text><text class="s-m" x="120" y="186">média d'installation</text>
+<text class="s-m" x="255" y="42">oui</text><text class="s-m" x="525" y="42">oui</text><text class="s-m" x="405" y="115" text-anchor="start">non</text><text class="s-m" x="135" y="115" text-anchor="start">non</text>
+</g>
+<g marker-end="url(#ar54)"><path class="s-ln s-ac" d="M220 50H286"/><path class="s-ln s-ac" d="M490 50H556"/><path class="s-ln s-ac" d="M390 80V136"/><path class="s-ln s-ac" d="M120 80V136"/></g>
+</svg><figcaption><b>Figure 1.1</b> — Choisir la méthode selon ce qui est disponible. La méthode 3 reste possible dans tous les cas si l'on a le média.</figcaption></figure>
+<table class="stack"><thead><tr><th>Méthode</th><th>Il faut</th><th>Avantages</th><th>Limites</th></tr></thead><tbody>
+<tr><td data-l="Méthode">1 · GRUB + <code>single</code></td><td data-l="Il faut">le mot de passe root</td><td data-l="Avantages">rapide, aucun support, arrêt propre</td><td data-l="Limites">inutilisable si root est verrouillé (installation en mode sudo)</td></tr>
+<tr><td data-l="Méthode">2 · GRUB + <code>init=/bin/bash</code></td><td data-l="Il faut">un accès à la console</td><td data-l="Avantages">aucun mot de passe, aucun support</td><td data-l="Limites">clavier QWERTY, racine en lecture seule, arrêt forcé</td></tr>
+<tr><td data-l="Méthode">3 · Média d'installation</td><td data-l="Il faut">une ISO ou une clé USB Debian</td><td data-l="Avantages">en français, sans mot de passe, arrêt propre, réinstallation de GRUB possible</td><td data-l="Limites">il faut le support et savoir démarrer dessus</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="single" data-toc="Méthode 1 : single">
+<h2>Méthode 1 : GRUB et le mode single</h2>
+<p>Le paramètre <code>single</code> demande à systemd de démarrer dans la cible <code>rescue.target</code> (l'ancien niveau 1) : un système minimal, sans réseau ni services, où seul root peut travailler. Les systèmes de fichiers sont montés en lecture-écriture.</p>
+<ol class="steps">
+<li>Au menu de GRUB, sélectionnez l'entrée Debian avec les flèches, puis appuyez sur <kbd>e</kbd>.</li>
+<li>Descendez jusqu'à la ligne qui commence par <code>linux</code> et remplacez le mot <code>quiet</code>, à la fin, par <code>single</code>.</li>
+<li>Démarrez avec <kbd>Ctrl</kbd> + <kbd>X</kbd> ou <kbd>F10</kbd>.</li>
+<li>Saisissez le mot de passe root (clavier en QWERTY, voir plus bas).</li>
+<li>Réparez, puis <code>reboot</code>, ou <kbd>Ctrl</kbd> + <kbd>D</kbd> pour poursuivre le démarrage normal.</li>
+</ol>
+<div class="cb" data-sh="bash" data-code="#ligne d'origine&#10;&gt;linux /vmlinuz-6.12.48+deb13-amd64 root=/dev/mapper/srv--deb01--vg-root ro quiet&#10;#ligne modifiée&#10;&gt;linux /vmlinuz-6.12.48+deb13-amd64 root=/dev/mapper/srv--deb01--vg-root ro single"></div>
+<div class="cb" data-sh="bash" data-code="&gt;Vous êtes en mode secours. Après connexion, tapez « journalctl -xb » pour afficher&#10;&gt;les journaux système, « systemctl reboot » pour redémarrer, « exit » pour continuer.&#10;&gt;Donnez le mot de passe de root pour la maintenance&#10;&gt;(ou appuyez sur Contrôle-D pour continuer) :&#10;{root@srv-deb01:~#}passwd&#10;&gt;Nouveau mot de passe :&#10;&gt;Retapez le nouveau mot de passe :&#10;&gt;passwd : mot de passe mis à jour avec succès&#10;{root@srv-deb01:~#}reboot"></div>
+<div class="box danger"><b>Pas de mot de passe root, pas de mode single</b>Si root a été laissé sans mot de passe à l'installation (mode sudo), son compte est verrouillé : le mode single affiche « le compte root est verrouillé » et refuse l'accès. Il faut alors passer par la méthode 2 ou 3.</div>
+<div class="box note"><b>Une autre écriture</b><code>single</code> est l'ancien nom, conservé pour compatibilité. On peut écrire directement <code>systemd.unit=rescue.target</code>, ou <code>systemd.unit=emergency.target</code> pour un mode encore plus réduit (racine en lecture seule, rien d'autre de monté). Debian propose aussi une entrée « recovery mode » toute prête dans « Options avancées » du menu.</div>
+
+<h3>Le piège du clavier QWERTY</h3>
+<p>Avant le chargement de la configuration du système, le clavier est interprété en disposition <b>américaine (QWERTY en_US)</b>. Il faut le savoir pour taper un mot de passe ou un chemin. Garder une image d'un clavier QWERTY imprimée près des serveurs est une bonne habitude.</p>
+<table class="stack"><thead><tr><th>Pour obtenir</th><th>Appuyez sur la touche AZERTY</th></tr></thead><tbody>
+<tr><td data-l="Obtenir"><code>a</code> / <code>q</code></td><td data-l="Touche"><kbd>Q</kbd> / <kbd>A</kbd></td></tr>
+<tr><td data-l="Obtenir"><code>w</code> / <code>z</code></td><td data-l="Touche"><kbd>Z</kbd> / <kbd>W</kbd></td></tr>
+<tr><td data-l="Obtenir"><code>m</code></td><td data-l="Touche"><kbd>,</kbd> (virgule)</td></tr>
+<tr><td data-l="Obtenir"><code>/</code></td><td data-l="Touche"><kbd>!</kbd></td></tr>
+<tr><td data-l="Obtenir"><code>=</code></td><td data-l="Touche"><kbd>=</kbd> (même place)</td></tr>
+<tr><td data-l="Obtenir"><code>-</code></td><td data-l="Touche"><kbd>)</kbd></td></tr>
+<tr><td data-l="Obtenir"><code>,</code></td><td data-l="Touche"><kbd>;</kbd></td></tr>
+<tr><td data-l="Obtenir">chiffres</td><td data-l="Touche">rangée du haut, <b>sans</b> <kbd>Maj</kbd></td></tr>
+</tbody></table>
+<div class="box astuce"><b>Un mot de passe provisoire simple</b>Pour un mot de passe réinitialisé en mode maintenance, choisissez une valeur provisoire sans caractères ambigus, puis changez-la avec <code>passwd</code> une fois le système redémarré normalement, avec le bon clavier.</div>
+</section>
+
+<section class="ch" id="bash" data-toc="Méthode 2 : init=/bin/bash">
+<h2>Méthode 2 : sans mot de passe root</h2>
+
+<h3>Le principe</h3>
+<p>Le paramètre <code>init=</code> indique au noyau quel programme lancer en premier, avec le PID 1. Par défaut, c'est systemd. En écrivant <code>init=/bin/bash</code>, on lui demande de lancer directement un <b>shell bash, connecté en root, sans demander de mot de passe</b>.</p>
+<table class="stack"><thead><tr><th>Élément de la ligne</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>linux /vmlinuz-…</code></td><td data-l="Rôle">le noyau à charger : on n'y touche pas</td></tr>
+<tr><td data-l="Élément"><code>root=/dev/mapper/…-root</code></td><td data-l="Rôle">la racine du système : on n'y touche pas non plus</td></tr>
+<tr><td data-l="Élément"><code>ro</code></td><td data-l="Rôle">la racine est montée en lecture seule ; on la remontera en écriture une fois connecté</td></tr>
+<tr><td data-l="Élément"><code>init=/bin/bash</code></td><td data-l="Rôle">à la place de <code>quiet</code> ; aucune espace autour du signe <code>=</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="&gt;linux /vmlinuz-6.12.48+deb13-amd64 root=/dev/mapper/srv--deb01--vg-root ro init=/bin/bash"></div>
+<p>On démarre avec <kbd>F10</kbd>. Le prompt affiché est <code>root@(none):/#</code> : la machine n'a pas encore de nom, car rien n'a été initialisé, ni le nom d'hôte, ni le réseau, ni les autres systèmes de fichiers.</p>
+
+<h3>Réinitialiser le mot de passe</h3>
+<div class="cb" data-sh="bash" data-code="#1. passer la racine en lecture-écriture&#10;{root@(none):/#}mount -o remount,rw /&#10;&gt;[   88.512457] EXT4-fs (dm-0): re-mounted. Opts: errors=remount-ro&#10;#le message est une information, pas une erreur&#10;#2. changer le mot de passe de root, ou d'un autre compte&#10;{root@(none):/#}passwd&#10;{root@(none):/#}passwd user01&#10;#3. écrire sur le disque tout ce qui est encore en mémoire&#10;{root@(none):/#}sync"></div>
+<p>Puis on coupe la machine de force : bouton d'alimentation maintenu une dizaine de secondes, ou « Power Off » dans l'hyperviseur.</p>
+<div class="box danger"><b>Pas d'arrêt propre</b>Sans systemd, <code>reboot</code>, <code>shutdown</code> et <code>init 0</code> ne fonctionnent pas : ce sont des demandes adressées à systemd, qui n'est pas lancé. Le <code>sync</code> est donc indispensable avant l'arrêt forcé ; l'oublier peut faire perdre les modifications. Une alternative existe : <code>exec /sbin/init</code> remplace le shell par systemd et poursuit un démarrage normal.</div>
+<table class="stack"><thead><tr><th>Message de passwd</th><th>Cause</th></tr></thead><tbody>
+<tr><td data-l="Message"><code>Authentication token manipulation error</code></td><td data-l="Cause">la racine est encore en lecture seule : <code>/etc/shadow</code> ne peut pas être modifié ; lancer <code>mount -o remount,rw /</code></td></tr>
+<tr><td data-l="Message">mot de passe refusé au redémarrage</td><td data-l="Cause">il a été tapé en QWERTY ; recommencer avec un mot de passe simple</td></tr>
+</tbody></table>
+
+<h3>Seule la racine est montée</h3>
+<p>Dans ce mode, seul le système de fichiers racine est accessible. Si <code>/home</code>, <code>/var</code> ou <code>/boot</code> sont sur d'autres volumes, comme dans le partitionnement LVM conseillé, leurs dossiers apparaissent <b>vides</b> : ce n'est pas une perte de données, ils ne sont simplement pas montés.</p>
+<div class="cb" data-sh="bash" data-code="{root@(none):/#}touch /root/test&#10;#fonctionne : /root est sur la racine&#10;{root@(none):/#}ls /home&#10;#vide : /home est sur un autre volume logique&#10;{root@(none):/#}mount /home&#10;#ou tout ce que liste /etc/fstab&#10;{root@(none):/#}mount -a&#10;{root@(none):/#}ls /home&#10;&gt;user01"></div>
+</section>
+
+<section class="ch" id="media" data-toc="Méthode 3 : média">
+<h2>Méthode 3 : le mode secours du média d'installation</h2>
+<p>Chaque média d'installation Debian (ISO netinst, DVD, clé USB) contient un mode de secours. C'est la seule solution si GRUB lui-même est endommagé, et la plus confortable dans tous les cas : l'assistant est en français, aucun mot de passe n'est demandé, et l'arrêt se fait proprement.</p>
+
+<h3>Démarrer sur le média</h3>
+<p>Il faut d'abord que la machine démarre sur le média plutôt que sur son disque : menu de démarrage du firmware (souvent <kbd>F12</kbd>, <kbd>F8</kbd> ou <kbd>Échap</kbd> selon le constructeur) ou modification de l'ordre de démarrage dans le setup.</p>
+<div class="box astuce"><b>Dans une machine virtuelle</b>L'écran du firmware passe très vite, et la VM doit avoir le focus pour recevoir les touches. Le plus simple : vérifier que l'ISO est bien connectée au démarrage (« Connect at power on »), démarrer la VM directement dans son firmware (« Power On to Firmware » dans VMware), remonter le lecteur CD en tête de l'ordre de démarrage, et enregistrer avec <kbd>F10</kbd>. Pensez à retirer l'ISO ou à rétablir l'ordre après la réparation.</div>
+
+<h3>Le déroulé</h3>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="Étapes du mode secours du média d'installation">
+<defs><marker id="ar55" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="30" width="165" height="70" rx="12"/><text class="s-t" x="92" y="58">Advanced options</text><text class="s-m" x="92" y="80">puis Rescue mode</text>
+<rect class="s-box" x="200" y="30" width="165" height="70" rx="12"/><text class="s-t" x="282" y="58">Langue, clavier</text><text class="s-m" x="282" y="80">nom, réseau</text>
+<rect class="s-box" x="390" y="30" width="165" height="70" rx="12"/><text class="s-t" x="472" y="58">Choisir la racine</text><text class="s-m s-mono" x="472" y="80">srv-deb01-vg/root</text>
+<rect class="s-box" x="580" y="30" width="170" height="70" rx="12" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="665" y="58">Shell root</text><text class="s-m" x="665" y="80">dans le système</text>
+</g>
+<g marker-end="url(#ar55)"><path class="s-ln s-ac" d="M175 65H196"/><path class="s-ln s-ac" d="M365 65H386"/><path class="s-ln s-ac" d="M555 65H576"/></g>
+<text class="s-m" x="380" y="130" text-anchor="middle">l'écran affiche « mode de récupération » en haut pendant toutes les étapes</text>
+</svg><figcaption><b>Figure 4.1</b> — Le mode secours ouvre un shell root à l'intérieur du système à réparer.</figcaption></figure>
+<ol class="steps">
+<li>Dans le menu du média, choisissez <b>Advanced options</b> puis <b>Rescue mode</b>. Le « Graphical rescue mode » propose la même chose avec une interface graphique.</li>
+<li>Répondez aux premières questions comme pour une installation : langue, pays, clavier, nom de la machine. Rien n'est installé.</li>
+<li>Choisissez le <b>système de fichiers racine</b> à utiliser parmi les partitions et volumes détectés.</li>
+<li>Choisissez l'action : <b>exécuter un shell dans le système installé</b>, ou réinstaller GRUB.</li>
+<li>Réparez, tapez <code>exit</code>, puis choisissez de redémarrer.</li>
+</ol>
+<p>L'étape délicate est la troisième. Avec LVM et des volumes bien nommés (<code>root</code>, <code>home</code>, <code>var</code>…), le choix est immédiat. Avec <code>/dev/sda1</code>, <code>/dev/sda2</code>, <code>/dev/sda5</code>, il faut connaître le partitionnement de la machine : une raison de plus de nommer explicitement groupes et volumes.</p>
+<table class="stack"><thead><tr><th>Action proposée</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Action">Exécuter un shell dans <code>/dev/srv-deb01-vg/root</code></td><td data-l="Usage">shell root dans le système installé : on y travaille comme s'il avait démarré</td></tr>
+<tr><td data-l="Action">Exécuter un shell dans l'environnement d'installation</td><td data-l="Usage">shell du mini-système du média, le disque n'étant pas la racine ; pour des réparations de bas niveau</td></tr>
+<tr><td data-l="Action">Réinstaller le programme de démarrage GRUB</td><td data-l="Usage">répare un chargeur effacé ou endommagé</td></tr>
+<tr><td data-l="Action">Monter la partition <code>/boot</code> séparée</td><td data-l="Usage">nécessaire pour reconstruire GRUB si <code>/boot</code> est sur sa propre partition</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#dans le shell du système installé&#10;whoami&#10;&gt;root&#10;echo $USER&#10;&gt;root&#10;logname&#10;#ne renvoie rien : aucune session de connexion n'a été ouverte&#10;vi /etc/fstab&#10;#corriger la ligne fautive, enregistrer avec :wq&#10;passwd&#10;#réinstaller GRUB à la main, si besoin&#10;grub-install /dev/sda&#10;update-grub&#10;exit"></div>
+<div class="box danger"><b>Modifier les fichiers système avec prudence</b>Ce shell donne tous les droits sans authentification. Avant de modifier <code>/etc/passwd</code>, <code>/etc/fstab</code> ou <code>/etc/default/grub</code>, faites-en une copie (<code>cp /etc/fstab /etc/fstab.bak</code>). Une ligne supprimée par erreur dans <code>/etc/passwd</code> peut rendre un compte, voire le système, inutilisable.</div>
+</section>
+
+<section class="ch" id="reparer" data-toc="Réparations courantes">
+<h2>Les réparations courantes</h2>
+<p>Une fois dans un shell root, quelle que soit la méthode, les mêmes réparations reviennent souvent :</p>
+<table class="stack"><thead><tr><th>Problème</th><th>Réparation</th></tr></thead><tbody>
+<tr><td data-l="Problème">Mot de passe root perdu</td><td data-l="Réparation"><code>passwd</code></td></tr>
+<tr><td data-l="Problème">Erreur dans <code>/etc/fstab</code> : le démarrage s'arrête en mode urgence</td><td data-l="Réparation">corriger ou commenter la ligne, vérifier avec <code>mount -a</code> (aucun message = correct)</td></tr>
+<tr><td data-l="Problème">Nouveau noyau défectueux</td><td data-l="Réparation">démarrer sur l'ancien noyau (Options avancées de GRUB), puis corriger ou désinstaller</td></tr>
+<tr><td data-l="Problème">GRUB effacé ou endommagé</td><td data-l="Réparation"><code>grub-install /dev/sda</code> puis <code>update-grub</code>, depuis le média</td></tr>
+<tr><td data-l="Problème">Disque plein, services qui ne démarrent plus</td><td data-l="Réparation"><code>df -h</code>, puis libérer de la place (journaux, cache de paquets)</td></tr>
+<tr><td data-l="Problème">Comprendre une panne</td><td data-l="Réparation"><code>journalctl -xb</code>, <code>systemctl --failed</code>, <code>dmesg</code></td></tr>
+<tr><td data-l="Problème">Récupérer des données</td><td data-l="Réparation">monter le volume, puis copier vers une clé USB ou un partage réseau</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#vérifier /etc/fstab sans redémarrer&#10;mount -a&#10;#aucun message : toutes les lignes sont correctes&#10;findmnt --verify&#10;&gt;Success, no errors or warnings detected"></div>
+</section>
+
+<section class="ch" id="securite" data-toc="Sécuriser la console">
+<h2>Et la sécurité ?</h2>
+<p>La méthode 2 et le média de secours montrent une réalité importante : <b>qui a un accès physique à la console a accès au système</b>, sans aucun mot de passe. Les protections portent donc sur cet accès :</p>
+<table class="stack"><thead><tr><th>Protection</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Protection">Mot de passe du <b>firmware</b> (BIOS/UEFI)</td><td data-l="Effet">empêche de modifier l'ordre de démarrage</td></tr>
+<tr><td data-l="Protection">Démarrage sur USB ou CD désactivé</td><td data-l="Effet">empêche de lancer un autre système</td></tr>
+<tr><td data-l="Protection">Mot de passe <b>GRUB</b> (créé avec <code>grub-mkpasswd-pbkdf2</code>)</td><td data-l="Effet">empêche d'éditer les entrées du menu avec <kbd>e</kbd></td></tr>
+<tr><td data-l="Protection"><b>Chiffrement</b> du disque (LUKS)</td><td data-l="Effet">les données restent illisibles sans la phrase de passe, même avec le média</td></tr>
+<tr><td data-l="Protection">Salle serveur fermée</td><td data-l="Effet">la première protection : pas d'accès physique</td></tr>
+</tbody></table>
+<div class="box note"><b>Sous Windows</b>Le principe est le même : un support d'installation Windows donne accès à une invite de commandes de récupération. C'est pour cela que BitLocker chiffre le disque et que les postes ont un mot de passe sur leur firmware.</div>
+<div class="box retiens"><b>À retenir</b>Ces méthodes de récupération sont des outils d'administrateur. On ne les utilise que sur des machines dont on a la responsabilité, et on documente l'intervention.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>e · F10</code><p>éditer et lancer une entrée GRUB</p></div><div><code>single</code><p>rescue.target, mot de passe root</p></div><div><code>Ctrl + D</code><p>poursuivre le démarrage</p></div><div><code>QWERTY</code><p>clavier par défaut, / sur la touche !</p></div>
+<div><code>init=/bin/bash</code><p>shell root sans mot de passe</p></div><div><code>mount -o remount,rw /</code><p>racine en écriture</p></div><div><code>mount -a</code><p>monter /home et les autres volumes</p></div><div><code>sync</code><p>avant l'arrêt forcé</p></div>
+<div><code>Rescue mode</code><p>secours du média d'installation</p></div><div><code>grub-install · update-grub</code><p>réparer le chargeur</p></div><div><code>passwd</code><p>réinitialiser un mot de passe</p></div><div><code>mot de passe GRUB + firmware</code><p>protéger la console</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de machines, de volumes et les versions de noyau de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

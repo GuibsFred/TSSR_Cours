@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interagir avec Windows 10</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m02-c04',module:'Système client Microsoft',chapter:'Cours 4',short:'Interagir avec Windows 10',quiz:[
+['Quel raccourci ouvre la vue des tâches, qui montre les fenêtres ouvertes et les bureaux virtuels ?',['Alt + F4','Windows + Tab','Windows + R','Ctrl + Alt + Suppr'],1,'Windows + Tab ouvre la vue des tâches. Alt + Tab bascule simplement d’une fenêtre à l’autre.'],
+['Quelle extension portent les consoles d’administration comme services ou devmgmt ?',['.cpl','.msc','.exe','.bat'],1,'.msc = console MMC (Microsoft Management Console) ; .cpl = élément du Panneau de configuration.'],
+['Dans la syntaxe d’aide de cmd, que signifie un élément entre accolades { } ?',['Il est facultatif','Il faut choisir un des éléments proposés','Il peut être répété','C’est un commentaire'],1,'[ ] = facultatif ; { } = choix obligatoire parmi plusieurs ; | sépare les choix ; … = répétable.'],
+['Dans shutdown /r /t 0, que représente le 0 ?',['Une option','La valeur de l’option /t (délai en secondes)','Le nom de l’ordinateur','Un code d’erreur'],1,'/r = redémarrer (option seule) ; /t 0 = option suivie de sa valeur : délai de 0 seconde.'],
+['Quelle est la différence entre > et >> ?',['Aucune','> crée ou écrase le fichier, >> ajoute à la fin','> ajoute, >> écrase','>> redirige les erreurs'],1,'Une redirection > remplace tout le contenu du fichier : à utiliser avec prudence.'],
+['Comment est construit le nom d’une cmdlet PowerShell ?',['Nom-Verbe','Verbe-Nom, comme Get-Service','Un seul mot','Verbe.Nom'],1,'Verbe approuvé (Get, Set, New, Remove…), tiret, nom au singulier.'],
+['Quelle commande donne la version de PowerShell en cours d’exécution ?',['Get-Version','$PSVersionTable','ver','winver'],1,'$PSVersionTable.PSVersion affiche la version exacte ; PSEdition indique Desktop (5.1) ou Core (7).'],
+['Pourquoi Update-Help échoue-t-il souvent pour la culture fr-FR ?',['Il faut redémarrer','Microsoft ne maintient l’aide qu’en anglais : on ajoute -UICulture en-US','Il faut installer PowerShell 7','L’aide est payante'],1,'Lancez Update-Help -UICulture en-US dans une console administrateur.'],
+['Quelle commande affiche toutes les propriétés d’un objet, y compris celles masquées par défaut ?',['Get-Process | Format-Wide','Get-Process -Name notepad | Select-Object *','Get-Help -Full','Get-Command *'],1,'L’affichage par défaut ne montre qu’une sélection ; Select-Object * les montre toutes, Get-Member en donne la liste avec les méthodes.'],
+['Quelle méthode de travail permet de devenir autonome en PowerShell ?',['Apprendre toutes les cmdlets par cœur','Trouver (Get-Command), comprendre (Get-Help), explorer et filtrer (Get-Member, Select-Object, Where-Object), puis agir','Copier des scripts trouvés sur Internet','Utiliser uniquement les alias'],1,'Ces quatre réflexes suffisent pour découvrir n’importe quelle commande.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Système client Microsoft · Cours 4</div>
+<h1>Interagir avec Windows 10</h1>
+<p class="lead">Un technicien pilote Windows de trois façons : avec l'interface graphique, avec l'invite de commandes cmd.exe et avec PowerShell. Ce cours présente chacune d'elles, explique comment lire l'aide pour construire ses propres commandes, puis introduit la notion d'objet, qui fait toute la puissance de PowerShell.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 2 h 30</span><span>Pratique</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>vous repérer dans l'interface graphique et ouvrir les consoles d'administration ;</li>
+<li>créer une console MMC personnalisée ;</li>
+<li>utiliser cmd.exe : lire une commande, consulter l'aide, rediriger un résultat ;</li>
+<li>distinguer Windows PowerShell 5.1 et PowerShell 7 ;</li>
+<li>construire une cmdlet à partir de son verbe et de son nom ;</li>
+<li>mettre à jour et exploiter l'aide de PowerShell ;</li>
+<li>afficher et filtrer les propriétés d'un objet ;</li>
+<li>appliquer une méthode pour trouver seul n'importe quelle commande.</li></ul></div>
+<p style="font-size:14.5px;color:var(--mu)">Ce cours est illustré avec Windows 10. Les différences de Windows 11 sont signalées dans les encadrés violets « Windows 11 ».</p>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="intro" data-toc="Trois façons de piloter Windows">
+<h2>Trois façons de piloter Windows</h2>
+<p>Windows est historiquement un système pensé pour l'<b>interface graphique</b> (GUI, <i>Graphical User Interface</i>) : fenêtres, menus, souris. Mais une partie du travail d'un technicien passe par l'<b>interface en ligne de commande</b> (CLI, <i>Command Line Interface</i>) : on tape des instructions dans un <b>shell</b>, un programme qui interprète ces commandes et les transmet au système.</p>
+<table class="stack"><thead><tr><th>Outil</th><th>Points forts</th><th>Quand l'utiliser</th></tr></thead><tbody>
+<tr><td data-l="Outil">Interface graphique</td><td data-l="Points forts">Intuitive, visuelle, aucune syntaxe à retenir</td><td data-l="Quand l'utiliser">Découverte d'un réglage, tâches ponctuelles sur un seul poste</td></tr>
+<tr><td data-l="Outil">cmd.exe</td><td data-l="Points forts">Présent partout, rapide, compatible avec les anciens scripts (.bat)</td><td data-l="Quand l'utiliser">Diagnostic réseau, commandes historiques, scripts existants</td></tr>
+<tr><td data-l="Outil">PowerShell</td><td data-l="Points forts">Orienté objet, très complet, idéal pour automatiser</td><td data-l="Quand l'utiliser">Administration courante, tâches répétitives, gestion de nombreux postes</td></tr>
+</tbody></table>
+<p>La ligne de commande devient indispensable dans trois situations : quand un réglage n'existe pas dans l'interface graphique, quand il faut <b>automatiser</b> une tâche (la répéter sur cent postes, ou chaque nuit), et quand l'interface graphique n'est pas disponible (serveur installé sans bureau, session à distance, environnement de récupération).</p>
+</section>
+
+<section class="ch" id="gui" data-toc="L'interface graphique">
+<h2>L'interface graphique</h2>
+
+<h3>Un système multi-utilisateur</h3>
+<p>Plusieurs personnes peuvent utiliser le même ordinateur, chacune avec son propre compte. À chaque compte correspond un <b>profil</b>, stocké dans <code>C:\Users\&lt;nom&gt;</code> : bureau, documents, fond d'écran, menu Démarrer et réglages des applications sont propres à chaque utilisateur.</p>
+<figure class="fig"><svg viewBox="0 0 680 290" role="img" aria-label="Les zones de l'écran de Windows 10">
+<rect class="s-box" x="10" y="10" width="660" height="250" rx="10"/>
+<rect x="40" y="34" width="34" height="30" rx="5" class="s-box"/><text class="s-m" x="57" y="80" text-anchor="middle">Corbeille</text>
+<rect x="230" y="40" width="300" height="140" rx="8" class="s-box"/><rect x="230" y="40" width="300" height="22" rx="8" style="fill:color-mix(in srgb,var(--ac) 25%,transparent)"/><text class="s-m" x="240" y="56">Fenêtre d'application</text>
+<rect x="10" y="222" width="660" height="38" style="fill:#1F2933"/>
+<rect x="20" y="230" width="22" height="22" rx="3" style="fill:#4F8BFF"/>
+<rect x="52" y="230" width="176" height="22" rx="3" style="fill:#3A4652"/><text x="62" y="245" style="fill:#C9D1D9;font-size:11px">Taper ici pour rechercher</text>
+<rect x="238" y="231" width="20" height="20" rx="3" style="fill:#6B7580"/>
+<rect x="276" y="231" width="20" height="20" rx="3" style="fill:#E8914C"/><rect x="304" y="231" width="20" height="20" rx="3" style="fill:#22B07D"/><rect x="332" y="231" width="20" height="20" rx="3" style="fill:#9B6CF0"/><rect x="360" y="231" width="20" height="20" rx="3" style="fill:#14A3B8"/>
+<rect x="520" y="231" width="94" height="20" rx="3" style="fill:#3A4652"/><text x="567" y="245" text-anchor="middle" style="fill:#C9D1D9;font-size:10.5px">^  réseau  son  12:28</text>
+<rect x="636" y="231" width="22" height="20" rx="3" style="fill:#6B7580"/>
+<g class="s-ac"><path class="s-ln" d="M31 206V228M140 206V228M248 206V229M328 206V229M567 206V229M647 206V229"/></g>
+<g style="font:700 12px 'Plus Jakarta Sans',sans-serif">
+<circle cx="31" cy="196" r="11" class="s-acf"/><text x="31" y="200" text-anchor="middle" fill="#fff">1</text>
+<circle cx="140" cy="196" r="11" class="s-acf"/><text x="140" y="200" text-anchor="middle" fill="#fff">2</text>
+<circle cx="248" cy="196" r="11" class="s-acf"/><text x="248" y="200" text-anchor="middle" fill="#fff">3</text>
+<circle cx="328" cy="196" r="11" class="s-acf"/><text x="328" y="200" text-anchor="middle" fill="#fff">4</text>
+<circle cx="567" cy="196" r="11" class="s-acf"/><text x="567" y="200" text-anchor="middle" fill="#fff">5</text>
+<circle cx="647" cy="196" r="11" class="s-acf"/><text x="647" y="200" text-anchor="middle" fill="#fff">6</text></g>
+<text class="s-m" x="340" y="282" text-anchor="middle">Bureau (zone de travail) et barre des tâches</text>
+</svg><figcaption><b>Figure 2.1</b> — 1 menu Démarrer · 2 zone de recherche · 3 vue des tâches · 4 applications épinglées et ouvertes · 5 zone de notification · 6 centre de notifications.</figcaption></figure>
+<h4>Le menu Démarrer</h4>
+<ul>
+<li><b>Clic gauche</b> : liste des applications installées et <b>vignettes</b> (tuiles) des applications épinglées.</li>
+<li><b>Clic droit</b> (ou <kbd>Windows</kbd> + <kbd>X</kbd>) : le menu d'accès rapide du technicien, avec Gestion de l'ordinateur, Gestion des disques, Gestionnaire de périphériques, Observateur d'événements, Windows PowerShell (admin), etc.</li>
+</ul>
+<h4>Bureaux virtuels et chronologie</h4>
+<p>Les <b>bureaux virtuels</b> permettent de répartir ses fenêtres sur plusieurs espaces de travail (un pour la messagerie, un pour un dépannage…) : <kbd>Windows</kbd> + <kbd>Ctrl</kbd> + <kbd>D</kbd> en crée un, <kbd>Windows</kbd> + <kbd>Ctrl</kbd> + <kbd>←</kbd>/<kbd>→</kbd> passe de l'un à l'autre. La <b>chronologie</b> (<i>Timeline</i>), apparue avec la version 1803 de Windows 10 (avril 2018), ajoute à la vue des tâches un historique des documents et activités récents.</p>
+<div class="box note"><b>Windows 11</b>La chronologie a été supprimée. Le menu Démarrer n'a plus de vignettes mais une grille d'applications épinglées, et il est centré par défaut. Les bureaux virtuels sont conservés.</div>
+
+<h3>Un système multitâche</h3>
+<p>Plusieurs applications s'exécutent en même temps. On passe de l'une à l'autre :</p>
+<ul>
+<li>par la <b>barre des tâches</b>, où chaque application ouverte a son icône ;</li>
+<li>avec <kbd>Alt</kbd> + <kbd>Tab</kbd> (bascule rapide) ou <kbd>Windows</kbd> + <kbd>Tab</kbd> (<b>vue des tâches</b> : toutes les fenêtres et tous les bureaux virtuels).</li>
+</ul>
+<p>Le <b>Gestionnaire des tâches</b> (<kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>Échap</kbd>) montre ce qui tourne réellement : processus, consommation de processeur, mémoire, disque et réseau, applications lancées au démarrage, services. C'est le premier outil à ouvrir quand un poste est lent ou qu'une application ne répond plus (bouton <b>Fin de tâche</b>).</p>
+
+<h3>La zone de notification et la recherche</h3>
+<p>La <b>zone de notification</b>, à droite de la barre des tâches, affiche en temps réel l'état du système : réseau, son, batterie, heure, et les icônes des programmes qui tournent en arrière-plan. L'icône réseau donne un accès direct à la configuration de la connexion, pratique en mobilité. Le <b>centre de notifications</b> (<kbd>Windows</kbd> + <kbd>A</kbd>) regroupe les alertes et des boutons d'action rapide : Wi-Fi, mode Avion, Bluetooth, mode tablette, VPN, « Tous les paramètres ».</p>
+<p>La <b>zone de recherche</b> est indexée : Windows tient à jour un index des applications, réglages et fichiers, et propose des résultats dès les premières lettres. Prenez le réflexe de l'utiliser : taper « panneau » propose le Panneau de configuration, « services » la console des services. La boîte <b>Exécuter</b> (<kbd>Windows</kbd> + <kbd>R</kbd>) lance directement un programme ou une console par son nom de fichier.</p>
+<div class="box note"><b>Windows 11</b>Le centre de notifications est scindé en deux : <kbd>Windows</kbd> + <kbd>A</kbd> ouvre les paramètres rapides, <kbd>Windows</kbd> + <kbd>N</kbd> les notifications. Le mode tablette n'existe plus.</div>
+
+<h3>Paramètres et Panneau de configuration</h3>
+<p>Deux interfaces de réglage coexistent. L'application <b>Paramètres</b> (<kbd>Windows</kbd> + <kbd>I</kbd>), moderne, remplace progressivement le <b>Panneau de configuration</b>, plus ancien mais encore indispensable pour certains réglages. Chaque élément du Panneau de configuration est un fichier <code>.cpl</code> du dossier <code>C:\Windows\System32</code>, que l'on peut lancer directement depuis Exécuter ou une invite de commandes :</p>
+<table class="stack"><thead><tr><th>Fichier</th><th>Ouvre</th></tr></thead><tbody>
+<tr><td data-l="Fichier"><code>ncpa.cpl</code></td><td data-l="Ouvre">Connexions réseau (cartes réseau et leurs propriétés IP)</td></tr>
+<tr><td data-l="Fichier"><code>appwiz.cpl</code></td><td data-l="Ouvre">Programmes et fonctionnalités (désinstaller, fonctionnalités Windows)</td></tr>
+<tr><td data-l="Fichier"><code>sysdm.cpl</code></td><td data-l="Ouvre">Propriétés système (nom de l'ordinateur, domaine, variables d'environnement, Bureau à distance)</td></tr>
+<tr><td data-l="Fichier"><code>timedate.cpl</code></td><td data-l="Ouvre">Date et heure</td></tr>
+<tr><td data-l="Fichier"><code>powercfg.cpl</code></td><td data-l="Ouvre">Options d'alimentation</td></tr>
+<tr><td data-l="Fichier"><code>firewall.cpl</code></td><td data-l="Ouvre">Pare-feu Windows Defender</td></tr>
+<tr><td data-l="Fichier"><code>mmsys.cpl</code> · <code>main.cpl</code></td><td data-l="Ouvre">Son · souris</td></tr>
+</tbody></table>
+
+<h3>Les consoles MMC</h3>
+<div class="box def"><b>Définition</b>La <b>MMC</b> (<i>Microsoft Management Console</i>) est un cadre commun dans lequel s'affichent des outils d'administration appelés <b>composants logiciels enfichables</b> (<i>snap-ins</i>). Une console enregistrée est un fichier <code>.msc</code>.</div>
+<h4>Les consoles préconfigurées</h4>
+<p>Windows en fournit une série, accessibles par le clic droit sur Démarrer, par la recherche, ou par leur nom de fichier dans Exécuter :</p>
+<table class="stack"><thead><tr><th>Fichier</th><th>Console</th></tr></thead><tbody>
+<tr><td data-l="Fichier"><code>compmgmt.msc</code></td><td data-l="Console">Gestion de l'ordinateur : regroupe observateur d'événements, dossiers partagés, utilisateurs et groupes locaux, gestion des disques, services…</td></tr>
+<tr><td data-l="Fichier"><code>devmgmt.msc</code></td><td data-l="Console">Gestionnaire de périphériques</td></tr>
+<tr><td data-l="Fichier"><code>diskmgmt.msc</code></td><td data-l="Console">Gestion des disques</td></tr>
+<tr><td data-l="Fichier"><code>services.msc</code></td><td data-l="Console">Services</td></tr>
+<tr><td data-l="Fichier"><code>eventvwr.msc</code></td><td data-l="Console">Observateur d'événements</td></tr>
+<tr><td data-l="Fichier"><code>lusrmgr.msc</code></td><td data-l="Console">Utilisateurs et groupes locaux (absente des éditions Famille)</td></tr>
+<tr><td data-l="Fichier"><code>fsmgmt.msc</code></td><td data-l="Console">Dossiers partagés</td></tr>
+<tr><td data-l="Fichier"><code>taskschd.msc</code></td><td data-l="Console">Planificateur de tâches</td></tr>
+<tr><td data-l="Fichier"><code>wf.msc</code></td><td data-l="Console">Pare-feu Windows Defender avec fonctions avancées de sécurité</td></tr>
+</tbody></table>
+<h4>Créer sa propre console</h4>
+<p>Un technicien regroupe souvent dans une seule console les outils qu'il utilise tous les jours. Exemple : une console pour gérer les disques, les utilisateurs et les partages.</p>
+<ol class="steps">
+<li>Ouvrir une console vide : <kbd>Windows</kbd> + <kbd>R</kbd>, taper <code>mmc</code>, valider (accepter la demande d'élévation).</li>
+<li><b>Fichier › Ajouter/Supprimer un composant logiciel enfichable</b> (<kbd>Ctrl</kbd> + <kbd>M</kbd>).</li>
+<li>Sélectionner <b>Gestion des disques</b>, cliquer sur <b>Ajouter</b>, choisir <b>Cet ordinateur</b>.</li>
+<li>Recommencer avec <b>Utilisateurs et groupes locaux</b> puis <b>Dossiers partagés</b> (ordinateur local), puis <b>OK</b>.</li>
+<li><b>Fichier › Enregistrer sous</b>, choisir le Bureau, nommer le fichier <code>MaConsole.msc</code>.</li>
+</ol>
+<div class="box astuce"><b>Aller plus loin</b><b>Fichier › Options</b> permet de passer la console en <b>mode utilisateur</b> : la personne à qui on la confie peut s'en servir sans pouvoir en modifier le contenu. Un composant peut aussi être ajouté pour <b>un autre ordinateur</b> du réseau : la même console administre alors un poste distant.</div>
+
+<h3>Réglages courants du technicien</h3>
+<p>Quelques manipulations reviennent sur chaque poste préparé :</p>
+<table class="stack"><thead><tr><th>Besoin</th><th>Interface graphique</th><th>Équivalent en ligne de commande</th></tr></thead><tbody>
+<tr><td data-l="Besoin">Changer son mot de passe</td><td data-l="Graphique"><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Suppr</kbd> › Modifier un mot de passe</td><td data-l="Commande">—</td></tr>
+<tr><td data-l="Besoin">Connaître le nom du PC</td><td data-l="Graphique">Paramètres › Système › Informations système</td><td data-l="Commande"><code>hostname</code></td></tr>
+<tr><td data-l="Besoin">Renommer le PC</td><td data-l="Graphique">Même page › Renommer ce PC (redémarrage requis)</td><td data-l="Commande"><code>Rename-Computer -NewName PC-ACCUEIL -Restart</code></td></tr>
+<tr><td data-l="Besoin">Suspendre les mises à jour</td><td data-l="Graphique">Paramètres › Mise à jour et sécurité › Options avancées › Suspendre (jusqu'à 35 jours)</td><td data-l="Commande">—</td></tr>
+<tr><td data-l="Besoin">Désactiver la mise en veille</td><td data-l="Graphique">Paramètres › Système › Alimentation et mise en veille › Jamais</td><td data-l="Commande"><code>powercfg /change standby-timeout-ac 0</code></td></tr>
+<tr><td data-l="Besoin">Épingler un outil</td><td data-l="Graphique">Rechercher l'outil › clic droit › Épingler à la barre des tâches</td><td data-l="Commande">—</td></tr>
+</tbody></table>
+<h4>Raccourcis clavier à connaître</h4>
+<table class="stack"><thead><tr><th>Raccourci</th><th>Action</th></tr></thead><tbody>
+<tr><td data-l="Raccourci"><kbd>Windows</kbd> + <kbd>E</kbd></td><td data-l="Action">Explorateur de fichiers</td></tr>
+<tr><td data-l="Raccourci"><kbd>Windows</kbd> + <kbd>R</kbd></td><td data-l="Action">Exécuter</td></tr>
+<tr><td data-l="Raccourci"><kbd>Windows</kbd> + <kbd>X</kbd></td><td data-l="Action">Menu d'accès rapide (clic droit sur Démarrer)</td></tr>
+<tr><td data-l="Raccourci"><kbd>Windows</kbd> + <kbd>I</kbd></td><td data-l="Action">Paramètres</td></tr>
+<tr><td data-l="Raccourci"><kbd>Windows</kbd> + <kbd>L</kbd></td><td data-l="Action">Verrouiller la session (réflexe dès qu'on quitte son poste)</td></tr>
+<tr><td data-l="Raccourci"><kbd>Windows</kbd> + <kbd>D</kbd></td><td data-l="Action">Afficher le bureau</td></tr>
+<tr><td data-l="Raccourci"><kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>Échap</kbd></td><td data-l="Action">Gestionnaire des tâches</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="cmd" data-toc="La ligne de commande cmd.exe">
+<h2>La ligne de commande cmd.exe</h2>
+
+<h3>Les shells de Microsoft</h3>
+<p>Tous les systèmes d'exploitation proposent au moins un shell. Chez Microsoft, trois se sont succédé :</p>
+<figure class="fig"><svg viewBox="0 0 680 150" role="img" aria-label="Frise des shells de Microsoft">
+<defs><marker id="ar20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="10" y="30" width="116" height="64" rx="10"/><text class="s-mono" x="68" y="58" text-anchor="middle">command.com</text><text class="s-m" x="68" y="78" text-anchor="middle">MS-DOS · 1981</text>
+<rect class="s-box" x="146" y="30" width="116" height="64" rx="10"/><text class="s-mono" x="204" y="58" text-anchor="middle">cmd.exe</text><text class="s-m" x="204" y="78" text-anchor="middle">Windows NT · 1993</text>
+<rect class="s-box" x="282" y="30" width="116" height="64" rx="10"/><text class="s-mono" x="340" y="58" text-anchor="middle">PowerShell 1.0</text><text class="s-m" x="340" y="78" text-anchor="middle">2006</text>
+<rect class="s-box" x="418" y="30" width="116" height="64" rx="10"/><text class="s-mono" x="476" y="58" text-anchor="middle">PowerShell 5.1</text><text class="s-m" x="476" y="78" text-anchor="middle">Windows 10 · 2016</text>
+<rect class="s-box" x="554" y="30" width="116" height="64" rx="10"/><text class="s-mono" x="612" y="58" text-anchor="middle">PowerShell 7</text><text class="s-m" x="612" y="78" text-anchor="middle">2020 · multiplateforme</text>
+<g class="s-ac" marker-end="url(#ar20)"><path class="s-ln" d="M126 62H144"/></g><g class="s-ac" marker-end="url(#ar20)"><path class="s-ln" d="M262 62H280"/></g><g class="s-ac" marker-end="url(#ar20)"><path class="s-ln" d="M398 62H416"/></g><g class="s-ac" marker-end="url(#ar20)"><path class="s-ln" d="M534 62H552"/></g>
+<path class="s-dash" d="M14 112H258"/><text class="s-m" x="136" y="132" text-anchor="middle">shells « texte » : les commandes échangent du texte</text>
+<path class="s-dash" d="M286 112H666"/><text class="s-m" x="476" y="132" text-anchor="middle">shells « objet » : les commandes échangent des objets</text>
+</svg><figcaption><b>Figure 3.1</b> — De MS-DOS à PowerShell 7.</figcaption></figure>
+<p><b>cmd.exe</b> (l'« invite de commandes ») est l'héritier de <code>command.com</code>, le shell de MS-DOS. Il reste présent dans toutes les versions de Windows et permet d'agir sur le système plus finement qu'avec la souris. Il sait :</p>
+<ul>
+<li>exécuter ses <b>commandes internes</b>, intégrées au shell lui-même ;</li>
+<li>lancer des <b>commandes externes</b>, qui sont des programmes de Windows ;</li>
+<li>interpréter des <b>scripts batch</b> : des fichiers texte <code>.bat</code> ou <code>.cmd</code> contenant une suite de commandes exécutées l'une après l'autre.</li>
+</ul>
+
+<h3>Ouvrir et préparer l'invite de commandes</h3>
+<ul>
+<li><b>En utilisateur standard</b> : taper <code>cmd</code> dans la recherche, ou <kbd>Windows</kbd> + <kbd>R</kbd> puis <code>cmd</code>. L'invite s'ouvre dans votre profil, <code>C:\Users\&lt;nom&gt;</code>.</li>
+<li><b>En administrateur</b> : dans la recherche, clic droit sur Invite de commandes › <b>Exécuter en tant qu'administrateur</b> (ou <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>Entrée</kbd>), puis accepter la fenêtre du Contrôle de compte d'utilisateur (« Voulez-vous autoriser cette application à apporter des modifications à votre appareil ? »). La barre de titre commence alors par « Administrateur : » et l'invite démarre dans <code>C:\Windows\system32</code>.</li>
+</ul>
+<p>Pour des raisons de sécurité et de fiabilité, un utilisateur standard ne peut pas modifier la configuration du système : toute commande qui change un réglage global (réseau, services, comptes, disques) doit être lancée depuis une invite <b>élevée</b>.</p>
+<p>Pour plus de confort : clic sur l'icône en haut à gauche de la fenêtre › <b>Propriétés</b>, onglets <b>Police</b> (Consolas, taille 20 à 24 en démonstration) et <b>Couleurs</b> ; ou <kbd>Ctrl</kbd> + molette de la souris pour agrandir le texte à la volée. <code>cls</code> efface l'écran.</p>
+<div class="box note"><b>Windows 11</b>cmd et PowerShell s'ouvrent par défaut dans le <b>Terminal Windows</b>, une application à onglets qui accueille tous les shells. Le clic droit sur Démarrer propose « Terminal (administrateur) ».</div>
+
+<h3>Anatomie d'une commande</h3>
+<figure class="fig"><svg viewBox="0 0 680 170" role="img" aria-label="Les parties de la commande shutdown /r /t 0">
+<g style="font:600 18px 'JetBrains Mono',monospace">
+<text x="40" y="60" style="fill:#7A8590">C:\Windows\system32&gt;</text>
+<text x="272" y="60" style="fill:#0E8A9C">shutdown</text>
+<text x="370" y="60" style="fill:#D6334A">/r</text>
+<text x="404" y="60" style="fill:#D6334A">/t</text>
+<text x="437" y="60" style="fill:#C76B00">0</text></g>
+<path class="s-ln" d="M40 74V82H256V74M272 74V82H358V74M370 74V82H392V74M404 74V82H448V74"/>
+<path class="s-ln" d="M148 82V96M315 82V96M381 82V126M426 82V96"/>
+<text class="s-t" x="148" y="112" text-anchor="middle">invite (prompt)</text>
+<text class="s-t" x="315" y="112" text-anchor="middle">commande</text>
+<text class="s-t" x="381" y="142" text-anchor="middle">option seule</text>
+<text class="s-t" x="470" y="112" text-anchor="middle">option + sa valeur</text>
+</svg><figcaption><b>Figure 3.2</b> — Redémarrer l'ordinateur (<code>/r</code>) sans délai (<code>/t 0</code>).</figcaption></figure>
+<p>Les règles d'écriture sont simples mais strictes :</p>
+<ul>
+<li>l'<b>invite</b> (<i>prompt</i>) n'est pas à taper : elle indique le dossier courant et change quand on se déplace ;</li>
+<li>le <b>premier mot</b> est toujours une commande ; sinon, cmd répond « n'est pas reconnu en tant que commande interne ou externe » ;</li>
+<li>les mots sont séparés par des <b>espaces</b> : l'espace est un caractère spécial qui délimite les éléments ;</li>
+<li>une <b>option</b> commence par une barre oblique <code>/</code> ; certaines options attendent une <b>valeur</b> ;</li>
+<li>un chemin qui contient des espaces se place entre <b>guillemets doubles</b> : <code>cd "C:\Program Files"</code> (cmd ne reconnaît pas les guillemets simples) ;</li>
+<li>cmd ne distingue pas les majuscules des minuscules : <code>DIR</code> et <code>dir</code> sont identiques.</li>
+</ul>
+
+<h3>Commandes internes et externes</h3>
+<table class="stack"><thead><tr><th></th><th>Commandes internes</th><th>Commandes externes</th></tr></thead><tbody>
+<tr><td data-l="">Nature</td><td data-l="Internes">intégrées à cmd.exe</td><td data-l="Externes">programmes séparés (<code>.exe</code>, <code>.com</code>) dans <code>C:\Windows\System32</code></td></tr>
+<tr><td data-l="">Exemples</td><td data-l="Internes"><code>cd</code>, <code>dir</code>, <code>copy</code>, <code>move</code>, <code>del</code>, <code>ren</code>, <code>md</code>, <code>rd</code>, <code>type</code>, <code>echo</code>, <code>set</code>, <code>cls</code>, <code>exit</code></td><td data-l="Externes"><code>ipconfig</code>, <code>ping</code>, <code>xcopy</code>, <code>robocopy</code>, <code>shutdown</code>, <code>hostname</code>, <code>tasklist</code>, <code>whoami</code>, <code>notepad</code></td></tr>
+</tbody></table>
+<p>On peut aussi lancer depuis l'invite n'importe quelle application ou élément de réglage : <code>notepad</code> ouvre le Bloc-notes, <code>timedate.cpl</code> la fenêtre Date et heure, <code>services.msc</code> la console des services.</p>
+<div class="box astuce"><b>Astuce : interne ou externe ?</b><code>where ipconfig</code> affiche <code>C:\Windows\System32\ipconfig.exe</code> : c'est une commande externe. <code>where dir</code> ne trouve rien : <code>dir</code> est interne.</div>
+
+<h3>L'aide de cmd</h3>
+<div class="cb" data-sh="cmd" data-code="#la liste des principales commandes, avec une ligne de description&#10;{C:\&gt;}help&#10;#l'aide détaillée d'une commande : deux écritures équivalentes&#10;{C:\&gt;}help cd&#10;{C:\&gt;}cd /?&#10;&gt;Affiche le nom ou change le répertoire en cours.&#10;&gt;&#10;&gt;CHDIR [/D] [lecteur:][chemin]&#10;&gt;CD [/D] [lecteur:][chemin]&#10;&gt;CD [..]"></div>
+<p>La première ligne de l'aide, le <b>synopsis</b>, résume le rôle de la commande. Viennent ensuite sa <b>syntaxe</b> et le détail des paramètres. La documentation complète de toutes les commandes est publiée par Microsoft, en français, dans la rubrique « Commandes Windows » de Microsoft Learn.</p>
+<h4>Lire une syntaxe</h4>
+<p>Toutes les aides (cmd, PowerShell, Linux) utilisent les mêmes conventions :</p>
+<table class="stack"><thead><tr><th>Notation</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Notation">texte sans crochets ni accolades</td><td data-l="Signification">élément <b>obligatoire</b>, à taper tel quel</td></tr>
+<tr><td data-l="Notation"><code>[texte]</code></td><td data-l="Signification">élément <b>facultatif</b></td></tr>
+<tr><td data-l="Notation"><code>{a | b}</code></td><td data-l="Signification"><b>choix obligatoire</b> : un des éléments proposés</td></tr>
+<tr><td data-l="Notation"><code>|</code></td><td data-l="Signification">sépare des éléments <b>exclusifs</b> : l'un <i>ou</i> l'autre</td></tr>
+<tr><td data-l="Notation"><code>…</code></td><td data-l="Signification">l'élément précédent peut être <b>répété</b></td></tr>
+<tr><td data-l="Notation"><code>lecteur:</code>, <code>chemin</code>, <code>&lt;valeur&gt;</code></td><td data-l="Signification">valeur à <b>remplacer</b> par la vôtre</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Exemple : décoder la syntaxe de COPY</b>
+<div class="cb" data-sh="cmd" data-code="{C:\&gt;}help copy&#10;&gt;COPY [/D] [/V] [/N] [/Y | /-Y] [/Z] [/L] [/A | /B ] source [/A | /B]&#10;&gt;     [+ source [/A | /B] [+ ...]] [cible [/A | /B]]"></div>
+<ul>
+<li><code>COPY</code> et <code>source</code> sont obligatoires : sans source, la commande échoue.</li>
+<li>Toutes les options sont facultatives ; <code>/Y | /-Y</code> et <code>/A | /B</code> s'excluent mutuellement : on ne peut pas mettre <code>/A</code> et <code>/B</code> au même endroit.</li>
+<li><code>[+ source … [+ ...]]</code> : on peut ajouter plusieurs sources, qui seront concaténées.</li>
+<li><code>[cible]</code> est facultatif : sans cible, la copie se fait dans le dossier courant.</li>
+</ul></div>
+
+<h3>Rediriger le résultat d'une commande</h3>
+<p>Par défaut, le résultat s'affiche à l'écran. Les <b>opérateurs de redirection</b> l'envoient ailleurs :</p>
+<table class="stack"><thead><tr><th>Opérateur</th><th>Effet</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Opérateur"><code>&gt;</code></td><td data-l="Effet">écrit dans un fichier, en le <b>créant ou en l'écrasant</b></td><td data-l="Exemple"><code>help shutdown &gt; aide.txt</code></td></tr>
+<tr><td data-l="Opérateur"><code>&gt;&gt;</code></td><td data-l="Effet"><b>ajoute</b> à la fin du fichier</td><td data-l="Exemple"><code>ipconfig &gt;&gt; journal.txt</code></td></tr>
+<tr><td data-l="Opérateur"><code>2&gt;</code></td><td data-l="Effet">redirige les <b>messages d'erreur</b></td><td data-l="Exemple"><code>dir X:\ 2&gt; erreurs.txt</code></td></tr>
+<tr><td data-l="Opérateur"><code>|</code></td><td data-l="Effet">envoie le résultat à une <b>autre commande</b> (tube)</td><td data-l="Exemple"><code>ipconfig /all | more</code> (page par page)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="#ne garder que les lignes qui contiennent IPv4&#10;{C:\&gt;}ipconfig | find &quot;IPv4&quot;&#10;&gt;   Adresse IPv4. . . . . . . . . . . . . .: 192.168.1.24"></div>
+
+<h3>Les commandes de base</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Rôle</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>cd</code></td><td data-l="Rôle">afficher ou changer le dossier courant (<code>cd ..</code> remonte d'un niveau, <code>cd /d</code> change aussi de lecteur)</td><td data-l="Exemple"><code>cd C:\Windows</code></td></tr>
+<tr><td data-l="Commande"><code>dir</code></td><td data-l="Rôle">lister le contenu d'un dossier ; <code>/A</code> inclut les fichiers cachés, <code>/O</code> trie (<code>/OS</code> par taille, <code>/OD</code> par date), <code>/S</code> parcourt les sous-dossiers</td><td data-l="Exemple"><code>dir /A /OS</code></td></tr>
+<tr><td data-l="Commande"><code>md</code> (<code>mkdir</code>)</td><td data-l="Rôle">créer un dossier</td><td data-l="Exemple"><code>md C:\Outils</code></td></tr>
+<tr><td data-l="Commande"><code>rd</code> (<code>rmdir</code>)</td><td data-l="Rôle">supprimer un dossier (<code>/S</code> avec son contenu, <code>/Q</code> sans confirmation)</td><td data-l="Exemple"><code>rd /S C:\Temp\vieux</code></td></tr>
+<tr><td data-l="Commande"><code>copy</code> · <code>move</code> · <code>ren</code> · <code>del</code></td><td data-l="Rôle">copier · déplacer · renommer · supprimer des fichiers</td><td data-l="Exemple"><code>ren rapport.txt rapport-2026.txt</code></td></tr>
+<tr><td data-l="Commande"><code>xcopy</code> · <code>robocopy</code></td><td data-l="Rôle">copier des dossiers entiers ; robocopy est l'outil robuste des administrateurs (reprise, journal, miroir)</td><td data-l="Exemple"><code>robocopy C:\Data D:\Sauve /E</code></td></tr>
+<tr><td data-l="Commande"><code>type</code></td><td data-l="Rôle">afficher le contenu d'un fichier texte</td><td data-l="Exemple"><code>type aide.txt</code></td></tr>
+<tr><td data-l="Commande"><code>echo</code></td><td data-l="Rôle">afficher un texte ou une variable</td><td data-l="Exemple"><code>echo %USERNAME%</code></td></tr>
+<tr><td data-l="Commande"><code>shutdown</code></td><td data-l="Rôle">arrêter (<code>/s</code>), redémarrer (<code>/r</code>), annuler (<code>/a</code>), avec délai <code>/t</code></td><td data-l="Exemple"><code>shutdown /s /t 60</code></td></tr>
+</tbody></table>
+<div class="box exemple"><b>Exemple complet : constituer un fichier d'aide-mémoire</b>
+<div class="cb" data-sh="cmd" data-code="#se placer à la racine du lecteur C et créer un dossier&#10;{C:\Users\pnom&gt;}cd C:\&#10;{C:\&gt;}md CommandList&#10;#enregistrer la liste des commandes dans un fichier, puis l'afficher&#10;{C:\&gt;}help &gt; C:\CommandList\InternalCommands.txt&#10;{C:\&gt;}type C:\CommandList\InternalCommands.txt&#10;#copier le fichier sur son bureau (%USERPROFILE% = C:\Users\pnom)&#10;{C:\&gt;}copy C:\CommandList\InternalCommands.txt %USERPROFILE%\Desktop&#10;&gt;        1 fichier(s) copié(s).&#10;#lister tout le bureau, fichiers cachés compris, du plus petit au plus gros&#10;{C:\&gt;}dir /A /OS %USERPROFILE%\Desktop"></div>
+<p style="margin:6px 0 0">Si le bureau est synchronisé avec OneDrive, il se trouve dans <code>%USERPROFILE%\OneDrive\Desktop</code>.</p></div>
+<div class="box danger"><b>Attention</b><code>del</code> et <code>rd /S /Q</code> ne passent pas par la Corbeille : un fichier supprimé en ligne de commande est perdu. Vérifiez toujours le dossier courant (l'invite) avant une suppression.</div>
+</section>
+
+<section class="ch" id="ps" data-toc="Découvrir PowerShell">
+<h2>Découvrir PowerShell</h2>
+
+<h3>Qu'est-ce que PowerShell ?</h3>
+<p>PowerShell est à la fois un <b>interpréteur de commandes</b> et un <b>langage de script</b> développés par Microsoft. Sa différence fondamentale avec cmd : il est <b>orienté objet</b>. Ses commandes ne renvoient pas du texte mais des <b>objets</b> (un service, un fichier, un utilisateur) avec leurs caractéristiques, que la commande suivante peut exploiter directement. Il s'appuie pour cela sur les bibliothèques de .NET, la plateforme de développement de Microsoft.</p>
+
+<h3>Les versions</h3>
+<table class="stack"><thead><tr><th>Version</th><th>Année</th><th>Livrée avec</th><th>Remarque</th></tr></thead><tbody>
+<tr><td data-l="Version">1.0</td><td data-l="Année">2006</td><td data-l="Livrée avec">Windows Server 2008 (fonctionnalité)</td><td data-l="Remarque">installable sur XP SP2, Server 2003, Vista</td></tr>
+<tr><td data-l="Version">2.0</td><td data-l="Année">2009</td><td data-l="Livrée avec">Windows 7, Server 2008 R2</td><td data-l="Remarque">premier client livré avec PowerShell</td></tr>
+<tr><td data-l="Version">3.0 · 4.0</td><td data-l="Année">2012 · 2013</td><td data-l="Livrée avec">Windows 8 / Server 2012 · 8.1 / 2012 R2</td><td data-l="Remarque">.NET 4.0 puis 4.5 requis ; aide téléchargeable</td></tr>
+<tr><td data-l="Version">5.0 · 5.1</td><td data-l="Année">2015 · 2016</td><td data-l="Livrée avec">Windows 10, Server 2016 et suivants</td><td data-l="Remarque"><b>5.1 = dernière version de « Windows PowerShell »</b>, toujours incluse dans Windows 11 et Server 2025</td></tr>
+<tr><td data-l="Version">7.x</td><td data-l="Année">depuis 2020</td><td data-l="Livrée avec">à installer séparément</td><td data-l="Remarque">« PowerShell » tout court : open source, Windows, Linux et macOS</td></tr>
+</tbody></table>
+<div class="cmp">
+<div><h4>Windows PowerShell 5.1</h4><p>Programme <code>powershell.exe</code>. Présent sur tous les Windows actuels, compatible avec tous les modules d'administration Windows. C'est la version de référence de ce cours.</p></div>
+<div><h4>PowerShell 7</h4><p>Programme <code>pwsh.exe</code>. Plus rapide, plus moderne, il s'installe à côté de la 5.1 sans la remplacer. Les commandes vues ici y fonctionnent de la même façon.</p></div>
+</div>
+
+<h3>Les outils pour utiliser PowerShell</h3>
+<table class="stack"><thead><tr><th>Outil</th><th>Description</th></tr></thead><tbody>
+<tr><td data-l="Outil">Console Windows PowerShell</td><td data-l="Description">la fenêtre texte native, en version 64 bits et 32 bits (x86)</td></tr>
+<tr><td data-l="Outil">PowerShell ISE</td><td data-l="Description">environnement graphique d'écriture de scripts : volet script, console, liste des commandes ; <kbd>F5</kbd> exécute le script. Il n'évolue plus et ne prend pas en charge PowerShell 7.</td></tr>
+<tr><td data-l="Outil">Terminal Windows</td><td data-l="Description">application à onglets qui regroupe PowerShell, cmd et les shells Linux (WSL) ; par défaut dans Windows 11</td></tr>
+<tr><td data-l="Outil">Visual Studio Code</td><td data-l="Description">éditeur gratuit de Microsoft ; avec l'extension PowerShell, c'est l'outil recommandé pour écrire des scripts</td></tr>
+</tbody></table>
+<p>Comme pour cmd, chaque outil peut être lancé <b>en tant qu'administrateur</b> (clic droit dans les résultats de recherche) dès qu'il faut modifier le système.</p>
+
+<h3>Vérifier sa version</h3>
+<p>Dans un parc hétérogène, un script écrit pour une version récente peut échouer sur un poste plus ancien. La variable automatique <code>$PSVersionTable</code> renseigne sur la version disponible :</p>
+<div class="cb" data-sh="ps" data-code="$PSVersionTable&#10;&gt;Name                           Value&#10;&gt;----                           -----&#10;&gt;PSVersion                      5.1.19041.5247&#10;&gt;PSEdition                      Desktop&#10;&gt;PSCompatibleVersions           {1.0, 2.0, 3.0, 4.0...}&#10;&gt;BuildVersion                   10.0.19041.5247&#10;&gt;CLRVersion                     4.0.30319.42000&#10;#la version seule&#10;$PSVersionTable.PSVersion"></div>
+<ul>
+<li><b>PSVersion</b> : la version de PowerShell ;</li>
+<li><b>PSEdition</b> : <code>Desktop</code> pour Windows PowerShell 5.1, <code>Core</code> pour PowerShell 7 ;</li>
+<li><b>PSCompatibleVersions</b> : les versions dont les scripts restent compatibles (rétrocompatibilité).</li>
+</ul>
+<p><code>Get-Host</code> donne aussi une version, mais celle du programme hôte (la console, ISE ou VS Code), qui peut différer.</p>
+
+<h3>Les cmdlets</h3>
+<div class="box def"><b>Définition</b>Une <b>cmdlet</b> (prononcer « commande-lette ») est une commande PowerShell conçue pour une tâche précise. Son nom suit toujours la forme <b>Verbe-Nom</b> : le verbe dit l'action, le nom (au singulier) l'objet visé.</div>
+<figure class="fig"><svg viewBox="0 0 680 150" role="img" aria-label="Les parties de la cmdlet Get-ChildItem -Path C:\Users">
+<g style="font:600 18px 'JetBrains Mono',monospace">
+<text x="220" y="76" style="fill:#0E8A9C">Get-ChildItem</text>
+<text x="376" y="76" style="fill:#D6334A">-Path</text>
+<text x="446" y="76" style="fill:#C76B00">C:\Users</text></g>
+<path class="s-ln" d="M220 50V44H252V50M263 50V44H360V50"/>
+<text class="s-m" x="236" y="36" text-anchor="middle">verbe</text><text class="s-m" x="311" y="36" text-anchor="middle">nom</text>
+<path class="s-ln" d="M220 90V98H360V90M376 90V98H430V90M446 90V98H532V90"/>
+<text class="s-t" x="290" y="120" text-anchor="middle">cmdlet</text>
+<text class="s-t" x="403" y="120" text-anchor="middle">paramètre</text>
+<text class="s-t" x="489" y="120" text-anchor="middle">argument</text>
+</svg><figcaption><b>Figure 4.1</b> — Lister le contenu du dossier <code>C:\Users</code>.</figcaption></figure>
+<table class="stack"><thead><tr><th>Verbe</th><th>Action</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Verbe"><code>Get</code></td><td data-l="Action">obtenir, afficher</td><td data-l="Exemple"><code>Get-Service</code></td></tr>
+<tr><td data-l="Verbe"><code>Set</code></td><td data-l="Action">modifier</td><td data-l="Exemple"><code>Set-LocalUser</code></td></tr>
+<tr><td data-l="Verbe"><code>New</code></td><td data-l="Action">créer</td><td data-l="Exemple"><code>New-LocalUser</code></td></tr>
+<tr><td data-l="Verbe"><code>Remove</code></td><td data-l="Action">supprimer</td><td data-l="Exemple"><code>Remove-Item</code></td></tr>
+<tr><td data-l="Verbe"><code>Add</code></td><td data-l="Action">ajouter à un ensemble</td><td data-l="Exemple"><code>Add-LocalGroupMember</code></td></tr>
+<tr><td data-l="Verbe"><code>Start</code> · <code>Stop</code> · <code>Restart</code></td><td data-l="Action">démarrer · arrêter · redémarrer</td><td data-l="Exemple"><code>Restart-Service</code></td></tr>
+<tr><td data-l="Verbe"><code>Enable</code> · <code>Disable</code></td><td data-l="Action">activer · désactiver</td><td data-l="Exemple"><code>Disable-LocalUser</code></td></tr>
+</tbody></table>
+<p><code>Get-Verb</code> affiche la liste complète des verbes approuvés par Microsoft. Les noms, eux, dépendent du domaine : <code>LocalUser</code>, <code>NetAdapter</code>, <code>Disk</code>, <code>Service</code>, <code>Alias</code>…</p>
+<h4>Paramètres et arguments</h4>
+<ul>
+<li>Un <b>paramètre</b> commence par un tiret : <code>-Path</code>, <code>-Name</code>. Il peut être obligatoire ou facultatif.</li>
+<li>La plupart attendent un <b>argument</b> (une valeur). Plusieurs valeurs se séparent par des virgules : <code>Get-Service -Name Spooler,W32Time</code>.</li>
+<li>Certains paramètres, dits <b>commutateurs</b>, s'utilisent seuls : <code>-Force</code>, <code>-Recurse</code>.</li>
+<li>Certains paramètres sont <b>positionnels</b> : leur nom peut être omis. <code>Get-ChildItem C:\Users</code> équivaut à <code>Get-ChildItem -Path C:\Users</code>.</li>
+<li>Ni les cmdlets ni les paramètres ne sont sensibles à la casse : <code>get-childitem</code> fonctionne.</li>
+</ul>
+
+<h3>Les alias</h3>
+<p>Un <b>alias</b> est un nom court pour une cmdlet. PowerShell en définit beaucoup pour retrouver les réflexes de cmd et de Linux :</p>
+<table class="stack"><thead><tr><th>Cmdlet</th><th>Alias</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Cmdlet"><code>Get-ChildItem</code></td><td data-l="Alias"><code>dir</code>, <code>ls</code>, <code>gci</code></td><td data-l="Rôle">lister un dossier</td></tr>
+<tr><td data-l="Cmdlet"><code>Set-Location</code></td><td data-l="Alias"><code>cd</code>, <code>chdir</code>, <code>sl</code></td><td data-l="Rôle">changer de dossier</td></tr>
+<tr><td data-l="Cmdlet"><code>Get-Content</code></td><td data-l="Alias"><code>type</code>, <code>cat</code>, <code>gc</code></td><td data-l="Rôle">afficher un fichier</td></tr>
+<tr><td data-l="Cmdlet"><code>Copy-Item</code></td><td data-l="Alias"><code>copy</code>, <code>cp</code>, <code>cpi</code></td><td data-l="Rôle">copier</td></tr>
+<tr><td data-l="Cmdlet"><code>Remove-Item</code></td><td data-l="Alias"><code>del</code>, <code>rm</code>, <code>erase</code>, <code>ri</code></td><td data-l="Rôle">supprimer</td></tr>
+<tr><td data-l="Cmdlet"><code>Get-Location</code></td><td data-l="Alias"><code>pwd</code>, <code>gl</code></td><td data-l="Rôle">afficher le dossier courant</td></tr>
+<tr><td data-l="Cmdlet"><code>Clear-Host</code></td><td data-l="Alias"><code>cls</code>, <code>clear</code></td><td data-l="Rôle">effacer l'écran</td></tr>
+<tr><td data-l="Cmdlet"><code>Get-Process</code></td><td data-l="Alias"><code>ps</code>, <code>gps</code></td><td data-l="Rôle">lister les processus</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#tous les alias&#10;Get-Alias&#10;#à quelle cmdlet correspond dir ?&#10;Get-Alias dir&#10;#quels alias pour Get-ChildItem ?&#10;Get-Alias -Definition Get-ChildItem&#10;&gt;CommandType     Name                      Version    Source&#10;&gt;-----------     ----                      -------    ------&#10;&gt;Alias           dir -&gt; Get-ChildItem&#10;&gt;Alias           gci -&gt; Get-ChildItem&#10;&gt;Alias           ls -&gt; Get-ChildItem"></div>
+<div class="box danger"><b>Piège</b>Un alias ne reprend que le <b>nom</b> de l'ancienne commande, pas ses options : <code>dir /A</code> échoue dans PowerShell. Il faut utiliser les paramètres de la cmdlet : <code>dir -Force</code> pour voir les fichiers cachés.</div>
+<p>Les alias créés avec <code>New-Alias</code> ou <code>Set-Alias</code> disparaissent à la fermeture de la console. Pour les conserver, on les ajoute au <b>profil</b> PowerShell (un script exécuté à chaque ouverture, dont le chemin est dans <code>$PROFILE</code>) ou on les sauvegarde avec <code>Export-Alias</code>. Dans un script partagé, écrivez toujours le nom complet des cmdlets : c'est plus lisible et plus sûr.</p>
+
+<h3>Travailler efficacement dans la console</h3>
+<table class="stack"><thead><tr><th>Touche</th><th>Action</th></tr></thead><tbody>
+<tr><td data-l="Touche"><kbd>Tab</kbd> / <kbd>Maj</kbd> + <kbd>Tab</kbd></td><td data-l="Action">complète un nom de commande, de paramètre, une valeur ou un chemin (suivant / précédent) : moins de frappe, aucune faute</td></tr>
+<tr><td data-l="Touche"><kbd>Ctrl</kbd> + <kbd>Espace</kbd></td><td data-l="Action">affiche toutes les propositions de complétion, à choisir aux flèches puis <kbd>Entrée</kbd></td></tr>
+<tr><td data-l="Touche"><kbd>↑</kbd> / <kbd>↓</kbd></td><td data-l="Action">parcourt l'historique des commandes</td></tr>
+<tr><td data-l="Touche"><kbd>Ctrl</kbd> + <kbd>R</kbd></td><td data-l="Action">recherche dans l'historique</td></tr>
+<tr><td data-l="Touche"><kbd>←</kbd> / <kbd>→</kbd>, <kbd>Début</kbd> / <kbd>Fin</kbd></td><td data-l="Action">déplace le curseur dans la ligne, au début ou à la fin</td></tr>
+<tr><td data-l="Touche"><kbd>Échap</kbd></td><td data-l="Action">efface la ligne en cours de frappe</td></tr>
+<tr><td data-l="Touche"><kbd>Ctrl</kbd> + <kbd>C</kbd></td><td data-l="Action">interrompt la commande en cours</td></tr>
+<tr><td data-l="Touche"><code>cls</code> · <code>exit</code></td><td data-l="Action">efface l'écran · ferme la console</td></tr>
+</tbody></table>
+<p><code>Get-History</code> liste les commandes de la session ; leur nombre maximal est fixé par la variable <code>$MaximumHistoryCount</code> (4096 par défaut, modifiable : <code>$MaximumHistoryCount = 1000</code>). Le module PSReadLine, qui gère la saisie, enregistre en plus l'historique dans un fichier : les flèches retrouvent donc aussi les commandes des sessions précédentes.</p>
+</section>
+
+<section class="ch" id="aide" data-toc="L'aide de PowerShell">
+<h2>L'aide de PowerShell</h2>
+<p>Personne ne connaît toutes les cmdlets : il en existe des milliers. Le vrai savoir-faire consiste à <b>lire l'aide</b>. Celle de PowerShell couvre deux domaines :</p>
+<ul>
+<li>l'<b>usage des commandes</b> : rôle, syntaxe, paramètres, exemples ;</li>
+<li>les <b>concepts</b> du langage (variables, alias, opérateurs…), dans des rubriques dont le nom commence par <code>about_</code>.</li>
+</ul>
+
+<h3>Mettre à jour l'aide</h3>
+<p>Depuis la version 3, l'aide n'est plus fournie complète avec PowerShell : on la <b>télécharge</b>, ce qui permet d'obtenir des rubriques à jour. Sans cette étape, <code>Get-Help</code> n'affiche qu'une syntaxe générée automatiquement, suivie d'une section REMARQUES qui invite à télécharger l'aide.</p>
+<ol class="steps">
+<li>Ouvrir une console PowerShell <b>en tant qu'administrateur</b> (la mise à jour écrit dans les dossiers du système).</li>
+<li>Vérifier que le poste accède à Internet. Pour une machine virtuelle de TP isolée, la passer temporairement en réseau « pont » (bridged), puis la remettre sur son réseau privé ensuite.</li>
+<li>Lancer la mise à jour en anglais, seule langue maintenue par Microsoft :</li>
+</ol>
+<div class="cb" data-sh="ps" data-code="Update-Help -UICulture en-US&#10;#forcer une nouvelle mise à jour le même jour (limitée à une par 24 h)&#10;Update-Help -UICulture en-US -Force"></div>
+<p>Des messages d'erreur peuvent apparaître pour certains modules (non installés, ou sans aide dans la langue demandée) : ils ne sont pas bloquants. Si aucune barre de progression ne s'affiche, la commande est mal écrite.</p>
+<h4>Pour un poste sans Internet</h4>
+<p>On télécharge l'aide une fois sur une machine connectée, dans un dossier partagé, puis chaque poste se met à jour depuis ce partage :</p>
+<div class="cb" data-sh="ps" data-code="#sur la machine connectée&#10;Save-Help -DestinationPath \\SRV-FICHIERS\AidePS -UICulture en-US&#10;#sur chaque poste (console administrateur)&#10;Update-Help -SourcePath \\SRV-FICHIERS\AidePS -UICulture en-US"></div>
+<p>Ajoutez <code>-Credential</code> si l'accès au partage demande un autre compte.</p>
+
+<h3>Consulter l'aide</h3>
+<table class="stack"><thead><tr><th>Commande</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>Get-Help Get-Service</code></td><td data-l="Effet">aide de la cmdlet, d'un seul bloc</td></tr>
+<tr><td data-l="Commande"><code>help Get-Service</code></td><td data-l="Effet">même aide, <b>page par page</b> (<kbd>Espace</kbd> pour avancer, <kbd>Q</kbd> pour quitter)</td></tr>
+<tr><td data-l="Commande"><code>man Get-Service</code></td><td data-l="Effet">alias de <code>help</code>, emprunté à Linux</td></tr>
+<tr><td data-l="Commande"><code>Get-Service -?</code></td><td data-l="Effet">aide courte, depuis n'importe quelle cmdlet</td></tr>
+<tr><td data-l="Commande"><code>help help</code></td><td data-l="Effet">l'aide de l'aide</td></tr>
+<tr><td data-l="Commande"><code>Get-Help about_*</code></td><td data-l="Effet">liste de toutes les rubriques de concepts</td></tr>
+<tr><td data-l="Commande"><code>man about_Variables</code></td><td data-l="Effet">le manuel des variables, page par page</td></tr>
+</tbody></table>
+<h4>Les paramètres de Get-Help</h4>
+<table class="stack"><thead><tr><th>Paramètre</th><th>Affiche</th></tr></thead><tbody>
+<tr><td data-l="Paramètre"><code>-Examples</code></td><td data-l="Affiche">uniquement les exemples : le plus rapide quand on connaît déjà la commande</td></tr>
+<tr><td data-l="Paramètre"><code>-Detailed</code></td><td data-l="Affiche">la description des paramètres et les exemples</td></tr>
+<tr><td data-l="Paramètre"><code>-Full</code></td><td data-l="Affiche">l'aide complète : détails techniques de chaque paramètre, entrées, sorties, remarques, liens</td></tr>
+<tr><td data-l="Paramètre"><code>-Parameter Name</code></td><td data-l="Affiche">l'aide d'un seul paramètre</td></tr>
+<tr><td data-l="Paramètre"><code>-ShowWindow</code></td><td data-l="Affiche">l'aide complète dans une fenêtre séparée, avec un champ de recherche (Windows)</td></tr>
+<tr><td data-l="Paramètre"><code>-Online</code></td><td data-l="Affiche">la page la plus à jour sur le site de Microsoft, dans le navigateur</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="Get-Help Get-Alias -Full&#10;Get-Help Get-Help -Examples&#10;Get-Help about_Aliases -ShowWindow"></div>
+
+<h3>Lire la syntaxe d'une cmdlet</h3>
+<div class="cb" data-sh="ps" data-code="Get-Help Get-Service&#10;&gt;SYNTAXE&#10;&gt;    Get-Service [[-Name] &lt;String[]&gt;] [-ComputerName &lt;String[]&gt;] [-DependentServices]&#10;&gt;    [-Exclude &lt;String[]&gt;] [-Include &lt;String[]&gt;] [-RequiredServices] [&lt;CommonParameters&gt;]"></div>
+<ul>
+<li><code>[[-Name] &lt;String[]&gt;]</code> : paramètre facultatif (crochets extérieurs) et <b>positionnel</b> (son nom lui-même est entre crochets, on peut l'omettre) ;</li>
+<li><code>&lt;String[]&gt;</code> : le type attendu, ici du texte ; les crochets <code>[]</code> indiquent qu'on peut donner <b>plusieurs valeurs</b> séparées par des virgules ;</li>
+<li><code>[-DependentServices]</code> : un commutateur, sans valeur ;</li>
+<li><code>&lt;CommonParameters&gt;</code> : paramètres communs à toutes les cmdlets (<code>-Verbose</code>, <code>-ErrorAction</code>…), décrits dans <code>about_CommonParameters</code>.</li>
+</ul>
+<div data-kit="verif"><script type="application/json">{"q":"D'après cette syntaxe, laquelle de ces commandes est valide ?","o":["Get-Service -Name","Get-Service Spooler,W32Time","Get-Service -DependentServices Spooler -Name"],"a":1,"e":"-Name est positionnel et accepte plusieurs valeurs : Get-Service Spooler,W32Time équivaut à Get-Service -Name Spooler,W32Time. -Name seul, sans valeur, est une erreur."}</script></div>
+</section>
+
+<section class="ch" id="objets" data-toc="Les objets PowerShell">
+<h2>Les objets PowerShell</h2>
+
+<h3>La notion d'objet</h3>
+<p>La notion d'objet vient des langages de programmation (C#, Java, PHP…). Pour PowerShell, un <b>objet</b> est un élément du système que l'on peut consulter et manipuler : un fichier, un disque, une carte réseau, un utilisateur, un service, un processus. Chaque objet possède :</p>
+<ul>
+<li>des <b>propriétés</b> : ses caractéristiques, chacune avec une valeur ;</li>
+<li>des <b>méthodes</b> : les actions que l'on peut réaliser sur lui.</li>
+</ul>
+<figure class="fig"><svg viewBox="0 0 680 250" role="img" aria-label="Deux objets : un ballon et un processus, avec leurs propriétés et méthodes">
+<rect class="s-box" x="20" y="14" width="300" height="222" rx="12"/><text class="s-t" x="170" y="40" text-anchor="middle">Objet monBallon (analogie)</text>
+<text class="s-m" x="40" y="68" style="font-weight:700">PROPRIÉTÉS</text>
+<text class="s-mono" x="40" y="90">Forme    = sphérique</text><text class="s-mono" x="40" y="108">Diametre = 24 cm</text><text class="s-mono" x="40" y="126">Couleur  = orange</text><text class="s-mono" x="40" y="144">Masse    = 0,6 kg</text>
+<text class="s-m" x="40" y="174" style="font-weight:700">MÉTHODES</text>
+<text class="s-mono" x="40" y="196">Lancer()   Gonfler()</text><text class="s-mono" x="40" y="214">FaireRebondir()</text>
+<rect class="s-box" x="360" y="14" width="300" height="222" rx="12"/><text class="s-t" x="510" y="40" text-anchor="middle">Objet processus notepad (réel)</text>
+<text class="s-m" x="380" y="68" style="font-weight:700">PROPRIÉTÉS</text>
+<text class="s-mono" x="380" y="90">Name      = Notepad</text><text class="s-mono" x="380" y="108">Id        = 4312</text><text class="s-mono" x="380" y="126">CPU       = 0,42</text><text class="s-mono" x="380" y="144">StartTime = 10/12 09:14</text>
+<text class="s-m" x="380" y="174" style="font-weight:700">MÉTHODES</text>
+<text class="s-mono" x="380" y="196">Kill()   Refresh()</text><text class="s-mono" x="380" y="214">WaitForExit()</text>
+</svg><figcaption><b>Figure 5.1</b> — Un objet du quotidien et un objet de PowerShell sont décrits de la même manière.</figcaption></figure>
+
+<h3>Afficher les propriétés</h3>
+<p>Pour rester lisible, PowerShell n'affiche par défaut qu'une <b>sélection</b> de propriétés ; les autres existent mais sont masquées. <code>Select-Object</code> (alias <code>select</code>) choisit ce qui est affiché :</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Résultat</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>Get-Process -Name notepad</code></td><td data-l="Résultat">quelques propriétés choisies par PowerShell</td></tr>
+<tr><td data-l="Commande"><code>Get-Process -Name notepad | Select-Object *</code></td><td data-l="Résultat"><b>toutes</b> les propriétés et leurs valeurs (<code>*</code> = tout)</td></tr>
+<tr><td data-l="Commande"><code>Get-Process -Name notepad | Select-Object Name,Id,CPU</code></td><td data-l="Résultat">seulement les propriétés demandées</td></tr>
+<tr><td data-l="Commande"><code>(Get-Process -Name notepad).Id</code></td><td data-l="Résultat">la <b>valeur</b> d'une seule propriété (équivaut à <code>select Id</code>, sans l'en-tête)</td></tr>
+</tbody></table>
+<p>Pour connaître le nom exact des propriétés et des méthodes d'un objet, <code>Get-Member</code> (alias <code>gm</code>) en dresse la liste :</p>
+<div class="cb" data-sh="ps" data-code="Get-Process -Name notepad | Get-Member&#10;&gt;   TypeName : System.Diagnostics.Process&#10;&gt;Name          MemberType     Definition&#10;&gt;----          ----------     ----------&#10;&gt;Kill          Method         void Kill()&#10;&gt;Refresh       Method         void Refresh()&#10;&gt;Id            Property       int Id {get;}&#10;&gt;StartTime     Property       datetime StartTime {get;}&#10;#appeler une méthode : arrêter le processus (équivaut à Stop-Process -Name notepad)&#10;(Get-Process -Name notepad).Kill()"></div>
+
+<h3>Trouver la bonne commande</h3>
+<p><code>Get-Command</code> est la cmdlet la plus importante à connaître : elle liste toutes les commandes disponibles sur le système, réparties en trois familles visibles dans la colonne <b>CommandType</b> : <b>Cmdlet</b>, <b>Function</b> et <b>Alias</b>.</p>
+<table class="stack"><thead><tr><th>Commande</th><th>Affiche</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>Get-Command</code></td><td data-l="Affiche">toutes les commandes (plus d'un millier)</td></tr>
+<tr><td data-l="Commande"><code>Get-Command -CommandType Cmdlet</code></td><td data-l="Affiche">uniquement les cmdlets (<code>-Type</code> est un alias de <code>-CommandType</code>)</td></tr>
+<tr><td data-l="Commande"><code>Get-Command Get-*</code></td><td data-l="Affiche">les commandes qui commencent par le verbe Get</td></tr>
+<tr><td data-l="Commande"><code>Get-Command *printer*</code></td><td data-l="Affiche">les commandes qui contiennent « printer »</td></tr>
+<tr><td data-l="Commande"><code>Get-Command New-*User*</code></td><td data-l="Affiche">celles qui commencent par New <b>et</b> contiennent « User »</td></tr>
+<tr><td data-l="Commande"><code>Get-Command -Verb Get -Noun *Disk*</code></td><td data-l="Affiche">même recherche avec les paramètres dédiés au verbe et au nom</td></tr>
+</tbody></table>
+<p>Le caractère <code>*</code> est un <b>joker</b> qui remplace n'importe quelle suite de caractères. Les noms de cmdlets étant en anglais, cherchez avec des mots anglais : <code>*user*</code>, <code>*disk*</code>, <code>*service*</code>, <code>*network*</code>.</p>
+
+<h3>Filtrer avec le pipeline</h3>
+<p>Le <b>pipeline</b> <code>|</code> transmet les objets produits par une commande à la suivante. <code>Where-Object</code> ne garde que les objets qui remplissent une condition ; dans la condition, <code>$_</code> désigne l'objet en cours d'examen :</p>
+<div class="cb" data-sh="ps" data-code="#les services en cours d'exécution&#10;Get-Service | Where-Object { $_.Status -eq 'Running' }&#10;#les services dont le nom affiché contient « Windows »&#10;Get-Service | Where-Object { $_.DisplayName -like '*Windows*' }"></div>
+<p><code>-eq</code> signifie « est égal à » et <code>-like</code> « ressemble à », avec jokers. Le pipeline, les filtres et les opérateurs sont approfondis dans le cours 12, « Plus loin avec PowerShell ».</p>
+
+<h3>Modifier un objet</h3>
+<p>Revenons à l'analogie. Les cmdlets suivantes sont <b>fictives</b> : elles montrent seulement la logique des verbes.</p>
+<div class="cb" data-sh="ps" data-code="#corriger la description du ballon de basket&#10;Set-MonBallon -Nom &quot;Basket&quot; -Description &quot;Ballon de basket&quot;&#10;#créer un ballon de rugby&#10;New-MonBallon -Nom &quot;Rugby&quot; -Forme &quot;ovale&quot; -Couleur &quot;blanc&quot;&#10;#supprimer le ballon de football&#10;Remove-MonBallon -Nom &quot;Football&quot;"></div>
+<p>Les vraies cmdlets suivent exactement le même modèle, par exemple pour les comptes locaux : <code>Set-LocalUser -Name pnom -Description "Poste accueil"</code>, <code>New-LocalUser</code>, <code>Remove-LocalUser</code>.</p>
+</section>
+
+<section class="ch" id="methode" data-toc="Méthode et cas pratiques">
+<h2>Méthode et cas pratiques</h2>
+
+<h3>Une méthode en quatre étapes</h3>
+<figure class="fig"><svg viewBox="0 0 680 150" role="img" aria-label="Méthode : trouver, comprendre, explorer et filtrer, agir">
+<defs><marker id="ar21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="10" y="16" width="148" height="118" rx="12"/><text class="s-t" x="84" y="46" text-anchor="middle">1. Trouver</text><text class="s-mono" x="84" y="80" text-anchor="middle">Get-Command</text>
+<rect class="s-box" x="180" y="16" width="148" height="118" rx="12"/><text class="s-t" x="254" y="46" text-anchor="middle">2. Comprendre</text><text class="s-mono" x="254" y="80" text-anchor="middle">Get-Help</text><text class="s-mono" x="254" y="98" text-anchor="middle">-Examples</text>
+<rect class="s-box" x="350" y="16" width="148" height="118" rx="12"/><text class="s-t" x="424" y="46" text-anchor="middle">3. Explorer, filtrer</text><text class="s-mono" x="424" y="80" text-anchor="middle">Get-Member</text><text class="s-mono" x="424" y="98" text-anchor="middle">Select-Object</text><text class="s-mono" x="424" y="116" text-anchor="middle">Where-Object</text>
+<rect class="s-box" x="520" y="16" width="150" height="118" rx="12"/><text class="s-t" x="595" y="46" text-anchor="middle">4. Agir</text><text class="s-mono" x="595" y="80" text-anchor="middle">Stop-Service</text><text class="s-mono" x="595" y="98" text-anchor="middle">Set-…  New-…</text><text class="s-mono" x="595" y="116" text-anchor="middle">Out-File</text>
+<g class="s-ac" marker-end="url(#ar21)"><path class="s-ln" d="M158 75H178"/></g><g class="s-ac" marker-end="url(#ar21)"><path class="s-ln" d="M328 75H348"/></g><g class="s-ac" marker-end="url(#ar21)"><path class="s-ln" d="M498 75H518"/></g>
+</svg><figcaption><b>Figure 6.1</b> — Les quatre réflexes pour devenir autonome en PowerShell.</figcaption></figure>
+
+<h3>Cas 1 : arrêter le service de géolocalisation</h3>
+<p><b>Besoin</b> : s'assurer que la géolocalisation, gérée par un service Windows, est arrêtée sur le poste. On ne connaît ni le nom du service ni la cmdlet à utiliser.</p>
+<div class="cb" data-sh="ps" data-code="#1. trouver : quelles commandes concernent les services ?&#10;Get-Command *service*&#10;#2. comprendre : Get-Service semble adaptée, vérifions&#10;Get-Help Get-Service -Examples&#10;#3. filtrer : le service dont le nom affiché contient « géolocalisation »&#10;Get-Service | Where-Object { $_.DisplayName -like '*géolocalisation*' }&#10;&gt;Status   Name     DisplayName&#10;&gt;------   ----     -----------&#10;&gt;Running  lfsvc    Service de géolocalisation&#10;#4. agir (console administrateur), puis vérifier&#10;Stop-Service -Name lfsvc&#10;Get-Service -Name lfsvc"></div>
+<p><code>Stop-Service</code> n'affiche rien en cas de succès : c'est la vérification qui confirme l'arrêt. Le paramètre <code>-DisplayName</code> accepte aussi le nom affiché, avec jokers : <code>Stop-Service -DisplayName '*géolocalisation*'</code>.</p>
+<div class="box retiens"><b>Arrêter n'est pas désactiver</b>Un service arrêté peut redémarrer au prochain démarrage ou à la demande d'une application. Pour l'empêcher durablement : <code>Set-Service -Name lfsvc -StartupType Disabled</code>.</div>
+
+<h3>Cas 2 : identifier un utilisateur et garder une trace</h3>
+<p><b>Besoin</b> : afficher le nom et le SID (l'identifiant de sécurité unique) du compte <code>demo-user</code>, puis l'enregistrer dans un fichier.</p>
+<div class="cb" data-sh="ps" data-code="Get-Command *user*&#10;#le SID ne fait pas partie de l'affichage par défaut : on le demande&#10;Get-LocalUser -Name demo-user | Select-Object Name,SID&#10;&gt;Name      SID&#10;&gt;----      ---&#10;&gt;demo-user S-1-5-21-1004336348-1177238915-682003330-1001&#10;#enregistrer le résultat, puis le relire&#10;Get-LocalUser -Name demo-user | Select-Object Name,SID | Out-File C:\Users\demo-user\identite.txt&#10;Get-Content C:\Users\demo-user\identite.txt"></div>
+<p>Dans PowerShell, <code>&gt;</code> fonctionne aussi : c'est un raccourci de <code>Out-File</code>. Avec Windows PowerShell 5.1, les deux écrivent en UTF-16 par défaut ; ajoutez <code>-Encoding utf8</code> à <code>Out-File</code> si le fichier doit être lu par un autre programme.</p>
+
+<h3>Cas 3 : inventorier groupes, disques et réseau</h3>
+<div class="cb" data-sh="ps" data-code="#les groupes locaux : seuls Name et Description s'affichent par défaut&#10;Get-LocalGroup&#10;#toutes les propriétés : on découvre SID, PrincipalSource et ObjectClass&#10;Get-LocalGroup | Select-Object *&#10;Get-LocalGroup -Name &quot;Utilisateurs du Bureau*&quot; | Select-Object SID,PrincipalSource&#10;&gt;SID          PrincipalSource&#10;&gt;---          ---------------&#10;&gt;S-1-5-32-555 Local&#10;#les membres du groupe Administrateurs, enregistrés dans un fichier&#10;Get-LocalGroupMember -Name Administrateurs &gt; C:\Users\AdminMembers.txt&#10;#les disques : numéro et modèle, puis le détail du disque 0&#10;Get-Disk | Select-Object Number,Model&#10;Get-Disk -Number 0 | Select-Object FriendlyName,BusType,Manufacturer&#10;#les cartes réseau : nom, état et pilote&#10;Get-NetAdapter | Select-Object Name,Status,DriverDescription"></div>
+<p>À chaque fois, la démarche est la même : <code>Get-Command</code> avec un mot-clé anglais pour trouver la cmdlet, <code>Select-Object *</code> pour découvrir les propriétés disponibles, puis <code>Select-Object</code> avec les seules propriétés utiles.</p></section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>Windows + X · Windows + R</code><p>accès rapide aux outils, Exécuter</p></div>
+<div><code>.msc · .cpl · mmc</code><p>consoles, panneau de configuration, console personnalisée</p></div>
+<div><code>help · commande /?</code><p>l'aide de cmd</p></div>
+<div><code>[ ] { } | …</code><p>facultatif · choix · ou · répétable</p></div>
+<div><code>&gt; · &gt;&gt; · |</code><p>écraser · ajouter · enchaîner</p></div>
+<div><code>Verbe-Nom -Paramètre argument</code><p>la forme d'une cmdlet</p></div>
+<div><code>Update-Help -UICulture en-US</code><p>en administrateur, puis Get-Help -Examples</p></div>
+<div><code>Get-Command · Select-Object * · Get-Member</code><p>trouver, explorer un objet</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms d'ordinateurs, de comptes, les adresses et les numéros de version de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

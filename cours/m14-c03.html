@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sécurité et conformité</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m14-c03',module:'Messagerie Cloud',chapter:'Cours 3',short:'Menaces par courriel, Defender et Purview, DLP, rétention, archivage, mots de passe, MFA, accès conditionnel, SPF DKIM DMARC, antispam, quarantaine, sauvegarde de Microsoft 365',quiz:[
+['Qu’est-ce que le spear phishing ?',['Un spam publicitaire','Un hameçonnage ciblé sur une personne, souvent en se faisant passer pour un collègue ou un fournisseur','Un virus de macro','Une attaque DDoS'],1,'Il exploite des informations réelles sur la cible.'],
+['Quelle mesure protège le mieux contre le vol de mot de passe ?',['Changer de mot de passe chaque mois','L’authentification multifacteur','Un antivirus','Désactiver OWA'],1,'Un mot de passe volé ne suffit plus à se connecter.'],
+['Que sont les paramètres de sécurité par défaut d’Entra ID ?',['Une GPO','Un ensemble de protections de base gratuites, dont la MFA pour tous, activé sur les nouveaux tenants','Un antivirus','Une licence E5'],1,'Avec Entra ID P1, on les remplace par des stratégies d’accès conditionnel.'],
+['Que recommande désormais Microsoft pour l’expiration des mots de passe ?',['30 jours','90 jours','Ne pas imposer de renouvellement périodique, mais changer en cas de compromission','Jamais de mot de passe'],2,'Les changements forcés poussent à des mots de passe prévisibles.'],
+['Que garantit la signature DKIM ?',['Que le message est chiffré','Que le message vient bien d’un serveur autorisé du domaine et n’a pas été modifié','Que le destinataire existe','Que le message n’est pas un spam'],1,'La clé publique est publiée dans le DNS.'],
+['Que permet DMARC en plus de SPF et DKIM ?',['Chiffrer les messages','Vérifier l’alignement avec l’adresse visible « De » et dire au destinataire quoi faire en cas d’échec','Remplacer le MX','Bloquer les pièces jointes'],1,'Politiques none, quarantine, reject.'],
+['Quel service filtre par défaut le courrier de tous les tenants Exchange Online ?',['Exchange Online Protection (EOP)','Intune','Teams','Entra Connect'],0,'Defender pour Office 365 ajoute pièces jointes et liens fiables.'],
+['À quoi sert une stratégie DLP ?',['À sauvegarder les boîtes','À détecter et bloquer l’envoi de données sensibles (IBAN, cartes d’identité)','À archiver les messages','À synchroniser l’AD'],1,'Elle s’applique aussi à SharePoint, OneDrive et Teams.'],
+['Pourquoi faut-il sauvegarder Microsoft 365 ?',['Ce n’est pas nécessaire','Parce que la disponibilité assurée par Microsoft ne protège pas contre une suppression par erreur, malveillante ou un rançongiciel au-delà des durées de rétention','Pour accélérer Outlook','Pour économiser des licences'],1,'C’est le modèle de responsabilité partagée.'],
+['Un message légitime d’un client est arrivé en quarantaine. Que faire ?',['Supprimer la boîte','Le libérer depuis la quarantaine et, si besoin, ajouter l’expéditeur aux expéditeurs autorisés','Désactiver EOP','Changer le MX'],1,'Évitez d’autoriser des domaines entiers trop largement.'],
+['Quelle méthode d’authentification multifacteur résiste au hameçonnage ?',['SMS','Appel vocal','Clé FIDO2 ou passkey','Question secrète'],2,'Les notifications avec correspondance de nombre sont un bon compromis.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Messagerie Cloud · Cours 3</div>
+<h1>Sécurité et conformité</h1>
+<p class="lead">La messagerie est la principale porte d'entrée des attaques : hameçonnage, pièces jointes piégées, usurpation d'identité. Ce cours décrit ces menaces puis les protections de Microsoft 365. Il couvre les portails Defender et Purview, la protection des comptes (mots de passe, MFA, accès conditionnel) et l'authentification des domaines (SPF, DKIM, DMARC). Il aborde enfin le filtrage du courrier et la sauvegarde des données du tenant.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 55 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>reconnaître les attaques véhiculées par la messagerie et les parades associées ;</li>
+<li>utiliser les tableaux de bord de sécurité et de conformité ;</li>
+<li>définir une politique de mots de passe et déployer la MFA ;</li>
+<li>configurer SPF, DKIM et DMARC, l'antispam et la quarantaine ;</li>
+<li>justifier et organiser la sauvegarde des données Microsoft 365.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="menaces" data-toc="Les menaces par courriel">
+<h2>Les menaces par courriel</h2>
+<p>La majorité des attaques informatiques commence par un courriel, et leurs techniques se perfectionnent : messages sans faute, faux portails de connexion identiques aux vrais, textes générés par IA. La réponse combine des moyens techniques (filtrage, authentification des domaines, MFA) et la <b>sensibilisation des utilisateurs</b>, le maillon le plus souvent exploité.</p>
+<table class="stack"><thead><tr><th>Attaque</th><th>Principe</th><th>Parades</th></tr></thead><tbody>
+<tr><td data-l="Attaque"><b>Spam</b> (pourriel)</td><td data-l="Principe">messages non sollicités, publicitaires, parfois porteurs d'hameçonnage</td><td data-l="Parades">antispam</td></tr>
+<tr><td data-l="Attaque"><b>Hameçonnage</b> (phishing)</td><td data-l="Principe">faux message (banque, livreur, Microsoft) menant à un faux formulaire pour voler identifiants ou coordonnées bancaires</td><td data-l="Parades">antispam, analyse des liens, MFA, sensibilisation</td></tr>
+<tr><td data-l="Attaque"><b>Hameçonnage ciblé</b> (spear phishing)</td><td data-l="Principe">message préparé pour une personne précise, en se faisant passer pour un collègue, un dirigeant ou un fournisseur</td><td data-l="Parades">protection contre l'usurpation, bandeau « message externe », sensibilisation</td></tr>
+<tr><td data-l="Attaque"><b>Logiciel malveillant</b> (malware)</td><td data-l="Principe">pièce jointe piégée (document à macros, PDF, archive) ou lien de téléchargement ; souvent un rançongiciel au bout</td><td data-l="Parades">antimalware, analyse en bac à sable, blocage des types de fichiers</td></tr>
+<tr><td data-l="Attaque"><b>Arnaque</b> (scam), <b>fraude au président</b></td><td data-l="Principe">abuser de la confiance pour obtenir un virement : faux changement de RIB, faux dirigeant pressé</td><td data-l="Parades">procédure de validation des virements, sensibilisation</td></tr>
+<tr><td data-l="Attaque"><b>Usurpation de domaine</b></td><td data-l="Principe">domaine ressemblant (<code>entreprlse.fr</code>) ou envoi au nom du vrai domaine quand SPF, DKIM et DMARC sont absents</td><td data-l="Parades">SPF, DKIM, DMARC, achat des domaines proches, veille</td></tr>
+<tr><td data-l="Attaque"><b>Piratage de compte</b></td><td data-l="Principe">mot de passe réutilisé et retrouvé dans une fuite, ou deviné par pulvérisation (password spraying)</td><td data-l="Parades">MFA, interdiction des mots de passe faibles, surveillance des connexions</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Signes d'un hameçonnage</b>Urgence ou menace (« votre compte sera supprimé »), expéditeur ou lien dont le domaine ne correspond pas, demande d'identifiants ou de changement de coordonnées bancaires, pièce jointe inattendue. En cas de doute, l'utilisateur signale le message avec le bouton <i>Signaler</i> d'Outlook et vérifie par un autre canal.</div>
+</section>
+
+<section class="ch" id="portails" data-toc="Les portails de sécurité et de conformité">
+<h2>Les portails de sécurité et de conformité</h2>
+<p>L'ancien « Centre de sécurité et de conformité » est aujourd'hui partagé entre deux portails. Plusieurs fonctions autrefois réglées dans la console Exchange (DKIM, antispam, rétention) s'y trouvent désormais.</p>
+<div class="cmp"><div><b>Microsoft Defender</b> (<code>security.microsoft.com</code>)<p>Sécurité : stratégies antispam, antihameçonnage et antimalware, quarantaine, DKIM, explorateur de menaces, simulations d'hameçonnage (avec Defender pour Office 365 Plan 2), incidents et alertes, <b>Secure Score</b> (note de sécurité du tenant avec une liste d'actions recommandées).</p></div><div><b>Microsoft Purview</b> (<code>purview.microsoft.com</code>)<p>Conformité : prévention des pertes de données (DLP), stratégies de rétention, étiquettes de confidentialité, recherche de contenu et eDiscovery, journal d'audit, importation de PST, archivage.</p></div></div>
+
+<h3>La prévention des pertes de données (DLP)</h3>
+<p>Une <b>stratégie DLP</b> repère les informations sensibles qui quittent l'organisation par courriel, SharePoint, OneDrive ou Teams :</p>
+<ul>
+<li>données personnelles : numéro de carte d'identité, de sécurité sociale (RGPD) ;</li>
+<li>données bancaires : IBAN, numéros de carte ;</li>
+<li>données techniques : adresses IP internes, mots de passe.</li>
+</ul>
+<p>Elle peut simplement avertir l'utilisateur (conseil de stratégie), bloquer l'envoi avec possibilité de justification, ou alerter un administrateur. Commencez en mode test : le traitement des alertes demande du temps et les faux positifs sont fréquents.</p>
+
+<h3>Rétention, archivage et import</h3>
+<ul>
+<li>Une <b>stratégie de rétention</b> conserve (ou supprime) les contenus pendant une durée fixée, même si l'utilisateur les efface. Elle répond à des obligations légales.</li>
+<li>L'<b>archivage en ligne</b> ajoute à chaque boîte une archive (50 Go, extensible jusqu'à 1,5 To avec certaines licences). Une stratégie d'archivage automatique peut y déplacer les messages anciens.</li>
+<li>L'<b>importation de PST</b> charge d'anciennes archives locales dans les boîtes ou archives en ligne, lors d'une migration.</li>
+</ul>
+<div class="box note"><b>Prévenez les utilisateurs</b>L'archivage automatique déplace des messages hors de la boîte principale : sans explication, les utilisateurs croient les avoir perdus. La recherche dans les archives est aussi plus lente, et les archives ne s'affichent pas dans toutes les applications mobiles.</div>
+
+<h3>Suivre l'activité</h3>
+<p>Les tableaux de bord présentent les flux de courrier et les menaces détectées. Ils signalent aussi les points sensibles : <b>transferts automatiques</b> vers l'extérieur (souvent le signe d'un compte compromis), utilisation de l'authentification SMTP, état des domaines. Le <b>journal d'audit</b>, activé par défaut, conserve les actions des utilisateurs et des administrateurs.</p>
+<div class="cb" data-sh="ps" data-code="#se connecter à Purview (conformité) en PowerShell&#10;{PS C:\&gt;}Connect-IPPSSession -UserPrincipalName admin01@entreprise.fr&#10;#rechercher dans le journal d’audit les connexions d’un compte sur 7 jours&#10;{PS C:\&gt;}Search-UnifiedAuditLog -StartDate (Get-Date).AddDays(-7) -EndDate (Get-Date) -UserIds jmartin@entreprise.fr -Operations UserLoggedIn | Select-Object CreationDate, Operations, ClientIP&#10;#boîtes qui transfèrent automatiquement leur courrier (Exchange Online)&#10;{PS C:\&gt;}Get-Mailbox -ResultSize Unlimited | Where-Object { $_.ForwardingSmtpAddress } | Select-Object DisplayName, ForwardingSmtpAddress"></div>
+</section>
+
+<section class="ch" id="authentification" data-toc="Mots de passe et MFA">
+<h2>Mots de passe et authentification multifacteur</h2>
+<h3>La politique de mots de passe</h3>
+<p>Les recommandations ont évolué : la longueur compte plus que la complexité imposée, et le renouvellement forcé fréquent est déconseillé car il pousse à des variantes prévisibles (<code>Printemps2026!</code> puis <code>Ete2026!</code>).</p>
+<table class="stack"><thead><tr><th>Recommandation</th><th>Détail</th></tr></thead><tbody>
+<tr><td data-l="Recommandation">Longueur</td><td data-l="Détail">au moins 12 caractères de plusieurs types (ANSSI), ou une <b>phrase de passe</b> plus longue ; davantage pour les comptes d'administration</td></tr>
+<tr><td data-l="Recommandation">Unicité</td><td data-l="Détail">un mot de passe différent par service, jamais le mot de passe professionnel sur un site personnel</td></tr>
+<tr><td data-l="Recommandation">Pas de lien personnel</td><td data-l="Détail">ni nom de l'entreprise, ni date de naissance, ni prénom des enfants</td></tr>
+<tr><td data-l="Recommandation">Mots de passe interdits</td><td data-l="Détail">Entra ID bloque les mots de passe faibles connus ; on peut ajouter une liste personnalisée (nom de l'entreprise, ville)</td></tr>
+<tr><td data-l="Recommandation">Renouvellement</td><td data-l="Détail">pas d'expiration périodique pour les comptes protégés par MFA, mais changement immédiat en cas de soupçon de compromission</td></tr>
+<tr><td data-l="Recommandation">Stockage</td><td data-l="Détail">gestionnaire de mots de passe (KeePassXC, coffre d'entreprise) ; jamais dans un fichier, un post-it ou un courriel</td></tr>
+<tr><td data-l="Recommandation">Mots de passe par défaut</td><td data-l="Détail">toujours changés à la mise en service d'un équipement</td></tr>
+</tbody></table>
+<p>Deux méthodes simples pour construire un mot de passe solide (voir le guide de l'ANSSI) :</p>
+<ul>
+<li>la <b>méthode phonétique</b> : « J'ai acheté huit CD pour cent euros cet après-midi » donne <code>ght8CD%E7am</code> ;</li>
+<li>la <b>méthode des premières lettres</b> : « un tiens vaut mieux que deux tu l'auras » donne <code>1tvmQ2tl'A</code>.</li>
+</ul>
+<p>La <b>réinitialisation en libre-service</b> (SSPR) permet à l'utilisateur de réinitialiser son mot de passe après vérification par l'application Authenticator, un SMS, un courriel secondaire ou un appel. Elle soulage le support. Avec la réécriture du mot de passe, elle fonctionne aussi pour les comptes synchronisés.</p>
+<div class="cb" data-sh="ps" data-code="#durée de validité des mots de passe du domaine (en jours ; 2147483647 = jamais)&#10;{PS C:\&gt;}Connect-MgGraph -Scopes &quot;Domain.ReadWrite.All&quot;, &quot;User.ReadWrite.All&quot;&#10;{PS C:\&gt;}Get-MgDomain -DomainId entreprise.fr | Select-Object Id, PasswordValidityPeriodInDays&#10;{PS C:\&gt;}Update-MgDomain -DomainId entreprise.fr -PasswordValidityPeriodInDays 2147483647&#10;#réinitialiser le mot de passe d’un utilisateur et forcer son changement&#10;{PS C:\&gt;}Update-MgUser -UserId jmartin@entreprise.fr -PasswordProfile @{ Password = &quot;Temporaire-2026!&quot;; ForceChangePasswordNextSignIn = $true }"></div>
+
+<h3>L'authentification multifacteur (MFA)</h3>
+<p>La <b>MFA</b> exige, en plus du mot de passe (ce que l'on sait), un second facteur : ce que l'on possède (téléphone, clé de sécurité) ou ce que l'on est (empreinte, visage). Un mot de passe volé ne suffit plus. C'est la mesure la plus efficace contre le piratage de comptes.</p>
+<table class="stack"><thead><tr><th>Méthode</th><th>Niveau</th></tr></thead><tbody>
+<tr><td data-l="Méthode">SMS, appel vocal</td><td data-l="Niveau">mieux que rien, mais vulnérables (détournement de numéro, hameçonnage en temps réel)</td></tr>
+<tr><td data-l="Méthode">Code à usage unique (TOTP) d'une application</td><td data-l="Niveau">bon</td></tr>
+<tr><td data-l="Méthode">Notification <b>Microsoft Authenticator</b> avec correspondance de nombre</td><td data-l="Niveau">bon, simple pour l'utilisateur, gratuit</td></tr>
+<tr><td data-l="Méthode"><b>Clé FIDO2</b>, passkey, Windows Hello Entreprise</td><td data-l="Niveau">excellent : résiste au hameçonnage, car liée au vrai site</td></tr>
+</tbody></table>
+<p>Trois façons d'imposer la MFA dans Entra ID :</p>
+<ul>
+<li>les <b>paramètres de sécurité par défaut</b> (security defaults) : gratuits, activés sur les nouveaux tenants. Ils imposent l'inscription de tous à la MFA, la MFA pour les administrateurs et bloquent les anciens protocoles d'authentification ;</li>
+<li>l'<b>accès conditionnel</b> (Entra ID P1, inclus dans Business Premium et E3) : des stratégies « si… alors… ». Exemples : MFA hors des locaux, blocage de certains pays, appareil conforme exigé pour accéder aux données ;</li>
+<li>la MFA par utilisateur, méthode ancienne à abandonner au profit des deux précédentes.</li>
+</ul>
+<div class="box danger"><b>Comptes d'administration</b>Microsoft impose désormais la MFA pour se connecter aux portails d'administration Azure et Microsoft 365. Gardez aussi un ou deux <b>comptes d'urgence</b> (break glass) exclus de l'accès conditionnel, protégés par des clés FIDO2 rangées en lieu sûr : ils évitent de se retrouver enfermé dehors après une stratégie mal configurée.</div>
+</section>
+
+<section class="ch" id="domaines" data-toc="Authentifier son domaine">
+<h2>Authentifier son domaine : SPF, DKIM, DMARC</h2>
+<p>Le protocole SMTP ne vérifie pas l'expéditeur : n'importe qui peut écrire « De : direction@entreprise.fr ». Trois mécanismes publiés dans le DNS permettent aux serveurs destinataires de démasquer l'usurpation.</p>
+<table class="stack"><thead><tr><th>Mécanisme</th><th>Ce qui est vérifié</th><th>Mise en place dans Microsoft 365</th></tr></thead><tbody>
+<tr><td data-l="Mécanisme"><b>SPF</b></td><td data-l="Vérifié">l'adresse IP du serveur émetteur fait-elle partie de la liste publiée par le domaine de l'enveloppe ?</td><td data-l="Mise en place">un seul TXT <code>v=spf1 include:spf.protection.outlook.com -all</code>, complété par les autres émetteurs légitimes (relais interne, outil d'emailing) ; 10 recherches DNS au maximum</td></tr>
+<tr><td data-l="Mécanisme"><b>DKIM</b></td><td data-l="Vérifié">la signature ajoutée dans l'en-tête correspond-elle à la clé publique du domaine, et le message est-il intact ?</td><td data-l="Mise en place">publier deux CNAME <code>selector1._domainkey</code> et <code>selector2._domainkey</code>, puis activer la signature dans Defender</td></tr>
+<tr><td data-l="Mécanisme"><b>DMARC</b></td><td data-l="Vérifié">SPF ou DKIM réussissent-ils pour un domaine <b>aligné</b> avec l'adresse visible « De » ? Que faire sinon ?</td><td data-l="Mise en place">TXT <code>_dmarc</code> : commencer en <code>p=none</code> avec rapports (<code>rua</code>), puis <code>quarantine</code>, puis <code>reject</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#activer DKIM pour le domaine (Exchange Online)&#10;{PS C:\&gt;}Get-DkimSigningConfig -Identity entreprise.fr | Format-List Selector1CNAME, Selector2CNAME, Enabled&#10;{PS C:\&gt;}New-DkimSigningConfig -DomainName entreprise.fr -Enabled $true&#10;{PS C:\&gt;}Set-DkimSigningConfig -Identity entreprise.fr -Enabled $true&#10;#vérifier les enregistrements publiés&#10;{PS C:\&gt;}Resolve-DnsName selector1._domainkey.entreprise.fr -Type CNAME&#10;{PS C:\&gt;}Resolve-DnsName _dmarc.entreprise.fr -Type TXT"></div>
+<p>Pour vérifier qu'un message reçu a passé ces contrôles, ouvrez ses en-têtes et lisez la ligne <code>Authentication-Results</code> : <code>spf=pass</code>, <code>dkim=pass</code>, <code>dmarc=pass</code>.</p>
+</section>
+
+<section class="ch" id="filtrage" data-toc="Le filtrage du courrier">
+<h2>Le filtrage du courrier</h2>
+<p>Tout tenant Exchange Online est protégé par <b>Exchange Online Protection</b> (EOP). <b>Defender pour Office 365</b> (Plan 1, inclus dans Business Premium ; Plan 2 dans E5) ajoute <b>Pièces jointes fiables</b> (ouverture des fichiers en bac à sable avant remise), <b>Liens fiables</b> (vérification des liens au moment du clic) et une protection renforcée contre l'usurpation.</p>
+<table class="stack"><thead><tr><th>Stratégie</th><th>Réglages principaux</th></tr></thead><tbody>
+<tr><td data-l="Stratégie"><b>Antimalware</b></td><td data-l="Réglages">activée par défaut ; filtre des types de pièces jointes courants (exe, js, iso…) ; notification de l'administrateur ; quarantaine</td></tr>
+<tr><td data-l="Stratégie"><b>Filtrage des connexions</b></td><td data-l="Réglages">adresses IP autorisées ou bloquées ; liste sûre</td></tr>
+<tr><td data-l="Stratégie"><b>Antispam</b> (courrier entrant)</td><td data-l="Réglages">seuils, action par niveau (dossier courrier indésirable, quarantaine), expéditeurs et domaines autorisés ou bloqués, filtrage par langue ou par pays</td></tr>
+<tr><td data-l="Stratégie"><b>Antispam sortant</b></td><td data-l="Réglages">limites d'envoi par heure et par jour, blocage des transferts automatiques externes, alerte si un compte envoie du spam (signe de compromission)</td></tr>
+<tr><td data-l="Stratégie"><b>Antihameçonnage</b></td><td data-l="Réglages">protection contre l'usurpation des dirigeants et des domaines, conseils de sécurité affichés aux utilisateurs</td></tr>
+</tbody></table>
+<p>Les <b>stratégies prédéfinies</b> Standard et Strict appliquent d'un coup les réglages recommandés par Microsoft : c'est le point de départ conseillé. Les messages retenus sont consultables dans la <b>quarantaine</b>, par les administrateurs et, selon la stratégie, par les utilisateurs.</p>
+<div class="cb" data-sh="ps" data-code="#stratégie antispam par défaut : domaines bloqués et autorisés&#10;{PS C:\&gt;}Get-HostedContentFilterPolicy Default | Format-List SpamAction, HighConfidenceSpamAction, BlockedSenderDomains, AllowedSenderDomains&#10;{PS C:\&gt;}Set-HostedContentFilterPolicy Default -BlockedSenderDomains @{Add=&quot;promo-spam.example&quot;}&#10;#messages en quarantaine pour un destinataire, puis libération d’un message légitime&#10;{PS C:\&gt;}Get-QuarantineMessage -RecipientAddress jmartin@entreprise.fr | Select-Object ReceivedTime, SenderAddress, Subject, Type, Identity&#10;{PS C:\&gt;}Release-QuarantineMessage -Identity &quot;a1b2c3d4-…\e5f6…&quot; -ReleaseToAll"></div>
+<div class="box astuce"><b>Solutions tierces</b>Des éditeurs spécialisés (Vade, Proofpoint, Mimecast, Fortinet…) proposent un filtrage complémentaire, souvent intégré à Microsoft 365 par API sans changer le MX. Leur intérêt se mesure face à Defender pour Office 365, au prix de quelques euros par utilisateur et par mois.</div>
+</section>
+
+<section class="ch" id="sauvegarde" data-toc="Sauvegarder Microsoft 365">
+<h2>Sauvegarder Microsoft 365</h2>
+<p>Microsoft garantit la <b>disponibilité</b> de ses services (données répliquées dans plusieurs datacenters), pas la possibilité de revenir en arrière sur vos erreurs. C'est le modèle de <b>responsabilité partagée</b> vu au premier cours : les données restent sous la responsabilité du client. Corbeilles et rétention couvrent quelques semaines ; au-delà, un message supprimé par erreur ou par un employé malveillant est perdu, tout comme des fichiers chiffrés par un rançongiciel puis synchronisés.</p>
+<table class="stack"><thead><tr><th>Protection native</th><th>Durée</th></tr></thead><tbody>
+<tr><td data-l="Protection">Éléments supprimés d'une boîte</td><td data-l="Durée">14 jours par défaut, 30 au maximum</td></tr>
+<tr><td data-l="Protection">Utilisateur supprimé (avec sa boîte et son OneDrive)</td><td data-l="Durée">30 jours</td></tr>
+<tr><td data-l="Protection">Corbeilles SharePoint et OneDrive</td><td data-l="Durée">93 jours</td></tr>
+<tr><td data-l="Protection">Restauration d'un OneDrive ou d'une bibliothèque à une date</td><td data-l="Durée">30 jours</td></tr>
+</tbody></table>
+<p>Une sauvegarde dédiée se connecte au tenant par API et protège Exchange Online, SharePoint, OneDrive, Teams et les groupes. Elle offre une rétention longue et des restaurations fines, d'un message à une boîte entière. Microsoft propose son propre service (<b>Microsoft 365 Backup</b>), et de nombreux éditeurs (Veeam, Acronis, Synology, Keepit…) le font aussi, en stockant les copies dans leur cloud ou dans les locaux de l'entreprise. Le coût dépend de l'éditeur, du volume et de la rétention. Testez régulièrement une restauration.</p>
+<div class="box retiens"><b>À retenir</b>Haute disponibilité ne veut pas dire sauvegarde. Toute donnée de l'entreprise, sur site ou dans le cloud, doit être sauvegardée selon la règle 3-2-1 (trois copies, deux supports, une copie hors site), vue dans le module consacré à la sauvegarde.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>phishing · spear phishing</code><p>hameçonnage · ciblé</p></div><div><code>Defender</code><p>antispam, antimalware, quarantaine, Secure Score</p></div><div><code>Purview</code><p>DLP, rétention, audit, eDiscovery</p></div><div><code>DLP</code><p>bloquer la fuite de données sensibles</p></div>
+<div><code>12 caractères</code><p>longueur et unicité avant tout</p></div><div><code>MFA</code><p>meilleure parade au vol de compte</p></div><div><code>accès conditionnel</code><p>« si… alors… », Entra ID P1</p></div><div><code>security defaults</code><p>protections de base gratuites</p></div>
+<div><code>SPF · DKIM · DMARC</code><p>IP autorisée · signature · politique</p></div><div><code>EOP · Defender O365</code><p>filtrage de base · bac à sable et liens</p></div><div><code>quarantaine</code><p>vérifier puis libérer</p></div><div><code>sauvegarde M365</code><p>indispensable, responsabilité du client</p></div>
+</div>
+<h3>Quiz : 11 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Le cours suivant présente le déploiement des applications Microsoft 365 et l'administration de SharePoint, OneDrive et Teams.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtualiser son poste avec VMware Workstation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m03-c02',module:'Utilisation de GNU/Linux',chapter:'Cours 2',short:'Machines virtuelles',quiz:[
+['Quel élément fait le lien entre les machines virtuelles et le matériel de l’hôte ?',['Le BIOS','L’hyperviseur','La carte réseau virtuelle','Le fichier .vmx'],1,'L’hyperviseur intercepte les demandes des VM et partage, priorise l’accès aux ressources de l’hôte.'],
+['VMware Workstation est un hyperviseur de type…',['1, installé directement sur le matériel','2, installé comme un logiciel sur Windows ou Linux','0','Ce n’est pas un hyperviseur'],1,'ESXi, Proxmox VE ou Hyper-V s’installent sur le matériel : type 1.'],
+['Une VM Debian configurée avec 2 Go de mémoire démarre. Que se passe-t-il côté hôte ?',['Rien tant qu’elle n’utilise pas la mémoire','Les 2 Go lui sont réservés dès le démarrage','La mémoire est prise sur le disque','L’hôte perd 2 Go définitivement'],1,'La mémoire est rendue à l’hôte à l’arrêt ; en pause, son contenu est écrit dans un fichier.'],
+['Le disque virtuel est par défaut…',['une partition de l’hôte','un fichier .vmdk dynamique, qui grandit jusqu’à sa taille maximale','un disque physique dédié','toujours de taille fixe'],1,'Une Debian sans bureau tout juste installée sur un disque de 20 Go n’occupe que 2 à 3 Go sur l’hôte.'],
+['Quel mode réseau place la VM sur le réseau physique, avec une adresse donnée par le DHCP de la box ou de l’entreprise ?',['NAT','Pont (bridged)','Privé hôte','Segment LAN'],1,'En pont (VMnet0), la VM est vue comme une machine de plus sur le réseau réel.'],
+['Quel réseau virtuel est utilisé par défaut pour le mode NAT ?',['VMnet0','VMnet1','VMnet8','VMnet19'],2,'VMnet0 : pont ; VMnet1 : privé hôte ; VMnet8 : NAT.'],
+['Un segment LAN permet…',['d’accéder à Internet par l’hôte','de relier des VM entre elles, sans l’hôte ni Internet','de partager un dossier','de prendre un snapshot'],1,'Idéal pour isoler un serveur derrière une VM pare-feu ou routeur.'],
+['Quel paquet installe les outils invités de VMware dans une Debian avec bureau ?',['vmware-tools-windows','open-vm-tools-desktop','linux-vmware','vmtools-gui'],1,'open-vm-tools (sans bureau) ou open-vm-tools-desktop : pilotes, copier-coller, ajustement de l’affichage.'],
+['Pourquoi un snapshot n’est-il pas une sauvegarde ?',['Il est chiffré','Il est stocké avec la VM : si le disque de l’hôte casse, tout est perdu','Il ne contient pas le disque','Il expire au bout de 24 h'],1,'Le snapshot sert au retour arrière ; pour sauvegarder, on copie ou exporte la VM ailleurs.'],
+['Quelle est la différence entre OVF et OVA ?',['OVA est réservé à Linux','OVF est un dossier de fichiers, OVA les réunit dans une seule archive','OVF est chiffré','Aucune'],1,'Les deux sont des formats standard, lisibles par d’autres hyperviseurs.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Utilisation de GNU/Linux · Cours 2 · module additionnel</div>
+<h1>Virtualiser son poste avec VMware Workstation</h1>
+<p class="lead">Pour apprendre Linux sans risque, on l'installe dans une machine virtuelle. Ce cours explique la virtualisation et le rôle de l'hyperviseur, puis comment dimensionner une VM Debian, choisir son mode réseau, créer la machine, installer les outils invités, et utiliser snapshots, clones, import et export.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h</span><span>Outil de la formation</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer hôte, invité et hyperviseur ;</li>
+<li>distinguer les hyperviseurs de type 1 et de type 2 ;</li>
+<li>dimensionner processeur, mémoire et disque d'une VM Linux ;</li>
+<li>choisir entre pont, NAT, privé hôte et segment LAN ;</li>
+<li>créer une VM, reconnaître ses fichiers et installer open-vm-tools ;</li>
+<li>utiliser snapshots et clones, importer et exporter une VM.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="virtu" data-toc="La virtualisation des systèmes">
+<h2>La virtualisation des systèmes</h2>
+
+<h3>Hôte, invité, hyperviseur</h3>
+<p>Normalement, un ordinateur est piloté par un seul système d'exploitation, seul maître du matériel. La <b>virtualisation</b> fait cohabiter plusieurs systèmes, isolés et indépendants, sur une même machine physique.</p>
+<table class="stack"><thead><tr><th>Terme</th><th>Définition</th></tr></thead><tbody>
+<tr><td data-l="Terme"><b>Hôte</b></td><td data-l="Définition">l'ordinateur physique qui possède les ressources matérielles</td></tr>
+<tr><td data-l="Terme"><b>Machine virtuelle (VM)</b></td><td data-l="Définition">un ordinateur virtuel, défini par un ensemble de fichiers rangés dans un dossier, qui utilise les ressources de l'hôte</td></tr>
+<tr><td data-l="Terme"><b>Système invité</b></td><td data-l="Définition">le système installé dans la VM (Debian, Windows…), qui croit disposer de son propre matériel</td></tr>
+<tr><td data-l="Terme"><b>Hyperviseur</b></td><td data-l="Définition">le logiciel qui fait le lien entre l'hôte et les VM : il intercepte les demandes des invités, puis gère, partage et priorise l'accès aux ressources</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 220" role="img" aria-label="Hôte, hyperviseur et machines virtuelles">
+<rect class="s-box" x="40" y="14" width="210" height="64" rx="8"/><text class="s-t" x="145" y="42" text-anchor="middle">VM 1</text><text class="s-m" x="145" y="62" text-anchor="middle">Debian 13 serveur</text>
+<rect class="s-box" x="275" y="14" width="210" height="64" rx="8"/><text class="s-t" x="380" y="42" text-anchor="middle">VM 2</text><text class="s-m" x="380" y="62" text-anchor="middle">Debian 13 avec bureau</text>
+<rect class="s-box" x="510" y="14" width="210" height="64" rx="8"/><text class="s-t" x="615" y="42" text-anchor="middle">VM 3</text><text class="s-m" x="615" y="62" text-anchor="middle">pare-feu</text>
+<rect class="s-box" x="40" y="94" width="680" height="44" rx="8"/><text class="s-t" x="380" y="121" text-anchor="middle">Hyperviseur : partage processeur, mémoire, disque, réseau</text>
+<rect class="s-box" x="40" y="154" width="680" height="54" rx="8"/><text class="s-t" x="380" y="177" text-anchor="middle">Hôte (machine physique)</text><text class="s-m" x="380" y="197" text-anchor="middle">processeur · mémoire · disques · carte réseau</text>
+</svg><figcaption><b>Figure 1.1</b> — Chaque VM croit disposer de son propre matériel ; l'hyperviseur intercepte et répartit.</figcaption></figure>
+
+<h3>Deux types d'hyperviseurs</h3>
+<div class="cmp">
+<div><h4>Type 2 (hébergé)</h4><p>Un <b>logiciel</b> installé sur Windows, Linux ou macOS : VMware Workstation, VirtualBox. Idéal pour les tests, les maquettes et la formation ; les performances dépendent du système hôte.</p></div>
+<div><h4>Type 1 (natif)</h4><p>Un <b>système</b> spécialisé installé directement sur le serveur : VMware ESXi, Proxmox VE, Microsoft Hyper-V. Plus performant et plus fiable : la solution de production.</p></div>
+</div>
+
+<h3>Atouts et limites de Workstation</h3>
+<div class="cmp">
+<div><h4>Les atouts</h4><p>Interface simple, prise en main rapide. Pause, snapshots et clones en quelques clics. Les outils invités améliorent l'affichage et permettent le copier-coller et les dossiers partagés. Une maquette complète d'infrastructure tient sur un seul PC. Gratuit pour tous les usages depuis fin 2024.</p></div>
+<div><h4>Les limites</h4><p>Logiciel propriétaire, au code fermé. Conçu pour les tests, pas pour la production. Les notions de virtualisation (stockage, réseaux virtuels) demandent un temps d'adaptation. Alternative libre pour le poste : VirtualBox.</p></div>
+</div>
+<div class="cb" data-sh="bash" data-code="#depuis l'invité : suis-je dans une VM, et laquelle ?&#10;systemd-detect-virt&#10;&gt;vmware&#10;lspci | grep -i vmware&#10;&gt;00:0f.0 VGA compatible controller: VMware SVGA II Adapter"></div>
+</section>
+
+<section class="ch" id="ressources" data-toc="Les ressources d'une VM">
+<h2>Les ressources d'une VM</h2>
+<p>Comme une machine réelle, une VM a besoin de quatre éléments indispensables : <b>processeur</b>, <b>mémoire vive</b>, <b>disque</b> et <b>carte réseau</b>, plus un micrologiciel (BIOS ou UEFI), une carte graphique et souvent un lecteur de DVD virtuel. C'est le technicien qui les attribue, selon les ressources de l'hôte.</p>
+
+<h3>Recommandations</h3>
+<table class="stack"><thead><tr><th>Ressource</th><th>Debian sans bureau</th><th>Debian avec bureau</th><th>À savoir</th></tr></thead><tbody>
+<tr><td data-l="Ressource"><b>Processeur</b></td><td data-l="Sans bureau">1 cœur</td><td data-l="Avec bureau">2 cœurs</td><td data-l="À savoir">trop de cœurs fait attendre la VM derrière l'hôte et les autres VM ; modifiable VM éteinte</td></tr>
+<tr><td data-l="Ressource"><b>Mémoire</b></td><td data-l="Sans bureau">1 à 2 Go</td><td data-l="Avec bureau">2 à 4 Go</td><td data-l="À savoir">réservée dès le démarrage, rendue à l'arrêt</td></tr>
+<tr><td data-l="Ressource"><b>Disque</b></td><td data-l="Sans bureau">20 Go</td><td data-l="Avec bureau">20 à 40 Go</td><td data-l="À savoir">fichier .vmdk dynamique</td></tr>
+</tbody></table>
+<p>Le bouton <b>Help</b> de l'assistant rappelle les recommandations de VMware pour chaque système invité.</p>
+
+<h3>La mémoire vive</h3>
+<ul>
+<li>Une VM configurée avec 2 Go prend immédiatement 2 Go à l'hôte, tant qu'elle tourne.</li>
+<li>Gardez de la marge : le total des VM allumées ne doit pas dépasser la mémoire de l'hôte moins quelques gigaoctets.</li>
+<li>Une VM mise <b>en pause</b> (<i>suspend</i>) écrit sa mémoire dans un fichier de son dossier, puis la libère.</li>
+</ul>
+
+<h3>Le disque</h3>
+<p>Le disque est un <b>fichier</b> <code>.vmdk</code> : on peut le copier, le déplacer, le sauvegarder. Par défaut il est <b>dynamique</b> : il grandit au fil de l'utilisation, sans dépasser la taille maximale choisie. On peut donc promettre aux VM plus d'espace que l'hôte n'en possède (<b>surallocation</b>), tant qu'il n'est pas réellement utilisé.</p>
+<div class="box danger"><b>Attention à l'espace de l'hôte</b>Si le disque de l'hôte se remplit, les VM qui écrivent sont bloquées et peuvent corrompre leurs fichiers. Surveillez l'espace libre, surtout avec la surallocation et les snapshots.</div>
+<div class="box astuce"><b>Bonnes pratiques</b>Rangez chaque VM dans son propre dossier, sur un disque rapide (SSD), si possible distinct du système de l'hôte, avec un nom clair (<code>DEB13-SRV01</code>).</div>
+</section>
+
+<section class="ch" id="reseau" data-toc="Les réseaux virtuels">
+<h2>Les réseaux virtuels</h2>
+<p>Une VM communique grâce à une <b>carte réseau virtuelle</b> branchée sur un <b>commutateur virtuel</b>. Workstation en propose plusieurs (VMnet0 à VMnet19 sous Windows), gérés dans le <b>Virtual Network Editor</b> (menu Edit).</p>
+<table class="stack"><thead><tr><th>Mode</th><th>La VM joint…</th><th>Adressage</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Mode"><b>Pont</b> (bridged, VMnet0)</td><td data-l="Joint">le réseau physique, comme une machine de plus</td><td data-l="Adressage">DHCP du réseau réel (box, serveur de l'entreprise)</td><td data-l="Usage">VM joignable depuis les autres machines physiques</td></tr>
+<tr><td data-l="Mode"><b>NAT</b> (VMnet8)</td><td data-l="Joint">l'hôte, les VM du même réseau, et Internet en empruntant l'adresse de l'hôte</td><td data-l="Adressage">DHCP intégré à Workstation</td><td data-l="Usage">sortir sur Internet sans être exposé : le choix par défaut</td></tr>
+<tr><td data-l="Mode"><b>Privé hôte</b> (host-only, VMnet1 et VMnet personnalisés)</td><td data-l="Joint">l'hôte et les VM du même VMnet, rien d'autre</td><td data-l="Adressage">DHCP intégré, désactivable</td><td data-l="Usage">laboratoire isolé, accessible depuis l'hôte</td></tr>
+<tr><td data-l="Mode"><b>Segment LAN</b></td><td data-l="Joint">uniquement les VM du même segment ; ni l'hôte ni Internet</td><td data-l="Adressage">manuel, ou par un serveur DHCP de la maquette</td><td data-l="Usage">maquette d'entreprise avec des réseaux nommés, reliés par une VM routeur ou pare-feu</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Un serveur Debian isolé dans un segment LAN derrière une VM pare-feu">
+<defs><marker id="ar40" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="70" width="150" height="60" rx="10"/><text class="s-t" x="95" y="97" text-anchor="middle">Internet</text><text class="s-m" x="95" y="117" text-anchor="middle">par l'hôte</text>
+<rect class="s-box" x="290" y="60" width="180" height="80" rx="10"/><text class="s-t" x="380" y="92" text-anchor="middle">VM pare-feu</text><text class="s-m" x="380" y="112" text-anchor="middle">carte 1 : NAT</text><text class="s-m" x="380" y="128" text-anchor="middle">carte 2 : segment « serveurs »</text>
+<rect class="s-box" x="590" y="70" width="150" height="60" rx="10"/><text class="s-t" x="665" y="97" text-anchor="middle">VM Debian</text><text class="s-m" x="665" y="117" text-anchor="middle">segment « serveurs »</text>
+<line class="s-ln" x1="286" y1="100" x2="174" y2="100" marker-end="url(#ar40)"/>
+<line class="s-ln s-ac" x1="586" y1="100" x2="474" y2="100" marker-end="url(#ar40)"/>
+<text class="s-m" x="530" y="165" text-anchor="middle">le serveur ne voit que le pare-feu</text>
+</svg><figcaption><b>Figure 3.1</b> — Un segment LAN isole complètement le serveur : seul le pare-feu le joint.</figcaption></figure>
+<p>Quel que soit le mode, deux machines qui doivent communiquer directement doivent être dans le <b>même réseau IP</b>. Pour que l'hôte participe aux réseaux privé hôte et NAT, Workstation crée des cartes virtuelles sur l'hôte (« VMware Network Adapter VMnet1 » et « VMnet8 »), visibles dans les connexions réseau de Windows (<code>ncpa.cpl</code>) ou avec <code>ip a</code> sur un hôte Linux.</p>
+<div class="cb" data-sh="bash" data-code="#dans la VM : quelle adresse a-t-elle reçue ?&#10;ip -br a&#10;&gt;lo      UNKNOWN  127.0.0.1/8&#10;&gt;ens33   UP       192.168.80.130/24&#10;#la passerelle (en NAT, l'adresse .2 du VMnet8)&#10;ip route&#10;&gt;default via 192.168.80.2 dev ens33"></div>
+</section>
+
+<section class="ch" id="creer" data-toc="Créer une VM Debian">
+<h2>Créer une VM Debian</h2>
+
+<h3>L'assistant de création</h3>
+<ol class="steps">
+<li><b>File › New Virtual Machine</b> (<kbd>Ctrl</kbd> + <kbd>N</kbd>), configuration <b>Typical</b>.</li>
+<li>Choisir <b>« I will install the operating system later »</b> : Workstation ne prend alors aucune décision automatique (installation express, comptes) que vous n'auriez pas voulue.</li>
+<li><b>Type de système</b> : Linux › Debian 12.x 64 bits (ou la version la plus récente proposée). Workstation adapte le matériel virtuel et ses recommandations.</li>
+<li><b>Nom et dossier</b> : un nom de référence et un dossier dédié, par exemple <code>D:\VM\DEB13-SRV01</code>.</li>
+<li><b>Disque</b> : taille maximale (20 Go pour une Debian sans bureau) et « Store virtual disk as a single file ».</li>
+<li><b>Customize Hardware</b> : mémoire, processeurs, carte réseau et son mode, lecteur CD pointant vers l'ISO d'installation (<code>debian-13.x.x-amd64-netinst.iso</code>).</li>
+<li><b>Power On</b> : la VM démarre sur l'ISO et l'installation commence. Sans système ni ISO, elle s'arrête faute de quoi démarrer : c'est normal.</li>
+</ol>
+
+<h3>Les fichiers d'une VM</h3>
+<table class="stack"><thead><tr><th>Fichier</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Fichier"><code>.vmx</code></td><td data-l="Contenu">la configuration, en texte lisible (mémoire, cartes et leur VMnet, disques, adresse MAC)</td></tr>
+<tr><td data-l="Fichier"><code>.vmdk</code></td><td data-l="Contenu">le disque virtuel ; <code>-000001.vmdk</code> est un disque différentiel créé par un snapshot</td></tr>
+<tr><td data-l="Fichier"><code>.nvram</code></td><td data-l="Contenu">les réglages du BIOS ou de l'UEFI virtuel</td></tr>
+<tr><td data-l="Fichier"><code>.vmsd</code>, <code>.vmsn</code></td><td data-l="Contenu">la liste et l'état des snapshots</td></tr>
+<tr><td data-l="Fichier"><code>.vmem</code>, <code>.vmss</code></td><td data-l="Contenu">la mémoire et l'état d'une VM en pause</td></tr>
+<tr><td data-l="Fichier"><code>vmware.log</code></td><td data-l="Contenu">le journal de la VM, utile quand elle refuse de démarrer</td></tr>
+</tbody></table>
+
+<h3>Travailler dans la VM</h3>
+<table class="stack"><thead><tr><th>Raccourci ou action</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Action"><kbd>Ctrl</kbd> + <kbd>Alt</kbd></td><td data-l="Effet">rend le clavier et la souris à l'hôte</td></tr>
+<tr><td data-l="Action"><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Inser</kbd></td><td data-l="Effet">envoie Ctrl+Alt+Suppr à la VM</td></tr>
+<tr><td data-l="Action"><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F2</kbd> … <kbd>F6</kbd></td><td data-l="Effet">dans une Debian, bascule vers une autre console texte (à envoyer depuis le menu VM › Send Ctrl+Alt+…)</td></tr>
+<tr><td data-l="Action">Power › Shut Down Guest</td><td data-l="Effet">arrêt propre par le système invité (équivaut à <code>poweroff</code>)</td></tr>
+<tr><td data-l="Action">Power › Power Off</td><td data-l="Effet">équivaut à couper le courant : à éviter</td></tr>
+</tbody></table>
+
+<h3>Les outils invités</h3>
+<p>Sous Linux, on n'utilise pas l'ISO « VMware Tools » mais le paquet libre <b>open-vm-tools</b>, fourni par la distribution : pilotes adaptés, arrêt propre depuis Workstation, synchronisation de l'heure, et sur un bureau, ajustement de l'affichage à la fenêtre et copier-coller avec l'hôte.</p>
+<div class="cb" data-sh="bash" data-code="#Debian sans bureau&#10;sudo apt install open-vm-tools&#10;#Debian avec bureau (copier-coller, glisser-déposer)&#10;sudo apt install open-vm-tools-desktop&#10;#vérifier le service&#10;systemctl status open-vm-tools&#10;#accéder aux dossiers partagés de l'hôte&#10;vmware-hgfsclient&#10;sudo vmhgfs-fuse .host:/ /mnt/hgfs -o allow_other"></div>
+</section>
+
+<section class="ch" id="snapshots" data-toc="Snapshots et clones">
+<h2>Snapshots et clones</h2>
+
+<h3>Le snapshot</h3>
+<p>Un <b>snapshot</b> (instantané) enregistre l'état de la VM à un instant donné : ses disques, et sa mémoire si elle est allumée. Avant une action risquée (mise à jour, modification de configuration, exercice délicat), on prend un snapshot ; en cas d'échec, on y revient : c'est le <b>retour arrière</b> (<i>rollback</i>).</p>
+<p>Clic droit sur la VM › Snapshot › <b>Take Snapshot</b> pour en prendre un, <b>Revert</b> pour revenir au dernier, <b>Snapshot Manager</b> pour voir l'arbre et choisir.</p>
+<div class="box danger"><b>Un snapshot n'est pas une sauvegarde</b>Il dépend du disque d'origine et est stocké à côté de la VM : si le dossier ou le disque de l'hôte est perdu, tout disparaît. Une longue chaîne de snapshots ralentit la VM et consomme de l'espace : supprimez-les une fois l'opération validée.</div>
+
+<h3>Le clone</h3>
+<div class="cmp">
+<div><h4>Clone lié</h4><p>Partage le disque de la VM modèle et n'enregistre que ses différences. Rapide et léger, mais dépendant du modèle.</p></div>
+<div><h4>Clone complet</h4><p>Copie indépendante de la VM modèle. Plus long à créer et plus volumineux, mais autonome.</p></div>
+</div>
+<p>Avec une VM modèle, on obtient en quelques minutes les bases d'une maquette : plusieurs serveurs Debian, un client, un pare-feu.</p>
+<div class="box retiens"><b>Cloner un Linux proprement</b>Deux clones d'une même Debian partagent le même nom d'hôte, le même identifiant de machine (<code>/etc/machine-id</code>) et les mêmes clés SSH du serveur. Sur chaque clone, on change le nom, on régénère l'identifiant et les clés.</div>
+<div class="cb" data-sh="bash" data-code="#sur le clone, en root&#10;hostnamectl set-hostname DEB13-SRV02&#10;#régénérer l'identifiant de machine&#10;rm /etc/machine-id &amp;&amp; systemd-machine-id-setup&#10;#régénérer les clés SSH du serveur&#10;rm /etc/ssh/ssh_host_* &amp;&amp; dpkg-reconfigure openssh-server"></div>
+</section>
+
+<section class="ch" id="export" data-toc="Importer et exporter">
+<h2>Importer et exporter</h2>
+
+<h3>Copier le dossier</h3>
+<p>Puisqu'une VM est un dossier, on peut la sauvegarder ou la déplacer par simple copie, VM éteinte. Pour l'ouvrir ailleurs : File › Open, ou double clic sur le <code>.vmx</code>.</p>
+<p>Au premier démarrage d'une VM copiée, Workstation demande si elle a été <b>déplacée</b> (<i>I moved it</i>) ou <b>copiée</b> (<i>I copied it</i>). « Copiée » génère un nouvel identifiant et une nouvelle <b>adresse MAC</b>, ce qui évite deux cartes identiques sur le même réseau.</p>
+
+<h3>Les formats OVF et OVA</h3>
+<div class="cmp">
+<div><h4>OVF</h4><p><i>Open Virtualization Format</i> : un descripteur <code>.ovf</code> (XML), les disques et un fichier de sommes de contrôle <code>.mf</code>, dans un dossier.</p></div>
+<div><h4>OVA</h4><p><i>Open Virtual Appliance</i> : les mêmes éléments dans une seule archive <code>.ova</code>. Beaucoup d'appliances (pare-feux, supervision) sont distribuées ainsi.</p></div>
+</div>
+<table class="stack"><thead><tr><th>Opération</th><th>Procédure</th></tr></thead><tbody>
+<tr><td data-l="Opération">Importer</td><td data-l="Procédure">File › Open, choisir le <code>.ova</code> ou le <code>.ovf</code>, donner un nom et un dossier ; Workstation crée la VM avec la configuration d'origine</td></tr>
+<tr><td data-l="Opération">Exporter</td><td data-l="Procédure">VM éteinte, File › <b>Export to OVF</b> ; choisir l'extension <code>.ovf</code> (par défaut) ou <code>.ova</code></td></tr>
+</tbody></table>
+<div class="cb" data-sh="cmd" data-code="#export en ligne de commande avec l'outil fourni par VMware&#10;{C:\&gt;}ovftool &quot;D:\VM\DEB13-SRV01\DEB13-SRV01.vmx&quot; &quot;E:\Export\DEB13-SRV01.ova&quot;"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>hôte · invité</code><p>physique, virtuel</p></div><div><code>hyperviseur</code><p>type 1 ou type 2</p></div><div><code>RAM</code><p>réservée au démarrage</p></div><div><code>.vmdk dynamique</code><p>disque qui grandit</p></div>
+<div><code>VMnet0 · pont</code><p>sur le réseau réel</p></div><div><code>VMnet8 · NAT</code><p>Internet par l'hôte</p></div><div><code>VMnet1 · segment LAN</code><p>réseaux isolés</p></div><div><code>open-vm-tools</code><p>outils invités Linux</p></div>
+<div><code>snapshot</code><p>retour arrière, pas sauvegarde</p></div><div><code>clone lié · complet</code><p>maquettes rapides</p></div><div><code>machine-id · clés SSH</code><p>à régénérer sur un clone</p></div><div><code>OVF · OVA</code><p>formats d'échange</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de VM, chemins et adresses de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

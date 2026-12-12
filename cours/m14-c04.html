@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Services complémentaires</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m14-c04',module:'Messagerie Cloud',chapter:'Cours 4',short:'Microsoft 365 Apps, canaux de mise à jour, Office Deployment Tool, déploiement par GPO ou Intune, OneDrive, partage et synchronisation, SharePoint Online, Teams et gouvernance',quiz:[
+['Quel outil télécharge et installe les applications Microsoft 365 à partir d’un fichier XML ?',['msiexec','Office Deployment Tool (setup.exe)','winget','DISM'],1,'Le XML se prépare sur config.office.com.'],
+['Quelle commande télécharge les sources d’installation sur un partage local ?',['setup.exe /configure config.xml','setup.exe /download config.xml','setup.exe /install','setup.exe /packager'],1,'/configure installe ensuite à partir de ces sources.'],
+['Quel canal de mise à jour livre les nouveautés deux fois par an, en janvier et juillet ?',['Canal actuel','Canal entreprise mensuel','Canal entreprise semi-annuel','Canal bêta'],2,'Sa préversion sort en mars et septembre pour des utilisateurs pilotes.'],
+['Quelle est la différence principale entre OneDrive et SharePoint ?',['Aucune','OneDrive est l’espace personnel de l’utilisateur, SharePoint les espaces partagés d’équipe ou de service','SharePoint est réservé aux mobiles','OneDrive n’existe pas en entreprise'],1,'Les deux reposent sur la même technologie.'],
+['Quel niveau de partage externe est le plus permissif ?',['Personnes de l’organisation uniquement','Invités existants','Tout le monde (liens anonymes)','Nouveaux invités et invités existants'],2,'À limiter, ou à assortir d’une date d’expiration.'],
+['Que fait la sauvegarde des dossiers connus de OneDrive ?',['Elle sauvegarde le registre','Elle redirige Bureau, Documents et Images vers OneDrive','Elle chiffre le disque','Elle supprime les doublons'],1,'Les fichiers de l’utilisateur suivent son compte d’un poste à l’autre.'],
+['Quel est l’espace SharePoint de base d’une organisation ?',['100 Go','1 To plus 10 Go par licence','Illimité','50 Go par utilisateur'],1,'Un site peut atteindre 25 To.'],
+['Sur quoi repose une équipe Teams ?',['Un serveur local','Un groupe Microsoft 365, avec son site SharePoint et sa boîte Exchange','Une GPO','Une base SQL'],1,'Les fichiers des canaux sont dans le site SharePoint.'],
+['Comment éviter la multiplication anarchique des équipes ?',['Supprimer Teams','Réserver la création des groupes Microsoft 365 à un groupe d’utilisateurs autorisés','Désactiver SharePoint','Retirer toutes les licences'],1,'Avec une politique de nommage et d’expiration.'],
+['Qu’est-ce que la coédition (co-authoring) ?',['La signature électronique','La modification simultanée d’un même document en ligne par plusieurs personnes','L’impression partagée','Le contrôle de version Git'],1,'Elle fonctionne avec des fichiers stockés dans OneDrive ou SharePoint.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Messagerie Cloud · Cours 4</div>
+<h1>Services complémentaires</h1>
+<p class="lead">Microsoft 365 ne se limite pas à la messagerie. Ce cours montre comment déployer les applications de bureau sur un parc de postes et comment administrer OneDrive (stockage personnel), SharePoint (espaces partagés) et Teams (collaboration). Pour chaque service, il décrit les réglages qui gardent le contrôle des données de l'entreprise.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 50 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>choisir un canal de mise à jour et déployer les applications Microsoft 365 ;</li>
+<li>régler le partage et la synchronisation de OneDrive ;</li>
+<li>créer et sécuriser des sites SharePoint ;</li>
+<li>encadrer la création et l'usage des équipes Teams.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="apps" data-toc="Les applications Microsoft 365">
+<h2>Les applications Microsoft 365</h2>
+<p>Selon la licence, l'utilisateur dispose :</p>
+<ul>
+<li>des <b>applications web</b> (Word, Excel, PowerPoint, OneNote, Outlook dans le navigateur), incluses dans toutes les offres ;</li>
+<li>des <b>applications mobiles</b> pour Android et iOS ;</li>
+<li>de <b>Microsoft 365 Apps</b> (anciennement Office 365 ProPlus) : les applications complètes à installer sur 5 PC ou Mac, 5 tablettes et 5 smartphones par utilisateur. Elles sont incluses dans Business Standard, Business Premium, E3 et E5.</li>
+</ul>
+<p>Par rapport aux anciennes versions vendues sous licence perpétuelle (Office 2016, 2019, 2021, 2024), les applications Microsoft 365 apportent :</p>
+<ul>
+<li>la <b>coédition</b> en temps réel ;</li>
+<li>l'intégration de OneDrive et Teams ;</li>
+<li>l'enregistrement automatique ;</li>
+<li>la boîte de réception prioritaire d'Outlook ;</li>
+<li>des fonctions ajoutées en continu.</li>
+</ul>
+
+<h3>Les canaux de mise à jour</h3>
+<p>Les applications se mettent à jour seules depuis Internet (réseau de distribution de Microsoft). Le <b>canal</b> détermine le rythme des nouvelles fonctionnalités ; les correctifs de sécurité arrivent chaque mois quel que soit le canal.</p>
+<table class="stack"><thead><tr><th>Canal</th><th>Nouvelles fonctionnalités</th><th>Pour qui</th></tr></thead><tbody>
+<tr><td data-l="Canal">Canal actuel (Current)</td><td data-l="Fonctionnalités">dès qu'elles sont prêtes, plusieurs fois par mois</td><td data-l="Pour qui">PME, utilisateurs qui veulent les nouveautés</td></tr>
+<tr><td data-l="Canal">Canal entreprise mensuel</td><td data-l="Fonctionnalités">une fois par mois, le deuxième mardi</td><td data-l="Pour qui">bon compromis pour la plupart des entreprises</td></tr>
+<tr><td data-l="Canal">Canal entreprise semi-annuel</td><td data-l="Fonctionnalités">deux fois par an, en janvier et juillet</td><td data-l="Pour qui">postes sensibles, applications métier à valider (macros, compléments)</td></tr>
+<tr><td data-l="Canal">Canal entreprise semi-annuel (préversion)</td><td data-l="Fonctionnalités">en mars et septembre, quatre mois avant le précédent</td><td data-l="Pour qui">groupe pilote qui teste avant le reste du parc</td></tr>
+</tbody></table>
+
+<h3>Installation par l'utilisateur ou déploiement centralisé</h3>
+<p>Par défaut, chaque utilisateur peut installer lui-même les applications depuis son portail <code>office.com</code>. C'est simple mais suppose qu'il soit administrateur local et consomme la bande passante Internet poste par poste. Dans le centre d'administration (Paramètres › Paramètres de l'organisation › Téléchargements logiciels utilisateur), on peut désactiver ce téléchargement et choisir les applications et le canal.</p>
+<p>En entreprise, on déploie avec l'<b>Office Deployment Tool</b> (ODT) :</p>
+<ol class="steps">
+<li>Créer un partage réseau (<code>\\srv-fic01\Office365</code>, pas à la racine d'un disque système) et y extraire l'ODT : on obtient <code>setup.exe</code> et des exemples de XML.</li>
+<li>Générer le fichier de configuration sur <b>config.office.com</b> : architecture 64 bits, applications (avec ou sans Access, Publisher, Visio, Project), canal, langues, source des fichiers, suppression des anciennes versions, activation, acceptation du contrat.</li>
+<li>Télécharger les sources une fois sur le partage (<code>/download</code>).</li>
+<li>Installer sur les postes (<code>/configure</code>) par un script de démarrage dans une GPO, par Intune (application « Microsoft 365 Apps » intégrée) ou par Configuration Manager.</li>
+</ol>
+<figure class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Déploiement des applications Microsoft 365 avec des sources locales">
+<defs><marker id="ar130" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="15" y="60" width="170" height="64" rx="10"/><text class="s-t" x="100" y="86">CDN Microsoft</text><text class="s-m" x="100" y="106">Internet</text>
+<rect class="s-box" x="285" y="50" width="190" height="84" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="76">\\srv-fic01\Office365</text><text class="s-mono" x="380" y="98">setup.exe</text><text class="s-mono" x="380" y="116">config.xml + sources</text>
+<rect class="s-box" x="575" y="15" width="170" height="44" rx="8"/><text class="s-mono" x="660" y="42">pc-compta01</text>
+<rect class="s-box" x="575" y="72" width="170" height="44" rx="8"/><text class="s-mono" x="660" y="99">pc-compta02</text>
+<rect class="s-box" x="575" y="129" width="170" height="44" rx="8"/><text class="s-mono" x="660" y="156">pc-rh01</text>
+<text class="s-m" x="235" y="80">/download</text><text class="s-m" x="525" y="58">/configure</text><text class="s-m" x="380" y="170">une seule fois par version</text></g>
+<path class="s-ln" d="M185 92L283 92" marker-end="url(#ar130)"/>
+<path class="s-ln" d="M475 80L573 38" marker-end="url(#ar130)"/><path class="s-ln" d="M475 92L573 94" marker-end="url(#ar130)"/><path class="s-ln" d="M475 104L573 150" marker-end="url(#ar130)"/>
+</svg><figcaption><b>Figure 1.1</b> — Les sources sont téléchargées une fois sur le réseau local ; les postes installent depuis le partage au lieu de solliciter tous Internet.</figcaption></figure>
+<div class="cb" data-sh="cmd" data-code="#fichier config.xml (extrait), généré sur config.office.com&#10;&gt;&lt;Configuration&gt;&#10;&gt;  &lt;Add OfficeClientEdition=&quot;64&quot; Channel=&quot;MonthlyEnterprise&quot; SourcePath=&quot;\\srv-fic01\Office365&quot;&gt;&#10;&gt;    &lt;Product ID=&quot;O365ProPlusRetail&quot;&gt;&#10;&gt;      &lt;Language ID=&quot;fr-fr&quot; /&gt;&#10;&gt;      &lt;ExcludeApp ID=&quot;Groove&quot; /&gt;&#10;&gt;    &lt;/Product&gt;&#10;&gt;  &lt;/Add&gt;&#10;&gt;  &lt;RemoveMSI /&gt;&#10;&gt;  &lt;Display Level=&quot;None&quot; AcceptEULA=&quot;TRUE&quot; /&gt;&#10;&gt;  &lt;Updates Enabled=&quot;TRUE&quot; /&gt;&#10;&gt;&lt;/Configuration&gt;&#10;#télécharger les sources, puis installer sur un poste&#10;{C:\&gt;}\\srv-fic01\Office365\setup.exe /download \\srv-fic01\Office365\config.xml&#10;{C:\&gt;}\\srv-fic01\Office365\setup.exe /configure \\srv-fic01\Office365\config.xml"></div>
+<p>Avec une GPO, placez le script dans <i>Configuration ordinateur › Stratégies › Paramètres Windows › Scripts › Démarrage</i>, sur une OU de test d'abord. Le script de démarrage s'exécute sous le compte système, sans que l'utilisateur soit administrateur. Lancez <code>gpupdate /force</code> puis redémarrez le poste pilote. Ajoutez une condition qui évite de relancer l'installation si les applications sont déjà présentes.</p>
+<div class="box note"><b>Postes partagés</b>Sur un serveur Bureau à distance ou un poste utilisé par plusieurs personnes, activez l'<b>activation des ordinateurs partagés</b> (<code>&lt;Property Name="SharedComputerLicensing" Value="1" /&gt;</code>) : chaque utilisateur active les applications avec sa propre licence sans consommer l'une de ses cinq installations.</div>
+</section>
+
+<section class="ch" id="onedrive" data-toc="Administrer OneDrive">
+<h2>Administrer OneDrive</h2>
+<div class="cmp"><div><b>OneDrive</b><p>Espace de fichiers <b>personnel</b> de chaque utilisateur, 1 To par défaut (extensible selon la licence). Ses fichiers lui appartiennent ; il peut en partager certains ponctuellement. À son départ, son responsable peut récupérer l'accès pendant une durée définie.</p></div><div><b>SharePoint</b><p>Espaces <b>partagés</b> d'une équipe, d'un service ou d'un projet. Les fichiers appartiennent au site, pas à une personne : ils restent quand un membre part. C'est l'équivalent des partages réseau des services.</p></div></div>
+<p>Les réglages de OneDrive se trouvent dans le centre d'administration SharePoint, car OneDrive repose sur la même technologie.</p>
+
+<h3>Le partage</h3>
+<table class="stack"><thead><tr><th>Niveau de partage externe</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Niveau">Tout le monde</td><td data-l="Effet">liens anonymes : quiconque possède le lien accède au fichier, sans se connecter</td></tr>
+<tr><td data-l="Niveau">Invités nouveaux et existants</td><td data-l="Effet">l'invité doit se connecter avec un compte Microsoft ou un code reçu par courriel</td></tr>
+<tr><td data-l="Niveau">Invités existants</td><td data-l="Effet">seulement les invités déjà présents dans l'annuaire</td></tr>
+<tr><td data-l="Niveau">Personnes de l'organisation uniquement</td><td data-l="Effet">aucun partage externe</td></tr>
+</tbody></table>
+<p>OneDrive ne peut pas être plus ouvert que SharePoint. Réglez aussi :</p>
+<ul>
+<li>le type de lien proposé par défaut (personnes précises plutôt que toute l'organisation) et ses droits (lecture plutôt que modification) ;</li>
+<li>l'expiration des liens anonymes ;</li>
+<li>la liste des domaines autorisés ou bloqués pour le partage ;</li>
+<li>la vérification régulière de l'identité des invités.</li>
+</ul>
+
+<h3>La synchronisation</h3>
+<p>Le client de synchronisation, intégré à Windows, rend les fichiers accessibles dans l'Explorateur.</p>
+<ul>
+<li><b>Fichiers à la demande</b> : les fichiers apparaissent sans occuper de place et ne sont téléchargés qu'à l'ouverture.</li>
+<li><b>Sauvegarde des dossiers connus</b> (Known Folder Move) : redirige Bureau, Documents et Images vers OneDrive. Les fichiers sont protégés et suivent l'utilisateur sur tout poste. Elle peut être imposée par GPO ou Intune.</li>
+<li>La <b>première synchronisation</b> consomme beaucoup de bande passante ; ensuite seuls les blocs modifiés transitent. Limitez le débit par stratégie si le lien est faible, et étalez les déploiements.</li>
+<li>On peut réserver la synchronisation aux postes joints au domaine, à des plages d'adresses IP, ou bloquer certains types de fichiers.</li>
+</ul>
+</section>
+
+<section class="ch" id="sharepoint" data-toc="Administrer SharePoint">
+<h2>Administrer SharePoint Online</h2>
+<p>SharePoint Online est devenu un standard : disponible partout, multiplateforme, avec coédition et historique des versions. Il limite les serveurs de fichiers à maintenir. Il sert à créer :</p>
+<ul>
+<li>des <b>bibliothèques de documents</b> partagées ;</li>
+<li>des <b>sites de communication</b> (intranet) ;</li>
+<li>des <b>listes</b> (inventaire, demandes, suivi) ;</li>
+<li>le stockage des fichiers de <b>Teams</b>, qui repose sur lui.</li>
+</ul>
+<table class="stack"><thead><tr><th>Limite</th><th>Business Basic, Standard, Premium</th><th>E3, E5</th></tr></thead><tbody>
+<tr><td data-l="Limite">Stockage de l'organisation</td><td data-l="Business">1 To + 10 Go par licence</td><td data-l="E">1 To + 10 Go par licence</td></tr>
+<tr><td data-l="Limite">Stockage par site</td><td data-l="Business">25 To</td><td data-l="E">25 To</td></tr>
+<tr><td data-l="Limite">Utilisateurs</td><td data-l="Business">jusqu'à 300</td><td data-l="E">illimité</td></tr>
+</tbody></table>
+<p>On organise les données par <b>sites</b> (un par service ou projet), qui contiennent les bibliothèques. Les autorisations se donnent sur le site à trois groupes : <b>Propriétaires</b> (contrôle total), <b>Membres</b> (modification), <b>Visiteurs</b> (lecture), alimentés par des groupes Entra ID.</p>
+<div class="box danger"><b>Points de vigilance</b>Laisser tous les utilisateurs créer des sites conduit vite à des données éparpillées et sans propriétaire. Évitez les autorisations différentes dossier par dossier : préférez plusieurs bibliothèques ou sites. La synchronisation de bibliothèques entières sur tous les postes provoque conflits et pertes de données. Enfin, les gros fichiers de logiciels métier (PAO, CAO, bases locales) se prêtent mal à SharePoint.</div>
+<div class="cb" data-sh="ps" data-code="#administration SharePoint en PowerShell&#10;{PS C:\&gt;}Connect-SPOService -Url https://entreprise-admin.sharepoint.com&#10;{PS C:\&gt;}Get-SPOSite -Limit All | Select-Object Url, Owner, StorageUsageCurrent&#10;{PS C:\&gt;}New-SPOSite -Url https://entreprise.sharepoint.com/sites/Compta -Owner admin01@entreprise.fr -StorageQuota 102400 -Title &quot;Comptabilité&quot; -Template STS#3&#10;#partage externe de l’organisation limité aux invités existants, liens par défaut internes&#10;{PS C:\&gt;}Set-SPOTenant -SharingCapability ExistingExternalUserSharingOnly -DefaultSharingLinkType Internal&#10;#interdire tout partage externe sur un site sensible&#10;{PS C:\&gt;}Set-SPOSite -Identity https://entreprise.sharepoint.com/sites/RH -SharingCapability Disabled"></div>
+</section>
+
+<section class="ch" id="teams" data-toc="Administrer Teams">
+<h2>Administrer Teams</h2>
+<p>Teams est devenu l'outil central du travail collaboratif : conversations, réunions, appels, fichiers et applications dans une même interface. Son usage a explosé en 2020, pendant les confinements, passant à plus de 100 millions d'utilisateurs quotidiens en quelques mois. Une <b>équipe</b> Teams s'appuie sur un <b>groupe Microsoft 365</b> : ses fichiers sont dans le site SharePoint du groupe, son calendrier dans la boîte Exchange du groupe. Les <b>canaux</b> découpent l'équipe par sujet ; un canal privé ou partagé limite l'accès à une partie des membres.</p>
+
+<h3>Garder la maîtrise</h3>
+<p>La facilité de création d'équipes et de réunions est aussi un risque : multiplication d'équipes vides ou en double, équipes publiques visibles de tous, invités oubliés. Les administrateurs s'en rendent souvent compte trop tard. Mesures recommandées :</p>
+<ul>
+<li><b>réserver la création</b> des groupes Microsoft 365, donc des équipes, à un groupe d'utilisateurs formés ;</li>
+<li>appliquer une <b>stratégie de nommage</b> (préfixe <code>EQ-</code>, mots interdits) et une <b>stratégie d'expiration</b> des groupes inactifs ;</li>
+<li>exiger <b>deux propriétaires</b> par équipe et passer les équipes en privé par défaut ;</li>
+<li>encadrer l'<b>accès invité</b> (personnes externes membres d'une équipe) et l'<b>accès externe</b> (conversation avec d'autres organisations Teams) ;</li>
+<li>contrôler les <b>applications</b> autorisées et le stockage tiers (Dropbox, Google Drive).</li>
+</ul>
+<div class="cb" data-sh="ps" data-code="#réserver la création des groupes Microsoft 365 (et donc des équipes) au groupe GG_Createurs_Equipes&#10;{PS C:\&gt;}Connect-MgGraph -Scopes &quot;Directory.ReadWrite.All&quot;, &quot;Group.Read.All&quot;&#10;{PS C:\&gt;}$tpl = Get-MgDirectorySettingTemplate | Where-Object DisplayName -eq &quot;Group.Unified&quot;&#10;{PS C:\&gt;}$val = $tpl.Values | ForEach-Object { @{ Name = $_.Name; Value = $_.DefaultValue } }&#10;{PS C:\&gt;}($val | Where-Object Name -eq &quot;EnableGroupCreation&quot;).Value = &quot;false&quot;&#10;{PS C:\&gt;}($val | Where-Object Name -eq &quot;GroupCreationAllowedGroupId&quot;).Value = (Get-MgGroup -Filter &quot;displayName eq &#39;GG_Createurs_Equipes&#39;&quot;).Id&#10;{PS C:\&gt;}New-MgDirectorySetting -TemplateId $tpl.Id -Values $val&#10;#vérifier&#10;{PS C:\&gt;}(Get-MgDirectorySetting | Where-Object DisplayName -eq &quot;Group.Unified&quot;).Values"></div>
+
+<h3>Les stratégies</h3>
+<p>Le centre d'administration Teams règle les fonctions par <b>stratégies</b>, attribuées à des utilisateurs ou à des groupes. Une stratégie globale s'applique à ceux qui n'en ont pas d'autre.</p>
+<table class="stack"><thead><tr><th>Stratégie</th><th>Exemples de réglages</th></tr></thead><tbody>
+<tr><td data-l="Stratégie">Réunions</td><td data-l="Réglages">enregistrement et transcription, partage d'écran, qui peut contourner la salle d'attente, accès anonyme, vidéo</td></tr>
+<tr><td data-l="Stratégie">Messagerie</td><td data-l="Réglages">suppression et modification des messages envoyés, GIF, accusés de lecture</td></tr>
+<tr><td data-l="Stratégie">Applications</td><td data-l="Réglages">applications autorisées, épinglées dans la barre</td></tr>
+<tr><td data-l="Stratégie">Paramètres de l'organisation</td><td data-l="Réglages">accès invité, accès externe, stockage tiers, notifications par courriel</td></tr>
+</tbody></table>
+<div class="cb" data-sh="ps" data-code="#stratégie de réunion sans enregistrement, attribuée à un groupe&#10;{PS C:\&gt;}Connect-MicrosoftTeams&#10;{PS C:\&gt;}New-CsTeamsMeetingPolicy -Identity &quot;Reunions-Sans-Enregistrement&quot; -AllowCloudRecording $false -AutoAdmittedUsers EveryoneInCompanyExcludingGuests&#10;{PS C:\&gt;}New-CsGroupPolicyAssignment -GroupId (Get-MgGroup -Filter &quot;displayName eq &#39;GG_RH&#39;&quot;).Id -PolicyType TeamsMeetingPolicy -PolicyName &quot;Reunions-Sans-Enregistrement&quot; -Rank 1&#10;#lister les équipes et leur visibilité&#10;{PS C:\&gt;}Get-Team | Select-Object DisplayName, Visibility, Archived"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>Microsoft 365 Apps</code><p>5 PC/Mac, 5 tablettes, 5 téléphones</p></div><div><code>canaux</code><p>actuel, mensuel, semi-annuel</p></div><div><code>setup.exe /download</code><p>sources sur un partage</p></div><div><code>setup.exe /configure</code><p>installation selon le XML</p></div>
+<div><code>config.office.com</code><p>générer le fichier XML</p></div><div><code>OneDrive</code><p>espace personnel, 1 To</p></div><div><code>dossiers connus</code><p>Bureau, Documents, Images synchronisés</p></div><div><code>niveaux de partage</code><p>tout le monde → organisation uniquement</p></div>
+<div><code>SharePoint</code><p>sites et bibliothèques partagés</p></div><div><code>Propriétaires · Membres · Visiteurs</code><p>droits d'un site</p></div><div><code>équipe Teams</code><p>groupe M365 + SharePoint + Exchange</p></div><div><code>gouvernance</code><p>création réservée, nommage, expiration</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Ce cours clôt le module Messagerie Cloud. L'utilisation des outils collaboratifs côté utilisateur est traitée dans le module Microsoft 365 – Outils collaboratifs.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

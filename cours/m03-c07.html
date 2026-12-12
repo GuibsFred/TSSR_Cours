@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chercher avec Bash : grep, find, regex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m03-c07',module:'Utilisation de GNU/Linux',chapter:'Cours 7',short:'Tube, grep, find, regex, locate',quiz:[
+['Que fait le caractère | entre deux commandes ?',['Il lance les deux en parallèle sans lien','Il envoie la sortie de la première en entrée de la seconde','Il enregistre le résultat dans un fichier','Il sépare deux arguments'],1,'Le tube (pipe) chaîne les commandes : ls | grep txt filtre la liste produite par ls.'],
+['Quelle option de grep affiche les lignes qui ne contiennent pas le motif ?',['-i','-n','-v','-l'],2,'-v inverse la sélection. -i ignore la casse, -n numérote, -l donne seulement les noms de fichiers.'],
+['Que fait grep -sl localhost /etc/* ?',['Affiche les lignes contenant localhost','Liste les fichiers de /etc (sans les sous-dossiers) qui contiennent localhost, sans messages d’erreur','Cherche récursivement dans /etc','Compte les occurrences'],1,'-l donne les noms de fichiers, -s masque les erreurs (dossiers, fichiers illisibles).'],
+['Quelle est la particularité de la syntaxe de find ?',['Les options viennent avant la commande','Le chemin de départ vient en premier, avant les critères','Il faut toujours être root','Il ne cherche que dans le dossier courant'],1,'find chemin critères actions ; et il est récursif par défaut.'],
+['Que cherche find /home -type d -name "*test*" ?',['Les fichiers contenant le mot test','Les dossiers dont le nom contient test, dans /home et ses sous-dossiers','Uniquement dans /home, sans les sous-dossiers','Les liens nommés test'],1,'-type d limite aux dossiers ; find est récursif par défaut.'],
+['Que signifie -mtime -1 dans find ?',['Modifié il y a plus d’un jour','Modifié il y a moins d’un jour','Créé il y a un jour exactement','Accédé dans la dernière minute'],1,'- signifie moins de, + plus de, sans signe exactement. -mmin compte en minutes.'],
+['Pourquoi -exec se termine-t-il par \\; ?',['Pour séparer les fichiers trouvés','Pour indiquer la fin de la commande à exécuter ; l’antislash empêche Bash d’interpréter le point-virgule','C’est facultatif','Pour lancer la commande en arrière-plan'],1,'{} est remplacé par chaque fichier trouvé ; \\; termine la commande passée à -exec.'],
+['Dans une expression régulière, que désigne ^$ ?',['Le caractère ^ suivi de $','Une ligne vide','Une ligne contenant un dollar','Toutes les lignes'],1,'^ ancre au début, $ à la fin : rien entre les deux, la ligne est vide.'],
+['En regex, que signifie ab*c ?',['a, puis n’importe quoi, puis c','a, puis zéro ou plusieurs b, puis c','a, puis un b, puis c','a ou b ou c'],1,'En regex, * répète le caractère précédent ; ce n’est pas le joker du shell.'],
+['Pourquoi locate peut-il ne pas trouver un fichier créé il y a une minute ?',['Il ne cherche que dans /home','Il interroge une base mise à jour périodiquement (updatedb)','Il ignore les fichiers .txt','Il ne voit que les dossiers'],1,'locate est rapide car il lit une base préconstruite ; updatedb, lancé en root, la rafraîchit.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Utilisation de GNU/Linux · Cours 7</div>
+<h1>Chercher avec Bash : grep, find, regex</h1>
+<p class="lead">Retrouver une ligne dans un fichier, un fichier dans l'arborescence, et décrire précisément ce que l'on cherche. Ce cours présente le tube qui enchaîne les commandes, grep qui filtre des lignes, find qui parcourt l'arborescence et agit sur ses résultats, les expressions régulières, et locate pour une recherche instantanée.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>enchaîner des commandes avec le tube <code>|</code> ;</li>
+<li>filtrer un fichier ou une sortie avec grep et ses options ;</li>
+<li>chercher des fichiers avec find selon le nom, le type, la taille, la date ou le propriétaire ;</li>
+<li>appliquer une commande aux fichiers trouvés avec -exec et -ok ;</li>
+<li>écrire des expressions régulières simples et étendues ;</li>
+<li>utiliser locate et mettre à jour sa base.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="tube" data-toc="Le tube">
+<h2>Le tube</h2>
+<p>Les mécanismes d'enchaînement des commandes sont détaillés dans le cours suivant, mais l'un d'eux est indispensable pour chercher efficacement : le <b>tube</b> (<i>pipe</i>), la barre verticale <code>|</code>, tapée avec <kbd>AltGr</kbd> + <kbd>6</kbd> sur un clavier AZERTY.</p>
+<div class="box def"><b>Le tube</b>Placé entre deux commandes, il envoie la <b>sortie</b> de la première dans l'<b>entrée</b> de la seconde, au lieu de l'afficher à l'écran. La seconde commande traite ces lignes comme si elles venaient d'un fichier.</div>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="Trois commandes enchaînées par des tubes">
+<defs><marker id="ar46" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<rect class="s-box" x="20" y="40" width="160" height="50" rx="10"/><text class="s-t s-mono" x="100" y="70" text-anchor="middle">ls</text>
+<rect class="s-box" x="290" y="40" width="180" height="50" rx="10"/><text class="s-t s-mono" x="380" y="70" text-anchor="middle">grep .txt</text>
+<rect class="s-box" x="580" y="40" width="160" height="50" rx="10"/><text class="s-t s-mono" x="660" y="70" text-anchor="middle">wc -l</text>
+<line class="s-ln s-ac" x1="180" y1="65" x2="286" y2="65" marker-end="url(#ar46)"/><text class="s-mono s-t" x="233" y="56" text-anchor="middle">|</text>
+<line class="s-ln s-ac" x1="470" y1="65" x2="576" y2="65" marker-end="url(#ar46)"/><text class="s-mono s-t" x="523" y="56" text-anchor="middle">|</text>
+<text class="s-m" x="100" y="115" text-anchor="middle">tous les noms</text>
+<text class="s-m" x="380" y="115" text-anchor="middle">ceux qui contiennent .txt</text>
+<text class="s-m" x="660" y="115" text-anchor="middle">leur nombre : 7</text>
+</svg><figcaption><b>Figure 1.1</b> — Chaque commande reçoit la sortie de la précédente ; seule la dernière affiche son résultat.</figcaption></figure>
+<div class="cb" data-sh="bash" data-code="ls | grep .txt&#10;&gt;contact.txt&#10;&gt;edition.txt&#10;&gt;notes.txt&#10;ls | grep .txt | wc -l&#10;&gt;3"></div>
+<div class="box note"><b>Windows connaît aussi le tube</b>cmd et PowerShell utilisent le même caractère. Mais PowerShell y fait passer des <b>objets</b>, alors que Bash fait passer du <b>texte</b>, ligne par ligne : c'est pourquoi les outils de filtrage de texte comme grep y sont si importants.</div>
+</section>
+
+<section class="ch" id="grep" data-toc="Filtrer avec grep">
+<h2>Filtrer des lignes avec grep</h2>
+<p><code>grep</code> affiche les <b>lignes</b> qui contiennent un <b>motif</b>. Il s'utilise de deux façons : sur des fichiers, <code>grep motif fichier…</code>, ou sur la sortie d'une autre commande, <code>commande | grep motif</code> ; dans ce cas, pas de nom de fichier, seulement le motif.</p>
+
+<h3>Les options</h3>
+<table class="stack"><thead><tr><th>Option</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-i</code></td><td data-l="Effet">ignore la casse : majuscules et minuscules sont équivalentes</td></tr>
+<tr><td data-l="Option"><code>-v</code></td><td data-l="Effet">inverse : affiche les lignes qui <b>ne</b> contiennent <b>pas</b> le motif</td></tr>
+<tr><td data-l="Option"><code>-n</code></td><td data-l="Effet">affiche le numéro de chaque ligne trouvée</td></tr>
+<tr><td data-l="Option"><code>-c</code></td><td data-l="Effet">affiche seulement le nombre de lignes trouvées</td></tr>
+<tr><td data-l="Option"><code>-l</code></td><td data-l="Effet">affiche seulement le nom des fichiers qui contiennent le motif</td></tr>
+<tr><td data-l="Option"><code>-w</code></td><td data-l="Effet">le motif doit être un mot entier : <code>-w ssh</code> ne trouve pas « sshd »</td></tr>
+<tr><td data-l="Option"><code>-r</code></td><td data-l="Effet">cherche dans tout un dossier, récursivement</td></tr>
+<tr><td data-l="Option"><code>-s</code></td><td data-l="Effet">masque les messages d'erreur (fichier illisible, dossier…)</td></tr>
+<tr><td data-l="Option"><code>-e</code></td><td data-l="Effet">plusieurs motifs, chacun précédé de -e : <code>grep -e Anne -e Paul</code></td></tr>
+<tr><td data-l="Option"><code>-E</code></td><td data-l="Effet">expressions régulières étendues (voir plus bas)</td></tr>
+</tbody></table>
+
+<h3>Dans un fichier</h3>
+<div class="cb" data-sh="bash" data-code="grep Dupont Edition&#10;&gt;Dupont Sofiane;06 98 76 54 32&#10;grep -i dupont Edition&#10;&gt;Dupont Sofiane;06 98 76 54 32&#10;&gt;dupont Lina;02 55 66 77 88&#10;grep -n Martin contacts.txt&#10;&gt;1:Martin Paul;01 23 45 67 89&#10;&gt;3:Anne Martin;06 12 34 56 78&#10;grep -v Sofiane contacts.txt&#10;#toutes les lignes sauf celles qui contiennent Sofiane&#10;#lignes non vides&#10;grep -v '^$' Edition"></div>
+
+<h3>Dans plusieurs fichiers</h3>
+<div class="cb" data-sh="bash" data-code="#fichiers de /etc (sans les sous-dossiers) qui contiennent localhost&#10;grep -sl localhost /etc/*&#10;&gt;/etc/hosts&#10;&gt;/etc/hosts.allow&#10;#toute l'arborescence de /etc/ssh, avec le nom du fichier et le numéro de ligne&#10;grep -rn PermitRootLogin /etc/ssh"></div>
+
+<h3>Sur la sortie d'une commande</h3>
+<div class="cb" data-sh="bash" data-code="#fichiers dont le nom commence par f ou F&#10;ls | grep ^[Ff]&#10;#seulement les liens symboliques : le type l est en début de ligne&#10;ls -l | grep ^l&#10;&gt;lrwxrwxrwx 1 user01 user01 7 10 déc. 09:43 edition1.txt -&gt; Edition&#10;#tout sauf ce qui commence par t ou T&#10;ls | grep -v ^[Tt]"></div>
+<div class="box astuce"><b>Mettez le motif entre apostrophes</b>grep utilise des expressions régulières, dont les caractères spéciaux (<code>^</code>, <code>$</code>, <code>*</code>, <code>[ ]</code>) pourraient être interprétés par le shell avant grep. Les apostrophes transmettent le motif intact : <code>grep '^[Ff]'</code>.</div>
+</section>
+
+<section class="ch" id="find" data-toc="Chercher des fichiers : find">
+<h2>Chercher des fichiers : find</h2>
+
+<h3>La syntaxe</h3>
+<p><code>find</code> parcourt l'arborescence en temps réel, avec des <b>critères</b> cumulables et des <b>actions</b> sur ce qu'il trouve. C'est l'une des commandes les plus puissantes du système. Sa syntaxe demande un temps d'adaptation : le <b>chemin de départ vient en premier</b>, juste après la commande. Elle est <b>récursive</b> par défaut : elle explore tous les sous-dossiers.</p>
+<figure class="fig"><svg viewBox="0 0 760 120" role="img" aria-label="Les parties d'une commande find">
+<g class="s-mono s-t" text-anchor="middle">
+<rect class="s-box" x="10" y="20" width="70" height="36" rx="6"/><text x="45" y="43">find</text>
+<rect class="s-box" x="88" y="20" width="80" height="36" rx="6" style="stroke:var(--ac)"/><text x="128" y="43">/etc</text>
+<rect class="s-box" x="176" y="20" width="100" height="36" rx="6"/><text x="226" y="43">-type f</text>
+<rect class="s-box" x="284" y="20" width="150" height="36" rx="6"/><text x="359" y="43">-name "ho*"</text>
+<rect class="s-box s-dash" x="442" y="20" width="308" height="36" rx="6"/><text x="596" y="43">-exec ls -l {} \;</text>
+</g>
+<g class="s-m" text-anchor="middle"><text x="45" y="80">commande</text><text x="128" y="80">où chercher</text><text x="305" y="80">critères (cumulés)</text><text x="596" y="80">action (facultative)</text></g>
+<text class="s-m" x="380" y="108" text-anchor="middle">sans action, find affiche les chemins trouvés (-print)</text>
+</svg><figcaption><b>Figure 3.1</b> — Chemin, critères, puis action : l'ordre d'une commande find.</figcaption></figure>
+
+<h3>Les critères</h3>
+<table class="stack"><thead><tr><th>Critère</th><th>Recherche par</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Critère"><code>-name</code> / <code>-iname</code></td><td data-l="Par">nom, avec les jokers du shell ; -iname ignore la casse</td><td data-l="Exemple"><code>find . -name "T*EL*"</code></td></tr>
+<tr><td data-l="Critère"><code>-type</code></td><td data-l="Par">type : <code>f</code> fichier ordinaire, <code>d</code> dossier, <code>l</code> lien symbolique</td><td data-l="Exemple"><code>find . -type d -name "*test*"</code></td></tr>
+<tr><td data-l="Critère"><code>-user</code> / <code>-group</code></td><td data-l="Par">utilisateur ou groupe propriétaire</td><td data-l="Exemple"><code>find /srv -user user02</code></td></tr>
+<tr><td data-l="Critère"><code>-size</code></td><td data-l="Par">taille : <code>+</code> plus de, <code>-</code> moins de ; unités <code>k</code>, <code>M</code>, <code>G</code></td><td data-l="Exemple"><code>-size +500k</code>, <code>-size -100k</code>, <code>-size +1G</code></td></tr>
+<tr><td data-l="Critère"><code>-mtime</code></td><td data-l="Par">jours depuis la dernière modification du contenu</td><td data-l="Exemple"><code>-mtime -1</code> : moins d'un jour</td></tr>
+<tr><td data-l="Critère"><code>-atime</code></td><td data-l="Par">jours depuis le dernier accès</td><td data-l="Exemple"><code>-atime +90</code> : pas lu depuis 90 jours</td></tr>
+<tr><td data-l="Critère"><code>-ctime</code></td><td data-l="Par">jours depuis le dernier changement de l'inode (droits, propriétaire, liens)</td><td data-l="Exemple"><code>-ctime -7</code></td></tr>
+<tr><td data-l="Critère"><code>-mmin</code></td><td data-l="Par">comme -mtime, en minutes</td><td data-l="Exemple"><code>-mmin -30</code></td></tr>
+<tr><td data-l="Critère"><code>-empty</code></td><td data-l="Par">fichiers ou dossiers vides</td><td data-l="Exemple"><code>find /tmp -empty</code></td></tr>
+</tbody></table>
+<div class="box retiens"><b>Les trois dates de l'inode</b>mtime : dernière modification du contenu ; atime : dernier accès ; ctime : dernier <b>changement</b> de l'inode (et non la date de création, contrairement à une idée répandue). Pour toutes, <code>+n</code> signifie plus de n jours, <code>-n</code> moins de n jours, <code>n</code> exactement.</div>
+<div class="cb" data-sh="bash" data-code="find . -name &quot;*list*&quot;&#10;find /etc -type f -name &quot;ho*&quot;&#10;&gt;/etc/host.conf&#10;&gt;/etc/hostname&#10;&gt;/etc/hosts&#10;find ~ -type d&#10;find /var/log -type f -size +10M -mtime -7&#10;#les critères se cumulent : ET logique&#10;find /home -name &quot;*.iso&quot; -o -name &quot;*.img&quot;&#10;#-o : OU logique ; ! ou -not : négation"></div>
+<div class="box danger"><b>Les guillemets autour du motif</b>Sans guillemets, <code>find . -name *.txt</code> laisse le shell remplacer <code>*.txt</code> par les fichiers du dossier courant avant de lancer find : la recherche est faussée ou échoue (« paths must precede expression »). Écrivez toujours <code>-name "*.txt"</code>.</div>
+<div class="box astuce"><b>Masquer les refus d'accès</b>Lancé par un utilisateur sur <code>/</code>, find affiche de nombreux « Permission non accordée ». <code>2&gt;/dev/null</code>, vu au cours suivant, les fait disparaître : <code>find / -name "sshd_config" 2&gt;/dev/null</code>.</div>
+</section>
+
+<section class="ch" id="actions" data-toc="Agir sur les résultats">
+<h2>Agir sur les résultats de find</h2>
+<table class="stack"><thead><tr><th>Action</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Action"><code>-print</code></td><td data-l="Effet">affiche le chemin de chaque résultat ; c'est l'action par défaut</td></tr>
+<tr><td data-l="Action"><code>-printf</code></td><td data-l="Effet">affichage formaté, à la manière de la fonction printf du langage C : <code>-printf "%p %s\n"</code> (chemin, taille)</td></tr>
+<tr><td data-l="Action"><code>-ls</code></td><td data-l="Effet">affiche chaque résultat comme <code>ls -dils</code></td></tr>
+<tr><td data-l="Action"><code>-exec cmd {} \;</code></td><td data-l="Effet">exécute une commande pour chaque résultat ; <code>{}</code> est remplacé par le chemin trouvé</td></tr>
+<tr><td data-l="Action"><code>-ok cmd {} \;</code></td><td data-l="Effet">comme -exec, mais demande une confirmation pour chaque fichier</td></tr>
+<tr><td data-l="Action"><code>-delete</code></td><td data-l="Effet">supprime chaque résultat, sans confirmation</td></tr>
+</tbody></table>
+<p>La commande passée à <code>-exec</code> se termine obligatoirement par <code>\;</code> : le point-virgule indique la fin, et l'antislash l'empêche d'être interprété par Bash comme un séparateur de commandes.</p>
+<div class="cb" data-sh="bash" data-code="#copier les fichiers nommés edition&#10;find . -type f -name &quot;edition&quot; -exec cp {} /tmp/edition.txt \;&#10;#copier chaque fichier se terminant par txt avec l'extension .save&#10;find ~ -type f -name &quot;*txt&quot; -exec cp {} {}.save \;&#10;#supprimer avec confirmation les fichiers de plus de 30 jours&#10;find /tmp -type f -user user01 -mtime +30 -ok rm {} \;&#10;&gt;&lt; rm ... /tmp/ancien.log &gt; ? o&#10;find /var/log -name &quot;*.log&quot; -printf &quot;%p %s octets\n&quot;"></div>
+<div class="box danger"><b>Tester avant de détruire</b>Avant un <code>-exec rm</code> ou un <code>-delete</code>, lancez la même commande <b>sans l'action</b> pour voir la liste des fichiers concernés. Préférez <code>-ok</code> quand les fichiers sont peu nombreux.</div>
+</section>
+
+<section class="ch" id="regex" data-toc="Les expressions régulières">
+<h2>Les expressions régulières</h2>
+
+<h3>Définition</h3>
+<div class="box def"><b>Expression régulière</b>Une <b>expression régulière</b> (regex, ou expression rationnelle) est un motif qui décrit un ensemble de chaînes de caractères. Elle sert à trouver, vérifier ou remplacer du texte : grep, sed, awk, les éditeurs et la plupart des langages de programmation les utilisent.</div>
+<p>Il en existe deux syntaxes principales sous Linux : les <b>regex basiques</b> (BRE), celles de <code>grep</code> par défaut, et les <b>regex étendues</b> (ERE), activées par <code>grep -E</code>. Les étendues acceptent <code>+</code>, <code>?</code>, <code>|</code>, <code>{n,m}</code> et <code>( )</code> sans antislash.</p>
+
+<h3>Les métacaractères</h3>
+<table class="stack"><thead><tr><th>Motif</th><th>Signification</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Motif"><code>.</code></td><td data-l="Signification">un caractère quelconque</td><td data-l="Exemple"><code>t.st</code> : test, tost, t5st</td></tr>
+<tr><td data-l="Motif"><code>^</code></td><td data-l="Signification">début de ligne</td><td data-l="Exemple"><code>^erreur</code></td></tr>
+<tr><td data-l="Motif"><code>$</code></td><td data-l="Signification">fin de ligne</td><td data-l="Exemple"><code>\.txt$</code> ; <code>^$</code> : ligne vide</td></tr>
+<tr><td data-l="Motif"><code>*</code></td><td data-l="Signification">le caractère précédent, 0 fois ou plus</td><td data-l="Exemple"><code>ab*c</code> : ac, abc, abbc</td></tr>
+<tr><td data-l="Motif"><code>+</code> (-E)</td><td data-l="Signification">le précédent, 1 fois ou plus</td><td data-l="Exemple"><code>ab+c</code> : abc, abbc</td></tr>
+<tr><td data-l="Motif"><code>?</code> (-E)</td><td data-l="Signification">le précédent, 0 ou 1 fois</td><td data-l="Exemple"><code>colou?r</code> : color, colour</td></tr>
+<tr><td data-l="Motif"><code>[abc]</code> / <code>[a-z]</code></td><td data-l="Signification">un caractère de la liste ou de la plage</td><td data-l="Exemple"><code>^[Ff]</code></td></tr>
+<tr><td data-l="Motif"><code>[^abc]</code></td><td data-l="Signification">un caractère hors de la liste</td><td data-l="Exemple"><code>[^0-9]</code> : pas un chiffre</td></tr>
+<tr><td data-l="Motif"><code>a|b</code> (-E)</td><td data-l="Signification">a ou b</td><td data-l="Exemple"><code>error|fail</code></td></tr>
+<tr><td data-l="Motif"><code>\</code></td><td data-l="Signification">rend littéral le caractère spécial qui suit</td><td data-l="Exemple"><code>\.</code> : un vrai point</td></tr>
+</tbody></table>
+
+<h3>Quantificateurs et groupes</h3>
+<table class="stack"><thead><tr><th>Motif (-E)</th><th>Signification</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Motif"><code>{n}</code></td><td data-l="Signification">exactement n fois</td><td data-l="Exemple"><code>[0-9]{5}</code> : un code postal</td></tr>
+<tr><td data-l="Motif"><code>{n,}</code></td><td data-l="Signification">au moins n fois</td><td data-l="Exemple"><code>a{2,}</code></td></tr>
+<tr><td data-l="Motif"><code>{n,m}</code></td><td data-l="Signification">entre n et m fois</td><td data-l="Exemple"><code>[0-9]{1,3}</code></td></tr>
+<tr><td data-l="Motif"><code>( )</code></td><td data-l="Signification">groupe : se répète en bloc, et se réutilise avec <code>\1</code>, <code>\2</code>…</td><td data-l="Exemple"><code>(ab){2}</code> : abab</td></tr>
+</tbody></table>
+
+<h3>Jokers du shell ou regex ?</h3>
+<p>Les deux se ressemblent mais n'ont <b>pas le même sens</b>. Les jokers désignent des <b>noms de fichiers</b> et sont interprétés par le shell ; les regex décrivent du <b>texte</b> et sont interprétées par la commande (grep, sed…).</p>
+<table class="stack"><thead><tr><th>Besoin</th><th>Joker du shell</th><th>Regex</th></tr></thead><tbody>
+<tr><td data-l="Besoin">n'importe quelle suite de caractères</td><td data-l="Joker"><code>*</code></td><td data-l="Regex"><code>.*</code></td></tr>
+<tr><td data-l="Besoin">un caractère quelconque</td><td data-l="Joker"><code>?</code></td><td data-l="Regex"><code>.</code></td></tr>
+<tr><td data-l="Besoin">un caractère hors d'une liste</td><td data-l="Joker"><code>[!abc]</code></td><td data-l="Regex"><code>[^abc]</code></td></tr>
+<tr><td data-l="Besoin">se termine par .txt</td><td data-l="Joker"><code>*.txt</code></td><td data-l="Regex"><code>\.txt$</code></td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="pratique" data-toc="Regex en pratique">
+<h2>Les regex en pratique</h2>
+
+<h3>Les classes POSIX</h3>
+<p>Pour éviter les plages incomplètes (oublier une lettre, les accents…), on utilise des <b>classes prédéfinies</b>, toujours entre doubles crochets.</p>
+<table class="stack"><thead><tr><th>Classe</th><th>Correspond à</th></tr></thead><tbody>
+<tr><td data-l="Classe"><code>[[:upper:]]</code> / <code>[[:lower:]]</code></td><td data-l="Correspond">une majuscule / une minuscule</td></tr>
+<tr><td data-l="Classe"><code>[[:digit:]]</code></td><td data-l="Correspond">un chiffre, comme <code>[0-9]</code></td></tr>
+<tr><td data-l="Classe"><code>[[:alpha:]]</code> / <code>[[:alnum:]]</code></td><td data-l="Correspond">une lettre / une lettre ou un chiffre</td></tr>
+<tr><td data-l="Classe"><code>[[:space:]]</code></td><td data-l="Correspond">un espace ou une tabulation</td></tr>
+<tr><td data-l="Classe"><code>[[:punct:]]</code></td><td data-l="Correspond">un signe de ponctuation</td></tr>
+</tbody></table>
+<div class="box note"><b>\d, \w et \s</b>Ces raccourcis (chiffre, caractère de mot, espace) viennent d'autres langages, comme Perl, Python ou PowerShell. grep ne les comprend qu'avec l'option <code>-P</code> (syntaxe Perl). Avec <code>grep -E</code>, utilisez les classes POSIX.</div>
+
+<h3>Exemples commentés</h3>
+<div class="cb" data-sh="bash" data-code="#lignes qui commencent par « erreur »&#10;grep '^erreur' app.log&#10;#noms qui se terminent par .txt&#10;ls | grep '\.txt$'&#10;#lignes qui commencent par une majuscule&#10;grep '^[[:upper:]]' contacts.txt&#10;#nombre de lignes vides, puis de lignes non vides&#10;grep -E '^$' lignes.txt | wc -l&#10;grep -v -E '^$' lignes.txt | wc -l&#10;#lignes contenant exactement deux lettres a&#10;grep -E '^[^a]*a[^a]*a[^a]*$' mots.txt&#10;#entre deux et sept lettres a&#10;grep -E '^[^a]*(a[^a]*){2,7}$' mots.txt&#10;#lignes qui commencent par 5 chiffres puis un espace&#10;grep -E '^[0-9]{5} ' adresses.txt&#10;#l'un ou l'autre mot, sans tenir compte de la casse&#10;grep -E -i 'error|fail' /var/log/syslog"></div>
+
+<h3>Remplacer avec sed</h3>
+<p><code>sed</code> (<i>stream editor</i>) modifie du texte au passage. Sa commande la plus courante, <code>s/motif/remplacement/</code>, remplace la première occurrence de chaque ligne ; avec <code>g</code>, toutes. Par défaut, le résultat s'affiche et le fichier n'est pas modifié ; <code>-i</code> modifie le fichier lui-même.</p>
+<div class="cb" data-sh="bash" data-code="sed 's/utilisateur/client/g' modele.txt&#10;#modifier le fichier, en gardant une sauvegarde modele.txt.bak&#10;sed -i.bak 's/utilisateur/client/g' modele.txt"></div>
+<div class="box astuce"><b>Tester avant d'utiliser</b>Une regex se teste d'abord sur un petit fichier d'exemple, avec grep, avant d'être utilisée dans un script ou dans un <code>sed -i</code>.</div>
+</section>
+
+<section class="ch" id="locate" data-toc="locate">
+<h2>locate : la recherche instantanée</h2>
+<p><code>locate</code> ne parcourt pas le disque : il interroge une <b>base de données</b> qui contient les chemins de tous les fichiers et dossiers du système. Il répond donc instantanément, mais uniquement sur les <b>noms et chemins</b>, jamais sur le contenu. Sous Debian, il est fourni par le paquet <code>plocate</code>.</p>
+<p>La base est mise à jour automatiquement, en général une fois par jour par une tâche planifiée. Un fichier créé depuis la dernière mise à jour est donc invisible pour locate. La commande <code>updatedb</code>, lancée en root, met la base à jour immédiatement.</p>
+<div class="cb" data-sh="bash" data-code="locate sshd_config&#10;&gt;/etc/ssh/sshd_config&#10;&gt;/usr/share/man/man5/sshd_config.5.gz&#10;#ignorer la casse&#10;locate -i RAPPORT&#10;#compter les résultats&#10;locate -c .conf&#10;#mettre la base à jour (en root)&#10;updatedb"></div>
+<div class="cmp">
+<div><h4>locate</h4><p>Instantané, sur le nom et le chemin seulement, résultats parfois périmés, aucun critère ni action.</p></div>
+<div><h4>find</h4><p>Plus lent mais toujours à jour, avec des critères (type, taille, date, propriétaire) et des actions sur les résultats.</p></div>
+</div>
+<div class="box note"><b>L'équivalent sous Windows</b>La recherche de l'Explorateur s'appuie aussi sur un <b>index</b> (le service Windows Search) ; <code>Get-ChildItem -Recurse -Filter</code> en PowerShell parcourt au contraire le disque, comme find.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>cmd1 | cmd2</code><p>enchaîner</p></div><div><code>grep -i -v -n -c</code><p>filtrer des lignes</p></div><div><code>grep -l · -r · -s</code><p>fichiers, récursif, silencieux</p></div><div><code>find chemin critères</code><p>chercher des fichiers</p></div>
+<div><code>-name -type -size</code><p>nom, type, taille</p></div><div><code>-mtime -atime -ctime</code><p>les dates de l'inode</p></div><div><code>-exec … {} \; · -ok</code><p>agir sur les résultats</p></div><div><code>^ $ . * [ ] [^ ]</code><p>regex de base</p></div>
+<div><code>grep -E · + ? | {n,m}</code><p>regex étendues</p></div><div><code>[[:upper:]] · [[:digit:]]</code><p>classes POSIX</p></div><div><code>sed 's/a/b/g'</code><p>remplacer</p></div><div><code>locate · updatedb</code><p>recherche par base</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de fichiers, contenus et sorties de ce cours sont des exemples.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La traduction d'adresses réseau</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m07-c06',module:'Infrastructures réseau',chapter:'Cours 6',short:'Adresses privées, NAT statique, PAT, redirection de ports',quiz:[
+['Pourquoi le NAT est-il apparu ?',['Pour chiffrer le trafic','Pour faire face à la pénurie d’adresses IPv4 publiques','Pour remplacer le DNS','Pour accélérer le routage'],1,'Un réseau entier en adresses privées sort sur Internet avec une seule adresse publique.'],
+['Laquelle de ces adresses est privée (RFC 1918) ?',['172.32.0.1','192.169.1.1','10.45.3.2','100.64.0.1'],2,'Plages privées : 10.0.0.0/8, 172.16.0.0/12 (172.16 à 172.31), 192.168.0.0/16.'],
+['Comment Cisco appelle-t-il l’adresse privée d’un poste interne ?',['Inside global','Inside local','Outside local','Outside global'],1,'Inside local : l’adresse du poste dans le réseau interne ; inside global : l’adresse publique qui le représente dehors.'],
+['Comment le PAT distingue-t-il les connexions de postes différents qui partagent une même adresse publique ?',['Par l’adresse MAC','Par le numéro de port source, modifié si nécessaire','Par le TTL','Il ne les distingue pas'],1,'La table de traduction associe chaque socket interne à un port de l’adresse publique.'],
+['Quel mot-clé active le PAT sur un routeur Cisco ?',['pat','overload','static','dynamic'],1,'ip nat inside source list 1 interface g0/0 overload.'],
+['Quelles interfaces faut-il désigner pour que le NAT fonctionne ?',['Aucune','ip nat inside côté LAN et ip nat outside côté Internet','Uniquement l’interface Internet','Les lignes VTY'],1,'Le routeur ne traduit que les paquets qui passent d’une interface inside à une interface outside, ou l’inverse.'],
+['Quel type de NAT permet de rendre un serveur interne joignable depuis Internet ?',['Le PAT seul','Le NAT statique (éventuellement limité à un port)','Le NAT dynamique','Aucun'],1,'Une correspondance fixe permet aux connexions entrantes de trouver le serveur.'],
+['Que fait ip nat inside source static tcp 192.168.50.10 443 interface g0/0 443 ?',['Bloque le port 443','Redirige les connexions HTTPS reçues sur l’adresse publique vers le serveur interne','Change l’adresse du routeur','Active SSH'],1,'C’est une redirection de port : un même accès public peut servir plusieurs serveurs sur des ports différents.'],
+['Quelle commande affiche les traductions en cours ?',['show nat','show ip nat translations','show ip route','show translations'],1,'show ip nat statistics donne les compteurs et la configuration.'],
+['Le NAT est-il une mesure de sécurité suffisante ?',['Oui, il remplace le pare-feu','Non : il masque les adresses internes, mais ne remplace pas un filtrage','Oui, avec IPv6','Oui, s’il est statique'],1,'Il complique l’accès entrant non sollicité, mais ce n’est pas son but ; un pare-feu reste nécessaire.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Infrastructures réseau · Cours 6</div>
+<h1>La traduction d'adresses réseau</h1>
+<p class="lead">Les postes d'une entreprise utilisent des adresses privées, qui ne circulent pas sur Internet. Pourtant ils naviguent, et un serveur interne peut être publié vers l'extérieur. C'est le rôle de la traduction d'adresses (NAT), présente dans chaque box et chaque routeur d'accès. Ce cours en explique le fonctionnement et la configuration.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>justifier le NAT et citer les plages privées ;</li>
+<li>utiliser le vocabulaire inside, outside, local, global ;</li>
+<li>expliquer la table de traduction et le rôle des ports ;</li>
+<li>configurer le PAT pour l'accès Internet d'un LAN ;</li>
+<li>publier un serveur avec un NAT statique ou une redirection de port ;</li>
+<li>vérifier et dépanner le NAT.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="pourquoi" data-toc="Pourquoi le NAT ?">
+<h2>Pourquoi le NAT ?</h2>
+<p>IPv4 ne compte qu'environ 4,3 milliards d'adresses, toutes attribuées depuis les années 2010. Pour durer, on réserve des plages <b>privées</b>, réutilisables par chaque organisation mais <b>non routées sur Internet</b>, et l'on traduit les adresses en sortie.</p>
+<table class="stack"><thead><tr><th>Plage privée (RFC 1918)</th><th>Notation</th><th>Usage courant</th></tr></thead><tbody>
+<tr><td data-l="Plage"><code>10.0.0.0</code> à <code>10.255.255.255</code></td><td data-l="Notation">10.0.0.0/8</td><td data-l="Usage">grandes entreprises, nombreux sites</td></tr>
+<tr><td data-l="Plage"><code>172.16.0.0</code> à <code>172.31.255.255</code></td><td data-l="Notation">172.16.0.0/12</td><td data-l="Usage">entreprises, réseaux Docker</td></tr>
+<tr><td data-l="Plage"><code>192.168.0.0</code> à <code>192.168.255.255</code></td><td data-l="Notation">192.168.0.0/16</td><td data-l="Usage">PME, box domestiques</td></tr>
+</tbody></table>
+<div class="cmp"><div><h4>Avantages</h4><p>Économie d'adresses publiques ; plan d'adressage interne indépendant du fournisseur d'accès ; adresses internes masquées depuis l'extérieur.</p></div><div><h4>Inconvénients</h4><p>Pas de connexion entrante sans configuration ; certains protocoles qui transportent des adresses (VoIP SIP, FTP actif, IPsec) demandent des adaptations ; traçabilité plus complexe ; légère charge pour le routeur.</p></div></div>
+<div class="box note"><b>Et IPv6 ?</b>Avec IPv6, les adresses ne manquent plus : chaque machine peut avoir une adresse publique, et le NAT n'est plus nécessaire. La protection repose alors entièrement sur le pare-feu.</div>
+</section>
+
+<section class="ch" id="fonctionnement" data-toc="Fonctionnement">
+<h2>Le fonctionnement de la traduction</h2>
+<h3>Le vocabulaire</h3>
+<table class="stack"><thead><tr><th>Terme Cisco</th><th>Signification</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Terme"><b>Inside</b> / <b>outside</b></td><td data-l="Sens">réseau interne (LAN) / réseau externe (Internet)</td><td data-l="Exemple">interfaces <code>ip nat inside</code> et <code>ip nat outside</code></td></tr>
+<tr><td data-l="Terme"><b>Inside local</b></td><td data-l="Sens">adresse privée d'un poste interne</td><td data-l="Exemple"><code>192.168.10.21</code></td></tr>
+<tr><td data-l="Terme"><b>Inside global</b></td><td data-l="Sens">adresse publique qui représente ce poste à l'extérieur</td><td data-l="Exemple"><code>203.0.113.2</code></td></tr>
+<tr><td data-l="Terme"><b>Outside global</b></td><td data-l="Sens">adresse du serveur distant, sur Internet</td><td data-l="Exemple"><code>198.51.100.80</code></td></tr>
+</tbody></table>
+<h3>La table de traduction</h3>
+<p>Quand un paquet passe de l'intérieur vers l'extérieur, le routeur remplace l'adresse source privée par son adresse publique et note la correspondance. À la réponse, il consulte sa table pour remettre l'adresse privée en destination.</p>
+<figure class="fig"><svg viewBox="0 0 760 230" role="img" aria-label="Traduction d'adresses et de ports">
+<defs><marker id="ar79" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="30" width="160" height="50" rx="8"/><text class="s-t" x="100" y="52">pc-01</text><text class="s-m s-mono" x="100" y="70">192.168.10.21</text>
+<rect class="s-box" x="20" y="110" width="160" height="50" rx="8"/><text class="s-t" x="100" y="132">pc-02</text><text class="s-m s-mono" x="100" y="150">192.168.10.22</text>
+<rect class="s-box" x="300" y="65" width="160" height="60" rx="25" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="92">R1 (NAT)</text><text class="s-m s-mono" x="380" y="112">203.0.113.2</text>
+<rect class="s-box" x="580" y="65" width="160" height="60" rx="8"/><text class="s-t" x="660" y="90">serveur web</text><text class="s-m s-mono" x="660" y="110">198.51.100.80:443</text>
+<text class="s-m s-mono" x="380" y="175">192.168.10.21:51000 ↔ 203.0.113.2:51000</text>
+<text class="s-m s-mono" x="380" y="195">192.168.10.22:51000 ↔ 203.0.113.2:1024</text>
+<text class="s-m" x="380" y="220">même port source interne : le routeur en choisit un autre</text>
+</g>
+<path class="s-ln" d="M180 55L298 85" marker-end="url(#ar79)"/><path class="s-ln" d="M180 135L298 105" marker-end="url(#ar79)"/><path class="s-ln" d="M460 95L578 95" marker-end="url(#ar79)"/>
+</svg><figcaption><b>Figure 2.1</b> — Deux postes, une seule adresse publique : les ports distinguent les connexions.</figcaption></figure>
+<p>Une connexion est identifiée par ses <b>sockets</b> (adresse et port de chaque extrémité). Avec une seule adresse publique, le routeur distingue les connexions par le <b>port source</b>, qu'il remplace si deux postes ont choisi le même : c'est la traduction de ports.</p>
+<h3>Les trois types</h3>
+<table class="stack"><thead><tr><th>Type</th><th>Principe</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>NAT statique</b></td><td data-l="Principe">une adresse privée ↔ une adresse publique, fixe</td><td data-l="Usage">publier un serveur interne</td></tr>
+<tr><td data-l="Type"><b>NAT dynamique</b></td><td data-l="Principe">les adresses privées prennent une adresse libre dans un groupe (<i>pool</i>) d'adresses publiques</td><td data-l="Usage">rare : il faut autant d'adresses publiques que de postes simultanés</td></tr>
+<tr><td data-l="Type"><b>PAT</b> (NAPT, <i>overload</i>)</td><td data-l="Principe">toutes les adresses privées partagent une seule adresse publique, avec traduction des ports</td><td data-l="Usage">accès Internet d'un LAN : le cas général</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="pat" data-toc="Configurer le PAT">
+<h2>Configurer le PAT</h2>
+<ol class="steps">
+<li>Désigner les interfaces <b>inside</b> (côté LAN) et <b>outside</b> (côté Internet).</li>
+<li>Définir par une <b>ACL standard</b> les adresses internes à traduire.</li>
+<li>Associer cette ACL à l'adresse de l'interface outside, avec <code>overload</code>.</li>
+</ol>
+<div class="cb" data-sh="ios" data-code="{R1(config)#}interface gigabitEthernet 0/1&#10;{R1(config-if)#}ip nat inside&#10;{R1(config-if)#}interface gigabitEthernet 0/0&#10;{R1(config-if)#}ip address 203.0.113.2 255.255.255.248&#10;{R1(config-if)#}ip nat outside&#10;{R1(config-if)#}exit&#10;#adresses internes autorisées à sortir&#10;{R1(config)#}access-list 1 permit 192.168.0.0 0.0.255.255&#10;#traduction vers l'adresse de l'interface Internet, avec ports&#10;{R1(config)#}ip nat inside source list 1 interface gigabitEthernet 0/0 overload&#10;{R1(config)#}ip route 0.0.0.0 0.0.0.0 203.0.113.1"></div>
+<p>Variante avec un groupe d'adresses publiques fourni par l'opérateur :</p>
+<div class="cb" data-sh="ios" data-code="{R1(config)#}ip nat pool PUBLIQUES 203.0.113.3 203.0.113.6 netmask 255.255.255.248&#10;{R1(config)#}ip nat inside source list 1 pool PUBLIQUES overload"></div>
+<div class="box danger"><b>L'oubli classique</b>Sans <code>ip nat inside</code> et <code>ip nat outside</code> sur les bonnes interfaces, rien n'est traduit, et les paquets partent sur Internet avec leur adresse privée, puis sont jetés par l'opérateur. Si un réseau interne ne sort pas, vérifiez aussi qu'il est couvert par l'ACL et que la route par défaut existe.</div>
+</section>
+
+<section class="ch" id="statique" data-toc="NAT statique et redirection">
+<h2>NAT statique et redirection de ports</h2>
+<p>Le PAT ne permet pas d'entrer : un paquet qui arrive de l'extérieur sans correspondance dans la table est jeté. Pour qu'un serveur interne soit joignable, on crée une correspondance <b>permanente</b>.</p>
+<h3>Une adresse publique par serveur</h3>
+<div class="cb" data-sh="ios" data-code="{R1(config)#}ip nat inside source static 192.168.50.10 203.0.113.3"></div>
+<p>Toutes les connexions vers <code>203.0.113.3</code>, quel que soit le port, sont envoyées au serveur <code>192.168.50.10</code> ; et le serveur sort sur Internet avec cette même adresse. Simple, mais tous les ports du serveur sont exposés : le filtrage doit suivre.</p>
+<h3>La redirection de ports</h3>
+<p>Avec une seule adresse publique, on redirige <b>port par port</b> : c'est le « transfert de port » des box domestiques.</p>
+<div class="box exemple"><b>Publier deux serveurs avec une seule adresse</b>Le site web de l'entreprise est sur <code>srv-web01</code> (192.168.50.10) et la messagerie sur <code>srv-mail01</code> (192.168.50.20). L'adresse publique de l'interface G0/0 sert aux deux.</div>
+<div class="cb" data-sh="ios" data-code="#HTTPS vers le serveur web&#10;{R1(config)#}ip nat inside source static tcp 192.168.50.10 443 interface gigabitEthernet 0/0 443&#10;#SMTP vers le serveur de messagerie&#10;{R1(config)#}ip nat inside source static tcp 192.168.50.20 25 interface gigabitEthernet 0/0 25&#10;#SSH d'administration sur un port public non standard&#10;{R1(config)#}ip nat inside source static tcp 192.168.50.10 22 interface gigabitEthernet 0/0 2222"></div>
+<p>Le DNS public de l'entreprise fait pointer <code>www</code> et <code>mail</code> vers la même adresse publique ; c'est le port de destination qui oriente vers le bon serveur.</p>
+<div class="box astuce"><b>Bonne architecture</b>Les serveurs publiés se placent dans une zone isolée, la <b>DMZ</b>, séparée du réseau interne par un pare-feu : si l'un d'eux est compromis, l'attaquant n'accède pas directement aux postes et aux serveurs internes.</div>
+</section>
+
+<section class="ch" id="verification" data-toc="Vérifier et dépanner">
+<h2>Vérifier et dépanner</h2>
+<div class="cb" data-sh="ios" data-code="{R1#}show ip nat translations&#10;&gt;Pro  Inside global        Inside local         Outside local        Outside global&#10;&gt;tcp  203.0.113.2:51000    192.168.10.21:51000  198.51.100.80:443    198.51.100.80:443&#10;&gt;tcp  203.0.113.2:1024     192.168.10.22:51000  198.51.100.80:443    198.51.100.80:443&#10;&gt;tcp  203.0.113.2:443      192.168.50.10:443    ---                  ---&#10;{R1#}show ip nat statistics&#10;&gt;Total active translations: 3 (1 static, 2 dynamic; 2 extended)&#10;&gt;Outside interfaces: GigabitEthernet0/0&#10;&gt;Inside interfaces: GigabitEthernet0/1&#10;&gt;Hits: 1874  Misses: 12&#10;#vider les traductions dynamiques après une modification&#10;{R1#}clear ip nat translation *&#10;#suivre les traductions en direct, à couper ensuite&#10;{R1#}debug ip nat&#10;{R1#}undebug all"></div>
+<table class="stack"><thead><tr><th>Symptôme</th><th>Piste</th></tr></thead><tbody>
+<tr><td data-l="Symptôme">Aucune traduction dans la table</td><td data-l="Piste">interfaces inside/outside inversées ou absentes ; ACL qui ne couvre pas le réseau</td></tr>
+<tr><td data-l="Symptôme">Traductions présentes, pas de réponse</td><td data-l="Piste">route par défaut manquante ; ACL entrante sur l'interface Internet qui bloque les retours</td></tr>
+<tr><td data-l="Symptôme">Serveur publié injoignable</td><td data-l="Piste">mauvais port ou mauvaise adresse dans la règle statique ; pare-feu du serveur ; passerelle du serveur qui ne pointe pas vers R1</td></tr>
+<tr><td data-l="Symptôme">Le serveur répond depuis Internet, pas depuis le LAN avec le nom public</td><td data-l="Piste">le NAT ne s'applique pas de l'intérieur vers l'intérieur : utiliser un DNS interne qui répond avec l'adresse privée</td></tr>
+</tbody></table>
+<div class="box danger"><b>debug en production</b>Une commande <code>debug</code> peut saturer le processeur d'un routeur chargé. Utilisez-la brièvement, de préférence avec un filtre, et coupez-la avec <code>undebug all</code>.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>10/8 · 172.16/12 · 192.168/16</code><p>plages privées</p></div><div><code>inside local · inside global</code><p>adresse privée, publique</p></div><div><code>Sockets et ports</code><p>distinguer les connexions</p></div><div><code>Statique · dynamique · PAT</code><p>les trois types</p></div>
+<div><code>ip nat inside · outside</code><p>désigner les interfaces</p></div><div><code>access-list 1 permit …</code><p>adresses à traduire</p></div><div><code>… interface g0/0 overload</code><p>PAT</p></div><div><code>ip nat pool</code><p>groupe d'adresses publiques</p></div>
+<div><code>source static ip ip</code><p>NAT statique</p></div><div><code>source static tcp … 443</code><p>redirection de port</p></div><div><code>show ip nat translations</code><p>table de traduction</p></div><div><code>clear ip nat translation *</code><p>vider la table</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les adresses publiques de ce cours appartiennent aux plages réservées à la documentation (203.0.113.0/24, 198.51.100.0/24).</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rappels de notions sur le réseau</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m16-c01',module:'Réseau et sécurité',chapter:'Cours 1',short:'Modèle OSI et TCP/IP, encapsulation, matériel par couche, découpage en sous-réseaux, ports à connaître, segmentation en zones, matrice de flux, commandes de diagnostic (netstat, ss, tracert, Test-NetConnection, nmap) et Wireshark',quiz:[
+['Combien de couches compte le modèle OSI ?',['4','5','7','9'],2,'Physique, liaison, réseau, transport, session, présentation, application.'],
+['À quelle couche OSI travaille un commutateur classique ?',['Couche 1','Couche 2','Couche 3','Couche 4'],1,'Il apprend les adresses MAC dans sa table de commutation (table CAM).'],
+['Quelle est l’unité de données (PDU) de la couche 3 ?',['La trame','Le paquet','Le segment','Le bit'],1,'Bit (1), trame (2), paquet (3), segment ou datagramme (4).'],
+['TCP et UDP appartiennent à quelle couche ?',['Réseau','Transport','Session','Application'],1,'TCP est fiable et orienté connexion, UDP est léger et sans connexion.'],
+['Combien d’adresses d’hôtes utilisables contient un réseau /26 ?',['30','62','126','254'],1,'2^6 − 2 = 62 : on retire l’adresse de réseau et celle de diffusion.'],
+['Quel port utilise RDP ?',['22','443','3389','445'],2,'22 : SSH, 443 : HTTPS, 445 : SMB.'],
+['Quels ports utilise DHCP ?',['UDP 67 et 68','TCP 53','UDP 161','TCP 80 et 443'],0,'67 côté serveur, 68 côté client.'],
+['Qu’est-ce qu’une matrice de flux ?',['Un schéma de câblage','Le tableau des flux autorisés entre sources et destinations, avec ports et action, préalable aux règles de pare-feu','Un tableau d’adresses MAC','Une liste de mots de passe'],1,'Elle documente chaque flux et sa justification.'],
+['Pourquoi placer les serveurs exposés à Internet dans une DMZ ?',['Pour aller plus vite','Pour qu’une compromission de ces serveurs ne donne pas un accès direct au réseau interne','Pour économiser des adresses IP','Pour éviter le DNS'],1,'Le pare-feu filtre les flux entre la DMZ et le LAN.'],
+['Quelle commande PowerShell remplace telnet pour tester l’ouverture d’un port ?',['Get-NetIPAddress','Test-NetConnection -Port','Resolve-DnsName','Get-NetRoute'],1,'Test-NetConnection srv-web01 -Port 443 indique TcpTestSucceeded.'],
+['Que fait nmap -sn 192.168.10.0/24 ?',['Il scanne tous les ports','Il découvre les hôtes actifs du réseau sans scanner leurs ports','Il change l’adresse IP','Il bloque le réseau'],1,'L’ancienne option -sP est désormais -sn.'],
+['Dans quel ordre se déroulent les échanges DHCP ?',['Request, Offer, Discover, Ack','Discover, Offer, Request, Ack','Offer, Discover, Ack, Request','Discover, Request, Offer, Ack'],1,'DORA.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Réseau et sécurité · Cours 1</div>
+<h1>Rappels de notions sur le réseau</h1>
+<p class="lead">Sécuriser un réseau, c'est d'abord savoir ce qui y circule. Avant de configurer pare-feu, NAT, proxy ou VPN, ce cours rappelle les bases indispensables : le modèle OSI, l'adressage et le découpage en sous-réseaux, les ports des services courants, et les outils qui montrent les flux réels. Il introduit aussi la segmentation en zones et la matrice de flux, point de départ de toute politique de filtrage.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 50 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>situer un protocole ou un équipement dans le modèle OSI ;</li>
+<li>découper un réseau en sous-réseaux de tailles différentes ;</li>
+<li>citer les ports des principaux services ;</li>
+<li>segmenter un réseau en zones et rédiger une matrice de flux ;</li>
+<li>observer les connexions et le trafic avec netstat, ss, nmap et Wireshark.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="osi" data-toc="Le modèle OSI">
+<h2>Le modèle OSI</h2>
+<p>Le modèle <b>OSI</b> (Open Systems Interconnection) découpe la communication réseau en <b>sept couches</b>. Chaque couche rend un service à la couche supérieure et s'appuie sur la couche inférieure. À l'émission, chaque couche ajoute son en-tête : c'est l'<b>encapsulation</b>. À la réception, chaque couche retire le sien : la <b>désencapsulation</b>.</p>
+<table class="stack"><thead><tr><th>Couche</th><th>Rôle</th><th>PDU</th><th>Exemples</th><th>Équipement</th></tr></thead><tbody>
+<tr><td data-l="Couche">7 Application</td><td data-l="Rôle">services utilisés par les applications</td><td data-l="PDU">données</td><td data-l="Exemples">HTTP, HTTPS, DNS, SMTP, FTP, SNMP, SSH, RDP</td><td data-l="Équipement">proxy, pare-feu applicatif</td></tr>
+<tr><td data-l="Couche">6 Présentation</td><td data-l="Rôle">format, encodage, chiffrement des données</td><td data-l="PDU">données</td><td data-l="Exemples">TLS, UTF-8, JPEG</td><td data-l="Équipement">—</td></tr>
+<tr><td data-l="Couche">5 Session</td><td data-l="Rôle">ouverture et maintien des sessions</td><td data-l="PDU">données</td><td data-l="Exemples">sessions SMB, RPC</td><td data-l="Équipement">—</td></tr>
+<tr><td data-l="Couche">4 Transport</td><td data-l="Rôle">communication de bout en bout entre applications (ports)</td><td data-l="PDU">segment (TCP), datagramme (UDP)</td><td data-l="Exemples">TCP, UDP</td><td data-l="Équipement">pare-feu (filtrage par port)</td></tr>
+<tr><td data-l="Couche">3 Réseau</td><td data-l="Rôle">adressage logique et routage entre réseaux</td><td data-l="PDU">paquet</td><td data-l="Exemples">IPv4, IPv6, ICMP</td><td data-l="Équipement">routeur, commutateur de niveau 3</td></tr>
+<tr><td data-l="Couche">2 Liaison</td><td data-l="Rôle">transmission sur un même réseau local, adresses MAC</td><td data-l="PDU">trame</td><td data-l="Exemples">Ethernet, Wi-Fi, VLAN (802.1Q), ARP</td><td data-l="Équipement">commutateur (switch), point d'accès</td></tr>
+<tr><td data-l="Couche">1 Physique</td><td data-l="Rôle">transmission des signaux</td><td data-l="PDU">bit</td><td data-l="Exemples">câble cuivre, fibre, ondes radio</td><td data-l="Équipement">câbles, répéteur, concentrateur (hub)</td></tr>
+</tbody></table>
+<ul>
+<li>Le <b>concentrateur</b> (hub, couche 1) recopie chaque signal sur tous ses ports, comme une multiprise RJ45. Il a disparu des réseaux.</li>
+<li>Le <b>commutateur</b> (couche 2) apprend quelle adresse MAC se trouve derrière quel port, dans sa <b>table de commutation</b> (table CAM), et n'envoie chaque trame que vers le bon port. C'est le poste ou le routeur qui tient une <b>table ARP</b> (correspondance IP ↔ MAC).</li>
+<li>Le <b>routeur</b> (couche 3) relie des réseaux IP différents et choisit le chemin selon sa table de routage.</li>
+</ul>
+<div class="box note"><b>Modèle TCP/IP</b>Dans la pratique, on utilise le modèle TCP/IP en 4 couches : accès réseau (OSI 1 et 2), Internet (3), transport (4), application (5 à 7). Le vocabulaire OSI reste la référence pour parler d'un équipement « de niveau 2 » ou d'un pare-feu « de niveau 7 ».</div>
+</section>
+
+<section class="ch" id="adressage" data-toc="Adressage et sous-réseaux">
+<h2>Adressage et sous-réseaux</h2>
+<p>Une adresse IPv4 (32 bits) est suivie de son <b>masque</b>, noté en CIDR : <code>/24</code> signifie que les 24 premiers bits désignent le réseau et les 8 derniers les hôtes. Dans chaque réseau, la première adresse est celle du <b>réseau</b>, la dernière celle de <b>diffusion</b> : ni l'une ni l'autre ne s'attribue à un hôte.</p>
+<table class="stack"><thead><tr><th>CIDR</th><th>Masque</th><th>Adresses</th><th>Hôtes utilisables</th></tr></thead><tbody>
+<tr><td data-l="CIDR">/24</td><td data-l="Masque">255.255.255.0</td><td data-l="Adresses">256</td><td data-l="Hôtes">254</td></tr>
+<tr><td data-l="CIDR">/25</td><td data-l="Masque">255.255.255.128</td><td data-l="Adresses">128</td><td data-l="Hôtes">126</td></tr>
+<tr><td data-l="CIDR">/26</td><td data-l="Masque">255.255.255.192</td><td data-l="Adresses">64</td><td data-l="Hôtes">62</td></tr>
+<tr><td data-l="CIDR">/27</td><td data-l="Masque">255.255.255.224</td><td data-l="Adresses">32</td><td data-l="Hôtes">30</td></tr>
+<tr><td data-l="CIDR">/28</td><td data-l="Masque">255.255.255.240</td><td data-l="Adresses">16</td><td data-l="Hôtes">14</td></tr>
+<tr><td data-l="CIDR">/30</td><td data-l="Masque">255.255.255.252</td><td data-l="Adresses">4</td><td data-l="Hôtes">2 (liaison entre deux routeurs)</td></tr>
+</tbody></table>
+<h3>Découper un réseau en zones</h3>
+<p>Pour séparer clients, serveurs et DMZ, on découpe un bloc en sous-réseaux de tailles adaptées (VLSM). On commence toujours par le <b>plus grand</b> sous-réseau, pour que chaque bloc tombe sur une frontière valide.</p>
+<div class="box exemple"><b>Exemple</b>Le bloc <code>172.20.9.0/24</code> doit fournir un LAN clients /25, un LAN serveurs /26 et une DMZ /26.
+<ul style="margin:8px 0 0">
+<li><b>Clients /25</b> : 172.20.9.0 à 172.20.9.127 ; hôtes de .1 à .126, diffusion .127 ;</li>
+<li><b>Serveurs /26</b> : 172.20.9.128 à 172.20.9.191 ; hôtes de .129 à .190, diffusion .191 ;</li>
+<li><b>DMZ /26</b> : 172.20.9.192 à 172.20.9.255 ; hôtes de .193 à .254, diffusion .255.</li>
+</ul>
+Par convention, la passerelle prend souvent la première ou l'avant-dernière adresse de chaque plage (ici .190 pour les serveurs). L'essentiel est que la règle soit la même partout et documentée.</div>
+<p>Les plages privées (RFC 1918), non routées sur Internet, sont <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code> et <code>192.168.0.0/16</code>. Le passage vers Internet se fait par la traduction d'adresses (NAT), vue dans un prochain cours.</p>
+</section>
+
+<section class="ch" id="ports" data-toc="Les ports à connaître">
+<h2>Les ports à connaître</h2>
+<p>Au niveau transport, un <b>port</b> identifie le service visé sur une machine. Un pare-feu filtre précisément sur ces numéros : il faut les connaître pour écrire des règles.</p>
+<table class="stack"><thead><tr><th>Service</th><th>Port</th><th>Service</th><th>Port</th></tr></thead><tbody>
+<tr><td data-l="Service">FTP (données, contrôle)</td><td data-l="Port">TCP 20, 21</td><td data-l="Service">Kerberos</td><td data-l="Port">TCP/UDP 88</td></tr>
+<tr><td data-l="Service">SSH, SFTP</td><td data-l="Port">TCP 22</td><td data-l="Service">NTP</td><td data-l="Port">UDP 123</td></tr>
+<tr><td data-l="Service">Telnet</td><td data-l="Port">TCP 23</td><td data-l="Service">RPC (mappeur)</td><td data-l="Port">TCP 135 + ports dynamiques 49152-65535</td></tr>
+<tr><td data-l="Service">SMTP, SMTP soumission</td><td data-l="Port">TCP 25, 587</td><td data-l="Service">SNMP, traps</td><td data-l="Port">UDP 161, 162</td></tr>
+<tr><td data-l="Service">DNS</td><td data-l="Port">UDP/TCP 53</td><td data-l="Service">LDAP, LDAPS</td><td data-l="Port">TCP/UDP 389, TCP 636</td></tr>
+<tr><td data-l="Service">DHCP (serveur, client)</td><td data-l="Port">UDP 67, 68</td><td data-l="Service">Catalogue global AD</td><td data-l="Port">TCP 3268, 3269</td></tr>
+<tr><td data-l="Service">HTTP, HTTPS</td><td data-l="Port">TCP 80, 443 (UDP 443 pour HTTP/3)</td><td data-l="Service">SMB</td><td data-l="Port">TCP 445</td></tr>
+<tr><td data-l="Service">POP3, POP3S</td><td data-l="Port">TCP 110, 995</td><td data-l="Service">RDP</td><td data-l="Port">TCP/UDP 3389</td></tr>
+<tr><td data-l="Service">IMAP, IMAPS</td><td data-l="Port">TCP 143, 993</td><td data-l="Service">Syslog</td><td data-l="Port">UDP 514</td></tr>
+<tr><td data-l="Service">Proxy web courant</td><td data-l="Port">TCP 3128, 8080</td><td data-l="Service">WinRM (HTTP, HTTPS)</td><td data-l="Port">TCP 5985, 5986</td></tr>
+</tbody></table>
+<div class="box retiens"><b>À retenir</b>Ports 0 à 1023 : ports « bien connus », réservés aux services standard. 1024 à 49151 : ports enregistrés. 49152 à 65535 : ports dynamiques, choisis par le client pour chaque connexion sortante.</div>
+</section>
+
+<section class="ch" id="zones" data-toc="Zones et matrice de flux">
+<h2>Zones et matrice de flux</h2>
+<p>Un réseau « à plat », où tout le monde peut joindre tout le monde, laisse un attaquant se propager librement depuis le premier poste compromis. La règle est de <b>segmenter</b> le réseau en <b>zones de confiance</b> (VLAN et sous-réseaux distincts) et de faire passer les échanges entre zones par un pare-feu.</p>
+<figure class="fig"><svg viewBox="0 0 760 220" role="img" aria-label="Segmentation en zones autour du pare-feu">
+<defs><marker id="ar136" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="300" y="80" width="160" height="60" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="106">Pare-feu</text><text class="s-m" x="380" y="126">filtre entre zones</text>
+<rect class="s-box" x="300" y="8" width="160" height="44" rx="10"/><text class="s-t" x="380" y="35">Internet (WAN)</text>
+<rect class="s-box" x="20" y="160" width="200" height="54" rx="10"/><text class="s-t" x="120" y="183">LAN clients</text><text class="s-mono" x="120" y="202">172.20.9.0/25</text>
+<rect class="s-box" x="280" y="160" width="200" height="54" rx="10"/><text class="s-t" x="380" y="183">LAN serveurs</text><text class="s-mono" x="380" y="202">172.20.9.128/26</text>
+<rect class="s-box" x="540" y="160" width="200" height="54" rx="10"/><text class="s-t" x="640" y="183">DMZ</text><text class="s-mono" x="640" y="202">172.20.9.192/26</text></g>
+<path class="s-ln" d="M380 52L380 78" marker-end="url(#ar136)"/><path class="s-ln" d="M330 140L150 158" marker-end="url(#ar136)"/><path class="s-ln" d="M380 140L380 158" marker-end="url(#ar136)"/><path class="s-ln" d="M430 140L610 158" marker-end="url(#ar136)"/>
+</svg><figcaption><b>Figure 1.1</b> — Chaque zone a son sous-réseau ; tout flux d'une zone à l'autre traverse le pare-feu et doit y être explicitement autorisé.</figcaption></figure>
+<ul>
+<li><b>LAN clients</b> : postes des utilisateurs, la zone la plus exposée (navigation, messagerie, clés USB) ;</li>
+<li><b>LAN serveurs</b> : contrôleurs de domaine, fichiers, applications ;</li>
+<li><b>DMZ</b> (zone démilitarisée) : serveurs joignables depuis Internet (site web, relais de messagerie, reverse proxy). S'ils sont compromis, l'attaquant reste enfermé dans la DMZ ;</li>
+<li>éventuellement une zone d'<b>administration</b>, d'où seuls les administrateurs accèdent aux interfaces de gestion, une zone <b>invités</b> (Wi-Fi visiteurs) et une zone <b>téléphonie</b> ou <b>IoT</b>.</li>
+</ul>
+<h3>La matrice de flux</h3>
+<p>La <b>matrice de flux</b> est le tableau des communications autorisées entre zones : source, destination, protocole et port, action et justification. Elle se rédige <b>avant</b> de configurer le pare-feu, et chaque règle du pare-feu doit pouvoir y être rattachée. Elle se tient à jour à chaque nouveau service.</p>
+<table class="stack"><thead><tr><th>Source</th><th>Destination</th><th>Service</th><th>Action</th><th>Justification</th></tr></thead><tbody>
+<tr><td data-l="Source">LAN clients</td><td data-l="Destination">srv-ad01</td><td data-l="Service">DNS, Kerberos, LDAP, SMB (53, 88, 389, 445)</td><td data-l="Action">autoriser</td><td data-l="Justification">ouverture de session, GPO</td></tr>
+<tr><td data-l="Source">LAN clients</td><td data-l="Destination">Internet</td><td data-l="Service">HTTP, HTTPS via le proxy (3128)</td><td data-l="Action">autoriser</td><td data-l="Justification">navigation filtrée</td></tr>
+<tr><td data-l="Source">Internet</td><td data-l="Destination">srv-web01 (DMZ)</td><td data-l="Service">HTTPS (443)</td><td data-l="Action">autoriser</td><td data-l="Justification">site public</td></tr>
+<tr><td data-l="Source">srv-web01 (DMZ)</td><td data-l="Destination">srv-sql01 (LAN serveurs)</td><td data-l="Service">SQL (1433)</td><td data-l="Action">autoriser</td><td data-l="Justification">base du site, uniquement ce flux</td></tr>
+<tr><td data-l="Source">DMZ</td><td data-l="Destination">LAN clients</td><td data-l="Service">tout</td><td data-l="Action">refuser</td><td data-l="Justification">isolement de la DMZ</td></tr>
+<tr><td data-l="Source">toutes</td><td data-l="Destination">toutes</td><td data-l="Service">tout</td><td data-l="Action">refuser et journaliser</td><td data-l="Justification">règle finale par défaut</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Bonnes pratiques</b>L'ANSSI recommande de segmenter toutes les zones de confiance, d'isoler la DMZ des services exposés, de n'ouvrir que les ports strictement nécessaires et de refuser tout le reste par défaut. Son guide « Recommandations relatives à l'interconnexion d'un système d'information à Internet » et le MOOC SecNumacadémie, gratuits, sont d'excellentes références en français.</div>
+</section>
+
+<section class="ch" id="commandes" data-toc="Les outils de diagnostic">
+<h2>Les outils de diagnostic</h2>
+<p>Pour écrire la matrice de flux d'un système existant, il faut découvrir les services réellement ouverts et les échanges réels. Ces outils servent aussi à vérifier qu'une règle de pare-feu fait bien ce qu'on attend.</p>
+<h3>Connexions et ports en écoute</h3>
+<div class="cb" data-sh="cmd" data-code="#Windows : connexions et ports en écoute, en numérique, avec le processus (PID)&#10;{C:\&gt;}netstat -ano&#10;#seulement les ports en écoute&#10;{C:\&gt;}netstat -ano | findstr LISTENING&#10;#avec le nom de l'exécutable (console administrateur)&#10;{C:\&gt;}netstat -abn"></div>
+<div class="cb" data-sh="ps" data-code="#équivalent PowerShell, avec le nom du processus&#10;{PS C:\&gt;}Get-NetTCPConnection -State Listen | Select-Object LocalAddress, LocalPort, @{n=&quot;Processus&quot;;e={(Get-Process -Id $_.OwningProcess).Name}} | Sort-Object LocalPort&#10;{PS C:\&gt;}Get-NetUDPEndpoint | Select-Object LocalAddress, LocalPort, OwningProcess"></div>
+<div class="cb" data-sh="bash" data-code="#Linux : ports TCP et UDP en écoute, numériques, avec le processus&#10;{$}sudo ss -tulnp&#10;#connexions TCP établies&#10;{$}ss -tn state established&#10;#netstat reste disponible avec le paquet net-tools&#10;{$}sudo netstat -tulnp"></div>
+<h3>Chemin et accessibilité d'un service</h3>
+<p><code>tracert</code> (Windows) et <code>traceroute</code> (Linux) affichent chaque routeur traversé : on voit à quel saut le trafic se perd. Pour vérifier qu'un <b>port</b> est joignable à travers un pare-feu, <code>ping</code> ne suffit pas (ICMP est souvent bloqué) : on teste le port lui-même. L'ancien réflexe <code>telnet serveur port</code> fonctionne encore, mais le client Telnet n'est plus installé par défaut. On utilise plutôt <code>Test-NetConnection</code> ou <code>nc</code>.</p>
+<div class="cb" data-sh="ps" data-code="#chemin vers une destination&#10;{C:\&gt;}tracert -d www.entreprise.fr&#10;#le port 443 est-il joignable ? (TcpTestSucceeded : True)&#10;{PS C:\&gt;}Test-NetConnection srv-web01 -Port 443&#10;#version courte, résultat booléen&#10;{PS C:\&gt;}Test-NetConnection 172.20.9.200 -Port 3389 -InformationLevel Quiet&#10;#traceroute intégré&#10;{PS C:\&gt;}Test-NetConnection www.entreprise.fr -TraceRoute"></div>
+<div class="cb" data-sh="bash" data-code="{$}traceroute -n www.entreprise.fr&#10;#tester un port TCP avec netcat (-z : sans envoyer de données, -v : verbeux)&#10;{$}nc -zv srv-web01 443"></div>
+<h3>Cartographier avec nmap</h3>
+<p><code>nmap</code> découvre les hôtes d'un réseau et les ports ouverts de chaque machine, et peut identifier les services et leurs versions. Il s'installe sous Linux (<code>apt install nmap</code>) comme sous Windows.</p>
+<div class="cb" data-sh="bash" data-code="#découverte des hôtes actifs, sans scan de ports (-sn remplace l'ancien -sP)&#10;{$}sudo nmap -sn 172.20.9.0/24&#10;#ports TCP les plus courants d'un serveur, avec détection des services et versions&#10;{$}sudo nmap -sV srv-ad01.entreprise.lan&#10;#ports précis, en TCP et UDP&#10;{$}sudo nmap -sS -sU -p T:22,80,443,3389,U:53,161 172.20.9.130&#10;#tous les ports TCP, résultat dans un fichier&#10;{$}sudo nmap -p- -T4 -oN scan-srv-web01.txt 172.20.9.200"></div>
+<div class="box danger"><b>Cadre légal</b>Un scan de ports sur un réseau ou une machine sans autorisation est assimilable à une tentative d'intrusion (articles 323-1 et suivants du Code pénal). Ne scannez que les systèmes dont vous avez la charge, avec l'accord écrit de leur responsable.</div>
+<h3>Analyser le trafic avec Wireshark</h3>
+<p><b>Wireshark</b> capture les trames qui passent par une carte réseau et les décode couche par couche : adresses MAC (couche 2), adresses IP (3), ports (4), contenu du protocole (7). On choisit la carte à écouter, on lance la capture, on provoque l'échange à étudier, puis on filtre.</p>
+<table class="stack"><thead><tr><th>Filtre d'affichage</th><th>Montre</th></tr></thead><tbody>
+<tr><td data-l="Filtre"><code>dhcp</code></td><td data-l="Montre">les échanges DHCP : Discover, Offer, Request, Ack (DORA), en UDP 67 et 68</td></tr>
+<tr><td data-l="Filtre"><code>dns</code></td><td data-l="Montre">requêtes et réponses DNS (enregistrements A, AAAA)</td></tr>
+<tr><td data-l="Filtre"><code>ip.addr == 172.20.9.130</code></td><td data-l="Montre">tout le trafic d'une machine</td></tr>
+<tr><td data-l="Filtre"><code>tcp.port == 443</code></td><td data-l="Montre">le trafic HTTPS</td></tr>
+<tr><td data-l="Filtre"><code>tcp.flags.reset == 1</code></td><td data-l="Montre">les connexions refusées (RST), utile pour trouver un port fermé</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#provoquer un échange DHCP sur le client Linux : libérer puis redemander un bail&#10;{$}sudo dhclient -r &amp;&amp; sudo dhclient&#10;#provoquer une requête DNS&#10;{$}nslookup www.entreprise.fr&#10;#sur un serveur sans interface graphique, capturer avec tcpdump puis ouvrir le fichier dans Wireshark&#10;{$}sudo tcpdump -i eth0 -n port 53 or port 67 -w capture.pcap"></div>
+<div class="cb" data-sh="cmd" data-code="#Windows : renouveler le bail DHCP et vider le cache DNS&#10;{C:\&gt;}ipconfig /release &amp;&amp; ipconfig /renew&#10;{C:\&gt;}ipconfig /flushdns"></div>
+<div class="box note"><b>Relais DHCP</b>Si le serveur DHCP est dans un autre sous-réseau, la capture montre que c'est le routeur ou le pare-feu qui répond au client : il joue le rôle de <b>relais DHCP</b> (agent relais, « ip helper-address ») et transmet les requêtes au serveur.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>OSI</code><p>7 couches, encapsulation</p></div><div><code>bit · trame · paquet · segment</code><p>PDU des couches 1 à 4</p></div><div><code>switch · routeur</code><p>niveau 2 MAC · niveau 3 IP</p></div><div><code>/25 · /26 · /27</code><p>126 · 62 · 30 hôtes</p></div>
+<div><code>22 · 53 · 443 · 445 · 3389</code><p>SSH · DNS · HTTPS · SMB · RDP</p></div><div><code>zones</code><p>clients, serveurs, DMZ, admin</p></div><div><code>matrice de flux</code><p>avant les règles de pare-feu</p></div><div><code>refus par défaut</code><p>n'ouvrir que le nécessaire</p></div>
+<div><code>netstat -ano · ss -tulnp</code><p>ports en écoute</p></div><div><code>Test-NetConnection -Port</code><p>tester un port à travers le pare-feu</p></div><div><code>nmap -sn · -sV</code><p>hôtes actifs · services</p></div><div><code>Wireshark</code><p>analyse des trames, filtres</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Cours suivant : le pare-feu.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

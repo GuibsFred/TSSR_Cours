@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Premières commandes utiles aux scripts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m11-c03',module:'Scripting Bash',chapter:'Cours 3',short:'Commandes internes, echo, printf, clear, exit et codes de retour, help',quiz:[
+['Qu’est-ce qu’une commande interne du shell ?',['Une commande installée dans /usr/bin','Une fonctionnalité intégrée au shell, sans fichier binaire dédié','Une commande réservée à root','Un alias'],1,'echo, cd, exit, read, help sont internes à Bash.'],
+['Quelle commande indique si une commande est interne ou externe ?',['type','which','whereis','ls'],0,'type echo affiche « echo est une primitive du shell ».'],
+['Quelle option permet à echo d’interpréter \\n et \\t ?',['-n','-e','-x','-i'],1,'-n supprime le retour à la ligne final.'],
+['Que produit echo -e "Nom :\\tuser01" ?',['Nom :\\tuser01','Nom : suivi d’une tabulation puis user01','Une erreur','Rien'],1,'\\t insère une tabulation horizontale.'],
+['Pourquoi préfère-t-on souvent printf à echo ?',['Il est plus court','Son comportement est identique partout et il gère les formats (largeur, décimales)','Il n’existe pas sous Bash','Il efface l’écran'],1,'printf "%-10s %5d\\n" aligne proprement des colonnes.'],
+['Que contient $? juste après une commande ?',['Le nom de la commande','Son code de retour : 0 si elle a réussi, autre chose en cas d’échec','Le PID','Le nombre d’arguments'],1,'Il est écrasé par la commande suivante : à lire immédiatement.'],
+['Que fait exit 3 dans un script ?',['Il quitte le script avec le code de retour 3','Il attend 3 secondes','Il relance le script 3 fois','Il efface 3 lignes'],0,'Le shell parent récupère 3 dans $?.'],
+['Si un script se termine sans exit, quel est son code de retour ?',['Toujours 0','Celui de la dernière commande exécutée','Toujours 1','Aucun'],1,'D’où l’intérêt d’un exit explicite en fin de script.'],
+['Comment obtenir l’aide de la commande interne read ?',['man read','help read','read --help seulement','info bash read'],1,'help sans argument liste toutes les commandes internes.'],
+['Quelle commande efface l’écran du terminal ?',['clean','clear','cls','reset -n'],1,'Raccourci clavier équivalent : Ctrl+L.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Scripting Bash · Cours 3</div>
+<h1>Premières commandes utiles aux scripts</h1>
+<p class="lead">Un script communique avec son utilisateur : il affiche des messages, efface l'écran, et signale par un code de retour s'il a réussi ou échoué. Ces fonctions reposent sur des commandes internes du shell. Ce cours présente <code>echo</code>, <code>printf</code>, <code>clear</code>, <code>exit</code> et les codes de retour, ainsi que la façon de trouver de l'aide.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 45 min</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>distinguer commandes internes et externes ;</li>
+<li>afficher du texte mis en forme avec <code>echo</code> et <code>printf</code> ;</li>
+<li>effacer l'écran ;</li>
+<li>terminer un script avec un code de retour significatif ;</li>
+<li>trouver l'aide de toute commande.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="internes" data-toc="Commandes internes et externes">
+<h2>Commandes internes et externes</h2>
+<p>Les commandes de ce cours sont des <b>commandes internes</b> (ou primitives) : ce sont des fonctionnalités du shell lui-même, sans fichier binaire dédié. Elles s'exécutent plus vite et certaines ne pourraient pas exister autrement (<code>cd</code> ou <code>exit</code> agissent sur le shell en cours).</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}type echo cd exit ls&#10;&gt;echo est une primitive du shell&#10;&gt;cd est une primitive du shell&#10;&gt;exit est une primitive du shell&#10;&gt;ls est un alias vers « ls --color=auto »&#10;{user01@srv-deb01:~$}type -a echo&#10;&gt;echo est une primitive du shell&#10;&gt;echo est /usr/bin/echo"></div>
+<p>Comme le montre <code>type -a</code>, certaines commandes existent sous les deux formes ; le shell utilise la version interne en priorité.</p>
+</section>
+
+<section class="ch" id="echo" data-toc="Afficher avec echo">
+<h2>Afficher avec echo</h2>
+<p><code>echo</code> affiche son argument suivi d'un retour à la ligne. Syntaxe : <code>echo [option] "expression"</code>.</p>
+<table class="stack"><thead><tr><th>Option</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Option"><code>-n</code></td><td data-l="Effet">pas de retour à la ligne final</td></tr>
+<tr><td data-l="Option"><code>-e</code></td><td data-l="Effet">interprète les séquences d'échappement</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Séquence (avec -e)</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Séquence"><code>\n</code></td><td data-l="Effet">nouvelle ligne</td></tr>
+<tr><td data-l="Séquence"><code>\t</code></td><td data-l="Effet">tabulation horizontale</td></tr>
+<tr><td data-l="Séquence"><code>\c</code></td><td data-l="Effet">arrête l'affichage, sans retour à la ligne</td></tr>
+<tr><td data-l="Séquence"><code>\\</code></td><td data-l="Effet">le caractère <code>\</code></td></tr>
+<tr><td data-l="Séquence"><code>\e[…m</code></td><td data-l="Effet">couleurs et styles (cours 5)</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}echo &quot;Bonjour&quot;&#10;&gt;Bonjour&#10;{user01@srv-deb01:~$}echo -e &quot;Nom :\tuser01\nService :\tCommercial&quot;&#10;&gt;Nom :	user01&#10;&gt;Service :	Commercial&#10;#invite sur la même ligne que la saisie&#10;{user01@srv-deb01:~$}echo -n &quot;Votre choix : &quot;; read choix&#10;&gt;Votre choix : _&#10;#ligne vide&#10;{user01@srv-deb01:~$}echo"></div>
+<div class="box retiens"><b>Protéger avec des guillemets</b>Si l'expression contient des caractères spéciaux (<code>*</code>, <code>;</code>, <code>&amp;</code>, plusieurs espaces), on l'entoure de guillemets doubles. Sans eux, <code>echo Total : 5 * 3</code> remplace <code>*</code> par la liste des fichiers du dossier.</div>
+</section>
+
+<section class="ch" id="printf" data-toc="Mettre en forme avec printf">
+<h2>Mettre en forme avec printf</h2>
+<p>Le comportement d'<code>echo</code> varie selon les shells (option <code>-e</code> absente de dash, par exemple). <code>printf</code> est identique partout et offre une vraie mise en forme. Il n'ajoute <b>pas</b> de retour à la ligne : on écrit <code>\n</code>.</p>
+<table class="stack"><thead><tr><th>Format</th><th>Affiche</th></tr></thead><tbody>
+<tr><td data-l="Format"><code>%s</code></td><td data-l="Affiche">une chaîne</td></tr>
+<tr><td data-l="Format"><code>%d</code></td><td data-l="Affiche">un entier</td></tr>
+<tr><td data-l="Format"><code>%.2f</code></td><td data-l="Affiche">un nombre à 2 décimales</td></tr>
+<tr><td data-l="Format"><code>%-12s</code> / <code>%5d</code></td><td data-l="Affiche">largeur fixe, alignée à gauche / à droite</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}printf &quot;Bonjour %s, vous avez %d messages\n&quot; user01 3&#10;&gt;Bonjour user01, vous avez 3 messages&#10;{user01@srv-deb01:~$}printf &quot;%-12s %6s\n&quot; Partition Usage /dev/sda1 82% /dev/sdb1 14%&#10;&gt;Partition     Usage&#10;&gt;/dev/sda1       82%&#10;&gt;/dev/sdb1       14%&#10;{user01@srv-deb01:~$}printf &quot;Moyenne : %.2f\n&quot; 12.3456&#10;&gt;Moyenne : 12.35"></div>
+<p>Le format est réutilisé tant qu'il reste des arguments : pratique pour afficher un tableau en une seule commande.</p>
+</section>
+
+<section class="ch" id="clear" data-toc="Effacer l'écran">
+<h2>Effacer l'écran</h2>
+<p><code>clear</code>, sans argument, affiche une page vierge. On l'utilise au début d'un script interactif ou entre deux étapes d'un menu, pour que l'utilisateur se concentre sur ce qui suit.</p>
+<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;clear&#10;&gt;echo &quot;===== Outil d'administration =====&quot;&#10;&gt;echo &quot;1) Espace disque&quot;&#10;&gt;echo &quot;2) Utilisateurs connectés&quot;"></div>
+<div class="box note"><b>Pas dans un script automatique</b>Dans un script lancé par cron ou dont la sortie est enregistrée dans un fichier, <code>clear</code> n'a aucun intérêt et insère des caractères de contrôle dans le journal : réservez-le aux scripts interactifs.</div>
+</section>
+
+<section class="ch" id="exit" data-toc="exit et les codes de retour">
+<h2>exit et les codes de retour</h2>
+<p>Toute commande renvoie un <b>code de retour</b> (ou statut de sortie), un nombre de 0 à 255 : <b>0 signifie le succès</b>, toute autre valeur un échec. Le shell le place dans la variable spéciale <code>$?</code>.</p>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}ls /etc/hostname&#10;&gt;/etc/hostname&#10;{user01@srv-deb01:~$}echo $?&#10;&gt;0&#10;{user01@srv-deb01:~$}ls /dossier-inexistant&#10;&gt;ls: impossible d'accéder à '/dossier-inexistant': Aucun fichier ou dossier de ce nom&#10;{user01@srv-deb01:~$}echo $?&#10;&gt;2"></div>
+<p>Un script s'exécute en général dans un shell <b>enfant</b>. La commande <code>exit [n]</code> le termine et renvoie le code <code>n</code> au shell parent. Sans <code>exit</code>, le script renvoie le code de sa <b>dernière commande</b>.</p>
+<div class="cb" data-sh="bash" data-code="&gt;#!/bin/bash&#10;&gt;# sauvegarde.sh&#10;&gt;if ! tar -czf /backup/etc.tar.gz /etc 2&gt;/dev/null; then&#10;&gt;    echo &quot;Échec de la sauvegarde&quot; &gt;&amp;2&#10;&gt;    exit 1&#10;&gt;fi&#10;&gt;echo &quot;Sauvegarde terminée&quot;&#10;&gt;exit 0&#10;{root@srv-deb01:~#}./sauvegarde.sh; echo &quot;Code : $?&quot;&#10;&gt;Sauvegarde terminée&#10;&gt;Code : 0"></div>
+<table class="stack"><thead><tr><th>Code</th><th>Usage courant</th></tr></thead><tbody>
+<tr><td data-l="Code"><code>0</code></td><td data-l="Usage">succès</td></tr>
+<tr><td data-l="Code"><code>1</code></td><td data-l="Usage">erreur générale</td></tr>
+<tr><td data-l="Code"><code>2</code></td><td data-l="Usage">mauvaise utilisation (arguments)</td></tr>
+<tr><td data-l="Code"><code>126</code></td><td data-l="Usage">commande trouvée mais non exécutable</td></tr>
+<tr><td data-l="Code"><code>127</code></td><td data-l="Usage">commande introuvable</td></tr>
+<tr><td data-l="Code"><code>130</code></td><td data-l="Usage">interrompu par <kbd>Ctrl</kbd>+<kbd>C</kbd></td></tr>
+</tbody></table>
+<div class="box danger"><b>exit dans le shell courant</b>Un script lancé avec <code>source</code> s'exécute dans votre shell : son <code>exit</code> ferme alors votre terminal ou votre session SSH.</div>
+<div class="box astuce"><b>Pourquoi soigner le code de retour</b>Les outils qui lancent des scripts (cron, systemd, outils de supervision, autres scripts) ne lisent pas les messages : ils regardent le code de retour pour savoir si tout s'est bien passé. Un script qui échoue doit donc toujours se terminer par un code différent de 0.</div>
+</section>
+
+<section class="ch" id="aide" data-toc="Trouver de l'aide">
+<h2>Trouver de l'aide</h2>
+<table class="stack"><thead><tr><th>Commande</th><th>Pour</th></tr></thead><tbody>
+<tr><td data-l="Commande"><code>help</code></td><td data-l="Pour">lister les commandes internes de Bash</td></tr>
+<tr><td data-l="Commande"><code>help read</code></td><td data-l="Pour">l'aide d'une commande interne</td></tr>
+<tr><td data-l="Commande"><code>man ls</code></td><td data-l="Pour">la page de manuel d'une commande externe (<kbd>/</kbd> pour chercher, <kbd>q</kbd> pour quitter)</td></tr>
+<tr><td data-l="Commande"><code>man bash</code></td><td data-l="Pour">le manuel complet de Bash</td></tr>
+<tr><td data-l="Commande"><code>ls --help</code></td><td data-l="Pour">un résumé des options d'une commande externe</td></tr>
+<tr><td data-l="Commande"><code>apropos disque</code></td><td data-l="Pour">chercher une commande par mot-clé dans les manuels</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="{user01@srv-deb01:~$}help exit&#10;&gt;exit: exit [n]&#10;&gt;    Quitte le shell.&#10;&gt;    Quitte le shell avec un code de retour de N. Si N est omis, le code&#10;&gt;    de retour est celui de la dernière commande exécutée.&#10;{user01@srv-deb01:~$}help wait | head -n 3"></div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>type</code><p>interne, externe ou alias</p></div><div><code>echo "texte"</code><p>afficher</p></div><div><code>echo -n</code><p>sans retour à la ligne</p></div><div><code>echo -e "\t \n"</code><p>séquences d'échappement</p></div>
+<div><code>printf "%-10s %d\n"</code><p>affichage formaté</p></div><div><code>clear</code><p>effacer l'écran</p></div><div><code>$?</code><p>code de la dernière commande</p></div><div><code>0 · 1 à 255</code><p>succès, échec</p></div>
+<div><code>exit n</code><p>terminer avec un code</p></div><div><code>help · help cmd</code><p>aide des commandes internes</p></div><div><code>man · --help</code><p>aide des commandes externes</p></div><div><code>apropos</code><p>chercher par mot-clé</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les messages affichés dépendent de la langue configurée sur le système.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administration à distance avec SSH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m09-c04',module:'Services réseau Linux',chapter:'Cours 4',short:'Protocole SSH, serveur OpenSSH, clients, clés, scp, sftp, rsync, sécurisation',quiz:[
+['Pourquoi SSH a-t-il remplacé Telnet ?',['Il est plus rapide','Il chiffre toute la session, y compris le mot de passe','Il n’utilise pas TCP','Il est graphique'],1,'Telnet transmet tout en clair : un simple analyseur réseau révèle les mots de passe.'],
+['Quel est le port par défaut de SSH ?',['21','22','23','3389'],1,'21 : FTP, 23 : Telnet, 3389 : bureau à distance Windows.'],
+['À la première connexion, le client affiche l’empreinte du serveur. Pourquoi ?',['Pour la publicité','Pour vérifier qu’on parle au bon serveur ; elle est ensuite mémorisée dans known_hosts','Pour chiffrer le disque','Pour créer un compte'],1,'Si elle change plus tard, le client alerte d’une possible usurpation.'],
+['Quel type de clé est recommandé aujourd’hui ?',['DSA','RSA 1024','Ed25519','Aucune'],2,'RSA reste accepté avec au moins 3072 bits ; DSA est obsolète.'],
+['Quelle clé copie-t-on sur le serveur ?',['La clé privée','La clé publique','Les deux','Aucune'],1,'La clé privée ne quitte jamais le poste du client.'],
+['Quelle commande installe la clé publique dans authorized_keys du serveur ?',['scp','ssh-copy-id','ssh-add','ssh-keyscan'],1,'Elle ajoute la clé dans ~/.ssh/authorized_keys du compte distant.'],
+['Quelle valeur de PermitRootLogin autorise root seulement par clé ?',['yes','no','prohibit-password','without-root'],2,'C’est la valeur par défaut d’OpenSSH ; no interdit totalement root.'],
+['Quelle commande vérifie la syntaxe de la configuration du serveur SSH ?',['sshd -t','ssh -v','systemctl check ssh','ssh-keygen -t'],0,'À lancer avant systemctl reload ssh pour ne pas perdre l’accès.'],
+['Comment copier le dossier /etc/bind d’un serveur vers le dossier courant ?',['scp root@srv:/etc/bind .','scp -r root@srv:/etc/bind .','cp -r srv:/etc/bind .','ssh -r'],1,'-r pour un dossier, -P pour un port différent.'],
+['Quel est l’intérêt de rsync par rapport à scp ?',['Il chiffre mieux','Il ne transfère que les différences et peut reprendre une copie interrompue','Il est graphique','Il n’utilise pas SSH'],1,'rsync -avz -e ssh est idéal pour les sauvegardes et synchronisations.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">Services réseau Linux · Cours 4</div>
+<h1>Administration à distance avec SSH</h1>
+<p class="lead">Les serveurs Linux n'ont ni écran ni clavier : ils s'administrent à distance, depuis le poste du technicien, avec le protocole SSH. Ce cours présente le protocole, la configuration du serveur OpenSSH, les clients sous Linux et Windows, l'authentification par clés, le transfert de fichiers et les bonnes pratiques de sécurité.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer ce que SSH protège et comment il authentifie ;</li>
+<li>installer et régler le serveur OpenSSH ;</li>
+<li>choisir un client SSH sous Linux et Windows ;</li>
+<li>mettre en place une authentification par clés ;</li>
+<li>transférer des fichiers avec scp, sftp et rsync ;</li>
+<li>sécuriser et dépanner un accès SSH.</li></ul></div>
+<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="protocole" data-toc="Le protocole SSH">
+<h2>Le protocole SSH</h2>
+<p><b>SSH</b> (<i>Secure Shell</i>, port TCP 22) ouvre un terminal sur une machine distante à travers un canal <b>chiffré</b>. Il a remplacé Telnet et rlogin, qui transmettaient tout en clair, mots de passe compris. Sur ce même canal, il transporte aussi des copies de fichiers et des tunnels.</p>
+<figure class="fig"><svg viewBox="0 0 760 230" role="img" aria-label="Établissement d'une session SSH">
+<defs><marker id="ar97" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="20" width="150" height="190" rx="10"/><text class="s-t" x="95" y="50">client</text><text class="s-m" x="95" y="70">cli-deb01</text>
+<rect class="s-box" x="590" y="20" width="150" height="190" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="665" y="50">serveur sshd</text><text class="s-m" x="665" y="70">srv-deb01:22</text>
+<text class="s-m" x="380" y="80">1. négociation des algorithmes et échange de clés</text>
+<text class="s-m" x="380" y="122">2. le serveur prouve son identité (clé d'hôte)</text>
+<text class="s-m" x="380" y="164">3. le client s'authentifie : mot de passe ou clé</text>
+<text class="s-m" x="380" y="206">4. session chiffrée : shell, fichiers, tunnels</text>
+</g>
+<path class="s-ln" d="M170 88L588 88" marker-end="url(#ar97)"/><path class="s-ln" d="M590 130L172 130" marker-end="url(#ar97)"/><path class="s-ln" d="M170 172L588 172" marker-end="url(#ar97)"/><path class="s-ln" d="M170 210L588 210"/>
+</svg><figcaption><b>Figure 1.1</b> — Les étapes d'une connexion SSH.</figcaption></figure>
+<p>À la première connexion, le client affiche l'<b>empreinte</b> de la clé d'hôte du serveur et demande de la confirmer. Elle est ensuite mémorisée dans <code>~/.ssh/known_hosts</code>. Si elle change un jour, le client refuse la connexion avec un avertissement : le serveur a été réinstallé, ou quelqu'un se fait passer pour lui.</p>
+<div class="cb" data-sh="bash" data-code="{user01@cli-deb01:~$}ssh admin01@192.168.10.11&#10;&gt;The authenticity of host '192.168.10.11' can't be established.&#10;&gt;ED25519 key fingerprint is SHA256:q3Vt1bJ0v9xKp2n7RkY4mWc8sZ0Hf5Ld6aE1uT2gQ9o.&#10;&gt;Are you sure you want to continue connecting (yes/no/[fingerprint])? yes&#10;{admin01@srv-deb01:~$}exit&#10;#sur le serveur : afficher l'empreinte pour la comparer&#10;{root@srv-deb01:~#}ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub&#10;#après une réinstallation légitime du serveur : oublier l'ancienne empreinte&#10;{user01@cli-deb01:~$}ssh-keygen -R 192.168.10.11"></div>
+</section>
+
+<section class="ch" id="serveur" data-toc="Le serveur OpenSSH">
+<h2>Le serveur OpenSSH</h2>
+<div class="cb" data-sh="bash" data-code="{root@srv-deb01:~#}apt install openssh-server&#10;{root@srv-deb01:~#}systemctl status ssh&#10;{root@srv-deb01:~#}ss -tlnp | grep :22"></div>
+<p>La configuration se trouve dans <code>/etc/ssh/sshd_config</code>. Plutôt que de modifier ce fichier, on dépose ses réglages dans <code>/etc/ssh/sshd_config.d/</code>, lus en premier : <b>la première valeur rencontrée l'emporte</b>.</p>
+<table class="stack"><thead><tr><th>Directive</th><th>Rôle</th><th>Valeur conseillée</th></tr></thead><tbody>
+<tr><td data-l="Directive"><code>Port</code></td><td data-l="Rôle">port d'écoute</td><td data-l="Valeur">22 (un autre port réduit le bruit des robots, sans plus)</td></tr>
+<tr><td data-l="Directive"><code>ListenAddress</code></td><td data-l="Rôle">adresse d'écoute</td><td data-l="Valeur">l'adresse du réseau d'administration</td></tr>
+<tr><td data-l="Directive"><code>PermitRootLogin</code></td><td data-l="Rôle">connexion directe de root</td><td data-l="Valeur"><code>no</code>, ou <code>prohibit-password</code> (clé seulement, par défaut)</td></tr>
+<tr><td data-l="Directive"><code>PasswordAuthentication</code></td><td data-l="Rôle">authentification par mot de passe</td><td data-l="Valeur"><code>no</code> une fois les clés en place</td></tr>
+<tr><td data-l="Directive"><code>AllowGroups</code> / <code>AllowUsers</code></td><td data-l="Rôle">qui peut se connecter</td><td data-l="Valeur">un groupe d'administrateurs</td></tr>
+<tr><td data-l="Directive"><code>MaxAuthTries</code></td><td data-l="Rôle">essais par connexion</td><td data-l="Valeur">3</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#/etc/ssh/sshd_config.d/10-durcissement.conf&#10;&gt;PermitRootLogin no&#10;&gt;PasswordAuthentication no&#10;&gt;AllowGroups admins-ssh&#10;&gt;MaxAuthTries 3&#10;#tester puis appliquer, en gardant la session actuelle ouverte&#10;{root@srv-deb01:~#}sshd -t&#10;{root@srv-deb01:~#}systemctl reload ssh"></div>
+<div class="box danger"><b>Ne pas se fermer la porte</b>Avant d'interdire les mots de passe ou root, vérifiez dans une <b>seconde session</b> que la connexion par clé fonctionne. Gardez la première ouverte tant que ce n'est pas confirmé : une erreur de configuration peut vous priver de tout accès au serveur.</div>
+</section>
+
+<section class="ch" id="clients" data-toc="Les clients SSH">
+<h2>Les clients SSH</h2>
+<table class="stack"><thead><tr><th>Client</th><th>Système</th><th>Points forts</th></tr></thead><tbody>
+<tr><td data-l="Client"><code>ssh</code> (OpenSSH)</td><td data-l="Système">Linux, macOS, Windows 10/11 et Server 2019+</td><td data-l="Points forts">intégré, scriptable, mêmes commandes partout</td></tr>
+<tr><td data-l="Client">PuTTY</td><td data-l="Système">Windows</td><td data-l="Points forts">léger, historique ; format de clé propre (<code>.ppk</code>)</td></tr>
+<tr><td data-l="Client">MobaXterm</td><td data-l="Système">Windows</td><td data-l="Points forts">onglets, navigateur SFTP intégré, multiprotocole</td></tr>
+<tr><td data-l="Client">mRemoteNG</td><td data-l="Système">Windows</td><td data-l="Points forts">gestion de nombreuses connexions SSH, RDP, VNC</td></tr>
+<tr><td data-l="Client">Terminator, Tilix</td><td data-l="Système">Linux</td><td data-l="Points forts">terminaux découpés, plusieurs serveurs côte à côte</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#exécuter une commande à distance sans ouvrir de session&#10;{user01@cli-deb01:~$}ssh admin01@srv-deb01 'systemctl is-active named'&#10;&gt;active&#10;#port différent&#10;{user01@cli-deb01:~$}ssh -p 2222 admin01@srv-deb01&#10;#rebondir par un serveur d'accès&#10;{user01@cli-deb01:~$}ssh -J admin01@bastion admin01@srv-deb02"></div>
+<p>Le fichier <code>~/.ssh/config</code> mémorise les paramètres de chaque serveur :</p>
+<div class="cb" data-sh="bash" data-code="#~/.ssh/config&#10;&gt;Host srv1&#10;&gt;    HostName 192.168.10.11&#10;&gt;    User admin01&#10;&gt;    IdentityFile ~/.ssh/id_ed25519&#10;{user01@cli-deb01:~$}ssh srv1"></div>
+</section>
+
+<section class="ch" id="cles" data-toc="L'authentification par clés">
+<h2>L'authentification par clés</h2>
+<p>Au lieu d'un mot de passe, le client prouve qu'il possède une <b>clé privée</b> correspondant à une <b>clé publique</b> déposée sur le serveur. La clé privée ne circule jamais. C'est plus sûr (pas de mot de passe à deviner) et cela permet d'automatiser des copies et des sauvegardes.</p>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Authentification par clés">
+<defs><marker id="ar98" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="30" width="220" height="110" rx="10"/><text class="s-t" x="130" y="58">poste du technicien</text><text class="s-m s-mono" x="130" y="82">~/.ssh/id_ed25519</text><text class="s-m" x="130" y="100">clé privée, protégée</text><text class="s-m s-mono" x="130" y="122">id_ed25519.pub</text>
+<rect class="s-box" x="520" y="30" width="220" height="110" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="630" y="58">serveur</text><text class="s-m s-mono" x="630" y="82">~/.ssh/authorized_keys</text><text class="s-m" x="630" y="100">clés publiques autorisées</text>
+<text class="s-m" x="380" y="70">ssh-copy-id : copie de la clé publique</text>
+<text class="s-m" x="380" y="130">connexion : défi signé avec la clé privée</text>
+</g>
+<path class="s-ln" d="M240 80L518 80" marker-end="url(#ar98)"/><path class="s-ln s-dash" d="M240 115L518 115" marker-end="url(#ar98)"/>
+</svg><figcaption><b>Figure 4.1</b> — La clé publique va sur le serveur, la clé privée reste sur le poste.</figcaption></figure>
+<table class="stack"><thead><tr><th>Algorithme</th><th>Statut</th></tr></thead><tbody>
+<tr><td data-l="Algorithme"><b>Ed25519</b></td><td data-l="Statut">recommandé : clés courtes, rapides et sûres</td></tr>
+<tr><td data-l="Algorithme">RSA</td><td data-l="Statut">accepté avec 3072 bits ou plus ; le plus compatible avec les vieux équipements</td></tr>
+<tr><td data-l="Algorithme">ECDSA</td><td data-l="Statut">accepté</td></tr>
+<tr><td data-l="Algorithme">DSA</td><td data-l="Statut">obsolète, désactivé par OpenSSH</td></tr>
+</tbody></table>
+<div class="cb" data-sh="bash" data-code="#1. générer la paire de clés sur le poste&#10;{user01@cli-deb01:~$}ssh-keygen -t ed25519 -C 'user01@cli-deb01'&#10;&gt;Enter file in which to save the key (/home/user01/.ssh/id_ed25519):&#10;&gt;Enter passphrase (empty for no passphrase):&#10;#2. déposer la clé publique sur le serveur (mot de passe demandé une dernière fois)&#10;{user01@cli-deb01:~$}ssh-copy-id admin01@192.168.10.11&#10;#3. se connecter : plus de mot de passe du compte&#10;{user01@cli-deb01:~$}ssh admin01@192.168.10.11&#10;#4. ne saisir la phrase de passe qu'une fois par session&#10;{user01@cli-deb01:~$}eval $(ssh-agent) &amp;&amp; ssh-add"></div>
+<div class="box retiens"><b>Phrase de passe ou non ?</b>Pour l'accès d'un administrateur, la clé est protégée par une <b>phrase de passe</b> : si le poste est volé, la clé reste inutilisable. Pour une synchronisation automatique entre deux serveurs, on crée une clé <b>dédiée, sans phrase</b>, limitée à cet usage (dans <code>authorized_keys</code>, option <code>command=</code> ou <code>from=</code>).</div>
+<h3>Les droits des fichiers</h3>
+<p>Le serveur refuse les clés si les droits sont trop ouverts : <code>~/.ssh</code> en <code>700</code>, <code>authorized_keys</code> et la clé privée en <code>600</code>.</p>
+<div class="cb" data-sh="bash" data-code="{admin01@srv-deb01:~$}chmod 700 ~/.ssh &amp;&amp; chmod 600 ~/.ssh/authorized_keys"></div>
+<div class="box note"><b>Et root ?</b>Plutôt que de copier sa clé dans <code>/root/.ssh</code>, on se connecte avec un compte nominatif puis on utilise <code>sudo</code> : chaque action est tracée au nom de son auteur. Si l'accès direct de root est indispensable (sauvegardes automatisées), on le limite aux clés avec <code>PermitRootLogin prohibit-password</code>.</div>
+</section>
+
+<section class="ch" id="transfert" data-toc="Transférer des fichiers">
+<h2>Transférer des fichiers</h2>
+<p>SSH transporte aussi des fichiers, avec la même authentification.</p>
+<div class="cb" data-sh="bash" data-code="#serveur vers poste : récupérer un fichier de configuration&#10;{user01@cli-deb01:~$}mkdir conf-srv1&#10;{user01@cli-deb01:~$}scp admin01@192.168.10.11:/etc/resolv.conf conf-srv1/&#10;#poste vers serveur&#10;{user01@cli-deb01:~$}scp script.sh admin01@192.168.10.11:/tmp/&#10;#un dossier entier, sur un port différent&#10;{user01@cli-deb01:~$}scp -r -P 2222 admin01@192.168.10.11:/etc/bind ./bind-srv1&#10;#session interactive de transfert&#10;{user01@cli-deb01:~$}sftp admin01@192.168.10.11&#10;{sftp&gt;}get /var/log/syslog&#10;{sftp&gt;}put rapport.txt&#10;{sftp&gt;}bye&#10;#synchronisation : seules les différences sont transférées&#10;{user01@cli-deb01:~$}rsync -avz --delete -e ssh /srv/partage/ admin01@192.168.10.12:/srv/partage/"></div>
+<table class="stack"><thead><tr><th>Outil</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Outil"><code>scp</code></td><td data-l="Usage">copie ponctuelle, dans les deux sens</td></tr>
+<tr><td data-l="Outil"><code>sftp</code></td><td data-l="Usage">navigation et transferts interactifs</td></tr>
+<tr><td data-l="Outil"><code>rsync</code></td><td data-l="Usage">synchronisation, sauvegardes, reprise après coupure</td></tr>
+<tr><td data-l="Outil">WinSCP, FileZilla</td><td data-l="Usage">transferts graphiques depuis Windows (SFTP)</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Tunnel</b><code>ssh -L 8080:192.168.10.20:80 admin01@srv-deb01</code> rend l'interface web du serveur <code>192.168.10.20</code> accessible sur <code>http://localhost:8080</code> du poste, à travers le canal chiffré : pratique pour atteindre une console d'administration non exposée.</div>
+</section>
+
+<section class="ch" id="securite" data-toc="Sécuriser et dépanner">
+<h2>Sécuriser et dépanner</h2>
+<ul>
+<li>Clés plutôt que mots de passe ; mots de passe désactivés une fois les clés en place.</li>
+<li>Pas de connexion directe de root ; comptes nominatifs et <code>sudo</code>.</li>
+<li>Accès limité à un groupe (<code>AllowGroups</code>) et, au pare-feu, au réseau d'administration.</li>
+<li>Protection contre les essais répétés avec <b>fail2ban</b>, qui bannit temporairement les adresses fautives.</li>
+<li>Serveur à jour ; journaux surveillés (<code>journalctl -u ssh</code>).</li>
+</ul>
+<div class="cb" data-sh="bash" data-code="#voir le déroulé côté client&#10;{user01@cli-deb01:~$}ssh -v admin01@192.168.10.11&#10;#voir les refus côté serveur&#10;{root@srv-deb01:~#}journalctl -u ssh -e&#10;&gt;Authentication refused: bad ownership or modes for directory /home/admin01/.ssh&#10;{root@srv-deb01:~#}apt install fail2ban&#10;{root@srv-deb01:~#}fail2ban-client status sshd"></div>
+<table class="stack"><thead><tr><th>Message</th><th>Cause probable</th></tr></thead><tbody>
+<tr><td data-l="Message"><code>Connection refused</code></td><td data-l="Cause">service arrêté, mauvais port</td></tr>
+<tr><td data-l="Message"><code>Connection timed out</code></td><td data-l="Cause">pare-feu, route ou adresse incorrecte</td></tr>
+<tr><td data-l="Message"><code>Permission denied (publickey)</code></td><td data-l="Cause">clé non déposée, mauvais compte, droits de <code>~/.ssh</code></td></tr>
+<tr><td data-l="Message"><code>REMOTE HOST IDENTIFICATION HAS CHANGED</code></td><td data-l="Cause">serveur réinstallé (supprimer l'ancienne empreinte) ou usurpation : vérifier avant</td></tr>
+</tbody></table>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>TCP 22</code><p>session chiffrée</p></div><div><code>known_hosts</code><p>empreintes des serveurs</p></div><div><code>sshd_config.d/</code><p>réglages du serveur</p></div><div><code>sshd -t · reload ssh</code><p>tester, appliquer</p></div>
+<div><code>PermitRootLogin no</code><p>pas de root direct</p></div><div><code>ssh-keygen -t ed25519</code><p>créer une paire</p></div><div><code>ssh-copy-id</code><p>déposer la clé publique</p></div><div><code>700 · 600</code><p>droits de ~/.ssh</p></div>
+<div><code>~/.ssh/config</code><p>raccourcis</p></div><div><code>scp -r · sftp</code><p>transferts</p></div><div><code>rsync -avz -e ssh</code><p>synchronisation</p></div><div><code>ssh -v · fail2ban</code><p>dépanner, protéger</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">L'empreinte affichée dans ce cours est fictive.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>
