@@ -47,7 +47,7 @@ section.ch h3{color:color-mix(in srgb,var(--sc) 75%,var(--ink))}
 .cb pre{margin:0;padding:14px 16px;overflow-x:auto}.cb .cp{position:absolute;top:8px;right:8px;background:#1A1F24;color:#B6BBC0;border:1px solid #2E3337;border-radius:8px;padding:4px 10px;font-size:12px;min-height:30px}
 .k-c{color:#40E0D0}.k-o{color:#FF6B7A}.k-a{color:#FFA32B}.k-p{color:#6B7580}.k-m{color:#8E969C;font-style:italic}.k-out{color:#9AA4AD}
 /* tableaux */
-table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--bd);vertical-align:top}th{font-size:13.5px;background:color-mix(in srgb,var(--sc,var(--ac)) 10%,transparent);color:color-mix(in srgb,var(--sc,var(--ac)) 70%,var(--ink))}td code{white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--bd);vertical-align:top}th{font-size:13.5px;background:color-mix(in srgb,var(--sc,var(--ac)) 10%,transparent);color:color-mix(in srgb,var(--sc,var(--ac)) 70%,var(--ink))}td code{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mu);font-size:12.5px}}
 /* composants interactifs */
 [data-kit]{margin:18px 0}

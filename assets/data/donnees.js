@@ -86,7 +86,7 @@ window.TSSR = {
       ], msp: true },
     { n: 6,  bloc: 2, titre: 'Sensibilisation ITIL et gestion de parc',                theme: 'itil',     href: 'module.html?n=6',
       chapitres: [
-        { t: 'Présentation d\'ITIL et historique', src: 'pdf', href: 'cours-chapitre.html?m=6&c=1' },
+        { t: 'ITIL 4 : introduction, vocabulaire et système de valeur', src: 'pdf', href: 'cours-chapitre.html?m=6&c=1' },
         { t: 'Présentation de l\'environnement - Installation de GLPI', src: 'pdf', href: 'cours-chapitre.html?m=6&c=2' },
         { t: 'Authentification AD - Habilitations', src: 'pdf', href: 'cours-chapitre.html?m=6&c=3' },
         { t: 'Gestion de parc - Inventaire informatique', src: 'pdf', href: 'cours-chapitre.html?m=6&c=4' },
