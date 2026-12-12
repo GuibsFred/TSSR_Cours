@@ -24,6 +24,7 @@
     ['tutoriels', 'Tutoriels techniques', 'tutoriels.html', 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z', '', '#FFD976', '#C38A12', 'a-wiggle'],
     ['outils', 'Outils & Aide-mémoire', 'outils.html', 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2', 'M8 5h8v4H8z', '#7AF0E0', '#12857A', 'a-blink'],
     ['fiches', 'Fiches de révision', 'fiches.html', 'M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6', 'M14 3v4h4z', '#A8EE8F', '#3F8A39', 'a-slide'],
+    ['dico', 'Dictionnaire', 'dictionnaire.html', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9.5 11.5l2-5.5 2 5.5M10.2 9.7h2.6', '', '#FFB3D9', '#B8407E', 'a-flip'],
     ['qcm', 'QCM interactifs', 'qcm.html', 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 12l3 3 5-6', '', '#CDB9FF', '#6040C8', 'a-pop'],
     ['commandes', 'Commandes', 'commandes.html', 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9l3 3-3 3M13 15h4', '', '#FF9BAA', '#C0304D', 'a-type'],
     ['journal', 'Le Journal TSSR', 'journal.html', 'M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zM17 9h3v10a2 2 0 0 1-2 2M8 9h5M8 13h5M8 17h3', '', '#E9BE92', '#8E5E36', 'a-float'],

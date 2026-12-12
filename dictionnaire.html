@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121315"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/img/icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/img/icone-180.png">
+<title>TSSR.lab — Dictionnaire</title>
+<meta name="description" content="Dictionnaire TSSR : tous les termes du métier de technicien systèmes et réseaux, par ordre alphabétique et par domaine (réseau, Windows, Active Directory, Linux, ITIL, GLPI, sécurité…).">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('tssr-theme')||'dark'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/cours.css">
+<link rel="stylesheet" href="assets/css/dico.css">
+</head>
+<body class="root" data-page="dico">
+<div class="layout">
+<main id="main">
+
+<section class="c-head up" data-bloc="En-tête" aria-labelledby="d-titre">
+<div class="c-top">
+<div>
+<div class="c-sur">Lexique du technicien</div>
+<h1 id="d-titre">Dictionnaire</h1>
+<p class="c-lead">Tous les termes du métier, définis simplement. Parcours-les de A à Z ou par domaine (réseau, Windows, Linux, ITIL, GLPI…). Chaque terme renvoie aux cours qui l'expliquent.</p>
+</div>
+<div class="c-kpi" id="kpi"></div>
+</div>
+</section>
+
+<div class="d-tools up" style="animation-delay:.15s">
+<div class="chips" id="vues" role="group" aria-label="Classement">
+<button type="button" data-v="az" aria-pressed="true">A → Z</button>
+<button type="button" data-v="dom" aria-pressed="false">Par domaine</button>
+</div>
+<label class="c-find">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+<input id="find" type="search" placeholder="Chercher un terme : DHCP, GPO, inode…  ( / )" aria-label="Chercher dans le dictionnaire" autocomplete="off">
+</label>
+<button type="button" class="d-hasard" id="hasard" title="Réviser un terme au hasard">
+<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="16" cy="8" r="1.3"/><circle cx="8" cy="16" r="1.3"/></svg>
+Terme au hasard</button>
+</div>
+
+<div class="d-doms up" id="doms" role="group" aria-label="Filtrer par domaine" style="animation-delay:.2s"></div>
+
+<nav class="d-az up" id="az" aria-label="Aller à la lettre" style="animation-delay:.25s"></nav>
+
+<p class="d-etat" id="etat" aria-live="polite"></p>
+<div class="up" id="contenu" style="animation-delay:.3s"></div>
+
+</main>
+</div>
+<script src="assets/data/donnees.js"></script>
+<script src="assets/data/dico-termes.js"></script>
+<script src="assets/data/dico-index.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/dico.js"></script>
+</body>
+</html>

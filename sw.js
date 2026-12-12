@@ -1,10 +1,11 @@
 /* Service worker de TSSR.lab : généré par outils/construire-hors-ligne.ps1. Ne pas modifier à la main. */
-const VERSION = 'tssr-d2d72497dcc2';
+const VERSION = 'tssr-ea526a6b5204';
 const COEUR = [
   './',
   'assets/css/accueil.css',
   'assets/css/commandes.css',
   'assets/css/cours.css',
+  'assets/css/dico.css',
   'assets/css/fiches.css',
   'assets/css/labo.css',
   'assets/css/module.css',
@@ -22,6 +23,8 @@ const COEUR = [
   'assets/data/cmd-ps2.js',
   'assets/data/cmd-ps3.js',
   'assets/data/commandes-index.js',
+  'assets/data/dico-index.js',
+  'assets/data/dico-termes.js',
   'assets/data/donnees.js',
   'assets/data/fiches.js',
   'assets/data/journal.js',
@@ -36,6 +39,7 @@ const COEUR = [
   'assets/js/audience.js',
   'assets/js/commandes.js',
   'assets/js/cours.js',
+  'assets/js/dico.js',
   'assets/js/fiches.js',
   'assets/js/labo-carte.js',
   'assets/js/labo.js',
@@ -49,6 +53,7 @@ const COEUR = [
   'cours.html',
   'cours/kit.css',
   'cours/kit.js',
+  'dictionnaire.html',
   'fiches.html',
   'homelab.html',
   'index.html',
