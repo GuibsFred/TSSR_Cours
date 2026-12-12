@@ -1,13 +1,9 @@
 /* ==========================================================================
    TSSR.lab — compteurs de visites et de téléchargements
    --------------------------------------------------------------------------
-   Base de données de l'artifact (capacités db + user). Chaque visiteur a un
-   document anonyme à son identifiant opaque (aucun nom n'est enregistré) :
-     visites/<id>  { n: nombre de visites, t: dernière visite }
-     telech/<id>   { n: nombre de versions PDF ouvertes, t }
-   Visiteurs uniques = nombre de documents de « visites ».
-   Une visite = une session de navigation (sessionStorage).
-   Hors artifact (site ouvert depuis le disque), rien n'est compté.
+   Compteur public anonyme (Abacus) : visites (une par session), visiteurs
+   (un par navigateur), téléchargements PDF. Aucune donnée personnelle.
+   Seul le site en ligne (github.io) compte ; en local, rien n'est envoyé.
    ========================================================================== */
 (function () {
   var W = window;
@@ -34,56 +30,32 @@
     }).catch(direct);
   };
 
-  if (!W.claude || typeof W.claude.use !== 'function') return;
+  /* Compteur public anonyme (service Abacus, sans compte ni cookie) : seuls des totaux
+     sont envoyés, jamais d'identifiant. On ne compte que sur le site en ligne. */
+  var API = 'https://abacus.jasoncameron.dev/', NS = 'tssrlab-pages-2026';
+  var enLigne = /\.github\.io$/.test(location.hostname);
+  if (!enLigne) return;
+  var appel = function (verbe, cle) {
+    return fetch(API + verbe + '/' + NS + '/' + cle, { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : { value: 0 }; })
+      .then(function (j) { return Number(j && j.value) || 0; })
+      .catch(function () { return null; });
+  };
 
-  var dbP = W.claude.use('db'), userP = W.claude.use('user');
-  var ctx = Promise.all([dbP, userP]).then(function (r) {
-    var db = r[0], user = r[1];
-    if (!db || !user) return null;
-    return Promise.resolve(user.id()).then(function (id) { return id ? { db: db, id: id } : null; });
-  }).catch(function () { return null; });
+  W.TSSR_telechargement = function () { appel('hit', 'telech'); };
 
-  /* Ajoute 1 au document de ce visiteur dans la collection donnée */
-  var queue = Promise.resolve();
-  function bump(col) {
-    queue = queue.then(function () {
-      return ctx.then(function (c) {
-        if (!c) return;
-        var ref = c.db.doc(col + '/' + c.id);
-        return ref.get().then(function (s) {
-          if (!s.exists && s.metadata && s.metadata.fromCache) return; /* pas de réponse fiable : on ne réécrit pas */
-          var n = s.exists ? (Number(s.data().n) || 0) : 0;
-          return ref.set({ n: n + 1, t: Date.now() });
-        });
-      }).catch(function () {});
-    });
-    return queue;
-  }
-
-  /* Lit les totaux (affichés dans le pied de page de l'accueil) */
-  function read() {
-    return ctx.then(function (c) {
-      if (!c) return;
-      var sum = function (snap) { return snap.docs.reduce(function (a, d) { return a + (Number(d.data().n) || 0); }, 0); };
-      var timer;
-      var limit = new Promise(function (res) { timer = setTimeout(res, 10000); });
-      return Promise.race([
-        Promise.all([c.db.collection('visites').get(), c.db.collection('telech').get()]).then(function (r) {
-          clearTimeout(timer);
-          stats = { visites: sum(r[0]), visiteurs: r[0].docs.length, telechargements: sum(r[1]) };
-          listeners.forEach(function (cb) { try { cb(stats); } catch (e) {} });
-          if (typeof W.TSSR_footer === 'function') W.TSSR_footer(stats);
-        }),
-        limit
-      ]);
-    }).catch(function () {});
-  }
-
-  W.TSSR_telechargement = function () { bump('telech'); };
-
-  var nouvelle = true;
+  var nouvelle = true, nouveau = true;
   try { nouvelle = !sessionStorage.getItem('tssr-visite'); sessionStorage.setItem('tssr-visite', '1'); } catch (e) {}
-  (nouvelle ? bump('visites') : Promise.resolve()).then(function () {
-    if (document.getElementById('foot')) read();
+  try { nouveau = !localStorage.getItem('tssr-visiteur'); localStorage.setItem('tssr-visiteur', '1'); } catch (e) {}
+
+  Promise.all([
+    appel(nouvelle ? 'hit' : 'get', 'visites'),
+    appel(nouveau ? 'hit' : 'get', 'visiteurs'),
+    document.getElementById('foot') ? appel('get', 'telech') : Promise.resolve(null)
+  ]).then(function (r) {
+    if (r[0] == null) return;
+    stats = { visites: r[0], visiteurs: r[1], telechargements: r[2] };
+    listeners.forEach(function (cb) { try { cb(stats); } catch (e) {} });
+    if (typeof W.TSSR_footer === 'function') W.TSSR_footer(stats);
   });
 })();
