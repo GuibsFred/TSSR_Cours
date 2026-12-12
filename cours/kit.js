@@ -3,6 +3,8 @@
 'use strict';
 var C=window.COURS||{id:'cours',title:document.title,quiz:[]},D=document,H=D.documentElement;
 function $(s,r){return (r||D).querySelector(s)}function $$(s,r){return [].slice.call((r||D).querySelectorAll(s))}
+/* Ancres internes : défiler dans la page (en srcdoc, href="#x" chargerait la page parente). */
+D.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||a.hasAttribute('data-href'))return;var id=decodeURIComponent(a.getAttribute('href').slice(1));if(!id)return;var t=D.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'})},true);
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function cfg(el){var s=$('script[type="application/json"]',el);try{return JSON.parse(s.textContent)}catch(e){return {}}}
 var embedded=window.parent!==window,PQ=new URLSearchParams(window.KITQ||location.search),mode=PQ.get('mode')==='lecture'?'lecture':'interactif';
