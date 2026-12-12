@@ -62,3 +62,11 @@
   .md-pill{font-size:10.5px}
   .md-pn{grid-template-columns:1fr}.md-pn-a.next{grid-column:auto}
 }
+/* Ma progression : état de chaque cours */
+.md-pill.en{border:1px solid rgba(240,138,53,.55);background:rgba(240,138,53,.12);color:#F7A766}
+.md-pill.lire{border-style:dashed;color:var(--mu)}
+.md-sc{flex:none;font:700 11.5px 'JetBrains Mono',monospace;color:var(--mu);padding:0 2px}
+.md-row.is-fait .md-num{color:#4CC38A}
+.md-row.is-encours .md-num{color:#F7A766}
+.md-stats .md-ok b{color:#4CC38A}.md-stats .md-en b{color:#F7A766}
+.md-bar i{background:linear-gradient(90deg,#4CC38A,#40E0D0)}

@@ -1,5 +1,5 @@
 /* Service worker de TSSR.lab : généré par outils/construire-hors-ligne.ps1. Ne pas modifier à la main. */
-const VERSION = 'tssr-89c5b13d06e5';
+const VERSION = 'tssr-9fce6d6cda59';
 const COEUR = [
   './',
   'assets/css/accueil.css',

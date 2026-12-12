@@ -27,7 +27,13 @@
 .ch-fr{height:calc(100vh - var(--hh,71px) - 112px);min-height:520px;border-radius:20px;overflow:hidden;background:var(--s1);border:1px solid var(--bd);box-shadow:var(--sh)}
 .ch-fr iframe{display:block;width:100%;height:100%;border:0}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;padding:10px 18px;border-radius:12px;background:var(--s1);border:1px solid var(--ac);color:var(--tx);font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s!important}.toast.on{opacity:1}
-@media (max-width:900px){.ch-fr{height:calc(100vh - 200px)}.ch-prog{display:none}}
+.ch-mods{display:flex;align-items:center;gap:5px}
+.ch-mods a{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;border:1px solid var(--bd);background:var(--s2);color:var(--mu);font:700 10.5px 'JetBrains Mono',monospace;transition:transform .15s,border-color .15s!important}
+.ch-mods a:hover{transform:translateY(-2px);border-color:var(--ac);color:var(--tx)}
+.ch-mods a.fait{background:rgba(76,195,138,.18);border-color:rgba(76,195,138,.55);color:#4CC38A}
+.ch-mods a.encours{border-color:rgba(240,138,53,.6);color:#F7A766}
+.ch-mods a.ici{outline:2px solid var(--ac);outline-offset:1px;color:var(--tx)}
+@media (max-width:900px){.ch-fr{height:calc(100vh - 200px)}.ch-prog{display:none}.ch-mods{order:3;flex-wrap:wrap}}
 </style>
 </head>
 <body class="root" data-page="cours">
@@ -36,6 +42,7 @@
 
 <div class="ch-bar up">
 <nav class="ch-crumb" aria-label="Fil d'Ariane" id="crumb"><a href="cours.html">Cours</a></nav>
+<nav class="ch-mods" id="mods" aria-label="Les cours de ce module"></nav>
 <div class="ch-prog" aria-live="polite"><span>Ce cours</span><div class="ch-pt"><i id="bar"></i></div><span id="txt">En attente du cours…</span></div>
 <div class="ch-seg" role="group" aria-label="Version du cours" id="vg"><button type="button" data-v="interactif" aria-pressed="true">Cours interactif</button><button type="button" data-v="lecture" aria-pressed="false" title="Version lecture, à imprimer ou enregistrer en PDF">Cours lecture</button></div>
 </div>
@@ -59,7 +66,12 @@ if(MOD&&CH){$('crumb').innerHTML='<a href="cours.html">Cours</a> › <a href="'+
 var COURS_FILES=['cours/m'+pad(MN)+'-c'+pad(CN)+'.html','cours/kit.css','cours/kit.js'];
 /* Progression : mémorisée sur le site (le cours tourne dans un cadre isolé) */
 var ID='m'+pad(MN)+'-c'+pad(CN),PR=window.TSSR_PROG,lastQ='',prevDone=null;
-if(MOD&&CH&&PR)PR.dernier('cours-chapitre.html?m='+MN+'&c='+CN,CH.t);
+if(MOD&&CH&&PR){PR.dernier('cours-chapitre.html?m='+MN+'&c='+CN,CH.t);if(PR.vu)PR.vu(ID)}
+/* Les cours du module : une pastille par cours, avec mon état (terminé, commencé) */
+function drawMods(){if(!MOD||!PR||!PR.etatCours)return;var L={fait:' · terminé',encours:' · commencé'};
+ mods.innerHTML=(MOD.chapitres||[]).map(function(c,i){if(!c.href)return '';var id='m'+pad(MN)+'-c'+pad(i+1),e=PR.etatCours(id);
+  return '<a href=\''+esc(c.href)+'\' class=\''+e+(i+1===CN?' ici':'')+'\' title=\''+esc('Cours '+(i+1)+' : '+c.t+(L[e]||''))+'\''+(i+1===CN?' aria-current=\'page\'':'')+'>'+(e==='fait'?'✓':(i+1))+'</a>'}).join('')}
+drawMods();
 cf.addEventListener('load',function(){if(PR&&PR.etat.faits[ID])try{cf.contentWindow.postMessage({tssr:'done',v:true},'*')}catch(e){}});
 
 /* Thème : le bouton jour/nuit du site s'applique aussi au cours */
@@ -70,7 +82,8 @@ cf.addEventListener('load',sendTheme);
 /* Cours précédent / suivant : tous les cours publiés, dans l'ordre des modules */
 var ALL=[];((window.TSSR||{}).cours||[]).forEach(function(m){(m.chapitres||[]).forEach(function(c,i){if(c.href)ALL.push({m:m.n,c:i+1,t:c.t,mt:m.titre,href:c.href})})});
 var POS=ALL.findIndex(function(x){return x.m===MN&&x.c===CN});
-function sendPN(){if(POS<0)return;try{cf.contentWindow.postMessage({tssr:'pn',prev:ALL[POS-1]||null,next:ALL[POS+1]||null},'*')}catch(e){}}
+function avecEtat(x){if(!x)return null;var o={};for(var k in x)o[k]=x[k];if(PR&&PR.etatCours)o.f=PR.etatCours('m'+pad(x.m)+'-c'+pad(x.c));return o}
+function sendPN(){if(POS<0)return;try{cf.contentWindow.postMessage({tssr:'pn',prev:avecEtat(ALL[POS-1]),next:avecEtat(ALL[POS+1])},'*')}catch(e){}}
 cf.addEventListener('load',sendPN);
 
 /* Version : « Cours lecture » = version PDF (lecture + impression / enregistrement en PDF) */
@@ -100,8 +113,8 @@ addEventListener('message',function(e){
  if(d.tssr==='v2'){$('vg').style.display='none';return}
  if(d.tssr!=='progress')return;
  if(PR&&MOD&&CH){
-  if(d.quiz&&d.quiz[1]&&String(d.quiz)!==lastQ){lastQ=String(d.quiz);PR.score(ID,d.quiz[0],d.quiz[1])}
-  if(typeof d.done==='boolean'){if(prevDone!==null&&d.done!==prevDone)PR.fait(ID,d.done);prevDone=d.done}
+  if(d.quiz&&d.quiz[1]&&String(d.quiz)!==lastQ){lastQ=String(d.quiz);PR.score(ID,d.quiz[0],d.quiz[1]);drawMods()}
+  if(typeof d.done==='boolean'){if(prevDone!==null&&d.done!==prevDone){PR.fait(ID,d.done);drawMods()}prevDone=d.done}
  }
  var a=d.acts||[0,0],qz=d.quiz,pct=d.done?100:Math.round(d.read*0.7+(a[1]?a[0]/a[1]*20:20)+(qz?10:0));
  $('bar').style.width=Math.min(100,pct)+'%';

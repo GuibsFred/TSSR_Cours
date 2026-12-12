@@ -24,6 +24,14 @@
     vide: ['Contenu manquant', 'miss']
   };
   const etatDe = (c) => (c.href ? 'dispo' : ETAT[c.src] ? c.src : 'complet');
+  /* Ma progression (localStorage « tssr-prog », tenu par site.js, chargé après ce fichier) */
+  const PG = (() => {
+    let p = {}; try { p = JSON.parse(localStorage.getItem('tssr-prog')) || {}; } catch (e) {}
+    const f = p.faits || {}, sc = p.scores || {}, v = p.vus || {};
+    const fait = (id) => !!f[id] || !!(sc[id] && sc[id].tot && sc[id].best / sc[id].tot >= 0.8);
+    return { etat: (id) => (fait(id) ? 'fait' : (v[id] || sc[id]) ? 'encours' : ''), score: (id) => sc[id] };
+  })();
+  const idDe = (i) => `m${String(n).padStart(2, '0')}-c${String(i + 1).padStart(2, '0')}`;
   const ARROW = '<svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
   if (!m) {
@@ -42,7 +50,9 @@
 
     $('crumb').innerHTML = `<a href="cours.html">Cours</a> › <b>Module ${m.n}</b>`;
 
-    const pct = ch.length ? Math.round((nbDispo / ch.length) * 100) : 0;
+    const etats = ch.map((c, i) => (c.href ? PG.etat(idDe(i)) : ''));
+    const nbFait = etats.filter((e) => e === 'fait').length, nbEnCours = etats.filter((e) => e === 'encours').length;
+    const pct = nbDispo ? Math.round((nbFait / nbDispo) * 100) : 0;
     $('head').innerHTML = `
       ${window.TSSR_visuel(m, 0)}
       <div class="md-info">
@@ -50,20 +60,23 @@
         <h1 id="md-titre">${esc(m.titre)}</h1>
         <div class="md-stats">
           <span><b>${ch.length}</b> cours</span>
-          <span><b>${nbDispo}</b> disponible${nbDispo > 1 ? 's' : ''}</span>
+          <span class="md-ok"><b>${nbFait}</b> terminé${nbFait > 1 ? 's' : ''}</span>
+          ${nbEnCours ? `<span class="md-en"><b>${nbEnCours}</b> commencé${nbEnCours > 1 ? 's' : ''}</span>` : ''}
           ${nbManque ? `<span class="warn"><b>${nbManque}</b> à récupérer</span>` : ''}
         </div>
-        <div class="md-bar" role="img" aria-label="${nbDispo} cours disponibles sur ${ch.length}"><i style="width:${pct}%"></i></div>
+        <div class="md-bar" role="img" aria-label="Ma progression : ${nbFait} cours terminés sur ${nbDispo}" title="Ma progression : ${pct} %"><i style="width:${pct}%"></i></div>
       </div>`;
 
     $('leg').textContent = ch.length ? 'Clique sur un cours disponible pour l\'ouvrir.' : '';
     $('list').innerHTML = ch.length ? ch.map((c, i) => {
       const e = etatDe(c);
-      const [lib, cls] = ETAT[e];
+      let [lib, cls] = ETAT[e];
+      const pe = etats[i], sc = c.href ? PG.score(idDe(i)) : null;
+      if (c.href) [lib, cls] = pe === 'fait' ? ['✓ Terminé', 'ok'] : pe === 'encours' ? ['Commencé', 'en'] : ['À lire', 'lire'];
       const inner = `<span class="md-num">${String(i + 1).padStart(2, '0')}</span>
         <span class="md-t">${esc(c.t)}</span>
-        <span class="md-pill ${cls}">${lib}</span>${c.href ? ARROW : '<span class="md-gap"></span>'}`;
-      return `<li class="md-row${c.href ? ' on' : ''}" style="animation-delay:${(0.2 + i * 0.03).toFixed(2)}s">${c.href ? `<a href="${esc(c.href)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
+        ${sc && sc.tot ? `<span class="md-sc" title="Meilleur score au quiz">${sc.best}/${sc.tot}</span>` : ''}<span class="md-pill ${cls}">${lib}</span>${c.href ? ARROW : '<span class="md-gap"></span>'}`;
+      return `<li class="md-row${c.href ? ' on' : ''}${pe ? ' is-' + pe : ''}" style="animation-delay:${(0.2 + i * 0.03).toFixed(2)}s">${c.href ? `<a href="${esc(c.href)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
     }).join('') : '<li class="md-empty">Aucun cours importé pour ce module.</li>';
 
     /* Modules précédent / suivant, dans l'ordre de la formation */

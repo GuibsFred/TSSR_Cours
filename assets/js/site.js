@@ -73,23 +73,27 @@
      faits   : { 'm04-c07': date }            cours marqués terminés
      scores  : { 'm04-c07': {best, last, tot, date} }   meilleur score au quiz
      erreurs : { 'm04-c07#3': date }          questions ratées, à retravailler
+     vus     : { 'm04-c07': date }            cours ouverts au moins une fois
      dernier : { href, t, date }              dernier cours ouvert                   */
   const PROG = window.TSSR_PROG = (() => {
     let s = {};
     try { s = JSON.parse(store.get('tssr-prog')) || {}; } catch (e) { s = {}; }
-    ['faits', 'scores', 'erreurs'].forEach((k) => { if (!s[k] || typeof s[k] !== 'object') s[k] = {}; });
+    ['faits', 'scores', 'erreurs', 'vus'].forEach((k) => { if (!s[k] || typeof s[k] !== 'object') s[k] = {}; });
     const save = () => store.set('tssr-prog', JSON.stringify(s));
     const tous = (D.cours || []).flatMap((m) => (m.chapitres || []).map((c, i) => (c.href ? `m${String(m.n).padStart(2, '0')}-c${String(i + 1).padStart(2, '0')}` : null)).filter(Boolean));
     /* Un cours compte comme terminé s'il est marqué ou si son quiz est réussi à 80 % */
     const termine = (id) => !!s.faits[id] || (s.scores[id] && s.scores[id].tot && s.scores[id].best / s.scores[id].tot >= 0.8);
+    /* État d'un cours pour l'affichage : 'fait', 'encours' (ouvert ou quiz tenté) ou '' */
+    const etatCours = (id) => (termine(id) ? 'fait' : (s.vus[id] || s.scores[id]) ? 'encours' : '');
     return {
-      etat: s, tous, termine,
+      etat: s, tous, termine, etatCours,
       pourcent: () => (tous.length ? Math.round(tous.filter(termine).length / tous.length * 100) : 0),
       fait(id, v) { if (v) s.faits[id] = Date.now(); else delete s.faits[id]; save(); },
       score(id, ok, tot) { const o = s.scores[id] || { best: 0 }; o.last = ok; o.tot = tot; o.best = Math.max(o.best || 0, ok); o.date = Date.now(); s.scores[id] = o; save(); },
       erreur(cle, ratee) { if (ratee) s.erreurs[cle] = Date.now(); else delete s.erreurs[cle]; save(); },
       dernier(href, t) { s.dernier = { href, t, date: Date.now() }; save(); },
-      effacer() { s = { faits: {}, scores: {}, erreurs: {} }; this.etat = s; save(); }
+      vu(id) { if (!s.vus[id]) { s.vus[id] = Date.now(); save(); } },
+      effacer() { s = { faits: {}, scores: {}, erreurs: {}, vus: {} }; this.etat = s; save(); }
     };
   })();
 

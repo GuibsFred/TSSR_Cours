@@ -17,7 +17,7 @@ function go(m,print){if(embedded){parent.postMessage({tssr:'reload',mode:m,y:Mat
 function setTheme(t){if(t==='light'||t==='dark')H.setAttribute('data-theme',t)}
 try{var p=new URLSearchParams(location.search);if(p.get('theme'))setTheme(p.get('theme'));if(p.get('accent'))H.style.setProperty('--ac',p.get('accent'))}catch(e){}
 function pnav(d){var old=D.getElementById('pnav');if(old)old.remove();if(!d.prev&&!d.next)return;var n=D.createElement('nav');n.id='pnav';n.className='pnav';n.setAttribute('aria-label','Cours précédent et suivant');
- var cell=function(x,k){if(!x)return '<span class="pn-x"></span>';return '<a class="pn-'+k+'" href="#" data-href="'+esc(x.href)+'"><small>'+(k==='p'?'← Cours précédent':'Cours suivant →')+'</small><b>'+esc(x.t)+'</b><span>Module '+x.m+' · '+esc(x.mt)+'</span></a>'};
+ var cell=function(x,k){if(!x)return '<span class="pn-x"></span>';return '<a class="pn-'+k+'" href="#" data-href="'+esc(x.href)+'"><small>'+(k==='p'?'← Cours précédent':'Cours suivant →')+'</small><b>'+esc(x.t)+'</b><span>Module '+x.m+' · '+esc(x.mt)+(x.f==='fait'?' · <em style="color:#4CC38A;font-style:normal;font-weight:700">✓ terminé</em>':x.f==='encours'?' · commencé':'')+'</span></a>'};
  n.innerHTML=cell(d.prev,'p')+cell(d.next,'n');var mn=$('main')||D.body;mn.appendChild(n);if(location.hash==='#pnav')n.scrollIntoView({behavior:'instant'});
  $$('a',n).forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();parent.postMessage({tssr:'goto',href:a.dataset.href},'*')})})}
 addEventListener('message',function(e){var d=e.data;if(d&&d.tssr==='setmode'){if(d.mode!==mode)go(d.mode,!!d.print);return}if(d&&d.tssr==='pn'){pnav(d);return}if(!d||d.tssr!=='theme')return;setTheme(d.theme);if(d.accent)H.style.setProperty('--ac',d.accent)});

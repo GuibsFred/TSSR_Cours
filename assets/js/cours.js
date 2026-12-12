@@ -2,7 +2,7 @@
    TSSR.lab — page « Cours »
    Deux vues :
    - « Ma formation » (par défaut) : ordre réel du planning (TSSR.formation),
-     état de chaque cours (terminé / en cours / à venir) ;
+     état de chaque module selon MA progression (terminé / en cours / à faire) ;
    - « Programme » : ordre officiel, regroupé par bloc.
    Les cours viennent de assets/data/donnees.js. Chargé AVANT site.js.
    ========================================================================== */
@@ -21,8 +21,21 @@
   const planning = Array.isArray(F.ordre) && F.ordre.length > 0;
   const ORDRE = (planning ? F.ordre : COURS.map((c) => c.n)).filter((n) => byN[n]);
   COURS.forEach((c) => { if (!ORDRE.includes(c.n)) ORDRE.push(c.n); });
-  const etat = (c) => ((F.faits || []).includes(c.n) ? 'fait' : F.enCours === c.n ? 'encours' : 'avenir');
-  const ETAT = { fait: 'Terminé', encours: 'En cours', avenir: 'À venir' };
+  /* État d'un module selon MA progression (localStorage « tssr-prog », tenu par site.js) */
+  const PG = (() => {
+    let p = {}; try { p = JSON.parse(localStorage.getItem('tssr-prog')) || {}; } catch (e) {}
+    const f = p.faits || {}, sc = p.scores || {}, v = p.vus || {};
+    const fait = (id) => !!f[id] || !!(sc[id] && sc[id].tot && sc[id].best / sc[id].tot >= 0.8);
+    const dm = /[?&]m=(\d+)/.exec((p.dernier || {}).href || '');
+    return { etat: (id) => (fait(id) ? 'fait' : (v[id] || sc[id]) ? 'encours' : ''), dernierMod: dm ? Number(dm[1]) : 0 };
+  })();
+  const pad2 = (x) => String(x).padStart(2, '0');
+  const prog = (c) => {
+    const es = (c.chapitres || []).map((x, i) => (x.href ? PG.etat(`m${pad2(c.n)}-c${pad2(i + 1)}`) : null)).filter((x) => x !== null);
+    return { total: es.length, fait: es.filter((e) => e === 'fait').length, touche: es.filter(Boolean).length };
+  };
+  const etat = (c) => { const p = prog(c); return p.total && p.fait === p.total ? 'fait' : p.touche ? 'encours' : 'avenir'; };
+  const ETAT = { fait: 'Terminé', encours: 'En cours', avenir: 'À faire' };
 
   /* Couleurs : une par bloc, reprises de la palette du bandeau d'accueil */
   const BC = window.TSSR_BC;
@@ -40,11 +53,13 @@
     const e = etat(c);
     const date = (F.dates || {})[c.n];
     const dispo = ch.filter((x) => x.href).length;
-    const meta = [ch.length ? `${ch.length} cours${dispo ? ' · ' + dispo + ' disponible' + (dispo > 1 ? 's' : '') : ''}` : 'Cours à importer', date].filter(Boolean).map(esc).join(' · ');
+    const pr = prog(c);
+    const suite = pr.touche ? ` · ${pr.fait}/${pr.total} terminé${pr.fait > 1 ? "s" : ""}` : dispo && dispo < ch.length ? ` · ${dispo} disponible${dispo > 1 ? "s" : ""}` : "";
+    const meta = [ch.length ? `${ch.length} cours${suite}` : "Cours à importer", date].filter(Boolean).map(esc).join(" · ");
     const pill = vue === 'formation' ? `<span class="pill e-${e}">${ETAT[e]}</span>` : `<span class="pill${c.href ? ' ok' : ''}">${c.href ? 'Disponible' : 'À rédiger'}</span>`;
     const memeOrdre = ORDRE.every((x, k) => x === k + 1);
     const etape = vue === 'formation' && planning && !memeOrdre ? `<span class="co-step">Étape ${ORDRE.indexOf(c.n) + 1}</span>` : '';
-    return `<${tag} class="card tc co up${c.msp ? ' msp' : ''} e-${e}${vue === 'formation' && e === 'encours' ? ' now' : ''}" id="cours-${c.n}"${c.href ? ` href="${esc(c.href)}"` : ''} style="--n:${n};--nb:${rgba(n, .2)};animation-delay:${(i * 0.05).toFixed(2)}s">
+    return `<${tag} class="card tc co up${c.msp ? ' msp' : ''} e-${e}${vue === 'formation' && PG.dernierMod === c.n ? ' now' : ''}" id="cours-${c.n}"${c.href ? ` href="${esc(c.href)}"` : ''} style="--n:${n};--nb:${rgba(n, .2)};animation-delay:${(i * 0.05).toFixed(2)}s">
       ${visuel(c, i)}
       <div class="tb">
         <span class="tt">${esc(c.titre)}</span>
@@ -71,7 +86,7 @@
   const drawHead = () => {
     const nb = (e) => COURS.filter((c) => etat(c) === e).length;
     const K = vue === 'formation'
-      ? [[COURS.length, 'modules'], [nb('fait'), 'terminés'], [nb('encours'), 'en cours'], [nb('avenir'), 'à venir']]
+      ? [[COURS.length, 'modules'], [nb('fait'), 'terminés'], [nb('encours'), 'en cours'], [nb('avenir'), 'à faire']]
       : [[COURS.length, 'modules'], [BLOCS.length, 'blocs'], [COURS.filter((c) => c.msp).length, 'mises en situation'], [COURS.filter((c) => c.href).length, 'disponibles']];
     $('kpi').innerHTML = K.map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
     $('lead').textContent = vue === 'formation'
@@ -94,7 +109,7 @@
       }).join('');
     }
     $('chips').innerHTML = (vue === 'formation'
-      ? [['tous', 'Tous'], ['encours', 'En cours'], ['avenir', 'À venir'], ['fait', 'Terminés']]
+      ? [['tous', 'Tous'], ['encours', 'En cours'], ['avenir', 'À faire'], ['fait', 'Terminés']]
       : [['tous', 'Tous'], ...BLOCS.map((b) => [String(b.n), 'Bloc ' + b.n])])
       .map(([v, l]) => `<button type="button" data-f="${v}" aria-pressed="${v === filtre}">${l}</button>`).join('');
     document.querySelectorAll('#vues button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === vue)));
