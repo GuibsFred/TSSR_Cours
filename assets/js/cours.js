@@ -95,7 +95,7 @@
 
     if (vue === 'formation') {
       const list = ORDRE.map((n) => byN[n]);
-      const last = Math.max(-1, ...list.map((c, i) => (etat(c) !== 'avenir' ? i : -1)));
+      const last = Math.max(-1, ...list.map((c, i) => (etat(c) === 'fait' ? i : -1)));
       const p = list.length > 1 && last >= 0 ? (last / (list.length - 1)) * 100 : 0;
       $('track').innerHTML = `<div class="seg" style="--sc:#F08A35;flex:1 1 0">
         <span class="seg-l"><b>Ma formation</b> · ${planning ? 'ordre du planning' : 'ordre du programme en attendant le planning'}</span>
@@ -154,4 +154,11 @@
 
   drawHead();
   draw();
+  /* Remise à zéro de MA progression (ce navigateur seulement) */
+  const raz = $('raz');
+  if (raz) raz.addEventListener('click', () => {
+    if (!confirm('Effacer ta progression (cours terminés, commencés, scores et erreurs des QCM) sur ce navigateur ?')) return;
+    if (window.TSSR_PROG) window.TSSR_PROG.effacer(); else store.set('tssr-prog', '{}');
+    location.reload();
+  });
 }

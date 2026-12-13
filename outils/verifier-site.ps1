@@ -15,7 +15,7 @@ $racine = Split-Path -Parent $PSScriptRoot
 $erreurs = [Collections.Generic.List[string]]::new()
 $avert = [Collections.Generic.List[string]]::new()
 $rel = { param($p) [IO.Path]::GetRelativePath($racine, $p) -replace '\\', '/' }
-$exclus = '[\\/](\.git|node_modules|_publication|docs|labo)[\\/]|[\\/]_[^\\/]*\.html$'
+$exclus = '[\\/](\.git|node_modules|_publication|_A_COPIER|docs|labo)[\\/]|[\\/]_[^\\/]*\.html$'
 
 # ---------- 1. Mentions interdites ----------
 # La liste est dans docs/motifs-interdits.txt, fichier local jamais publié :
