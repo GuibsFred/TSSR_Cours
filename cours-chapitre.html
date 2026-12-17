@@ -33,7 +33,31 @@
 .ch-mods a.fait{background:rgba(76,195,138,.18);border-color:rgba(76,195,138,.55);color:#4CC38A}
 .ch-mods a.encours{border-color:rgba(240,138,53,.6);color:#F7A766}
 .ch-mods a.ici{outline:2px solid var(--ac);outline-offset:1px;color:var(--tx)}
-@media (max-width:900px){.ch-fr{height:calc(100vh - 200px)}.ch-prog{display:none}.ch-mods{order:3;flex-wrap:wrap}}
+/* Téléphone et tablette : la page tient dans l'écran et seul le cours défile (pas de double défilement,
+   la barre d'adresse du navigateur ne bouge plus, donc plus de saut). */
+@media (max-width:900px){
+ html,body{height:100%;overflow:hidden}
+ body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+ .top{position:static;flex:none;padding:8px 12px;gap:8px;flex-wrap:nowrap}
+ .top .search,.top .logo-t>span,.top kbd{display:none}
+ .top-r{flex:1 1 auto;min-width:0;flex-wrap:nowrap;gap:6px}
+ .layout{flex:1 1 auto;min-height:0;align-items:stretch}
+ .side{height:auto;overflow-y:auto}
+ main.ch-main{flex:1 1 auto;min-height:0;width:100%;max-width:none;margin:0;padding:8px 8px 8px;gap:8px}
+ .ch-bar{flex:none;flex-wrap:nowrap;gap:8px;padding:6px 8px 6px 12px;border-radius:12px}
+ .ch-crumb{flex:1 1 auto;font-size:12.5px}
+ .ch-prog,#vg{display:none!important}
+ .ch-mods{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;padding:2px}
+ .ch-mods a{flex:none;width:26px;height:26px}
+ .ch-fr{flex:1 1 auto;min-height:0;height:auto;border-radius:14px}
+}
+@media (max-width:640px){
+ .layout{flex-direction:column}
+ .side{flex:none;position:static}
+ .ch-crumb .c0{display:none}
+ .ch-bar{flex-wrap:wrap;gap:4px}
+ .ch-crumb,.ch-mods{flex:1 1 100%}
+}
 </style>
 </head>
 <body class="root" data-page="cours">
@@ -62,7 +86,7 @@ var P=new URLSearchParams(location.search),MN=+P.get('m')||0,CN=+P.get('c')||0,p
 var MOD=((window.TSSR||{}).cours||[]).filter(function(x){return x.n===MN})[0],CH=MOD&&(MOD.chapitres||[])[CN-1];
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var BACK=MOD?'module.html?n='+MN:'cours.html';
-if(MOD&&CH){$('crumb').innerHTML='<a href="cours.html">Cours</a> › <a href="'+BACK+'">Module '+MN+' · '+esc(MOD.titre)+'</a> › <b>'+esc(CH.t)+'</b>';document.title='TSSR.lab — '+CH.t;cf.title='Cours : '+CH.t}
+if(MOD&&CH){$('crumb').innerHTML='<span class="c0"><a href="cours.html">Cours</a> › </span><a href="'+BACK+'">Module '+MN+'<span class="c0"> · '+esc(MOD.titre)+'</span></a> › <b>'+esc(CH.t)+'</b>';document.title='TSSR.lab — '+CH.t;cf.title='Cours : '+CH.t}
 if(MOD&&window.TSSR_VERROU&&TSSR_VERROU.ferme(MN)){cf.parentNode.innerHTML='<div style="padding:48px 24px;text-align:center"><h2>🔒 Cours verrouillé</h2><p>Ce module n\'est pas encore commencé ('+esc(TSSR_VERROU.libelle(MN).toLowerCase())+').</p><a class="btn" href="'+BACK+'" style="display:inline-flex">← Retour au module</a></div>';$('txt').textContent='Cours verrouillé';document.getElementById('vg').style.display='none';return}
 var COURS_FILES=['cours/m'+pad(MN)+'-c'+pad(CN)+'.html','cours/kit.css','cours/kit.js'];
 /* Progression : mémorisée sur le site (le cours tourne dans un cadre isolé) */

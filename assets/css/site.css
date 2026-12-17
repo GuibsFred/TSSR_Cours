@@ -152,6 +152,6 @@ main{flex:1 1 560px;min-width:0;max-width:1240px;margin-inline:auto;padding:28px
   .side .nav{flex:none;padding:4px}
   .side .toggle{display:none}
   .side .nav.cur{box-shadow:inset 0 -3px 0 var(--c)}
-  main{padding:20px 14px 32px;gap:24px}
+  main{padding:20px 14px 32px;gap:24px;width:100%;margin-inline:0}
   .perso-pan{position:fixed;left:14px;right:14px;top:auto;width:auto}
 }

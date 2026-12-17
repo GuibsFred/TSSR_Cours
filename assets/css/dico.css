@@ -55,7 +55,7 @@
 .d-tag:hover{background:color-mix(in srgb,var(--dc) 30%,transparent)}
 [data-theme=light] .d-tag{color:color-mix(in srgb,var(--dc) 60%,#000)}
 .d-t p{margin:0;font-size:14.5px;line-height:1.6;color:var(--tx)}
-.d-t code{font:13px 'JetBrains Mono',monospace;padding:1px 5px;border-radius:5px;background:var(--s2);border:1px solid var(--bd)}
+.d-t code{font:13px 'JetBrains Mono',monospace;overflow-wrap:anywhere;padding:1px 5px;border-radius:5px;background:var(--s2);border:1px solid var(--bd)}
 .d-t mark{background:color-mix(in srgb,var(--ac) 32%,transparent);color:inherit;border-radius:3px;padding:0 1px}
 .d-x{color:inherit;text-decoration:underline dotted color-mix(in srgb,var(--ac) 70%,transparent);text-underline-offset:3px;cursor:pointer}
 .d-x:hover{color:var(--ac)}
