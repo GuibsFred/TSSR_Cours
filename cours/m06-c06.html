@@ -3,38 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Les bases de MySQL/MariaDB</title>
+<title>Gestion de parc avancée et inventaire</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="kit.css">
-<script>window.COURS={v:2,id:'m06-c06',module:'ITIL et gestion de parc',chapter:'Cours 6',short:'SGBD, SELECT, WHERE, tri, agrégats, jointures, sauvegarde',quiz:[
-['Dans une table, comment appelle-t-on une colonne ?',['Un enregistrement','Un attribut (ou champ)','Une clé étrangère','Un index'],1,'Les colonnes sont les attributs ; les lignes, les enregistrements.'],
-['Quelle commande liste les tables de la base courante ?',['SHOW DATABASES;','SHOW TABLES;','LIST TABLES;','SELECT TABLES;'],1,'SHOW DATABASES liste les bases ; USE base; choisit la base courante.'],
-['Que renvoie SELECT * FROM clients; ?',['Le nombre de clients','Toutes les colonnes de toutes les lignes de la table clients','La structure de la table','Rien sans WHERE'],1,'* désigne toutes les colonnes ; sans WHERE, toutes les lignes sont renvoyées.'],
-['Comment trouver les lignes dont la colonne age n’est pas renseignée ?',['WHERE age = NULL','WHERE age IS NULL','WHERE age = 0','WHERE age = \'\''],1,'NULL n’est égal à rien, pas même à NULL : il faut IS NULL (ou l’opérateur <=>).'],
-['Que fait ORDER BY ville DESC ?',['Filtre sur la ville','Trie par ville en ordre décroissant','Groupe par ville','Supprime les doublons'],1,'ASC (croissant) est l’ordre par défaut.'],
-['Que renvoie SELECT COUNT(age) FROM clients; si 4 clients existent dont un sans âge ?',['4','3','0','NULL'],1,'COUNT(colonne) ignore les NULL ; COUNT(*) compterait toutes les lignes.'],
-['À quoi sert AS dans SELECT COUNT(*) AS nb_tickets ?',['À filtrer','À donner un nom (alias) à la colonne affichée','À trier','À créer une table'],1,'L’alias rend le résultat lisible.'],
-['Qu’est-ce qu’une clé étrangère ?',['Une colonne qui fait référence à la clé primaire d’une autre table','Un mot de passe chiffré','Une colonne toujours vide','Un index de texte'],0,'Elle garantit l’intégrité : on ne peut pas référencer un client qui n’existe pas.'],
-['Que renvoie une jointure interne (INNER JOIN) ?',['Toutes les lignes des deux tables','Seulement les lignes qui ont une correspondance dans les deux tables','Les lignes de la première table uniquement','Le produit des deux tables sans condition'],1,'C’est l’intersection des deux tables selon la condition ON.'],
-['Quelle commande sauvegarde la base glpidb dans un fichier SQL ?',['mariadb-dump glpidb > glpidb.sql','cp /var/lib/mysql glpidb.sql','SAVE DATABASE glpidb;','tar glpidb'],0,'mysqldump (ou mariadb-dump) produit un fichier d’instructions SQL qui recrée la base.']]}</script>
+<script>window.COURS={v:2,id:'m06-c06',module:'ITIL et gestion de parc',chapter:'Cours 6',short:'plugins, Marketplace, installation manuelle, Data Injection, modèle d’import, CSV, inventaire natif, GLPI Agent, TAG, règles d’import, msiexec, agent.cfg, port 62354',quiz:[
+['Quelle est la méthode conseillée pour installer un plugin ?',['Copier ses fichiers dans /tmp','Le Marketplace dans Configuration > Plugins','Modifier la base de données','Passer par l’API'],1,'Le Marketplace affiche les plugins compatibles avec votre version et gère les mises à jour.'],
+['Dans quel dossier dépose-t-on un plugin installé à la main ?',['/etc/glpi','/var/www/glpi/plugins','/var/log/glpi','/home/glpi'],1,'On décompresse l’archive sans renommer le dossier, on la place dans plugins, puis on l’installe et l’active dans GLPI.'],
+['Avant de mettre à jour GLPI vers une nouvelle version majeure, il faut :',['désinstaller tous les plugins','vérifier que chaque plugin utilisé est compatible','supprimer l’inventaire','vider la corbeille'],1,'Un plugin incompatible peut bloquer la mise à jour ou casser une fonction.'],
+['À quoi sert le plugin Data Injection ?',['À sauvegarder la base','À importer des objets en lot depuis un fichier CSV','À inventorier les postes','À créer des formulaires'],1,'Un modèle fait correspondre les colonnes du fichier aux champs de GLPI, puis on lance l’import.'],
+['Un CSV enregistré par Excel en français utilise souvent comme délimiteur :',['la virgule','le point-virgule','la tabulation','l’espace'],1,'Le séparateur décimal français étant la virgule, Excel sépare les colonnes par des points-virgules.'],
+['Depuis GLPI 10, l’inventaire automatique repose sur :',['le plugin FusionInventory','l’inventaire natif et GLPI Agent','OCS Inventory obligatoire','des saisies manuelles'],1,'L’inventaire est intégré à GLPI ; FusionInventory est obsolète.'],
+['À quoi sert le TAG transmis par l’agent ?',['À chiffrer l’inventaire','À classer automatiquement le poste dans la bonne entité ou le bon lieu','À nommer l’ordinateur','À choisir la langue'],1,'Les règles d’affectation d’un élément à une entité lisent le TAG.'],
+['Sur un poste Windows, comment consulter l’état de GLPI Agent et forcer un inventaire ?',['http://localhost:62354','http://localhost:8080','Le Gestionnaire des tâches','La base de registre'],0,'L’agent embarque un petit serveur web sur le port 62354.'],
+['Sous Linux, quel fichier modifier pour une configuration durable de l’agent ?',['/etc/glpi-agent/conf.d/00-install.cfg','/etc/glpi-agent/agent.cfg','/var/www/glpi/config.php','/etc/hosts'],1,'Le fichier 00-install.cfg est réécrit à chaque mise à jour de l’agent ; agent.cfg est conservé.'],
+['L’inventaire automatique crée-t-il les connexions entre un PC et son écran ?',['Oui, toujours','Non, elles restent à saisir à la main','Seulement sous Linux','Seulement avec un TAG'],1,'Les connexions entre objets ne sont pas créées par l’inventaire.']]}</script>
 </head>
 <body>
 
 <section class="hero">
 <div>
 <div class="kick">ITIL et gestion de parc · Cours 6</div>
-<h1>Les bases de MySQL et MariaDB</h1>
-<p class="lead">Toutes les données de GLPI, comme celles de la plupart des applications web, sont rangées dans un système de gestion de base de données. Savoir l'interroger permet de produire des statistiques que l'interface n'offre pas, de diagnostiquer un problème et de sauvegarder l'application. Ce cours présente le langage SQL en lecture, d'abord sur un exemple simple, puis sur la base de GLPI.</p>
-<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et commandes</span><span>Quiz final</span></div>
+<h1>Gestion de parc avancée et inventaire</h1>
+<p class="lead">Saisir 300 postes un par un prendrait des jours, et la fiche serait fausse dès le premier changement de barrette mémoire. Ce cours montre comment industrialiser : étendre GLPI avec des plugins, importer des données en lot avec Data Injection, puis mettre en place l'inventaire automatique natif, alimenté par GLPI Agent sur les postes Windows et Linux.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 45</span><span>Configuration</span><span>Quiz final</span></div>
 <div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
-<li>expliquer ce qu'est un SGBD relationnel, une table, une clé ;</li>
-<li>vous connecter à MariaDB et explorer bases et tables ;</li>
-<li>écrire des requêtes SELECT avec conditions, tri et limite ;</li>
-<li>utiliser les fonctions d'agrégation et les alias ;</li>
-<li>relier deux tables par une jointure ;</li>
-<li>sauvegarder et restaurer la base de GLPI.</li></ul></div>
-<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+<li>installer, activer et désinstaller un plugin depuis le Marketplace ou à la main ;</li>
+<li>construire un modèle Data Injection et importer un fichier CSV ;</li>
+<li>activer et paramétrer l'inventaire natif de GLPI ;</li>
+<li>installer GLPI Agent sous Windows, en assistant ou en silencieux, et sous Linux ;</li>
+<li>classer automatiquement les postes inventoriés grâce au TAG et aux règles.</li></ul></div>
 </div>
 </section>
 
@@ -42,152 +40,126 @@
 <nav class="toc" id="toc" aria-label="Sommaire"></nav>
 <main>
 
-<section class="ch" id="sgbd" data-toc="SGBD et SQL">
-<h2>SGBD et langage SQL</h2>
-<div class="box def"><b>SGBD</b>Système de gestion de base de données : logiciel qui stocke des données, en contrôle l'accès et répond aux requêtes. Un <b>SGBDR</b> (relationnel) range les données dans des <b>tables</b> reliées entre elles : MySQL, MariaDB, PostgreSQL, Microsoft SQL Server, Oracle.</div>
-<p>Un SGBD est rarement utilisé seul : il sert d'entrepôt à d'autres logiciels, comme une application web, un logiciel de comptabilité ou un serveur de messagerie.</p>
-<h3>MySQL et MariaDB</h3>
-<p><b>MySQL</b> est créé au milieu des années 1990 par Michael Widenius et ses associés (« My » est le prénom de sa fille). Racheté par Sun, puis par <b>Oracle</b> en 2009-2010, il est diffusé sous double licence, libre et commerciale. Inquiet pour son avenir libre, Widenius lance en 2009 <b>MariaDB</b> (du prénom de sa seconde fille), une version dérivée, compatible et entièrement libre. Debian installe MariaDB, et la commande <code>mysql</code> y reste disponible à côté de <code>mariadb</code>.</p>
-<h3>Vocabulaire</h3>
-<table class="stack"><thead><tr><th>Terme</th><th>Sens</th></tr></thead><tbody>
-<tr><td data-l="Terme">Base de données</td><td data-l="Sens">ensemble de tables d'une application : <code>glpidb</code></td></tr>
-<tr><td data-l="Terme">Table (relation)</td><td data-l="Sens">tableau de données sur un sujet : <code>clients</code>, <code>glpi_users</code></td></tr>
-<tr><td data-l="Terme">Colonne (attribut, champ)</td><td data-l="Sens">une information, avec un type : <code>nom</code> (texte), <code>age</code> (entier)</td></tr>
-<tr><td data-l="Terme">Ligne (enregistrement)</td><td data-l="Sens">un élément : un client, un utilisateur</td></tr>
-<tr><td data-l="Terme"><code>NULL</code></td><td data-l="Sens">absence de valeur (différent de 0 ou d'un texte vide)</td></tr>
-</tbody></table>
-<p>La table d'exemple <code>clients</code> :</p>
-<table class="stack"><thead><tr><th>id</th><th>prenom</th><th>nom</th><th>ville</th><th>age</th></tr></thead><tbody>
-<tr><td data-l="id">1</td><td data-l="prenom">Alice</td><td data-l="nom">Martin</td><td data-l="ville">Lyon</td><td data-l="age">45</td></tr>
-<tr><td data-l="id">2</td><td data-l="prenom">Bruno</td><td data-l="nom">Petit</td><td data-l="ville">Nantes</td><td data-l="age">26</td></tr>
-<tr><td data-l="id">3</td><td data-l="prenom">Chloé</td><td data-l="nom">Robert</td><td data-l="ville">Rennes</td><td data-l="age">32</td></tr>
-<tr><td data-l="id">4</td><td data-l="prenom">David</td><td data-l="nom">Morel</td><td data-l="ville">Caen</td><td data-l="age"><code>NULL</code></td></tr>
-</tbody></table>
-<h3>Les familles d'instructions SQL</h3>
-<table class="stack"><thead><tr><th>Famille</th><th>Instructions</th><th>Rôle</th></tr></thead><tbody>
-<tr><td data-l="Famille">Définition des données</td><td data-l="Instructions"><code>CREATE</code>, <code>ALTER</code>, <code>DROP</code></td><td data-l="Rôle">créer, modifier, supprimer bases et tables</td></tr>
-<tr><td data-l="Famille">Manipulation des données</td><td data-l="Instructions"><code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code></td><td data-l="Rôle">lire, ajouter, modifier, supprimer des lignes</td></tr>
-<tr><td data-l="Famille">Contrôle des accès</td><td data-l="Instructions"><code>GRANT</code>, <code>REVOKE</code></td><td data-l="Rôle">donner et retirer des droits (cours 2)</td></tr>
-</tbody></table>
-<p>SQL est un langage <b>déclaratif</b> : on décrit le résultat voulu, et le SGBD choisit comment l'obtenir, contrairement à un script Bash exécuté ligne à ligne. La structure d'une base (tables, colonnes, clés) se conçoit en amont, par un <b>modèle conceptuel de données</b> (MCD) : on monte les étagères avant d'y ranger les livres.</p>
+<section class="ch" id="plugins" data-toc="Les plugins">
+<h2>Les plugins</h2>
+<div class="box def"><b>Plugin</b>Un module complémentaire qui ajoute des fonctions à GLPI : import de données, formulaires, rapports, champs supplémentaires, intégrations. Les plugins sont développés par Teclib' ou par la communauté.</div>
+<h3>Le Marketplace (méthode conseillée)</h3>
+<p><b>Configuration</b> &gt; <b>Plugins</b> ouvre le Marketplace et ses deux onglets :</p>
+<ul>
+<li><b>Installé</b> : les plugins présents, avec les boutons pour télécharger une mise à jour, activer ou désactiver, configurer et désinstaller ;</li>
+<li><b>Découvrir</b> : le catalogue. Les plugins incompatibles avec votre version de GLPI ne sont pas installables, et certains sont réservés aux abonnés GLPI Network.</li>
+</ul>
+<p>Les fichiers des plugins installés par le Marketplace sont rangés dans le dossier <code>marketplace</code> de GLPI. Après une désinstallation, on supprime ce dossier à la main pour terminer le nettoyage.</p>
+<h3>L'installation manuelle</h3>
+<p>Réservée aux plugins absents du Marketplace. Sur le serveur :</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-glpi:~#}cd /tmp&#10;#décompresser sans renommer le dossier obtenu (tar -xzf pour un .tar.gz)&#10;{root@srv-glpi:/tmp#}tar -xjf glpi-monplugin-1.2.0.tar.bz2&#10;{root@srv-glpi:/tmp#}mv monplugin /var/www/glpi/plugins/&#10;#fichiers à root, lisibles par le serveur web&#10;{root@srv-glpi:/tmp#}chown -R root:root /var/www/glpi/plugins/monplugin"></div>
+<p>Dans GLPI, <b>Configuration</b> &gt; <b>Plugins</b> : <b>installer</b>, puis <b>activer</b>, puis <b>configurer</b>. Les icônes indiquent l'état : à installer, désactivé, activé, à nettoyer.</p>
+<div class="box danger"><b>Compatibilité avant tout</b>Un plugin est écrit pour une version précise de GLPI. Avant toute mise à jour majeure (vers GLPI 11, par exemple), vérifiez que <b>chaque</b> plugin utilisé existe dans une version compatible. Un plugin manquant peut bloquer la mise à jour ou priver les utilisateurs d'une fonction.</div>
 </section>
 
-<section class="ch" id="connexion" data-toc="Se connecter et explorer">
-<h2>Se connecter et explorer</h2>
-<div class="cb" data-sh="bash" data-code="#connexion avec le compte de l'application, mot de passe demandé&#10;{root@srv-glpi:~#}mariadb -u glpi -p glpidb&#10;#lister les bases, choisir la base courante, lister ses tables&#10;SHOW DATABASES;&#10;&gt;+--------------------+&#10;&gt;| Database           |&#10;&gt;+--------------------+&#10;&gt;| glpidb             |&#10;&gt;| information_schema |&#10;&gt;+--------------------+&#10;USE glpidb;&#10;SHOW TABLES;&#10;SHOW TABLES LIKE 'glpi_user%';&#10;#structure d'une table : colonnes, types, clés&#10;DESCRIBE glpi_users;&#10;EXIT;"></div>
-<table class="stack"><thead><tr><th>Instruction</th><th>Effet</th></tr></thead><tbody>
-<tr><td data-l="Instruction"><code>SHOW DATABASES;</code></td><td data-l="Effet">bases visibles par le compte connecté</td></tr>
-<tr><td data-l="Instruction"><code>USE glpidb;</code> (ou <code>CONNECT glpidb;</code>)</td><td data-l="Effet">choisir la base de travail</td></tr>
-<tr><td data-l="Instruction"><code>SHOW TABLES;</code></td><td data-l="Effet">tables de la base courante</td></tr>
-<tr><td data-l="Instruction"><code>DESCRIBE table;</code></td><td data-l="Effet">colonnes, types, valeurs par défaut, clés</td></tr>
-<tr><td data-l="Instruction"><code>DROP DATABASE glpidb;</code></td><td data-l="Effet">supprime la base entière, <b>sans confirmation</b></td></tr>
+<section class="ch" id="injection" data-toc="Importer en lot : Data Injection">
+<h2>Importer en lot : Data Injection</h2>
+<p>Le plugin <b>Data Injection</b> importe des objets depuis un fichier <b>CSV</b> : une liste de lieux, cinquante écrans livrés avec leurs numéros de série, les téléphones d'un opérateur. Il s'utilise depuis <b>Outils</b> &gt; <b>Data Injection</b>, en deux temps : <b>créer un modèle</b>, puis <b>l'utiliser</b>.</p>
+<h3>Créer un modèle d'import</h3>
+<table class="stack"><thead><tr><th>Paramètre</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Paramètre"><b>Nom, visibilité</b></td><td data-l="Signification">privé (son seul créateur) ou public (tout utilisateur ayant les droits) ; entité et sous-entités</td></tr>
+<tr><td data-l="Paramètre"><b>Type de données</b></td><td data-l="Signification">la table alimentée : lieux, ordinateurs, moniteurs, utilisateurs…</td></tr>
+<tr><td data-l="Paramètre"><b>Création / mise à jour des lignes</b></td><td data-l="Signification">autoriser la création de nouveaux éléments, la mise à jour des existants, ou les deux</td></tr>
+<tr><td data-l="Paramètre"><b>Options avancées</b></td><td data-l="Signification">ajout automatique des intitulés manquants, format des dates et des décimaux, mise à jour des champs déjà remplis</td></tr>
+<tr><td data-l="Paramètre"><b>Format du fichier</b></td><td data-l="Signification">présence d'une ligne d'en-tête, <b>délimiteur</b>, encodage (UTF-8 ou ISO-8859-1)</td></tr>
+<tr><td data-l="Paramètre"><b>Correspondances</b></td><td data-l="Signification">chaque colonne du fichier associée à un champ de GLPI</td></tr>
 </tbody></table>
-<div class="box danger"><b>Lire, pas écrire</b>Chaque instruction se termine par un point-virgule et s'exécute aussitôt, sans annulation possible. Ne modifiez jamais la base d'une application en production avec <code>UPDATE</code>, <code>DELETE</code> ou <code>DROP</code> : passez par l'interface, qui respecte la cohérence des données. Pour les statistiques, un compte limité à <code>SELECT</code> est préférable.</div>
+<div class="cb" data-sh="bash" data-code="#ecrans.csv : en-tête puis une ligne par écran, séparées par des points-virgules&#10;>Nom;Fabricant;Modele;Numero de serie;Lieu;Statut&#10;>ANN-EC-001;Dell;P2425H;CN0F1X2Y;Annecy &gt; Stock;En stock&#10;>ANN-EC-002;Dell;P2425H;CN0F1X3Z;Annecy &gt; Stock;En stock"></div>
+<div class="box astuce"><b>Gagner du temps</b>Après un premier essai, renommez les en-têtes du fichier avec les noms exacts des champs de GLPI : les correspondances se font alors automatiquement. Et enregistrez un fichier d'exemple dans la base de connaissances pour vos collègues.</div>
+<h3>Lancer l'import</h3>
+<ol class="steps">
+<li>Choisir le modèle et le fichier de données.</li>
+<li>Indiquer le <b>champ de liaison</b> qui distingue les éléments ou les rapproche de ceux déjà présents (le numéro de série, par exemple).</li>
+<li>Lancer l'import, puis lire le <b>rapport</b> : lignes créées, mises à jour, rejetées et pourquoi.</li>
+</ol>
+<div class="box note"><b>Les pièges classiques</b>Un intitulé mal orthographié (« Annecy &gt; Stok ») crée un nouveau lieu si l'ajout automatique est autorisé, ou fait rejeter la ligne sinon. Un fichier en mauvais encodage transforme les accents en caractères illisibles. Relisez le fichier source avant d'importer.</div>
+<p>D'autres solutions existent pour les gros volumes : l'import natif de certains objets et l'<b>API REST</b> de GLPI, pilotable par script.</p>
 </section>
 
-<section class="ch" id="select" data-toc="SELECT et WHERE">
-<h2>Lire des données : SELECT et WHERE</h2>
-<div class="cb" data-sh="bash" data-code="#toutes les colonnes de toutes les lignes&#10;SELECT * FROM clients;&#10;#certaines colonnes seulement&#10;SELECT nom, ville FROM clients;&#10;#avec une condition&#10;SELECT prenom, nom FROM clients WHERE ville = 'Caen';&#10;&gt;+--------+-------+&#10;&gt;| prenom | nom   |&#10;&gt;+--------+-------+&#10;&gt;| David  | Morel |&#10;&gt;+--------+-------+"></div>
-<h3>Les opérateurs de comparaison</h3>
-<table class="stack"><thead><tr><th>Opérateur</th><th>Sens</th><th>Exemple</th></tr></thead><tbody>
-<tr><td data-l="Opérateur"><code>=</code></td><td data-l="Sens">égal</td><td data-l="Exemple"><code>ville = 'Lyon'</code></td></tr>
-<tr><td data-l="Opérateur"><code>&lt;&gt;</code>, <code>!=</code></td><td data-l="Sens">différent</td><td data-l="Exemple"><code>ville &lt;&gt; 'Lyon'</code></td></tr>
-<tr><td data-l="Opérateur"><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code></td><td data-l="Sens">inférieur, supérieur</td><td data-l="Exemple"><code>age &gt;= 30</code></td></tr>
-<tr><td data-l="Opérateur"><code>BETWEEN … AND …</code></td><td data-l="Sens">entre deux bornes incluses</td><td data-l="Exemple"><code>age BETWEEN 25 AND 35</code></td></tr>
-<tr><td data-l="Opérateur"><code>IN (…)</code></td><td data-l="Sens">dans une liste</td><td data-l="Exemple"><code>ville IN ('Caen','Rennes')</code></td></tr>
-<tr><td data-l="Opérateur"><code>LIKE</code></td><td data-l="Sens">motif : <code>%</code> = n'importe quelle suite, <code>_</code> = un caractère</td><td data-l="Exemple"><code>nom LIKE 'M%'</code></td></tr>
-<tr><td data-l="Opérateur"><code>IS NULL</code>, <code>IS NOT NULL</code></td><td data-l="Sens">valeur absente, présente</td><td data-l="Exemple"><code>age IS NULL</code></td></tr>
-<tr><td data-l="Opérateur"><code>&lt;=&gt;</code></td><td data-l="Sens">égalité qui fonctionne aussi avec NULL</td><td data-l="Exemple"><code>age &lt;=&gt; NULL</code></td></tr>
-</tbody></table>
-<div class="box danger"><b>Le piège de NULL</b><code>WHERE age = NULL</code> ne renvoie <b>jamais</b> rien : NULL signifie « inconnu », et une comparaison avec l'inconnu n'est ni vraie ni fausse. Écrivez <code>WHERE age IS NULL</code>.</div>
-<h3>Combiner des conditions</h3>
-<p><code>AND</code> (et), <code>OR</code> (ou), <code>XOR</code> (ou exclusif), <code>NOT</code> (non). <code>AND</code> est évalué avant <code>OR</code> : utilisez des parenthèses pour lever toute ambiguïté.</p>
-<div class="cb" data-sh="bash" data-code="SELECT prenom, nom FROM clients WHERE id &gt;= 2 AND ville = 'Caen';&#10;SELECT prenom, nom FROM clients&#10;  WHERE (id &gt;= 2 AND ville = 'Caen') OR (id &gt; 2 AND ville = 'Rennes');&#10;&gt;+--------+--------+&#10;&gt;| prenom | nom    |&#10;&gt;+--------+--------+&#10;&gt;| Chloé  | Robert |&#10;&gt;| David  | Morel  |&#10;&gt;+--------+--------+"></div>
-</section>
-
-<section class="ch" id="tri" data-toc="Trier, limiter, compter">
-<h2>Trier, limiter, compter</h2>
-<table class="stack"><thead><tr><th>Clause</th><th>Effet</th></tr></thead><tbody>
-<tr><td data-l="Clause"><code>ORDER BY age, nom</code></td><td data-l="Effet">trie par âge, puis par nom à âge égal ; <code>ASC</code> croissant (par défaut), <code>DESC</code> décroissant</td></tr>
-<tr><td data-l="Clause"><code>LIMIT 2 OFFSET 1</code></td><td data-l="Effet">2 lignes, en sautant la première</td></tr>
-<tr><td data-l="Clause"><code>SELECT DISTINCT ville</code></td><td data-l="Effet">valeurs sans doublon</td></tr>
-<tr><td data-l="Clause"><code>colonne AS alias</code></td><td data-l="Effet">renomme la colonne dans le résultat</td></tr>
-</tbody></table>
-<div class="cb" data-sh="bash" data-code="#les deux plus âgés&#10;SELECT prenom, age FROM clients ORDER BY age DESC LIMIT 2;&#10;&gt;+--------+------+&#10;&gt;| prenom | age  |&#10;&gt;+--------+------+&#10;&gt;| Alice  |   45 |&#10;&gt;| Chloé  |   32 |&#10;&gt;+--------+------+"></div>
-<h3>Les fonctions d'agrégation</h3>
-<p>Elles calculent une valeur à partir de plusieurs lignes. Les valeurs <code>NULL</code> sont ignorées.</p>
-<table class="stack"><thead><tr><th>Fonction</th><th>Résultat</th><th>Sur la table clients</th></tr></thead><tbody>
-<tr><td data-l="Fonction"><code>COUNT(*)</code></td><td data-l="Résultat">nombre de lignes</td><td data-l="Exemple">4</td></tr>
-<tr><td data-l="Fonction"><code>COUNT(age)</code></td><td data-l="Résultat">nombre de valeurs non nulles</td><td data-l="Exemple">3</td></tr>
-<tr><td data-l="Fonction"><code>MIN(age)</code>, <code>MAX(age)</code></td><td data-l="Résultat">plus petite, plus grande valeur</td><td data-l="Exemple">26, 45</td></tr>
-<tr><td data-l="Fonction"><code>SUM(age)</code></td><td data-l="Résultat">somme</td><td data-l="Exemple">103</td></tr>
-<tr><td data-l="Fonction"><code>AVG(age)</code></td><td data-l="Résultat">moyenne</td><td data-l="Exemple">34,33</td></tr>
-</tbody></table>
-<div class="cb" data-sh="bash" data-code="SELECT COUNT(*) AS nb_clients, AVG(age) AS age_moyen FROM clients;&#10;#un résultat par groupe : nombre de clients par ville&#10;SELECT ville, COUNT(*) AS nb FROM clients GROUP BY ville ORDER BY nb DESC;"></div>
-</section>
-
-<section class="ch" id="jointures" data-toc="Clés et jointures">
-<h2>Clés et jointures</h2>
-<p>Ajoutons une table <code>achats</code> : chaque achat indique le client qui l'a fait.</p>
-<table class="stack"><thead><tr><th>id</th><th>produit</th><th>prix</th><th>id_client</th></tr></thead><tbody>
-<tr><td data-l="id">1</td><td data-l="produit">Clavier</td><td data-l="prix">29,90</td><td data-l="id_client">4</td></tr>
-<tr><td data-l="id">2</td><td data-l="produit">Écran 27 pouces</td><td data-l="prix">249,00</td><td data-l="id_client">2</td></tr>
-<tr><td data-l="id">3</td><td data-l="produit">Souris</td><td data-l="prix">19,90</td><td data-l="id_client">1</td></tr>
-<tr><td data-l="id">4</td><td data-l="produit">Casque</td><td data-l="prix">59,00</td><td data-l="id_client">4</td></tr>
-</tbody></table>
-<table class="stack"><thead><tr><th>Clé</th><th>Rôle</th></tr></thead><tbody>
-<tr><td data-l="Clé"><b>Clé primaire</b> (<i>primary key</i>)</td><td data-l="Rôle">identifie chaque ligne de façon unique, jamais NULL : <code>clients.id</code>, <code>achats.id</code></td></tr>
-<tr><td data-l="Clé"><b>Clé étrangère</b> (<i>foreign key</i>)</td><td data-l="Rôle">colonne qui fait référence à la clé primaire d'une autre table : <code>achats.id_client</code> → <code>clients.id</code>. Contrainte d'intégrité : un achat ne peut pas désigner un client inexistant.</td></tr>
-</tbody></table>
-<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Jointure entre deux tables">
-<defs><marker id="ar70" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<section class="ch" id="inventaire" data-toc="L'inventaire automatique">
+<h2>L'inventaire automatique</h2>
+<p>L'inventaire automatique fait remonter le détail de chaque poste : composants, système, logiciels installés, volumes, antivirus, écrans, imprimantes. Le parc reste à jour sans saisie.</p>
+<figure class="fig"><svg viewBox="0 0 760 220" role="img" aria-label="Fonctionnement de l'inventaire natif">
+<defs><marker id="ar166" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
 <g text-anchor="middle">
-<rect class="s-box" x="40" y="30" width="250" height="110" rx="10"/><text class="s-t" x="165" y="58">clients</text><text class="s-m s-mono" x="165" y="86">id (clé primaire)</text><text class="s-m s-mono" x="165" y="108">prenom, nom, ville, age</text>
-<rect class="s-box" x="470" y="30" width="250" height="110" rx="10"/><text class="s-t" x="595" y="58">achats</text><text class="s-m s-mono" x="595" y="86">id (clé primaire)</text><text class="s-m s-mono" x="595" y="108">produit, prix, id_client</text>
-<text class="s-m" x="380" y="70">ON clients.id = achats.id_client</text>
+<rect class="s-box" x="20" y="20" width="170" height="50" rx="10"/><text class="s-t" x="105" y="42">Poste Windows</text><text class="s-m" x="105" y="60">GLPI Agent</text>
+<rect class="s-box" x="20" y="85" width="170" height="50" rx="10"/><text class="s-t" x="105" y="107">Poste Linux</text><text class="s-m" x="105" y="125">GLPI Agent</text>
+<rect class="s-box" x="20" y="150" width="170" height="50" rx="10"/><text class="s-t" x="105" y="172">Mac</text><text class="s-m" x="105" y="190">GLPI Agent</text>
+<rect class="s-box" x="300" y="70" width="190" height="80" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="395" y="100">GLPI</text><text class="s-m s-mono" x="395" y="122">/front/inventory.php</text>
+<rect class="s-box" x="560" y="40" width="180" height="50" rx="10"/><text class="s-t" x="650" y="70">Règles d'import</text>
+<rect class="s-box" x="560" y="130" width="180" height="50" rx="10"/><text class="s-t" x="650" y="160">Fiche à jour</text>
 </g>
-<path class="s-ln" d="M468 106L292 88" marker-end="url(#ar70)"/>
-</svg><figcaption><b>Figure 5.1</b> — La clé étrangère id_client désigne la clé primaire id du client.</figcaption></figure>
-<p>Une <b>jointure</b> réunit les deux tables dans une même requête. La <b>jointure interne</b> (<code>INNER JOIN</code>) ne garde que les lignes qui ont une correspondance dans les deux tables.</p>
-<div class="cb" data-sh="bash" data-code="#les produits achetés par David&#10;SELECT achats.produit&#10;  FROM achats&#10;  INNER JOIN clients ON clients.id = achats.id_client&#10;  WHERE clients.prenom = 'David';&#10;&gt;+---------+&#10;&gt;| produit |&#10;&gt;+---------+&#10;&gt;| Clavier |&#10;&gt;| Casque  |&#10;&gt;+---------+&#10;#le montant dépensé par client, avec des alias de table&#10;SELECT c.prenom, SUM(a.prix) AS total&#10;  FROM clients c INNER JOIN achats a ON c.id = a.id_client&#10;  GROUP BY c.prenom;"></div>
-<div class="box note"><b>Les autres jointures</b><code>LEFT JOIN</code> garde toutes les lignes de la table de gauche, même sans correspondance : avec <code>clients LEFT JOIN achats</code>, Chloé apparaît, avec des colonnes d'achat à NULL. C'est le moyen classique de trouver « les clients sans achat ».</div>
+<path class="s-ln" d="M190 45L298 95M190 110L298 110M190 175L298 125" marker-end="url(#ar166)"/>
+<path class="s-ln" d="M490 95L558 70" marker-end="url(#ar166)"/><path class="s-ln" d="M650 90L650 128" marker-end="url(#ar166)"/>
+</svg><figcaption><b>Figure 3.1</b> — Les agents envoient leur inventaire au serveur, qui applique les règles puis crée ou met à jour les fiches.</figcaption></figure>
+<div class="box note"><b>Un inventaire devenu natif</b>Pendant longtemps, il fallait le plugin <b>FusionInventory</b>. Depuis GLPI 10, l'inventaire est <b>intégré</b> : le serveur reçoit directement ce qu'envoie <b>GLPI Agent</b>. FusionInventory n'est plus maintenu pour les versions récentes.</div>
+<h3>Activer l'inventaire</h3>
+<p><b>Administration</b> &gt; <b>Inventaire</b> :</p>
+<ol class="steps">
+<li>Cocher <b>Activer l'inventaire</b> : le serveur accepte alors les remontées des agents.</li>
+<li>Choisir les <b>éléments à importer</b> : logiciels, volumes, antivirus, machines virtuelles, moniteurs, imprimantes, périphériques…</li>
+<li>Fixer le <b>statut par défaut</b> des objets créés par l'inventaire.</li>
+<li>Indiquer la <b>fréquence</b> attendue : elle sert à repérer les agents qui ne remontent plus.</li>
+<li>Dans les entités, vérifier ou ajouter un <b>TAG</b> pour répartir les postes.</li>
+</ol>
+<h3>Les règles et le TAG</h3>
+<p>L'intégration est pilotée par des <b>règles</b> (<b>Administration</b> &gt; <b>Règles</b>) :</p>
+<ul>
+<li><b>Règles d'import et de liaison des équipements</b> : faut-il créer un nouvel objet ou rapprocher l'inventaire d'un objet existant (par le numéro de série, l'UUID, l'adresse MAC) ?</li>
+<li><b>Règles d'affectation d'un élément à une entité</b> : dans quelle entité ranger le poste ?</li>
+<li><b>Règles d'affectation d'un élément à un lieu</b>.</li>
+</ul>
+<div class="box def"><b>TAG</b>Une chaîne libre configurée dans l'agent et transmise avec chaque inventaire. Les règles s'en servent pour classer le poste : tous les agents installés avec le TAG <code>LYON</code> rejoignent l'entité « Altis Lyon ».</div>
+<p>Les <b>listes noires</b> (dans les intitulés) écartent les valeurs sans signification, comme les numéros de série génériques « To be filled by O.E.M. » qui feraient fusionner des machines différentes.</p>
 </section>
 
-<section class="ch" id="glpi" data-toc="Interroger la base GLPI">
-<h2>Interroger la base de GLPI</h2>
-<p>Les tables de GLPI portent toutes le préfixe <code>glpi_</code>. Leurs clés étrangères suivent une convention lisible : <code>locations_id</code> désigne une ligne de <code>glpi_locations</code>, <code>users_id</code> une ligne de <code>glpi_users</code>.</p>
-<table class="stack"><thead><tr><th>Table</th><th>Contenu</th><th>Colonnes utiles</th></tr></thead><tbody>
-<tr><td data-l="Table"><code>glpi_users</code></td><td data-l="Contenu">utilisateurs</td><td data-l="Colonnes"><code>name</code> (identifiant), <code>realname</code>, <code>firstname</code>, <code>language</code>, <code>is_active</code>, <code>last_login</code></td></tr>
-<tr><td data-l="Table"><code>glpi_computers</code></td><td data-l="Contenu">ordinateurs</td><td data-l="Colonnes"><code>name</code>, <code>serial</code>, <code>locations_id</code>, <code>users_id</code>, <code>is_template</code>, <code>is_deleted</code></td></tr>
-<tr><td data-l="Table"><code>glpi_locations</code></td><td data-l="Contenu">lieux</td><td data-l="Colonnes"><code>name</code>, <code>completename</code> (chemin complet)</td></tr>
-<tr><td data-l="Table"><code>glpi_tickets</code></td><td data-l="Contenu">tickets</td><td data-l="Colonnes"><code>name</code>, <code>status</code> (1 nouveau … 5 résolu, 6 clos), <code>type</code> (1 incident, 2 demande), <code>date</code></td></tr>
-<tr><td data-l="Table"><code>glpi_itilcategories</code></td><td data-l="Contenu">catégories de tickets</td><td data-l="Colonnes"><code>name</code>, <code>completename</code>, <code>level</code>, <code>tickettemplates_id_incident</code>, <code>tickettemplates_id_demand</code></td></tr>
-<tr><td data-l="Table"><code>glpi_networkequipments</code></td><td data-l="Contenu">matériel réseau</td><td data-l="Colonnes"><code>name</code>, <code>networkequipmentmodels_id</code>, <code>is_template</code></td></tr>
+<section class="ch" id="agent" data-toc="GLPI Agent">
+<h2>GLPI Agent</h2>
+<p><b>GLPI Agent</b> est l'agent officiel. Il dérive de l'agent FusionInventory, avec un nouveau protocole et de nouvelles fonctions (inventaire réseau, déploiement, collecte). Il existe pour Windows (installeur MSI), Linux (paquets et installeur générique), macOS et les BSD. Sa documentation est publiée sur <code>glpi-agent.readthedocs.io</code> et ses versions sur la page GitHub du projet.</p>
+<h3>Sous Windows avec l'assistant</h3>
+<ol class="steps">
+<li>Télécharger l'installeur MSI correspondant à l'architecture du poste.</li>
+<li>Accepter la licence, garder le dossier proposé, choisir le type <b>Typical</b>.</li>
+<li>Indiquer la <b>cible</b> : l'adresse du serveur suivie de <code>/front/inventory.php</code>, par exemple <code>https://glpi.altis.lan/front/inventory.php</code>.</li>
+<li>Cocher <b>Quick Install</b> pour une installation par défaut, ou personnaliser : options SSL et proxy, adresses autorisées à interroger l'agent, et surtout le <b>TAG</b> dans <b>Miscellaneous Options</b>.</li>
+<li>Installer l'agent comme <b>service Windows</b> et lancer un inventaire immédiat.</li>
+</ol>
+<div class="box astuce"><b>Vérifier l'agent</b>L'agent embarque un petit serveur web : <code>http://localhost:62354</code> sur le poste affiche son état et permet de <b>forcer un inventaire</b>.</div>
+<h3>Sous Windows sans intervention</h3>
+<p>Sur un parc, on ne clique pas 200 fois sur « Suivant ». L'installeur MSI accepte des propriétés en ligne de commande, ce qui permet de le déployer par script ou par GPO :</p>
+<div class="cb" data-sh="cmd" data-code="{C:\Install>}msiexec /i GLPI-Agent-x64.msi /quiet SERVER=&quot;https://glpi.altis.lan/front/inventory.php&quot; TAG=&quot;ANNECY&quot; RUNNOW=1"></div>
+<table class="stack"><thead><tr><th>Propriété</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Propriété"><code>/quiet</code></td><td data-l="Rôle">installation silencieuse, sans fenêtre</td></tr>
+<tr><td data-l="Propriété"><code>SERVER</code></td><td data-l="Rôle">l'adresse du serveur GLPI</td></tr>
+<tr><td data-l="Propriété"><code>TAG</code></td><td data-l="Rôle">le TAG transmis avec l'inventaire</td></tr>
+<tr><td data-l="Propriété"><code>RUNNOW=1</code></td><td data-l="Rôle">lance un premier inventaire dès la fin de l'installation</td></tr>
 </tbody></table>
-<div class="cb" data-sh="bash" data-code="#nom et prénom des utilisateurs actifs&#10;SELECT realname, firstname FROM glpi_users WHERE is_active = 1 ORDER BY realname;&#10;#utilisateurs dont l'interface est en anglais&#10;SELECT name FROM glpi_users WHERE language = 'en_GB';&#10;#catégories de tickets qui ont un parent&#10;SELECT name, completename FROM glpi_itilcategories WHERE level &gt; 1;&#10;#switchs réels (hors gabarits) d'un modèle donné&#10;SELECT name FROM glpi_networkequipments WHERE is_template = 0 AND networkequipmentmodels_id = 2;&#10;#nombre de niveaux de service&#10;SELECT COUNT(*) AS nb_de_SLM FROM glpi_slms;&#10;#tickets par statut&#10;SELECT status, COUNT(*) AS nb FROM glpi_tickets WHERE is_deleted = 0 GROUP BY status;&#10;#ordinateurs avec leur lieu&#10;SELECT c.name, l.completename AS lieu&#10;  FROM glpi_computers c&#10;  LEFT JOIN glpi_locations l ON l.id = c.locations_id&#10;  WHERE c.is_template = 0 AND c.is_deleted = 0;&#10;#catégories liées à un gabarit de demande&#10;SELECT t.name AS gabarit, cat.name AS categorie&#10;  FROM glpi_tickettemplates t&#10;  INNER JOIN glpi_itilcategories cat ON cat.tickettemplates_id_demand = t.id;"></div>
-<div class="box astuce"><b>Gabarits et corbeille</b>Les gabarits sont stockés dans la même table que les éléments réels, avec <code>is_template = 1</code>, et les éléments mis à la corbeille ont <code>is_deleted = 1</code>. Filtrez sur ces deux colonnes pour obtenir le vrai parc.</div>
-</section>
-
-<section class="ch" id="sauvegarde" data-toc="Sauvegarder la base">
-<h2>Sauvegarder et restaurer</h2>
-<p><code>mysqldump</code>, aussi nommé <code>mariadb-dump</code>, exporte une base sous forme d'instructions SQL capables de la recréer. Une sauvegarde complète de GLPI comprend aussi ses dossiers de configuration et de données.</p>
-<div class="cb" data-sh="bash" data-code="#sauvegarde de la base, en une transaction cohérente&#10;{root@srv-glpi:~#}mariadb-dump --single-transaction glpidb &gt; /srv/sauvegardes/glpidb-$(date +%F).sql&#10;#compressée&#10;{root@srv-glpi:~#}mariadb-dump --single-transaction glpidb | gzip &gt; /srv/sauvegardes/glpidb-$(date +%F).sql.gz&#10;#fichiers de configuration et documents&#10;{root@srv-glpi:~#}tar -czf /srv/sauvegardes/glpi-fichiers-$(date +%F).tar.gz /etc/glpi /var/lib/glpi&#10;#restauration dans une base vide&#10;{root@srv-glpi:~#}mariadb glpidb &lt; /srv/sauvegardes/glpidb-2026-12-10.sql"></div>
-<p>Automatisée par cron chaque nuit (cours 12 du module 4), la sauvegarde ne sert que si elle est <b>copiée hors du serveur</b> et si la restauration a été <b>testée</b>. Dans une crontab, le <code>%</code> de <code>date +%F</code> doit s'écrire <code>\%</code>.</p>
-<div class="box note"><b>Sous Windows</b>Avec SQL Server, l'équivalent est une tâche de sauvegarde planifiée dans SQL Server Management Studio, ou la commande <code>Backup-SqlDatabase</code> en PowerShell.</div>
+<h3>Sous Linux</h3>
+<p>L'installeur générique est un script Perl. Il pose des questions (serveur, TAG) et enregistre les réponses.</p>
+<div class="cb" data-sh="bash" data-code="{tech@pc-lin:~$}sudo perl glpi-agent-1.x-linux-installer.pl&#10;#forcer un inventaire immédiat&#10;{tech@pc-lin:~$}sudo glpi-agent --force"></div>
+<p>Les réponses de l'installeur sont stockées dans <code>/etc/glpi-agent/conf.d/00-install.cfg</code>, mais ce fichier est <b>réécrit à chaque mise à jour</b> de l'agent. Pour une configuration durable, on modifie <code>/etc/glpi-agent/agent.cfg</code> : on décommente et renseigne les lignes utiles.</p>
+<div class="cb" data-sh="bash" data-code="#/etc/glpi-agent/agent.cfg (extrait)&#10;>server = https://glpi.altis.lan/front/inventory.php&#10;>tasks = inventory&#10;>tag = LYON&#10;{tech@pc-lin:~$}sudo systemctl restart glpi-agent"></div>
+<div class="box retiens"><b>À retenir</b>L'inventaire met à jour automatiquement les composants, les logiciels et les volumes, mais il ne crée pas les <b>connexions</b> entre objets (un écran relié à un PC) : celles-ci restent manuelles.</div>
+<div class="box astuce"><b>Pour un entretien ou l'examen</b>Plugins : Marketplace d'abord, compatibilité toujours. Import en lot : Data Injection, un modèle puis un fichier. Inventaire : natif depuis GLPI 10, GLPI Agent vers <code>/front/inventory.php</code>, TAG et règles pour classer les postes.</div>
 </section>
 
 <section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
 <h2>Synthèse</h2>
 <div class="recap">
-<div><code>mariadb -u glpi -p glpidb</code><p>se connecter</p></div><div><code>SHOW DATABASES · TABLES</code><p>explorer</p></div><div><code>USE · DESCRIBE</code><p>choisir, décrire</p></div><div><code>SELECT … FROM … WHERE</code><p>lire avec condition</p></div>
-<div><code>AND · OR · ( )</code><p>combiner les critères</p></div><div><code>IS NULL</code><p>jamais = NULL</p></div><div><code>ORDER BY · LIMIT</code><p>trier, limiter</p></div><div><code>COUNT · MAX · AVG</code><p>agrégats, avec AS</p></div>
-<div><code>GROUP BY</code><p>un résultat par groupe</p></div><div><code>Clé primaire · étrangère</code><p>identifiant, référence</p></div><div><code>INNER JOIN … ON</code><p>relier deux tables</p></div><div><code>mariadb-dump</code><p>sauvegarde SQL</p></div>
+<div><code>Marketplace</code><p>installer et mettre à jour les plugins</p></div><div><code>plugins/</code><p>dossier d'une installation manuelle</p></div><div><code>Compatibilité</code><p>à vérifier avant toute mise à jour</p></div><div><code>Data Injection</code><p>modèle, correspondances, import CSV</p></div>
+<div><code>Champ de liaison</code><p>rapproche les lignes des objets existants</p></div><div><code>Inventaire natif</code><p>Administration &gt; Inventaire</p></div><div><code>GLPI Agent</code><p>Windows, Linux, macOS</p></div><div><code>/front/inventory.php</code><p>la cible de l'agent</p></div>
+<div><code>TAG</code><p>classe le poste dans une entité</p></div><div><code>msiexec /quiet</code><p>déploiement silencieux</p></div><div><code>agent.cfg</code><p>configuration durable sous Linux</p></div><div><code>:62354</code><p>état de l'agent, inventaire forcé</p></div>
 </div>
 <h3>Quiz : 10 questions</h3>
 <div id="quiz"></div>
 <p id="score" style="font-weight:700"></p>
 <button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
-<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les tables clients et achats, leurs données et les identifiants de ce cours sont des exemples.</p>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">GLPI et GLPI Agent sont des marques de Teclib'. Les exemples de ce cours sont fictifs.</p>
 </section>
 </main></div>
 <script src="kit.js"></script>

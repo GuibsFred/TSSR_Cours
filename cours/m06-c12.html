@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Création d'entités et plugins complémentaires</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m06-c12',module:'ITIL et gestion de parc',chapter:'Cours 12',short:'entités, entité racine, sous-entités, multiclient, cloisonnement, sélecteur d’entité, paramètres hérités, TAG, calendrier, habilitation, récursivité, règles d’affectation, transfert, modèle de transfert, collecteur, plugins VIP, Arborescence, Plus de satisfaction',quiz:[
+['À quoi servent les entités dans GLPI ?',['À sauvegarder la base','À découper GLPI en filiales, services ou clients cloisonnés','À créer des formulaires','À inventorier les postes'],1,'Chaque objet appartient à une entité, et chaque utilisateur ne voit que celles de ses habilitations.'],
+['Un technicien a une habilitation non récursive sur l’entité racine. Voit-il les tickets des sous-entités ?',['Oui','Non','Seulement les incidents','Seulement le lundi'],1,'Sans récursivité, il ne voit que l’entité racine elle-même.'],
+['Une habilitation associe :',['un mot de passe et un groupe','un profil, une entité et une récursivité','un lieu et un contrat','un SLA et un calendrier'],1,'Les trois éléments déterminent ce que l’utilisateur peut faire et où.'],
+['Par défaut, une entité fille :',['n’a aucun paramètre','hérite de nombreux paramètres de son entité parente','copie les tickets de la racine','est invisible'],1,'On ne modifie que ce qui doit différer.'],
+['À quoi sert le TAG dans les informations avancées de l’entité ?',['À colorer les tickets','À ranger automatiquement les machines inventoriées dans la bonne entité','À traduire l’interface','À chiffrer les données'],1,'Les règles d’import de l’inventaire s’appuient sur le TAG transmis par l’agent.'],
+['Un lieu « Stock central » créé dans l’entité racine doit être utilisable partout. Que faut-il activer ?',['Sa récursivité (Sous-entités)','Un SLA','Le plugin VIP','Un transfert'],0,'Un objet récursif de l’entité racine est partagé avec les sous-entités.'],
+['Que définit le modèle de transfert ?',['Le prix du matériel','Ce qui est conservé ou supprimé lors du déplacement d’objets vers une autre entité','Les horaires d’ouverture','Les catégories ITIL'],1,'Connexions, licences, cartouches : il faut le préparer avant de transférer.'],
+['Les tickets reçus par courriel arrivent tous dans l’entité racine. Que faut-il adapter ?',['Les règles d’affectation d’un ticket ouvert via un courriel','Le plugin Arborescence','Le calendrier','Le TAG'],0,'Ces règles du collecteur placent le ticket dans l’entité du demandeur.'],
+['Le plugin VIP permet :',['de mettre en évidence les tickets des membres d’un groupe VIP','d’importer des CSV','de créer des entités','de gérer les licences'],0,'Couleur et icône spécifiques pour traiter ces tickets en priorité.'],
+['Avant de passer à GLPI 11, que faut-il vérifier pour les plugins ?',['Leur couleur','Leur compatibilité avec la nouvelle version','Leur date d’installation','Rien'],1,'Un plugin non disponible pour GLPI 11 peut bloquer la migration ou supprimer une fonction.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">ITIL et gestion de parc · Cours 12</div>
+<h1>Création d'entités et plugins complémentaires</h1>
+<p class="lead">Une entreprise multisite, un groupe avec des filiales, un prestataire qui gère plusieurs clients : tous ont besoin de découper GLPI en espaces séparés, chacun avec ses matériels, ses tickets, ses horaires et ses techniciens. C'est le rôle des <b>entités</b>. Ce dernier cours du module montre comment les créer, les paramétrer, gérer habilitations et partages, déplacer du matériel entre elles, puis présente quelques plugins utiles.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Configuration</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>expliquer le cloisonnement par entités et l'arborescence des entités ;</li>
+<li>créer une entité et régler ses paramètres propres ;</li>
+<li>combiner habilitation, récursivité et règles d'affectation ;</li>
+<li>partager des objets communs et transférer du matériel ;</li>
+<li>diriger les tickets reçus par courriel vers la bonne entité ;</li>
+<li>présenter les plugins VIP, Arborescence et Plus de satisfaction.</li></ul></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="entites" data-toc="Les entités">
+<h2>Les entités</h2>
+<div class="box def"><b>Entité</b>Un découpage logique de GLPI : une filiale, un site, un service, un client. Chaque objet (matériel, ticket, contrat, utilisateur) appartient à une entité, et chaque utilisateur ne voit que les entités de ses habilitations. On parle aussi de gestion <b>multiclient</b>.</div>
+<p>Les entités forment une arborescence à partir de l'<b>entité racine</b>. On les crée dans <b>Administration</b> &gt; <b>Entités</b> &gt; <b>Ajouter</b> : un nom, l'entité parente (<b>Comme enfant de</b>) et un commentaire qui décrit son rôle. Une sous-entité se crée de la même façon, en choisissant une entité fille comme parente.</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Arborescence d'entités">
+<g text-anchor="middle">
+<rect class="s-box" x="290" y="10" width="180" height="44" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="37">Altis (racine)</text>
+<rect class="s-box" x="60" y="85" width="180" height="44" rx="10"/><text class="s-t" x="150" y="112">Altis Annecy</text>
+<rect class="s-box" x="290" y="85" width="180" height="44" rx="10"/><text class="s-t" x="380" y="112">Altis Lyon</text>
+<rect class="s-box" x="520" y="85" width="180" height="44" rx="10"/><text class="s-t" x="610" y="112">Altis Grenoble</text>
+<rect class="s-box" x="200" y="150" width="170" height="40" rx="10"/><text class="s-m" x="285" y="175">Lyon – Commercial</text>
+<rect class="s-box" x="390" y="150" width="170" height="40" rx="10"/><text class="s-m" x="475" y="175">Lyon – Atelier</text>
+</g>
+<path class="s-ln" d="M380 54L150 85M380 54L380 85M380 54L610 85M380 129L285 150M380 129L475 150"/>
+</svg><figcaption><b>Figure 1.1</b> — Une entité racine, trois sites, et deux sous-entités pour le site de Lyon.</figcaption></figure>
+<div class="box retiens"><b>Le cloisonnement</b>Un technicien habilité sur une entité ne voit que ses objets, et ceux de ses sous-entités si son habilitation est récursive. Le <b>sélecteur d'entité</b>, en haut de l'interface, choisit l'entité active : vérifiez-le avant de créer quoi que ce soit.</div>
+</section>
+
+<section class="ch" id="parametres" data-toc="Paramétrer une entité">
+<h2>Paramétrer une entité</h2>
+<table class="stack"><thead><tr><th>Onglet</th><th>Exemples de paramètres</th></tr></thead><tbody>
+<tr><td data-l="Onglet"><b>Adresse</b></td><td data-l="Paramètres">adresse postale, téléphone, courriel du site</td></tr>
+<tr><td data-l="Onglet"><b>Informations avancées</b></td><td data-l="Paramètres">le <b>TAG</b> d'inventaire, les informations d'annuaire LDAP</td></tr>
+<tr><td data-l="Onglet"><b>Assistance</b></td><td data-l="Paramètres">calendrier (utilisé par les SLA), délai de clôture automatique des tickets résolus, enquêtes de satisfaction</td></tr>
+<tr><td data-l="Onglet"><b>Formulaires</b></td><td data-l="Paramètres">mode d'assistance et apparence du catalogue de services</td></tr>
+<tr><td data-l="Onglet"><b>Utilisateurs</b></td><td data-l="Paramètres">les habilitations sur l'entité, avec ajout possible</td></tr>
+</tbody></table>
+<p>Par défaut, une entité fille <b>hérite</b> de nombreux paramètres de sa parente (valeur « Hériter de l'entité parente ») : on ne modifie que ce qui doit différer.</p>
+<div class="box exemple"><b>Le site de Grenoble</b>L'agence de Grenoble ferme à 17 h et le vendredi après-midi. On crée un calendrier « Horaires Grenoble » (<b>Configuration</b> &gt; <b>Intitulés</b> &gt; <b>Calendriers</b>), avec ses plages horaires et ses périodes de fermeture, puis on l'associe dans l'onglet <b>Assistance</b> de l'entité. Le TAG <code>GRENOBLE</code> range automatiquement ses postes inventoriés (cours 6).</div>
+</section>
+
+<section class="ch" id="habilitations" data-toc="Habilitations, partage, transfert">
+<h2>Habilitations, partage, transfert</h2>
+<h3>Habilitation et récursivité</h3>
+<div class="box def"><b>Habilitation</b>Un <b>profil</b> + une <b>entité</b> + une <b>récursivité</b> (oui ou non). Elle peut être statique (ajoutée à la main) ou dynamique, créée par les <b>règles d'affectation d'habilitations</b> (<b>Administration</b> &gt; <b>Règles</b>), par exemple : membre du groupe LDAP « Support-Lyon » → profil Technician sur « Altis Lyon », récursif. Les règles sont rejouées à la connexion ou à la synchronisation LDAP.</div>
+<p>Avec des sous-entités, la récursivité prend tout son sens : sans elle, un technicien de l'entité racine ne voit pas les tickets des sites.</p>
+<h3>Partager des objets communs</h3>
+<p>Un objet créé dans l'entité racine n'est visible que là, sauf si l'option <b>Sous-entités</b> (récursif) est activée sur sa fiche. On partage ainsi ce qui est commun : le lieu « Stock central », les équipements du cœur de réseau, un logiciel sous licence groupe, des formulaires, des gabarits.</p>
+<h3>Transférer du matériel</h3>
+<p>Quand un ordinateur change de site, on le <b>transfère</b> d'entité :</p>
+<ol class="steps">
+<li>Préparer le <b>modèle de transfert</b> (<b>Administration</b> &gt; <b>Transferts</b>) : il définit ce qui est conservé ou supprimé (connexions, licences, cartouches, historique…).</li>
+<li>Depuis l'entité d'origine, sélectionner les objets et les ajouter à la <b>liste de transfert</b> (action de masse).</li>
+<li>Exécuter le transfert vers l'entité de destination.</li>
+<li>Vérifier le résultat : connexions, licences, utilisateur.</li>
+</ol>
+<div class="box danger"><b>Préparer avant de transférer</b>Un modèle mal réglé peut supprimer les connexions d'un ordinateur ou libérer ses licences. Relisez le modèle, et testez sur un seul objet d'abord.</div>
+<h3>Les tickets reçus par courriel</h3>
+<p>Par défaut, le collecteur crée ses tickets dans l'entité racine. Pour qu'ils arrivent dans l'entité du demandeur, on adapte les <b>règles d'affectation d'un ticket ouvert via un courriel</b> (<b>Administration</b> &gt; <b>Règles</b>).</p>
+</section>
+
+<section class="ch" id="plugins" data-toc="Plugins complémentaires">
+<h2>Plugins complémentaires</h2>
+<p>Comme vu au cours 6, les plugins s'installent depuis le Marketplace (ou par dépôt dans le dossier <code>plugins</code>), puis s'activent et se configurent dans <b>Configuration</b> &gt; <b>Plugins</b>. Trois exemples utiles :</p>
+<table class="stack"><thead><tr><th>Plugin</th><th>Rôle</th><th>Intérêt</th></tr></thead><tbody>
+<tr><td data-l="Plugin"><b>VIP</b></td><td data-l="Rôle">met en évidence, par une couleur et une icône, les tickets des membres d'un groupe déclaré VIP</td><td data-l="Intérêt">repérer et traiter en priorité les demandes de la direction</td></tr>
+<tr><td data-l="Plugin"><b>Arborescence</b> (Tree view)</td><td data-l="Rôle">affiche le parc sous forme d'arbre des lieux et des matériels</td><td data-l="Intérêt">retrouver vite un équipement dans un bâtiment</td></tr>
+<tr><td data-l="Plugin"><b>Plus de satisfaction</b></td><td data-l="Rôle">remplace l'enquête standard par un questionnaire personnalisé (questions notées, commentaires)</td><td data-l="Intérêt">mesurer finement la qualité perçue</td></tr>
+</tbody></table>
+<div class="box note"><b>GLPI 11</b>Avant toute mise à jour majeure, vérifiez que chaque plugin existe dans une version compatible. Certaines fonctions de plugins sont intégrées nativement dans GLPI 11, d'autres plugins ne sont plus maintenus.</div>
+<div class="box astuce"><b>Pour un entretien ou l'examen</b>Entités = cloisonnement multisite ou multiclient. Habilitation = profil + entité + récursivité. Objet récursif = partagé avec les sous-entités. Transfert = modèle préparé, puis liste de transfert. Courriels = règles du collecteur. Plugins : vérifier la compatibilité.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>Entité</code><p>filiale, site, service ou client</p></div><div><code>Entité racine</code><p>le sommet de l'arborescence</p></div><div><code>Sélecteur d'entité</code><p>l'entité active</p></div><div><code>Hériter de la parente</code><p>ne changer que ce qui diffère</p></div>
+<div><code>TAG</code><p>range l'inventaire dans l'entité</p></div><div><code>Calendrier d'entité</code><p>horaires utilisés par les SLA</p></div><div><code>Habilitation</code><p>profil + entité + récursivité</p></div><div><code>Règles d'habilitation</code><p>depuis les groupes LDAP</p></div>
+<div><code>Objet récursif</code><p>partagé avec les sous-entités</p></div><div><code>Transfert</code><p>modèle, liste, vérification</p></div><div><code>Règles du collecteur</code><p>le courriel vers la bonne entité</p></div><div><code>VIP · Arborescence</code><p>plugins complémentaires</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">GLPI est une marque de Teclib'. Les exemples de ce cours sont fictifs.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

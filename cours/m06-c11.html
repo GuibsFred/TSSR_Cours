@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Création de formulaires avec Formcreator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m06-c11',module:'ITIL et gestion de parc',chapter:'Cours 11',short:'Formcreator, formulaires natifs GLPI 11, catalogue de services, catégories de formulaire, sections, questions, conditions d’affichage, types de questions, validateur, types d’accès, cibles, ticket cible, balises, condition de création',quiz:[
+['Que devient Formcreator avec GLPI 11 ?',['Il devient obligatoire','Il est remplacé par les formulaires natifs de GLPI','Il gère l’inventaire','Rien ne change'],1,'Les formulaires sont intégrés au cœur de GLPI 11 ; Formcreator n’est plus maintenu et une migration est prévue.'],
+['À quoi servent les catégories de formulaire ?',['À ranger les formulaires dans le catalogue de services','À chiffrer les réponses','À créer des entités','À gérer les licences'],0,'Comme des rayons : l’utilisateur parcourt les catégories pour trouver le bon formulaire.'],
+['Un formulaire « Visible : Non » est accessible :',['par personne','par ceux qui connaissent son adresse','par tous dans le catalogue','par les administrateurs seulement'],1,'Il n’apparaît pas dans le catalogue mais reste joignable par son URL.'],
+['Sans validateur, que se passe-t-il à la soumission ?',['Le formulaire est rejeté','Les réponses sont valides et les cibles sont générées immédiatement','Un administrateur doit valider','Le formulaire est supprimé'],1,'Le validateur n’est utile que si une approbation est nécessaire.'],
+['La condition « Masqué par défaut, sauf si… » sert à :',['afficher une question seulement selon une réponse précédente','supprimer la question','rendre la question obligatoire','traduire la question'],0,'C’est ainsi qu’on construit un diagnostic guidé.'],
+['Quel type de question permet ensuite de lier un ordinateur au ticket créé ?',['Texte','Objet GLPI','Courriel','Description'],1,'La cible peut associer au ticket l’objet choisi dans la question.'],
+['Le type de question « Description » :',['attend une longue saisie','affiche un texte d’information, sans saisie','joint un fichier','choisit une urgence'],1,'Il sert à donner une consigne à l’utilisateur.'],
+['Que produit une cible ?',['Un ticket, un changement ou un problème','Un compte utilisateur','Un contrat','Une entité'],0,'Un formulaire peut avoir plusieurs cibles, éventuellement conditionnées.'],
+['Les tickets créés depuis un formulaire passent-ils par les règles métier ?',['Non, jamais','Oui, comme tous les tickets','Seulement le week-end','Seulement s’ils sont urgents'],1,'Ce sont des tickets ordinaires : catégorie, attribution et priorité peuvent être réglées par les règles.'],
+['Par défaut, la description d’un ticket cible contient :',['rien','toutes les réponses au formulaire','le nom du formulaire seulement','l’adresse IP'],1,'On la personnalise ensuite avec les balises des questions.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">ITIL et gestion de parc · Cours 11</div>
+<h1>Création de formulaires avec Formcreator</h1>
+<p class="lead">Un utilisateur qui écrit « ça marche pas » dans un ticket oblige le technicien à le rappeler. Un formulaire bien conçu pose les bonnes questions, dans le bon ordre, n'affiche que ce qui est utile, puis crée lui-même un ticket complet et bien rangé. Ce cours montre comment construire de tels formulaires, les organiser en catalogue de services et les relier à l'assistance, avec Formcreator sous GLPI 10 et les formulaires natifs de GLPI 11.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 45</span><span>Configuration</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>situer Formcreator par rapport aux formulaires natifs de GLPI 11 ;</li>
+<li>organiser un catalogue de services avec des catégories de formulaire ;</li>
+<li>créer un formulaire et régler sa visibilité, ses accès et sa validation ;</li>
+<li>construire des sections et des questions conditionnelles ;</li>
+<li>choisir le bon type de question ;</li>
+<li>paramétrer une cible qui génère un ticket complet.</li></ul></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="contexte" data-toc="Formulaires et catalogue">
+<h2>Formulaires et catalogue</h2>
+<p>Les formulaires guident l'utilisateur lors de la déclaration d'un incident ou d'une demande. Organisés par catégories, ils forment le <b>catalogue de services</b> proposé dans l'interface simplifiée : l'utilisateur choisit un service, répond à quelques questions, et un ticket complet est créé.</p>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Du formulaire au ticket">
+<defs><marker id="ar170" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="55" width="150" height="60" rx="10"/><text class="s-t" x="85" y="80">Catalogue</text><text class="s-m" x="85" y="100">catégories</text>
+<rect class="s-box" x="200" y="55" width="160" height="60" rx="10"/><text class="s-t" x="280" y="80">Formulaire</text><text class="s-m" x="280" y="100">sections, questions</text>
+<rect class="s-box" x="400" y="55" width="150" height="60" rx="10"/><text class="s-t" x="475" y="80">Validation</text><text class="s-m" x="475" y="100">facultative</text>
+<rect class="s-box" x="590" y="55" width="160" height="60" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="670" y="80">Cible</text><text class="s-m" x="670" y="100">ticket, changement…</text>
+<text class="s-m" x="670" y="150">puis règles métier</text>
+</g>
+<path class="s-ln" d="M160 85L198 85M360 85L398 85M550 85L588 85" marker-end="url(#ar170)"/>
+<path class="s-ln s-dash" d="M670 115L670 135"/>
+</svg><figcaption><b>Figure 1.1</b> — L'utilisateur choisit un formulaire dans le catalogue ; ses réponses, une fois validées, deviennent un objet de l'assistance.</figcaption></figure>
+<div class="box note"><b>GLPI 10 ou GLPI 11 ?</b>Sous GLPI 10, les formulaires reposent sur le plugin <b>Formcreator</b>, installé depuis le Marketplace. Depuis <b>GLPI 11</b>, les formulaires sont <b>intégrés nativement</b> : Formcreator n'est plus maintenu et l'éditeur prévoit la migration des formulaires existants. Les principes de ce cours (catégories, sections, questions conditionnelles, cibles) restent valables dans les deux cas ; seuls les menus changent.</div>
+<h3>Les catégories de formulaire</h3>
+<p><b>Configuration</b> &gt; <b>Intitulés</b> &gt; <b>Catégories de formulaire</b> (visible une fois le plugin activé). Ce sont les rayons du catalogue. Pour chaque catégorie :</p>
+<ul>
+<li><b>Nom</b> et <b>Commentaires</b> ;</li>
+<li><b>Comme enfant de</b> pour la hiérarchie (« Imprimantes » sous « Incidents ») : la catégorie parente doit exister d'abord ;</li>
+<li><b>Catégorie de la base de connaissances</b> : les articles correspondants s'affichent à côté des formulaires, et l'utilisateur trouve parfois sa réponse sans rien soumettre.</li>
+</ul>
+</section>
+
+<section class="ch" id="creer" data-toc="Créer un formulaire">
+<h2>Créer un formulaire</h2>
+<p><b>Administration</b> &gt; <b>Formulaires</b>, puis <b>Ajouter</b>.</p>
+<table class="stack"><thead><tr><th>Paramètre</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Paramètre"><b>Nom, catégorie</b></td><td data-l="Rôle">le titre et le rayon du catalogue</td></tr>
+<tr><td data-l="Paramètre"><b>Icône, couleurs</b></td><td data-l="Rôle">l'apparence de la tuile dans le catalogue</td></tr>
+<tr><td data-l="Paramètre"><b>Description</b></td><td data-l="Rôle">un texte court sous la tuile</td></tr>
+<tr><td data-l="Paramètre"><b>En-tête</b></td><td data-l="Rôle">un message en haut du formulaire : accueil, consignes</td></tr>
+<tr><td data-l="Paramètre"><b>Actif</b></td><td data-l="Rôle">le formulaire peut être utilisé ou non</td></tr>
+<tr><td data-l="Paramètre"><b>Visible</b></td><td data-l="Rôle">Non : absent du catalogue, mais joignable par son adresse</td></tr>
+<tr><td data-l="Paramètre"><b>Accès direct depuis l'accueil</b></td><td data-l="Rôle">proposé directement sur la page d'accueil de l'interface simplifiée</td></tr>
+<tr><td data-l="Paramètre"><b>Formulaire par défaut</b></td><td data-l="Rôle">affiché d'emblée dans le catalogue, sans filtre</td></tr>
+</tbody></table>
+<h3>Les onglets du formulaire</h3>
+<table class="stack"><thead><tr><th>Onglet</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Onglet"><b>Validateur</b></td><td data-l="Rôle">qui doit approuver les réponses ; sans validateur, les cibles sont générées immédiatement</td></tr>
+<tr><td data-l="Onglet"><b>Questions</b></td><td data-l="Rôle">les sections et les questions</td></tr>
+<tr><td data-l="Onglet"><b>Types d'accès</b></td><td data-l="Rôle">accès public, utilisateurs connectés, ou restreint à certains profils</td></tr>
+<tr><td data-l="Onglet"><b>Cibles</b></td><td data-l="Rôle">ce que produit la soumission</td></tr>
+<tr><td data-l="Onglet"><b>Prévisualisation</b></td><td data-l="Rôle">le formulaire tel que le verra l'utilisateur</td></tr>
+<tr><td data-l="Onglet"><b>Propriétés des réponses</b></td><td data-l="Rôle">les balises de chaque question, réutilisables dans les cibles</td></tr>
+<tr><td data-l="Onglet"><b>Réponses, Langues</b></td><td data-l="Rôle">les réponses enregistrées ; les traductions des libellés</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Demande d'achat chez Altis</b>Un formulaire « Demande de matériel » avec un validateur : le responsable du service demandeur. Tant qu'il n'a pas approuvé, aucun ticket n'est créé, et le support ne perd pas de temps sur des demandes qui seront refusées.</div>
+</section>
+
+<section class="ch" id="questions" data-toc="Sections et questions">
+<h2>Sections et questions</h2>
+<p>Les <b>sections</b> regroupent les questions par thème ; les <b>questions</b> ciblent précisément l'incident ou la demande. Pour une question : un nom, sa section, son type, son caractère obligatoire, une description de l'information attendue, et une condition d'affichage.</p>
+<h3>Les conditions d'affichage</h3>
+<table class="stack"><thead><tr><th>Condition</th><th>Effet</th></tr></thead><tbody>
+<tr><td data-l="Condition"><b>Toujours visible</b></td><td data-l="Effet">l'élément s'affiche toujours</td></tr>
+<tr><td data-l="Condition"><b>Masqué par défaut, sauf si…</b></td><td data-l="Effet">caché, sauf si certaines réponses vérifient la condition</td></tr>
+<tr><td data-l="Condition"><b>Affiché par défaut, sauf si…</b></td><td data-l="Effet">visible, sauf si certaines réponses vérifient la condition</td></tr>
+</tbody></table>
+<p>Plusieurs critères se combinent avec ET / OU. On construit ainsi un véritable <b>arbre de diagnostic</b> : les questions de premier niveau sont posées avant même qu'un technicien intervienne.</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Questions conditionnelles">
+<g text-anchor="middle">
+<rect class="s-box" x="250" y="10" width="260" height="44" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="37">Quel est votre souci ?</text>
+<rect class="s-box" x="40" y="90" width="200" height="40" rx="10"/><text class="s-m" x="140" y="115">« Impression »</text>
+<rect class="s-box" x="280" y="90" width="200" height="40" rx="10"/><text class="s-m" x="380" y="115">« Messagerie »</text>
+<rect class="s-box" x="520" y="90" width="200" height="40" rx="10"/><text class="s-m" x="620" y="115">« Autre »</text>
+<rect class="s-box" x="20" y="150" width="240" height="40" rx="10"/><text class="s-m" x="140" y="175">Quelle imprimante ? (Objet GLPI)</text>
+<rect class="s-box" x="270" y="150" width="220" height="40" rx="10"/><text class="s-m" x="380" y="175">Webmail ou client ?</text>
+<rect class="s-box" x="500" y="150" width="240" height="40" rx="10"/><text class="s-m" x="620" y="175">Décrivez (zone de texte)</text>
+</g>
+<path class="s-ln" d="M380 54L140 90M380 54L380 90M380 54L620 90M140 130L140 150M380 130L380 150M620 130L620 150"/>
+</svg><figcaption><b>Figure 3.1</b> — Chaque question de second niveau est « masquée par défaut, sauf si » la réponse précédente correspond.</figcaption></figure>
+<h3>Les types de questions</h3>
+<table class="stack"><thead><tr><th>Type</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Acteur</b></td><td data-l="Usage">choisir un utilisateur de GLPI</td></tr>
+<tr><td data-l="Type"><b>Boîtes à cocher / Boutons radio</b></td><td data-l="Usage">choix multiple / choix unique</td></tr>
+<tr><td data-l="Type"><b>Sélection / Sélection multiple</b></td><td data-l="Usage">liste déroulante de valeurs prédéfinies</td></tr>
+<tr><td data-l="Type"><b>Texte / Zone de texte</b></td><td data-l="Usage">une ligne / plusieurs lignes, longueur limitable, texte prédéfini possible</td></tr>
+<tr><td data-l="Type"><b>Entier / Flottant</b></td><td data-l="Usage">nombre entier / décimal, avec bornes</td></tr>
+<tr><td data-l="Type"><b>Date, Heure, Date et heure</b></td><td data-l="Usage">un moment précis</td></tr>
+<tr><td data-l="Type"><b>Courriel</b></td><td data-l="Usage">adresse à la syntaxe vérifiée</td></tr>
+<tr><td data-l="Type"><b>Fichier</b></td><td data-l="Usage">une pièce jointe : capture d'écran, justificatif</td></tr>
+<tr><td data-l="Type"><b>Intitulé / Objet GLPI</b></td><td data-l="Usage">un lieu, une catégorie / un ordinateur, une imprimante, qu'on pourra lier au ticket</td></tr>
+<tr><td data-l="Type"><b>Type de demande / Urgence</b></td><td data-l="Usage">incident ou demande / niveau d'urgence</td></tr>
+<tr><td data-l="Type"><b>Description</b></td><td data-l="Usage">un simple texte d'information, sans saisie</td></tr>
+<tr><td data-l="Type"><b>Champ masqué, Adresse IP, Hostname</b></td><td data-l="Usage">champs cachés : valeur fixe, adresse IP du poste, nom du poste par DNS inverse</td></tr>
+<tr><td data-l="Type"><b>Sélection LDAP</b></td><td data-l="Usage">une recherche dans l'annuaire</td></tr>
+<tr><td data-l="Type"><b>Champs additionnels, Tags</b></td><td data-l="Usage">s'appuient sur les plugins Fields et Tag</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Moins de questions, mieux choisies</b>Un formulaire de vingt questions décourage. Visez trois ou quatre questions visibles, et laissez les conditions faire apparaître le reste seulement quand c'est utile. Les champs cachés (adresse IP, nom du poste) récupèrent des informations sans rien demander.</div>
+</section>
+
+<section class="ch" id="cibles" data-toc="Les cibles">
+<h2>Les cibles</h2>
+<p>La cible transforme les réponses en objet de l'assistance : <b>ticket cible</b>, <b>changement cible</b> ou <b>problème cible</b>. On l'ajoute avec un nom et un type. Un formulaire peut en avoir plusieurs, éventuellement conditionnées : un formulaire « Arrivée d'un collaborateur » peut créer un ticket pour le compte, un autre pour le poste, un troisième pour le badge.</p>
+<h3>Les propriétés d'un ticket cible</h3>
+<table class="stack"><thead><tr><th>Propriété</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Propriété"><b>Titre, Description</b></td><td data-l="Rôle">construits avec les <b>balises</b> des questions ; par défaut, la description reprend toutes les réponses</td></tr>
+<tr><td data-l="Propriété"><b>Entité de destination</b></td><td data-l="Rôle">entité courante, entité par défaut du demandeur, entité précise…</td></tr>
+<tr><td data-l="Propriété"><b>Gabarit, SLA, OLA</b></td><td data-l="Rôle">le gabarit de ticket et les niveaux de service</td></tr>
+<tr><td data-l="Propriété"><b>Source, Type</b></td><td data-l="Rôle">le canal ; incident ou demande</td></tr>
+<tr><td data-l="Propriété"><b>Éléments associés</b></td><td data-l="Rôle">l'objet GLPI choisi dans une question, lié au ticket</td></tr>
+<tr><td data-l="Propriété"><b>Catégorie ITIL, Lieu</b></td><td data-l="Rôle">fixés ou repris d'une réponse</td></tr>
+<tr><td data-l="Propriété"><b>Validation</b></td><td data-l="Rôle">une validation dans le ticket, et par qui</td></tr>
+<tr><td data-l="Propriété"><b>Acteurs</b></td><td data-l="Rôle">demandeur, observateur, attribué à</td></tr>
+<tr><td data-l="Propriété"><b>Condition de création</b></td><td data-l="Rôle">toujours généré, désactivé sauf si…, généré sauf si…</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Un ticket comme les autres</b>Les tickets créés depuis un formulaire passent par les <b>règles métier</b> (cours 8) : catégorie, attribution, priorité, SLA peuvent y être réglés. Et l'onglet <b>Formulaires</b> de l'entité détermine comment le catalogue s'affiche dans l'interface simplifiée.</div>
+<div class="box astuce"><b>Pour un entretien ou l'examen</b>Formulaires = catalogue de services. Catégories = rayons. Sections et questions conditionnelles = diagnostic guidé. Validateur facultatif. Cible = ticket, changement ou problème, puis règles métier. Formcreator sous GLPI 10, formulaires natifs sous GLPI 11.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>Catalogue</code><p>les formulaires proposés aux utilisateurs</p></div><div><code>GLPI 11</code><p>formulaires natifs, Formcreator abandonné</p></div><div><code>Catégorie de formulaire</code><p>un rayon, liée à la base</p></div><div><code>Visible : Non</code><p>joignable seulement par l'adresse</p></div>
+<div><code>Validateur</code><p>approuve avant la création</p></div><div><code>Types d'accès</code><p>public, connectés, profils</p></div><div><code>Sauf si…</code><p>questions conditionnelles</p></div><div><code>Objet GLPI</code><p>lier le matériel au ticket</p></div>
+<div><code>Champs cachés</code><p>adresse IP, nom du poste</p></div><div><code>Cible</code><p>ticket, changement, problème</p></div><div><code>Balises</code><p>réponses dans le titre et la description</p></div><div><code>Règles métier</code><p>s'appliquent aux tickets générés</p></div>
+</div>
+<h3>Quiz : 10 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">GLPI est une marque de Teclib'. Les exemples de ce cours sont fictifs.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

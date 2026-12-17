@@ -1,5 +1,5 @@
 /* Service worker de TSSR.lab : généré par outils/construire-hors-ligne.ps1. Ne pas modifier à la main. */
-const VERSION = 'tssr-12015c253574';
+const VERSION = 'tssr-5d6e0cb9eaf3';
 const COEUR = [
   './',
   'assets/css/accueil.css',
@@ -117,6 +117,11 @@ const COURS = [
   'cours/m06-c05.html',
   'cours/m06-c06.html',
   'cours/m06-c07.html',
+  'cours/m06-c08.html',
+  'cours/m06-c09.html',
+  'cours/m06-c10.html',
+  'cours/m06-c11.html',
+  'cours/m06-c12.html',
   'cours/m07-c01.html',
   'cours/m07-c02.html',
   'cours/m07-c03.html',

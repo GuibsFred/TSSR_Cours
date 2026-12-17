@@ -3,38 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assistance - Traitements automatisés des tickets</title>
+<title>Découverte de la gestion de parc</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="kit.css">
-<script>window.COURS={v:2,id:'m06-c05',module:'ITIL et gestion de parc',chapter:'Cours 5',short:'Tickets, catégories, gabarits, règles métier, SLA, escalades',quiz:[
-['Quels sont les deux types de ticket dans GLPI ?',['Urgent et normal','Incident et demande','Matériel et logiciel','Interne et externe'],1,'Un incident signale une panne ; une demande sollicite un service prévu.'],
-['Quel statut signifie que le technicien a apporté une solution, en attente de l’accord du demandeur ?',['En attente','Résolu','Clos','Nouveau'],1,'Le ticket passe ensuite à Clos, automatiquement après un délai ou à l’approbation du demandeur.'],
-['Quelle adresse ouvre le formulaire de ticket anonyme ?',['/front/helpdesk.html','/front/ticket.php','/install/install.php','/front/central.php'],0,'Ce formulaire ne demande pas d’authentification ; il peut être désactivé.'],
-['À quoi sert un gabarit de ticket ?',['À fixer la priorité et le SLA','À personnaliser le formulaire : champs obligatoires, masqués, prédéfinis','À supprimer les tickets anciens','À créer les catégories'],1,'Bonne pratique : le gabarit gère l’affichage, les règles métier gèrent le paramétrage.'],
-['Comment un gabarit est-il chargé automatiquement ?',['Selon l’heure de création','Par la combinaison catégorie et type du ticket','Selon le lieu du demandeur','Il ne l’est jamais'],1,'Chaque catégorie peut désigner un gabarit pour les incidents et un pour les demandes.'],
-['Quand les règles métier pour les tickets sont-elles évaluées, au minimum ?',['À la création du ticket','À la clôture seulement','Une fois par jour','À la connexion du technicien'],0,'Elles peuvent aussi être déclenchées à la mise à jour selon la condition choisie.'],
-['Que mesure un SLA de type « temps de prise en charge » (TTO) ?',['Le délai jusqu’à la clôture','Le délai jusqu’à la première action d’un technicien','Le temps passé sur le ticket','Le délai de réponse du demandeur'],1,'Le temps de résolution (TTR) mesure le délai jusqu’à la solution.'],
-['Pourquoi associer un calendrier à un niveau de service ?',['Pour afficher la date','Pour que les délais ne comptent que pendant les heures ouvrées','Pour planifier les sauvegardes','Pour bloquer les tickets le week-end'],1,'Un délai de 8 h ouvrées commencé vendredi à 16 h se termine lundi.'],
-['Que permet un niveau d’escalade ?',['De fermer automatiquement le ticket','De modifier le ticket automatiquement quand une échéance approche ou est dépassée','De supprimer le SLA','De changer de demandeur'],1,'Par exemple passer la priorité à Haute et ajouter un responsable 4 h avant la date butoir.'],
-['Dans quel ordre configurer l’assistance automatisée ?',['Règles, SLA, catégories','Catégories, gabarits, calendriers et SLA, escalades, règles métier','Gabarits, puis catégories','L’ordre n’a pas d’importance'],1,'Chaque élément s’appuie sur les précédents : une règle désigne un SLA, qui s’appuie sur un calendrier.']]}</script>
+<script>window.COURS={v:2,id:'m06-c05',module:'ITIL et gestion de parc',chapter:'Cours 5',short:'cahier des charges, convention de nommage, menu Parc, ordinateur, gabarit, numéro d’inventaire automatique, onglets, composants, logiciel, versions, installations, licences, cartouches, intitulés, lieux',quiz:[
+['Que faut-il faire avant de saisir le parc dans GLPI ?',['Importer tous les PC en vrac','Définir les conventions de nommage et de numérotation','Installer tous les plugins','Créer un ticket par ordinateur'],1,'Sans conventions, le parc devient vite inexploitable : doublons, noms incohérents, recherches impossibles.'],
+['Quel statut donner à un ordinateur neuf qui arrive au service informatique ?',['En service','En stock','Hors service','En réparation'],1,'Un objet neuf entre en stock ; on renseigne l’utilisateur, le lieu définitif et le réseau à sa sortie du stock.'],
+['Dans un gabarit, le motif <PC-\\y\\m-####> donne pour le premier PC créé en mars 2027 :',['PC-2703-0001','PC-2027-03-1','PC-\\y\\m-0001','PC-0001-2703'],0,'\\y donne l’année sur 2 chiffres, \\m le mois, et #### un compteur sur 4 chiffres.'],
+['Où le motif de numéro d’inventaire automatique fonctionne-t-il ?',['Dans n’importe quelle fiche','Uniquement dans un gabarit','Uniquement dans la configuration générale','Dans les intitulés'],1,'Saisi dans un gabarit, il est calculé à la création de chaque objet ; saisi directement dans un objet, il serait enregistré tel quel.'],
+['Quel onglet de la fiche ordinateur n’est jamais rempli par l’inventaire automatique ?',['Logiciels','Composants','Connexions','Volumes'],2,'Les connexions (moniteur, téléphone, imprimante reliés au PC) se saisissent à la main.'],
+['Un composant (processeur, barrette mémoire) se définit d’abord dans :',['Parc > Ordinateurs','Configuration > Composants','Gestion > Contrats','Outils > Projets'],1,'On le crée une fois dans Configuration > Composants, puis on l’ajoute autant de fois que nécessaire aux objets.'],
+['Comment GLPI structure-t-il un logiciel ?',['Un seul objet par poste','Logiciel, versions, installations','Logiciel et ticket','Éditeur et budget'],1,'Le logiciel a des versions, et chaque version a des installations sur des ordinateurs ; les licences sont rattachées aux versions.'],
+['Pourquoi éviter « Autoriser le dépassement de quota » sur une licence ?',['Cela ralentit GLPI','Cela permet d’installer plus de copies que de licences achetées','Cela supprime la licence','Cela bloque les mises à jour'],1,'Le parc ne serait plus conforme : plus d’installations que de droits d’utilisation.'],
+['Pour installer une cartouche dans une imprimante, il faut d’abord :',['lier la cartouche au modèle de l’imprimante','créer un ticket','renseigner le budget','activer l’inventaire'],0,'L’onglet Modèles d’imprimantes de la fiche cartouche définit la compatibilité.'],
+['Quelle est la différence entre un lieu et une entité ?',['Aucune','Le lieu est un emplacement géographique, l’entité cloisonne les droits et les objets','L’entité est un bâtiment, le lieu un service','Le lieu n’existe que pour les imprimantes'],1,'Un lieu situe un objet (bâtiment, étage, bureau) ; une entité découpe l’organisation et limite ce que chacun voit.']]}</script>
 </head>
 <body>
 
 <section class="hero">
 <div>
 <div class="kick">ITIL et gestion de parc · Cours 5</div>
-<h1>Assistance : le traitement automatisé des tickets</h1>
-<p class="lead">Le centre de services vit au rythme des tickets. Bien configuré, GLPI présente à l'utilisateur un formulaire adapté à sa demande, classe le ticket, l'attribue à la bonne équipe, calcule ses échéances et alerte quand elles approchent. Ce cours présente le ticket et son cycle de vie, puis les quatre outils de l'automatisation : catégories, gabarits, règles métier et niveaux de service.</p>
-<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et méthode</span><span>Quiz final</span></div>
+<h1>Découverte de la gestion de parc</h1>
+<p class="lead">Savoir précisément ce que l'on possède est la base de tout : sans inventaire fiable, impossible de savoir quelle machine est encore sous garantie, combien de licences il reste ou quel modèle de toner commander. Ce cours fait découvrir le menu Parc de GLPI : préparer les conventions, créer des objets à partir de gabarits, générer les numéros d'inventaire, gérer les composants, les logiciels et leurs licences, les cartouches, et enfin les intitulés qui alimentent toutes les listes.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 2 h</span><span>Configuration</span><span>Quiz final</span></div>
 <div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
-<li>décrire un ticket, ses types et son cycle de vie ;</li>
-<li>connaître les différentes façons de créer un ticket ;</li>
-<li>organiser des catégories de tickets ;</li>
-<li>créer des gabarits de ticket et les lier aux catégories ;</li>
-<li>écrire des règles métier pour attribuer et paramétrer les tickets ;</li>
-<li>définir calendriers, niveaux de service et escalades.</li></ul></div>
-<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+<li>préparer un cahier des charges avant de saisir un parc ;</li>
+<li>créer un ordinateur et un gabarit, et lire tous les onglets d'une fiche ;</li>
+<li>écrire un motif de numéro d'inventaire automatique ;</li>
+<li>définir des composants et les affecter aux objets ;</li>
+<li>gérer un logiciel, ses versions, ses installations et ses licences ;</li>
+<li>suivre le stock de cartouches et paramétrer les intitulés.</li></ul></div>
 </div>
 </section>
 
@@ -42,146 +41,216 @@
 <nav class="toc" id="toc" aria-label="Sommaire"></nav>
 <main>
 
-<section class="ch" id="ticket" data-toc="Le ticket">
-<h2>Le ticket</h2>
-<p>Le <b>ticket</b> est la trace écrite d'une sollicitation du centre de services. Il apporte la <b>traçabilité</b> (qui a demandé quoi, qui a fait quoi, quand), la <b>répartition des tâches</b> entre techniciens, la <b>communication</b> avec l'utilisateur, et permet la <b>détection des problèmes</b> en repérant les incidents qui se répètent.</p>
-<table class="stack"><thead><tr><th>Type</th><th>Définition</th><th>Exemple</th></tr></thead><tbody>
-<tr><td data-l="Type"><b>Incident</b></td><td data-l="Définition">interruption ou dégradation d'un service</td><td data-l="Exemple">« Excel se ferme à l'ouverture de mon fichier. »</td></tr>
-<tr><td data-l="Type"><b>Demande</b></td><td data-l="Définition">sollicitation standard, sans panne</td><td data-l="Exemple">« Je souhaite un accès au dossier partagé Comptabilité. »</td></tr>
-</tbody></table>
-<h3>Le cycle de vie</h3>
-<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="Cycle de vie d'un ticket">
-<defs><marker id="ar69" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
-<g text-anchor="middle">
-<rect class="s-box" x="10" y="40" width="110" height="50" rx="8"/><text class="s-t" x="65" y="70">Nouveau</text>
-<rect class="s-box" x="160" y="40" width="130" height="50" rx="8"/><text class="s-t" x="225" y="62">En cours</text><text class="s-m" x="225" y="80">attribué, planifié</text>
-<rect class="s-box s-dash" x="330" y="40" width="110" height="50" rx="8"/><text class="s-t" x="385" y="70">En attente</text>
-<rect class="s-box" x="480" y="40" width="110" height="50" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="535" y="70">Résolu</text>
-<rect class="s-box" x="630" y="40" width="110" height="50" rx="8"/><text class="s-t" x="685" y="70">Clos</text>
-<text class="s-m" x="385" y="125">attente du demandeur, d'un fournisseur, d'une pièce</text>
-</g>
-<path class="s-ln" d="M120 65L158 65" marker-end="url(#ar69)"/><path class="s-ln" d="M290 58L328 58" marker-end="url(#ar69)"/><path class="s-ln" d="M330 76L292 76" marker-end="url(#ar69)"/><path class="s-ln" d="M440 65L478 65" marker-end="url(#ar69)"/><path class="s-ln" d="M590 65L628 65" marker-end="url(#ar69)"/>
-</svg><figcaption><b>Figure 1.1</b> — Le ticket ne se ferme qu'après la résolution acceptée par le demandeur.</figcaption></figure>
-<p>À l'état <b>Résolu</b>, le demandeur peut approuver la solution (le ticket passe à <b>Clos</b>) ou la refuser (le ticket revient <b>En cours</b>). Sans réponse, GLPI clôt le ticket automatiquement après un délai configurable.</p>
-<h3>Le contenu d'un ticket</h3>
-<table class="stack"><thead><tr><th>Champ</th><th>Rôle</th></tr></thead><tbody>
-<tr><td data-l="Champ">Titre, description</td><td data-l="Rôle">ce que vit l'utilisateur, avec le message d'erreur exact</td></tr>
-<tr><td data-l="Champ">Catégorie</td><td data-l="Rôle">le domaine concerné ; pilote les gabarits et les règles</td></tr>
-<tr><td data-l="Champ">Acteurs</td><td data-l="Rôle"><b>demandeur</b>, <b>observateurs</b> (informés), <b>attribué à</b> (technicien ou groupe)</td></tr>
-<tr><td data-l="Champ">Urgence, impact, priorité</td><td data-l="Rôle">la priorité se calcule à partir de l'urgence et de l'impact (cours 1)</td></tr>
-<tr><td data-l="Champ">Éléments associés</td><td data-l="Rôle">le matériel ou le logiciel concerné, lié à l'inventaire</td></tr>
-<tr><td data-l="Champ">Suivis, tâches, solution</td><td data-l="Rôle">échanges avec le demandeur ; actions techniques avec leur durée ; réponse finale</td></tr>
-<tr><td data-l="Champ">Lieu, source de la demande</td><td data-l="Rôle">où ; par quel canal (téléphone, courriel, formulaire)</td></tr>
-</tbody></table>
-</section>
-
-<section class="ch" id="creation" data-toc="Créer un ticket">
-<h2>Les canaux de création</h2>
-<table class="stack"><thead><tr><th>Canal</th><th>Fonctionnement</th><th>Remarques</th></tr></thead><tbody>
-<tr><td data-l="Canal">Formulaire anonyme</td><td data-l="Fonctionnement"><code>http://glpi.entreprise.lan/front/helpdesk.html</code>, sans authentification</td><td data-l="Remarques">rattaché à l'entité racine, personnalisable, à désactiver s'il n'est pas utilisé</td></tr>
-<tr><td data-l="Canal">Interface simplifiée</td><td data-l="Fonctionnement">l'utilisateur authentifié remplit un formulaire géré par un gabarit</td><td data-l="Remarques">pièces jointes (capture d'écran), suivi par courriel, récapitulatif de ses tickets</td></tr>
-<tr><td data-l="Canal">Interface standard</td><td data-l="Fonctionnement"><b>Assistance &gt; Créer un ticket</b> par un technicien, souvent pendant un appel</td><td data-l="Remarques">tous les champs ; utilisée par le support N1 et N2</td></tr>
-<tr><td data-l="Canal">Courriel</td><td data-l="Fonctionnement">un <b>collecteur</b> relève une boîte (IMAP) et transforme chaque message en ticket ou en suivi</td><td data-l="Remarques"><b>Configuration &gt; Collecteurs</b> ; extension <code>php-imap</code></td></tr>
-</tbody></table>
-<div class="box astuce"><b>Le téléphone n'est pas un canal à part</b>Un appel doit toujours devenir un ticket, saisi par le technicien avec la source « Téléphone ». Sans ticket, l'intervention n'existe pas : ni statistique, ni historique, ni détection de problème.</div>
-</section>
-
-<section class="ch" id="categories" data-toc="Catégories de tickets">
-<h2>Les catégories de tickets</h2>
-<p>Les catégories (<b>Configuration &gt; Intitulés &gt; Catégories ITIL</b>) forment une liste arborescente. Ce sont elles qui déclenchent l'automatisation : le choix d'une catégorie charge un gabarit et active des règles. Une bonne arborescence reste courte et compréhensible par l'utilisateur.</p>
-<table class="stack"><thead><tr><th>Catégorie</th><th>Sous-catégories</th></tr></thead><tbody>
-<tr><td data-l="Catégorie"><code>Matériel</code></td><td data-l="Sous-catégories"><code>Poste de travail</code>, <code>Écran</code>, <code>Souris / clavier</code>, <code>Imprimante</code></td></tr>
-<tr><td data-l="Catégorie"><code>Logiciel</code></td><td data-l="Sous-catégories"><code>Bureautique &gt; Traitement de texte</code>, <code>Bureautique &gt; Tableur</code>, <code>Bureautique &gt; Messagerie</code>, <code>Métier</code></td></tr>
-<tr><td data-l="Catégorie"><code>Serveur</code></td><td data-l="Sous-catégories"><code>Virtualisation</code>, <code>Active Directory</code>, <code>Fichiers</code></td></tr>
-<tr><td data-l="Catégorie"><code>Comptes et accès</code></td><td data-l="Sous-catégories"><code>Mot de passe</code>, <code>Nouvel arrivant</code>, <code>Droits sur un partage</code></td></tr>
-</tbody></table>
-<p>Chaque catégorie peut aussi préciser si elle est visible pour les incidents, les demandes ou les deux, et dans l'interface simplifiée.</p>
-</section>
-
-<section class="ch" id="gabarits" data-toc="Gabarits de ticket">
-<h2>Les gabarits de ticket</h2>
-<p>Un <b>gabarit de ticket</b> (<b>Assistance &gt; Tickets &gt; Gabarits</b>) personnalise le formulaire de saisie, dans l'interface standard comme dans la simplifiée :</p>
-<table class="stack"><thead><tr><th>Onglet du gabarit</th><th>Effet</th><th>Exemple</th></tr></thead><tbody>
-<tr><td data-l="Onglet">Champs obligatoires</td><td data-l="Effet">le ticket ne peut pas être enregistré sans eux</td><td data-l="Exemple">titre, description, lieu, éléments associés</td></tr>
-<tr><td data-l="Onglet">Champs masqués</td><td data-l="Effet">l'utilisateur ne les voit pas</td><td data-l="Exemple">urgence et impact, que l'utilisateur surestime souvent</td></tr>
-<tr><td data-l="Onglet">Champs prédéfinis</td><td data-l="Effet">valeur remplie d'avance</td><td data-l="Exemple">description qui guide la saisie : « Nom du logiciel, message d'erreur, depuis quand ? »</td></tr>
-<tr><td data-l="Onglet">Aperçu</td><td data-l="Effet">rendu du formulaire</td><td data-l="Exemple">vérifier avant de mettre en service</td></tr>
-</tbody></table>
-<p>Le gabarit se charge selon la <b>catégorie</b> et le <b>type</b> : dans chaque catégorie, on désigne un gabarit pour les incidents et un pour les demandes. Sans correspondance, c'est le <b>gabarit par défaut</b> de l'entité, ou celui du profil, qui s'applique. Attention à l'entité active lors de la création : un gabarit créé dans une sous-entité n'est pas visible ailleurs sans récursivité.</p>
-<div class="box retiens"><b>Bonnes pratiques</b><ul>
-<li>Nommer les gabarits « catégorie-type » : <code>Bureautique-Incident</code>, <code>Bureautique-Demande</code>, <code>Serveur-Incident</code>.</li>
-<li>Deux gabarits au plus par catégorie, liés depuis la fiche de la catégorie ; la <b>modification en masse</b> lie un gabarit à plusieurs catégories d'un coup.</li>
-<li>Le gabarit ne sert qu'à l'<b>affichage</b>. La priorité, l'attribution et le SLA relèvent des <b>règles métier</b>, plus faciles à maintenir.</li>
-</ul></div>
-</section>
-
-<section class="ch" id="regles" data-toc="Règles métier">
-<h2>Les règles métier pour les tickets</h2>
-<p><b>Administration &gt; Règles &gt; Règles métier pour les tickets</b>. Une règle examine le ticket (critères) et le modifie (actions), sans intervention humaine. La configuration est ainsi centralisée : changer d'équipe d'astreinte se fait dans une règle, pas dans chaque ticket.</p>
+<section class="ch" id="preparer" data-toc="Préparer avant de saisir">
+<h2>Préparer avant de saisir</h2>
+<p>La tentation est grande de commencer à saisir les ordinateurs tout de suite. C'est une erreur : un parc saisi sans règles devient vite inexploitable, avec des doublons, des noms incohérents (« PC-Compta », « pc_compta2 », « Poste Julie ») et des recherches impossibles. Avant toute saisie, on rédige un <b>cahier des charges</b> qui fixe :</p>
 <ul>
-<li>Les règles sont évaluées à la <b>création</b> du ticket et, selon la condition choisie, à sa <b>mise à jour</b>.</li>
-<li>Toutes les règles actives sont lues, dans l'<b>ordre</b> de la liste : si deux règles modifient le même champ, la dernière l'emporte. L'option « arrêter le traitement » d'une règle empêche les suivantes de s'appliquer.</li>
-<li>Les critères se combinent par <b>ET</b> ou par <b>OU</b> : pour « catégorie Serveur, Virtualisation ou Active Directory », il faut l'opérateur OU.</li>
+<li>une <b>convention de nommage</b> et une <b>convention de numéro d'inventaire</b> ;</li>
+<li>la structure et l'arborescence des <b>groupes</b> ;</li>
+<li>les rôles de chaque technicien, c'est-à-dire leurs <b>profils</b> ;</li>
+<li>les <b>niveaux d'escalade</b> selon les engagements de service et les clients ;</li>
+<li>les <b>gabarits</b> et leur contenu ;</li>
+<li>les <b>catégories</b> de tickets et l'organisation de la base de connaissances.</li>
 </ul>
-<table class="stack"><thead><tr><th>Règle</th><th>Critères</th><th>Actions</th></tr></thead><tbody>
-<tr><td data-l="Règle">Incidents serveur</td><td data-l="Critères">catégorie est <code>Serveur</code> (ou ses enfants) ET type est Incident</td><td data-l="Actions">groupe attribué <code>Équipe système</code>, priorité Moyenne, SLA de prise en charge et de résolution « Serveur »</td></tr>
-<tr><td data-l="Règle">Incidents bureautique</td><td data-l="Critères">catégorie <code>Bureautique</code> et enfants ET type Incident</td><td data-l="Actions">groupe <code>Support N1</code>, priorité Basse, SLA « Bureautique »</td></tr>
-<tr><td data-l="Règle">Demandes bureautique</td><td data-l="Critères">catégorie <code>Bureautique</code> et enfants ET type Demande</td><td data-l="Actions">groupe <code>Support N1</code>, priorité Très basse, SLA « Demande »</td></tr>
-<tr><td data-l="Règle">Direction</td><td data-l="Critères">demandeur membre du groupe <code>Direction</code></td><td data-l="Actions">ajouter l'observateur <code>Responsable support</code></td></tr>
-</tbody></table>
-<div class="box astuce"><b>Tester avant d'activer</b>Le bouton <b>Tester</b> d'une règle, et <b>Tester le moteur de règles</b> dans la liste, simulent le résultat sur des valeurs saisies. Une règle mal écrite peut réattribuer tous les nouveaux tickets.</div>
+<div class="box exemple"><b>Convention d'Altis</b>Nom : <code>SITE-TYPE-NNN</code>, par exemple <code>ANN-PF-042</code> pour le 42ᵉ poste fixe d'Annecy et <code>LYO-PP-007</code> pour un portable de Lyon. Numéro d'inventaire : <code>PC-AAMM-NNNN</code>, attribué automatiquement à la création.</div>
+<div class="box retiens"><b>Du temps bien investi</b>Les heures passées à définir les conventions sont largement regagnées ensuite : recherches fiables, statistiques justes, transferts simples.</div>
 </section>
 
-<section class="ch" id="sla" data-toc="Niveaux de service">
-<h2>Calendriers, niveaux de service et escalades</h2>
-<h3>Les calendriers</h3>
-<p>Un délai de « 8 heures » n'a de sens qu'en <b>heures ouvrées</b>. Un calendrier (<b>Configuration &gt; Intitulés &gt; Calendriers</b>) définit les plages de travail de chaque jour et les <b>jours fériés</b>.</p>
-<table class="stack"><thead><tr><th>Calendrier</th><th>Plages</th></tr></thead><tbody>
-<tr><td data-l="Calendrier"><code>Cal-Serveurs</code></td><td data-l="Plages">lundi à jeudi 8 h - 18 h ; vendredi 8 h - 17 h 30</td></tr>
-<tr><td data-l="Calendrier"><code>Cal-Utilisateurs</code></td><td data-l="Plages">lundi à vendredi 9 h - 17 h 30</td></tr>
+<section class="ch" id="menu" data-toc="Le menu Parc">
+<h2>Le menu Parc</h2>
+<table class="stack"><thead><tr><th>Entrée</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Entrée"><b>Tableau de bord</b></td><td data-l="Contenu">vue synthétique et personnalisable du parc</td></tr>
+<tr><td data-l="Entrée"><b>Ordinateurs, Moniteurs, Matériels réseau, Périphériques, Imprimantes, Téléphones</b></td><td data-l="Contenu">les équipements identifiés et gérés par la DSI</td></tr>
+<tr><td data-l="Entrée"><b>Logiciels</b></td><td data-l="Contenu">les logiciels autorisés par la DSI</td></tr>
+<tr><td data-l="Entrée"><b>Cartouches, Consommables</b></td><td data-l="Contenu">le suivi et le stock des cartouches d'imprimantes et des autres consommables</td></tr>
+<tr><td data-l="Entrée"><b>Baies, Châssis, PDU, Équipements passifs</b></td><td data-l="Contenu">l'infrastructure de la salle serveur : armoires, châssis de serveurs lames, multiprises de baie (PDU), bandeaux de brassage</td></tr>
+<tr><td data-l="Entrée"><b>Équipements non gérés</b></td><td data-l="Contenu">les matériels détectés sur le réseau, souvent par l'inventaire, mais pas suivis comme des objets à part entière</td></tr>
+<tr><td data-l="Entrée"><b>Câbles, Cartes SIM</b></td><td data-l="Contenu">le câblage identifié et les cartes SIM gérées</td></tr>
+<tr><td data-l="Entrée"><b>Global</b></td><td data-l="Contenu">tous les objets, tous types confondus</td></tr>
 </tbody></table>
-<h3>Les niveaux de service</h3>
-<p><b>Configuration &gt; Niveaux de services</b>. Un niveau de service (SLM) regroupe, sur un calendrier, des objets <b>SLA</b> (engagements envers le demandeur) et <b>OLA</b> (engagements internes entre équipes). Chacun est de l'un des deux types :</p>
-<table class="stack"><thead><tr><th>Type</th><th>Mesure</th><th>Exemple</th></tr></thead><tbody>
-<tr><td data-l="Type"><b>Temps de prise en charge</b> (TTO, <i>Time To Own</i>)</td><td data-l="Mesure">délai avant la première action d'un technicien</td><td data-l="Exemple">1 h pour un incident serveur</td></tr>
-<tr><td data-l="Type"><b>Temps de résolution</b> (TTR, <i>Time To Resolve</i>)</td><td data-l="Mesure">délai avant la solution</td><td data-l="Exemple">8 h pour un incident serveur, 2 jours pour la bureautique</td></tr>
-</tbody></table>
-<p>Le SLA est appliqué au ticket à la main ou, mieux, par une règle métier. GLPI calcule alors les <b>dates butoirs</b> d'après le calendrier. Dépasser une date butoir ne bloque rien : c'est une information, visible dans les listes et les statistiques.</p>
-<h3>Les niveaux d'escalade</h3>
-<p>Un niveau d'escalade, défini dans un SLA, modifie automatiquement le ticket à un moment donné par rapport à l'échéance, si ses critères sont remplis. Il s'appuie sur les actions automatiques de GLPI (cron, cours 2).</p>
-<table class="stack"><thead><tr><th>SLA</th><th>Déclenchement</th><th>Actions</th></tr></thead><tbody>
-<tr><td data-l="SLA">Prise en charge serveur (1 h)</td><td data-l="Déclenchement">10 min après la création, si toujours non pris en charge</td><td data-l="Actions">ajouter le groupe <code>Administrateurs</code> et le responsable comme observateur</td></tr>
-<tr><td data-l="SLA">Résolution serveur (8 h)</td><td data-l="Déclenchement">4 h avant la date butoir</td><td data-l="Actions">priorité Haute, ajouter le technicien référent</td></tr>
-<tr><td data-l="SLA">Résolution serveur (8 h)</td><td data-l="Déclenchement">3 h avant la date butoir</td><td data-l="Actions">priorité Très haute, informer le directeur</td></tr>
-</tbody></table>
+<div class="box note"><b>PDU ou onduleur ?</b>Un <b>PDU</b> (<i>Power Distribution Unit</i>) est une multiprise de baie, parfois pilotable à distance. Un <b>onduleur</b> se gère plutôt comme un périphérique.</div>
 </section>
 
-<section class="ch" id="ordre" data-toc="Ordre de mise en place">
-<h2>L'ordre de mise en place</h2>
-<p>Chaque élément s'appuie sur les précédents. Respecter cet ordre évite de revenir en arrière :</p>
+<section class="ch" id="ordinateur" data-toc="Créer un ordinateur">
+<h2>Créer un ordinateur</h2>
+<p><b>Parc</b> &gt; <b>Ordinateurs</b> &gt; <b>Ajouter</b>. GLPI demande d'abord de choisir un <b>gabarit</b> : vide, ou un modèle existant dont une partie des champs est déjà remplie. Un gabarit se crée exactement comme un objet, depuis le bouton <b>Gabarits</b>.</p>
+<h3>Les champs principaux</h3>
+<table class="stack"><thead><tr><th>Champ</th><th>À renseigner</th></tr></thead><tbody>
+<tr><td data-l="Champ"><b>Nom</b></td><td data-l="À renseigner">selon la convention de nommage</td></tr>
+<tr><td data-l="Champ"><b>Lieu</b></td><td data-l="À renseigner">pour un matériel neuf, le <b>lieu de stock</b> ; le lieu définitif à la sortie du stock</td></tr>
+<tr><td data-l="Champ"><b>Technicien / groupe responsable</b></td><td data-l="À renseigner">qui gère l'élément</td></tr>
+<tr><td data-l="Champ"><b>Utilisateur</b></td><td data-l="À renseigner">la personne qui l'utilise, à la sortie du stock</td></tr>
+<tr><td data-l="Champ"><b>Groupe</b></td><td data-l="À renseigner">le groupe qui l'utilise quand il est partagé</td></tr>
+<tr><td data-l="Champ"><b>Usager / Usager numéro</b></td><td data-l="À renseigner">champs libres pour un utilisateur sans compte GLPI</td></tr>
+<tr><td data-l="Champ"><b>Statut</b></td><td data-l="À renseigner"><b>En stock</b> pour un objet neuf, puis En service, En réparation, Hors service…</td></tr>
+<tr><td data-l="Champ"><b>Type</b></td><td data-l="À renseigner">portable, bureau, serveur, tout-en-un…</td></tr>
+<tr><td data-l="Champ"><b>Fabricant / Modèle</b></td><td data-l="À renseigner">le modèle porte les caractéristiques physiques (dimensions, poids, consommation) et des photos, utiles pour voir la connectique</td></tr>
+<tr><td data-l="Champ"><b>Numéro de série</b></td><td data-l="À renseigner">celui du constructeur, indispensable pour la garantie</td></tr>
+<tr><td data-l="Champ"><b>Numéro d'inventaire</b></td><td data-l="À renseigner">attribué par la DSI, de préférence automatiquement</td></tr>
+<tr><td data-l="Champ"><b>Réseau</b></td><td data-l="À renseigner">le réseau auquel il est relié</td></tr>
+<tr><td data-l="Champ"><b>UUID</b></td><td data-l="À renseigner">identifiant unique de la machine, rempli par l'inventaire</td></tr>
+<tr><td data-l="Champ"><b>Source de mise à jour</b></td><td data-l="À renseigner">comment la fiche est alimentée : saisie manuelle, inventaire…</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Le bouton +</b>À côté de la plupart des listes déroulantes, un <b>+</b> crée la valeur manquante (un nouveau lieu, un nouveau fabricant) sans quitter le formulaire.</div>
+<h3>Le cycle de vie d'un poste</h3>
+<figure class="fig"><svg viewBox="0 0 760 120" role="img" aria-label="Cycle de vie d'un poste">
+<defs><marker id="ar165" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="15" y="35" width="120" height="50" rx="10"/><text class="s-t" x="75" y="65">Commandé</text>
+<rect class="s-box" x="165" y="35" width="120" height="50" rx="10"/><text class="s-t" x="225" y="65">En stock</text>
+<rect class="s-box" x="315" y="35" width="130" height="50" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="65">En service</text>
+<rect class="s-box" x="475" y="35" width="130" height="50" rx="10"/><text class="s-t" x="540" y="65">En réparation</text>
+<rect class="s-box" x="635" y="35" width="110" height="50" rx="10"/><text class="s-t" x="690" y="65">Recyclé</text>
+</g>
+<path class="s-ln" d="M135 60L163 60" marker-end="url(#ar165)"/><path class="s-ln" d="M285 60L313 60" marker-end="url(#ar165)"/><path class="s-ln" d="M445 60L473 60" marker-end="url(#ar165)"/><path class="s-ln" d="M605 60L633 60" marker-end="url(#ar165)"/>
+<path class="s-ln" d="M540 85Q460 110 390 87" marker-end="url(#ar165)"/>
+</svg><figcaption><b>Figure 3.1</b> — Les statuts suivent la vie de l'objet. Ils sont définis par l'administrateur dans les intitulés et changés à la main (ou par l'inventaire et les règles).</figcaption></figure>
+</section>
+
+<section class="ch" id="inventaire" data-toc="Le numéro d'inventaire automatique">
+<h2>Le numéro d'inventaire automatique</h2>
+<p>Dans un <b>gabarit</b>, le champ <b>Numéro d'inventaire</b> peut contenir un <b>motif</b>. À chaque création d'objet à partir de ce gabarit, GLPI calcule la valeur et incrémente un compteur.</p>
+<table class="stack"><thead><tr><th>Élément</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Élément"><code>&lt; … &gt;</code></td><td data-l="Signification">encadrent le motif ; obligatoires pour que la génération ait lieu</td></tr>
+<tr><td data-l="Élément"><code>#</code></td><td data-l="Signification">un chiffre du compteur (<code>####</code> = compteur sur 4 chiffres)</td></tr>
+<tr><td data-l="Élément"><code>X</code></td><td data-l="Signification">un caractère quelconque</td></tr>
+<tr><td data-l="Élément"><code>\Y</code> / <code>\y</code></td><td data-l="Signification">l'année sur 4 / sur 2 chiffres</td></tr>
+<tr><td data-l="Élément"><code>\m</code></td><td data-l="Signification">le mois sur 2 chiffres</td></tr>
+<tr><td data-l="Élément"><code>\d</code></td><td data-l="Signification">le jour sur 2 chiffres</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Exemples</b><code>&lt;PC-\y\m-####&gt;</code> donne <code>PC-2703-0001</code> pour le premier ordinateur créé en mars 2027. <code>&lt;PORT-\Y-###&gt;</code> donne <code>PORT-2027-001</code>. <code>&lt;LOG-\y\m-####&gt;</code> peut numéroter les licences.</div>
+<div class="box danger"><b>Seulement dans un gabarit</b>Tapé directement dans la fiche d'un objet, le motif est enregistré tel quel : votre ordinateur s'appellera littéralement « &lt;PC-\y\m-####&gt; ». De même, les actions de masse ne s'appliquent pas aux gabarits.</div>
+</section>
+
+<section class="ch" id="onglets" data-toc="Les onglets d'une fiche">
+<h2>Les onglets d'une fiche</h2>
+<p>Une fois l'ordinateur créé, sa fiche se complète par onglets. On peut les ranger en trois familles :</p>
+<table class="stack"><thead><tr><th>Famille</th><th>Onglets</th></tr></thead><tbody>
+<tr><td data-l="Famille"><b>Technique</b></td><td data-l="Onglets">Systèmes d'exploitation, Composants, Volumes, Logiciels, Virtualisation, Antivirus</td></tr>
+<tr><td data-l="Famille"><b>Liens et suivi</b></td><td data-l="Onglets">Analyse d'impact, Connexions, Ports réseau, Connecteurs, Contrôle à distance, Base de connaissances, Tickets, Problèmes, Changements, Liens, Notes, Réservations</td></tr>
+<tr><td data-l="Famille"><b>Gestion</b></td><td data-l="Onglets">Gestion (financier), Contrats, Documents, Certificats, Domaines, Applicatifs, Instances de base de données, Historique</td></tr>
+</tbody></table>
+<p>Les plus importants :</p>
+<ul>
+<li><b>Composants, Volumes, Logiciels, Antivirus, Virtualisation</b> : saisis à la main (seulement l'utile) ou remontés par l'<b>inventaire</b> (tout, y compris les composants de Windows) ;</li>
+<li><b>Connexions</b> : les objets reliés au poste (moniteur, téléphone, imprimante locale). Ce lien se saisit <b>toujours à la main</b> : l'inventaire ne le crée pas ;</li>
+<li><b>Ports réseau</b> : adresse IP, vitesse, prise murale, réseau, et le port et l'équipement en face ;</li>
+<li><b>Gestion</b> : date d'achat, fournisseur, numéro de commande, garantie, valeur, amortissement ;</li>
+<li><b>Analyse d'impact</b> : un graphe des relations entre objets, pour voir ce qu'une panne ou une modification pourrait toucher ;</li>
+<li><b>Réservations</b> : rend l'objet réservable (portable de prêt) et affiche son calendrier ;</li>
+<li><b>Historique</b> : chaque modification, avec sa date et son auteur.</li>
+</ul>
+<h3>Les autres objets</h3>
+<p>Tous les objets du parc se créent selon la même logique : formulaire principal, puis onglets complémentaires. Moniteurs, matériels réseau, périphériques, imprimantes, téléphones, baies, châssis, PDU et équipements passifs acceptent les gabarits. Consommables, équipements non gérés, câbles et cartes SIM n'en ont pas.</p>
+</section>
+
+<section class="ch" id="composants" data-toc="Les composants">
+<h2>Les composants</h2>
+<p>Un <b>composant</b> est une définition réutilisable : on la crée une fois dans <b>Configuration</b> &gt; <b>Composants</b>, puis on l'ajoute autant de fois que nécessaire aux objets ou aux gabarits (onglet <b>Composants</b> de la fiche).</p>
+<p>Les familles de composants : alimentations, batteries, boîtiers, caméras, capteurs, cartes SIM, cartes graphiques, cartes mères, cartes réseau, cartes son, contrôleurs, disques durs, firmware, lecteurs, mémoires, processeurs, périphériques PCI et composants génériques.</p>
+<p>Chaque fiche a un nom, un fabricant, un modèle et des commentaires, plus des champs propres à son type :</p>
+<table class="stack"><thead><tr><th>Composant</th><th>Champs spécifiques</th></tr></thead><tbody>
+<tr><td data-l="Composant"><b>Processeur</b></td><td data-l="Champs">fréquence, nombre de cœurs, nombre de threads</td></tr>
+<tr><td data-l="Composant"><b>Mémoire</b></td><td data-l="Champs">type, fréquence, taille</td></tr>
+<tr><td data-l="Composant"><b>Disque dur</b></td><td data-l="Champs">capacité, vitesse de rotation, cache, interface</td></tr>
+<tr><td data-l="Composant"><b>Carte réseau</b></td><td data-l="Champs">débit, adresse MAC par défaut</td></tr>
+<tr><td data-l="Composant"><b>Carte graphique</b></td><td data-l="Champs">mémoire, chipset, interface</td></tr>
+<tr><td data-l="Composant"><b>Contrôleur</b></td><td data-l="Champs">gestion du RAID</td></tr>
+<tr><td data-l="Composant"><b>Firmware</b></td><td data-l="Champs">version, date de publication</td></tr>
+</tbody></table>
+<p>L'onglet <b>Éléments</b> d'un composant liste tous les objets qui le contiennent : pratique pour retrouver toutes les machines équipées d'un disque d'un lot défectueux.</p>
+</section>
+
+<section class="ch" id="logiciels" data-toc="Logiciels et licences">
+<h2>Logiciels et licences</h2>
+<p><b>Parc</b> &gt; <b>Logiciels</b> &gt; <b>Ajouter</b>. Un logiciel n'est jamais « posé » physiquement quelque part : l'objet reste rattaché à un lieu logique, et ce sont ses <b>installations</b> qui sont liées aux ordinateurs.</p>
+<p>Champs principaux : nom, lieu, <b>éditeur</b>, <b>catégorie</b>, technicien et groupe responsables, image, et <b>Associable à un ticket</b> (pour pouvoir choisir ce logiciel comme élément concerné dans un ticket).</p>
+<h3>Trois niveaux</h3>
+<figure class="fig"><svg viewBox="0 0 760 190" role="img" aria-label="Logiciel, versions, installations, licences">
+<g text-anchor="middle">
+<rect class="s-box" x="290" y="10" width="180" height="46" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="39">Logiciel : LibreOffice</text>
+<rect class="s-box" x="120" y="80" width="180" height="40" rx="10"/><text class="s-m" x="210" y="105">Version 24.8</text>
+<rect class="s-box" x="460" y="80" width="180" height="40" rx="10"/><text class="s-m" x="550" y="105">Version 25.2</text>
+<rect class="s-box" x="30" y="145" width="160" height="36" rx="8"/><text class="s-m" x="110" y="168">installé sur ANN-PF-012</text>
+<rect class="s-box" x="210" y="145" width="160" height="36" rx="8"/><text class="s-m" x="290" y="168">installé sur ANN-PF-031</text>
+<rect class="s-box" x="470" y="145" width="160" height="36" rx="8"/><text class="s-m" x="550" y="168">installé sur LYO-PP-007</text>
+</g>
+<path class="s-ln" d="M380 56L210 80M380 56L550 80M210 120L110 145M210 120L290 145M550 120L550 145"/>
+</svg><figcaption><b>Figure 7.1</b> — Le logiciel, ses versions, puis les installations de chaque version sur les ordinateurs.</figcaption></figure>
+<table class="stack"><thead><tr><th>Onglet</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Onglet"><b>Versions</b></td><td data-l="Contenu">chaque version (nom, système d'exploitation, statut) et le nombre d'installations par entité</td></tr>
+<tr><td data-l="Onglet"><b>Licences</b></td><td data-l="Contenu">les licences achetées, rattachées aux versions</td></tr>
+<tr><td data-l="Onglet"><b>Installations</b></td><td data-l="Contenu">les couples version / ordinateur</td></tr>
+<tr><td data-l="Onglet"><b>Regroupement</b></td><td data-l="Contenu">la fusion d'objets logiciels identiques créés dans plusieurs entités</td></tr>
+</tbody></table>
+<h3>La fiche licence</h3>
+<p>Elle se crée depuis l'onglet <b>Licences</b> du logiciel ou depuis <b>Gestion</b> &gt; <b>Licences</b>.</p>
+<table class="stack"><thead><tr><th>Champ</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Champ"><b>Type de licence</b></td><td data-l="Signification">boîte, volume, OEM (liée à la machine), abonnement, libre…</td></tr>
+<tr><td data-l="Champ"><b>Comme enfant de</b></td><td data-l="Signification">rattache une licence à une licence parente (un contrat de volume et ses extensions)</td></tr>
+<tr><td data-l="Champ"><b>Numéro de série</b></td><td data-l="Signification">la clé ou la référence du contrat</td></tr>
+<tr><td data-l="Champ"><b>Version d'achat / version utilisée</b></td><td data-l="Signification">elles peuvent différer, grâce aux droits de mise à niveau ou de rétrogradation</td></tr>
+<tr><td data-l="Champ"><b>Nombre</b></td><td data-l="Signification">le nombre de licences disponibles</td></tr>
+<tr><td data-l="Champ"><b>Expiration</b></td><td data-l="Signification">la date de fin, essentielle pour les abonnements</td></tr>
+<tr><td data-l="Champ"><b>Autoriser le dépassement de quota</b></td><td data-l="Signification">permet d'affecter plus d'installations que de licences : à éviter</td></tr>
+</tbody></table>
+<div class="box retiens"><b>La conformité</b>La fiche licence compare le <b>nombre de licences</b> au <b>nombre d'éléments</b> qui en disposent (onglets <b>Résumé</b> et <b>Éléments</b>). C'est ainsi qu'on prouve, lors d'un audit d'éditeur, que l'entreprise est en règle.</div>
+</section>
+
+<section class="ch" id="cartouches" data-toc="Les cartouches">
+<h2>Les cartouches</h2>
+<p><b>Parc</b> &gt; <b>Cartouches</b> &gt; <b>Ajouter</b>. Une fiche décrit un <b>modèle</b> de cartouche, pas une cartouche physique : nom, type (toner, cartouche jet d'encre, bande), référence du fabricant, lieu de stockage, responsables.</p>
+<ul>
+<li><b>Seuil d'alerte</b> : en dessous de ce stock, GLPI envoie une notification pour commander ;</li>
+<li><b>Objectif de stock</b> : la quantité à maintenir.</li>
+</ul>
+<p>Ses onglets :</p>
+<ul>
+<li><b>Cartouches</b> : les exemplaires neufs en stock et les usagés, avec le nombre de pages imprimées ;</li>
+<li><b>Modèles d'imprimantes</b> : la compatibilité, <b>obligatoire</b> pour pouvoir installer la cartouche dans une imprimante ;</li>
+<li><b>Gestion</b>, <b>Documents</b>, <b>Liens</b>, <b>Notes</b>.</li>
+</ul>
 <ol class="steps">
-<li><b>Catégories de tickets</b> : <code>Matériel</code>, <code>Logiciel &gt; Bureautique</code>, <code>Serveur</code>…</li>
-<li><b>Gabarits de ticket</b> (champs obligatoires, masqués, prédéfinis), puis liaison à chaque catégorie pour chaque type.</li>
-<li><b>Calendriers</b>, puis <b>niveaux de service</b> avec leurs SLA de prise en charge et de résolution.</li>
-<li><b>Niveaux d'escalade</b> des SLA : déclencheur, critères (catégorie, type…), actions (priorité, attribution).</li>
-<li><b>Règles métier</b> : critères (type, catégorie) et actions (groupe attribué, SLA, priorité).</li>
-<li><b>Test</b> : créer un ticket de chaque type avec un compte Self-Service, puis vérifier le gabarit, l'attribution, la priorité et les dates butoirs.</li>
+<li>On ajoute 10 toners neufs au stock du modèle « TN-2420 ».</li>
+<li>Une imprimante compatible signale « toner vide » : depuis sa fiche, onglet <b>Cartouches</b>, on installe un toner du stock.</li>
+<li>Au remplacement suivant, l'ancien toner passe en <b>usagé</b>, avec son compteur de pages.</li>
+<li>Le stock tombe sous le seuil d'alerte : GLPI prévient le gestionnaire.</li>
 </ol>
-<div class="box exemple"><b>Le parcours d'un ticket</b>Un utilisateur choisit la catégorie <code>Serveur &gt; Active Directory</code> et le type Incident : le gabarit <code>Serveur-Incident</code> s'affiche, avec le lieu obligatoire et l'urgence masquée. À l'enregistrement, la règle « Incidents serveur » l'attribue à l'équipe système, fixe la priorité et applique les SLA : prise en charge avant 1 h, résolution avant 8 h ouvrées. Personne ne l'a pris après 10 minutes : l'escalade ajoute le groupe des administrateurs.</div>
+</section>
+
+<section class="ch" id="intitules" data-toc="Les intitulés">
+<h2>Les intitulés</h2>
+<p><b>Configuration</b> &gt; <b>Intitulés</b> regroupe toutes les <b>listes de valeurs</b> proposées dans les listes déroulantes de GLPI. Une liste déroulante en haut de page permet de retrouver rapidement un intitulé.</p>
+<table class="stack"><thead><tr><th>Catégorie</th><th>Exemples d'intitulés</th></tr></thead><tbody>
+<tr><td data-l="Catégorie"><b>Général</b></td><td data-l="Exemples">lieux, statuts des éléments, fabricants, listes noires (valeurs ignorées par l'inventaire), contenu de courriel interdit</td></tr>
+<tr><td data-l="Catégorie"><b>Systèmes d'exploitation</b></td><td data-l="Exemples">OS, versions, architectures, éditions, noyaux</td></tr>
+<tr><td data-l="Catégorie"><b>Machines virtuelles</b></td><td data-l="Exemples">systèmes, modèles et états de virtualisation</td></tr>
+<tr><td data-l="Catégorie"><b>Logiciel</b></td><td data-l="Exemples">catégories de logiciels</td></tr>
+<tr><td data-l="Catégorie"><b>Assistance</b></td><td data-l="Exemples">catégories ITIL des tickets, gabarits de tâches et de solutions, sources des demandes, raisons d'attente</td></tr>
+<tr><td data-l="Catégorie"><b>Gestion</b></td><td data-l="Exemples">rubriques et types de documents, criticité</td></tr>
+<tr><td data-l="Catégorie"><b>Réseau</b></td><td data-l="Exemples">interfaces, réseaux, types de ports, VLAN, opérateurs téléphoniques</td></tr>
+<tr><td data-l="Catégorie"><b>Types</b> et <b>Modèles</b></td><td data-l="Exemples">un type et un modèle par catégorie d'objet et de composant</td></tr>
+<tr><td data-l="Catégorie"><b>Calendrier</b></td><td data-l="Exemples">calendriers et périodes de fermeture, utilisés pour calculer les délais de service</td></tr>
+<tr><td data-l="Catégorie"><b>Internet</b></td><td data-l="Exemples">réseaux IP, domaines, réseaux wifi</td></tr>
+<tr><td data-l="Catégorie"><b>Outils</b></td><td data-l="Exemples">catégories de la base de connaissances</td></tr>
+<tr><td data-l="Catégorie"><b>Gestion des câbles</b></td><td data-l="Exemples">types de câbles, torons, modèles de prises</td></tr>
+</tbody></table>
+<div class="cmp"><div><h4>Lieu</h4><p>Un <b>emplacement géographique</b> : bâtiment, étage, bureau. Il situe un objet. Sa fiche permet aussi de créer en lot les prises murales (connecteurs).</p></div><div><h4>Entité</h4><p>Un <b>découpage de l'organisation</b> qui cloisonne les objets et les droits (cours 3 et 12). Deux bureaux d'une même entité sont deux lieux.</p></div></div>
+<div class="box astuce"><b>Remplir les intitulés d'abord</b>Saisir les lieux, statuts, types et fabricants avant la saisie massive du parc, c'est appliquer concrètement le cahier des charges. Sinon, chaque technicien invente ses propres valeurs.</div>
 </section>
 
 <section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
 <h2>Synthèse</h2>
 <div class="recap">
-<div><code>Incident · Demande</code><p>les deux types de ticket</p></div><div><code>Nouveau → Clos</code><p>cycle de vie</p></div><div><code>/front/helpdesk.html</code><p>formulaire anonyme</p></div><div><code>Collecteur</code><p>tickets par courriel</p></div>
-<div><code>Catégories ITIL</code><p>arborescence, déclencheur</p></div><div><code>Gabarit</code><p>obligatoire, masqué, prédéfini</p></div><div><code>Catégorie + type</code><p>charge le gabarit</p></div><div><code>Règles métier</code><p>attribution, priorité, SLA</p></div>
-<div><code>Calendrier</code><p>heures ouvrées, jours fériés</p></div><div><code>TTO · TTR</code><p>prise en charge, résolution</p></div><div><code>Escalade</code><p>action avant l'échéance</p></div><div><code>Catégories → règles</code><p>ordre de mise en place</p></div>
+<div><code>Cahier des charges</code><p>conventions avant toute saisie</p></div><div><code>Gabarit</code><p>modèle pré-rempli, base de la normalisation</p></div><div><code>En stock</code><p>statut d'un objet neuf</p></div><div><code>&lt;PC-\y\m-####&gt;</code><p>numéro d'inventaire automatique</p></div>
+<div><code>Connexions</code><p>toujours saisies à la main</p></div><div><code>Composant</code><p>défini une fois, ajouté partout</p></div><div><code>Logiciel</code><p>versions, installations, licences</p></div><div><code>Dépassement de quota</code><p>à éviter : non-conformité</p></div>
+<div><code>Cartouche</code><p>liée à un modèle d'imprimante</p></div><div><code>Seuil d'alerte</code><p>commande avant rupture</p></div><div><code>Intitulés</code><p>toutes les listes déroulantes</p></div><div><code>Lieu ≠ entité</code><p>emplacement · cloisonnement</p></div>
 </div>
 <h3>Quiz : 10 questions</h3>
 <div id="quiz"></div>
 <p id="score" style="font-weight:700"></p>
 <button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
-<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de catégories, de groupes, de calendriers et les délais de ce cours sont des exemples.</p>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">GLPI est une marque de Teclib'. Les exemples de ce cours sont fictifs.</p>
 </section>
 </main></div>
 <script src="kit.js"></script>

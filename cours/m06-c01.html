@@ -3,37 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ITIL 4 : introduction, vocabulaire et système de valeur</title>
+<title>Présentation de GLPI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="kit.css">
-<script>window.COURS={v:2,id:'m06-c01',module:'ITIL et gestion de parc',chapter:'Cours 1',short:'ITIL, ITSM, historique, service, valeur, client, sponsor, SVS, chaîne de valeur, PDCA',quiz:[
-['ITIL est :',['une norme qui certifie les entreprises','un logiciel de gestion des tickets','un recueil de bonnes pratiques de gestion des services informatiques','une loi européenne'],2,'ITIL est un référentiel de bonnes pratiques. Une organisation qui veut une certification vise la norme ISO/IEC 20000.'],
-['Qui peut obtenir une certification ITIL ?',['Une entreprise','Une personne','Un logiciel','Un service informatique entier'],1,'Ce sont les personnes qui passent ITIL 4 Foundation puis les niveaux supérieurs. Les organisations, elles, se certifient ISO/IEC 20000.'],
-['Que signifie la devise « Adopt and Adapt » ?',['Appliquer ITIL à la lettre en une seule fois','Choisir dans ITIL ce qui apporte de la valeur et le mettre en place progressivement','Acheter la dernière version d’ITIL chaque année','Remplacer ITIL par une méthode agile'],1,'Chaque organisation adapte le référentiel à ses besoins, à sa culture et à sa maturité, étape par étape.'],
-['Depuis 2021, le référentiel ITIL appartient à :',['l’OGC','la CCTA','PeopleCert','l’itSMF'],2,'PeopleCert a racheté Axelos en 2021 ; le gouvernement britannique ne participe plus au référentiel.'],
-['Le directeur financier valide le budget d’un nouvel ERP. Dans ce rôle, il est :',['utilisateur','client','sponsor','fournisseur'],2,'Le sponsor autorise et finance la consommation du service. Plus tard, quand il utilisera l’ERP, il sera utilisateur.'],
-['Selon ITIL 4, la valeur d’un service est :',['fixée par le fournisseur seul','co-créée par le fournisseur et le consommateur','égale au prix du service','mesurée uniquement par la disponibilité'],1,'La valeur est le bénéfice perçu par le consommateur : sans son retour, il n’y a pas de valeur.'],
-['« Un poste configuré » est un livrable. Quel est le résultat correspondant ?',['La facture du poste','Le nouvel employé peut travailler dès son arrivée','Le ticket de demande','Le numéro d’inventaire'],1,'Le livrable (output) est ce que produit l’activité ; le résultat (outcome) est ce que le consommateur obtient grâce à lui.'],
-['Combien d’activités compte la chaîne de valeur des services ?',['4','6','7','34'],1,'Planifier, Améliorer, Impliquer, Conception et transition, Obtenir/construire, Fournir et soutenir.'],
-['Quelle activité de la chaîne de valeur assure le fonctionnement quotidien du service et le support aux utilisateurs ?',['Planifier','Conception et transition','Fournir et soutenir','Impliquer'],2,'Fournir et soutenir garantit que les services sont fournis et maintenus conformément aux engagements.'],
-['Dans la roue de Deming, l’étape « Check » consiste à :',['réaliser les actions prévues','fixer les objectifs','mesurer les résultats et repérer les écarts','acheter du matériel'],2,'Plan (planifier), Do (réaliser), Check (vérifier), Act (corriger et standardiser).']]}</script>
+<script>window.COURS={v:2,id:'m06-c01',module:'ITIL et gestion de parc',chapter:'Cours 1',short:'GLPI, ITSM, ITIL, licence GPL, Teclib, fonctionnalités, architecture LAMP, extensions PHP, base dédiée, FQDN',quiz:[
+['Que signifie le sigle GLPI ?',['Gestion Logicielle des Postes Informatiques','Gestionnaire Libre de Parc Informatique','Guichet Libre de Prise en charge Informatique','Gestion des Licences et des Périphériques Informatiques'],1,'GLPI est le Gestionnaire Libre de Parc Informatique, devenu au fil des versions un outil complet d’ITSM.'],
+['Sous quelle licence GLPI est-il distribué ?',['Propriétaire, avec une version d’essai','GPL, logiciel libre','Freeware, gratuit mais fermé','Creative Commons'],1,'GLPI est un logiciel libre sous licence GPL : son code est ouvert et son usage gratuit.'],
+['Quelle société pilote aujourd’hui le développement de GLPI ?',['Microsoft','Teclib’','PeopleCert','Red Hat'],1,'Né en 2003 dans l’association INDEPNET, GLPI est piloté depuis 2015 par la société française Teclib’.'],
+['Quels sont les deux grands besoins couverts par GLPI ?',['La messagerie et l’agenda','La gestion de parc et le centre de services','La paie et la comptabilité','La sauvegarde et la supervision'],1,'GLPI recense le parc (matériel, logiciels, contrats) et traite les demandes des utilisateurs (tickets) ; le lien entre les deux fait sa force.'],
+['Quelle est la différence entre un SLA et un OLA ?',['Aucune, ce sont deux noms du même accord','Le SLA engage envers les utilisateurs, l’OLA engage les équipes internes entre elles','Le SLA concerne le matériel, l’OLA les logiciels','L’OLA remplace le SLA dans ITIL 4'],1,'Le SLA (Service Level Agreement) est pris envers le client ; l’OLA (Operational Level Agreement) est un accord interne entre équipes.'],
+['Quel composant exécute le code de GLPI ?',['Le serveur DNS','PHP','MariaDB','Le navigateur'],1,'Le serveur web reçoit la requête et la confie à PHP, qui exécute GLPI et interroge la base de données en SQL.'],
+['Pourquoi créer un utilisateur dédié dans MariaDB pour GLPI ?',['Parce que GLPI refuse le compte root','Pour limiter les droits de l’application à sa seule base','Pour accélérer les requêtes','Parce que MariaDB l’impose'],1,'Principe du moindre privilège : si l’application est compromise, l’attaquant n’obtient que les droits sur la base GLPI.'],
+['À quoi sert l’enregistrement DNS créé pour GLPI ?',['À envoyer les notifications','À joindre l’application par un nom (FQDN) plutôt que par une adresse IP','À synchroniser l’annuaire','À sauvegarder la base'],1,'Un nom comme glpi.altis.lan est plus simple à retenir et reste valable si l’adresse IP du serveur change.'],
+['Quel outil réalise aujourd’hui l’inventaire automatique des postes dans GLPI ?',['FusionInventory','OCS Inventory uniquement','GLPI Agent avec l’inventaire natif','Le plugin Formcreator'],2,'Depuis GLPI 10, l’inventaire est natif et alimenté par GLPI Agent ; FusionInventory n’est plus nécessaire.']]}</script>
 </head>
 <body>
 
 <section class="hero">
 <div>
 <div class="kick">ITIL et gestion de parc · Cours 1</div>
-<h1>ITIL 4 : introduction, vocabulaire et système de valeur</h1>
-<p class="lead">Un service informatique ne se contente plus d'installer des machines : il rend des <b>services</b> aux utilisateurs, avec des engagements de qualité et de coût. ITIL rassemble les bonnes pratiques de cette gestion des services. Ce premier cours pose les bases : ce qu'est ITIL et ce qu'il n'est pas, son histoire jusqu'à ITIL 4, le vocabulaire indispensable, puis le cœur du référentiel, le <b>système de valeur des services</b> et sa <b>chaîne de valeur</b>. Les cours suivants alternent ITIL et sa mise en pratique dans GLPI.</p>
-<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 30</span><span>Théorie</span><span>Quiz final</span></div>
+<h1>Présentation de GLPI</h1>
+<p class="lead">Dans une entreprise, le service informatique doit savoir <b>ce qu'il gère</b> (les postes, les écrans, les licences, les contrats) et <b>ce qu'on lui demande</b> (les pannes, les demandes d'installation, les questions). GLPI répond à ces deux besoins dans un seul outil, libre et gratuit. Ce premier cours présente l'outil, ses fonctionnalités et les briques qui composent un serveur GLPI. Il ouvre un module qui alterne GLPI et ITIL : les bonnes pratiques d'ITIL donnent le « pourquoi », GLPI donne le « comment ».</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h</span><span>Théorie</span><span>Quiz final</span></div>
 <div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
-<li>définir ITIL, l'ITSM et le sens du mot « service » dans ce contexte ;</li>
-<li>expliquer pourquoi ITIL n'est pas une norme et situer ISO/IEC 20000 ;</li>
-<li>retracer les grandes étapes d'ITIL, de la v1 à ITIL 4 ;</li>
-<li>employer correctement service, valeur, utilisateur, client, sponsor, fournisseur et consommateur ;</li>
-<li>décrire le système de valeur des services et ses composants ;</li>
-<li>présenter les six activités de la chaîne de valeur et le principe d'amélioration continue.</li></ul></div>
+<li>définir GLPI, l'ITSM et situer ITIL par rapport à l'outil ;</li>
+<li>retracer l'histoire de GLPI et connaître son modèle libre ;</li>
+<li>présenter les grandes fonctionnalités : parc, inventaire, tickets, problèmes, changements, SLA, base de connaissances, statistiques ;</li>
+<li>décrire les composants d'un serveur GLPI et le rôle de chacun ;</li>
+<li>situer le parcours du module, de la prise en main de GLPI jusqu'aux formulaires et aux entités.</li></ul></div>
 </div>
 </section>
 
@@ -41,232 +39,168 @@
 <nav class="toc" id="toc" aria-label="Sommaire"></nav>
 <main>
 
-<section class="ch" id="itil" data-toc="Qu'est-ce qu'ITIL ?">
-<h2>Qu'est-ce qu'ITIL ?</h2>
-<div class="box def"><b>ITIL</b><i>Information Technology Infrastructure Library</i>. C'est un <b>recueil de bonnes pratiques</b> pour organiser la gestion des services informatiques, afin de délivrer aux utilisateurs un service de qualité, conforme aux accords passés avec le client.</div>
-<p>ITIL ne dit pas « comment configurer un serveur ». Il dit comment s'<b>organiser</b> : qui reçoit les demandes des utilisateurs, comment on traite une panne, comment on décide d'un changement, comment on mesure la qualité du service rendu. On le retrouve dans la plupart des directions des systèmes d'information (DSI), par exemple pour :</p>
+<section class="ch" id="module" data-toc="Le module en bref">
+<h2>Le module en bref</h2>
+<p>Ce module mène deux fils en parallèle. Les cours GLPI apprennent à <b>administrer</b> l'outil, de l'installation jusqu'au paramétrage avancé de l'assistance. Les cours ITIL apportent le <b>vocabulaire</b> et les <b>bonnes pratiques</b> que GLPI met en œuvre. Chaque notion ITIL arrive juste avant que vous la retrouviez dans GLPI : le vocabulaire (service, utilisateur, élément de configuration) avant la gestion de parc, le centre de services et les niveaux de service avant le paramétrage de l'assistance.</p>
+<table class="stack"><thead><tr><th>Cours</th><th>Fil</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Cours">1 à 3</td><td data-l="Fil">GLPI</td><td data-l="Contenu">présentation, prise en main et paramétrage, utilisateurs, groupes, profils et habilitations</td></tr>
+<tr><td data-l="Cours">4</td><td data-l="Fil">ITIL</td><td data-l="Contenu">introduction, terminologie et système de valeur des services</td></tr>
+<tr><td data-l="Cours">5 et 6</td><td data-l="Fil">GLPI</td><td data-l="Contenu">gestion de parc, puis parc avancé et inventaire automatique</td></tr>
+<tr><td data-l="Cours">7</td><td data-l="Fil">ITIL</td><td data-l="Contenu">quatre dimensions, principes directeurs et pratiques</td></tr>
+<tr><td data-l="Cours">8 et 9</td><td data-l="Fil">GLPI</td><td data-l="Contenu">découverte de l'assistance, puis paramétrage avancé</td></tr>
+<tr><td data-l="Cours">10</td><td data-l="Fil">ITIL</td><td data-l="Contenu">centre de services, niveaux de service, incidents, problèmes, changements</td></tr>
+<tr><td data-l="Cours">11 et 12</td><td data-l="Fil">GLPI</td><td data-l="Contenu">formulaires, entités et plugins complémentaires</td></tr>
+</tbody></table>
+<div class="box retiens"><b>La compétence visée</b>Assurer le support des utilisateurs en centre de services : recevoir et qualifier une demande, créer et suivre un dossier d'incident jusqu'à sa clôture, l'escalader si besoin et alimenter la base de connaissances, conformément aux bonnes pratiques et avec un outil de gestion de parc et d'assistance.</div>
+<p>Les exemples du module suivent une entreprise fictive, <b>Altis</b>, dont le domaine interne est <code>altis.lan</code> : un contrôleur de domaine Active Directory, un serveur GLPI sous Debian, un serveur de messagerie et un pare-feu.</p>
+</section>
+
+<section class="ch" id="glpi" data-toc="Qu'est-ce que GLPI ?">
+<h2>Qu'est-ce que GLPI ?</h2>
+<div class="box def"><b>GLPI</b><i>Gestionnaire Libre de Parc Informatique</i>. Application web libre qui rassemble la <b>gestion de parc</b> (inventaire du matériel, des logiciels, des contrats) et le <b>centre de services</b> (traitement des demandes et des incidents des utilisateurs).</div>
+<p>GLPI est aujourd'hui un véritable outil d'<b>ITSM</b>. Ses caractéristiques principales :</p>
 <ul>
-<li>le traitement des <b>incidents</b> et des <b>problèmes</b> sous forme de tickets ;</li>
-<li>la <b>gestion du parc</b> matériel et logiciel ;</li>
-<li>la gestion des <b>niveaux de service</b> (les engagements de délais, les SLA) ;</li>
-<li>les <b>bases de connaissances</b> qui capitalisent les solutions.</li>
+<li><b>libre</b> : distribué sous licence <b>GPL</b>, son code source est ouvert et son utilisation gratuite, quel que soit le nombre de postes ou de techniciens ;</li>
+<li><b>web</b> : écrit en PHP, il s'utilise depuis un simple navigateur, sans client à installer sur les postes des techniciens ;</li>
+<li><b>multiplateforme</b> : le serveur fonctionne sous Linux (le cas le plus courant) comme sous Windows ;</li>
+<li><b>multilingue</b> et <b>extensible</b> : de nombreux plugins ajoutent des fonctions (injection de données, formulaires, rapports…) ;</li>
+<li><b>adapté à toutes les tailles</b> : une PME de 30 postes comme une collectivité de plusieurs milliers d'agents, grâce notamment aux entités (cours 12).</li>
 </ul>
-<div class="box def"><b>ITSM</b><i>IT Service Management</i>, la gestion des services informatiques. ITIL est le référentiel d'ITSM le plus répandu au monde. GLPI, ServiceNow, EasyVista ou Isilog sont des <b>outils</b> d'ITSM : ils reprennent le vocabulaire et les pratiques d'ITIL.</div>
 
-<h3>Le mot « service »</h3>
-<p>Dans ITIL, un service n'est pas un département de l'entreprise (le « service comptabilité ») : c'est un <b>service rendu</b> à quelqu'un. La messagerie, l'accès à Internet, la fourniture d'un poste de travail ou le support aux utilisateurs sont des services.</p>
-<div class="cmp"><div><h4>Logique « technique »</h4><p>L'informatique fournit des <b>moyens</b> : des PC, des serveurs, un réseau. On mesure le taux de panne du matériel et la charge des serveurs.</p></div><div><h4>Logique « service »</h4><p>L'informatique fournit des <b>services</b> : « messagerie disponible 99,5 % du temps », « poste neuf livré en 5 jours ouvrés ». On mesure ce que vit réellement l'utilisateur.</p></div></div>
+<h3>Deux sigles à ne pas confondre</h3>
+<div class="cmp"><div><h4>ITSM</h4><p><i>IT Service Management</i> : la <b>gestion des services informatiques</b>, c'est-à-dire la façon dont une équipe informatique organise ses prestations pour apporter de la valeur aux utilisateurs, en améliorant leur productivité et en maîtrisant les coûts. GLPI est un <b>outil</b> d'ITSM.</p></div><div><h4>ITIL</h4><p><i>Information Technology Infrastructure Library</i> : un <b>ensemble de bonnes pratiques</b> de gestion des services informatiques. C'est un référentiel, pas un logiciel. GLPI reprend son vocabulaire : incident, problème, changement, niveau de service.</p></div></div>
 
-<h3>Ce qu'ITIL n'est pas</h3>
-<table class="stack"><thead><tr><th>Idée reçue</th><th>En réalité</th></tr></thead><tbody>
-<tr><td data-l="Idée reçue">« ITIL est une norme. »</td><td data-l="En réalité">C'est un référentiel de bonnes pratiques. Une entreprise ne peut pas être « certifiée ITIL ».</td></tr>
-<tr><td data-l="Idée reçue">« ITIL est un logiciel. »</td><td data-l="En réalité">C'est un ensemble de publications. Les logiciels d'ITSM, comme GLPI, s'en inspirent.</td></tr>
-<tr><td data-l="Idée reçue">« Il faut tout appliquer. »</td><td data-l="En réalité">On choisit ce qui apporte de la valeur et on le met en place progressivement.</td></tr>
-<tr><td data-l="Idée reçue">« C'est réservé aux grandes entreprises. »</td><td data-l="En réalité">Une PME applique les mêmes idées à son échelle : un outil de tickets, quelques engagements de délais, une base de connaissances.</td></tr>
+<h3>Un peu d'histoire</h3>
+<table class="stack"><thead><tr><th>Date</th><th>Étape</th></tr></thead><tbody>
+<tr><td data-l="Date"><b>2003</b></td><td data-l="Étape">première version communautaire, développée par l'association INDEPNET</td></tr>
+<tr><td data-l="Date"><b>2015</b></td><td data-l="Étape">la société française <b>Teclib'</b> reprend le pilotage du projet ; le code reste libre</td></tr>
+<tr><td data-l="Date"><b>2022</b></td><td data-l="Étape">GLPI 10 : nouvelle interface, tableaux de bord, <b>inventaire natif</b> alimenté par GLPI Agent</td></tr>
+<tr><td data-l="Date"><b>fin 2025</b></td><td data-l="Étape">GLPI 11 : <b>formulaires natifs</b> (qui remplacent le plugin Formcreator), menus réorganisés, socle technique modernisé</td></tr>
 </tbody></table>
+<p>Teclib' vit de services autour du logiciel : support, hébergement (<b>GLPI Cloud</b>) et l'abonnement <b>GLPI Network</b>, qui donne notamment accès à certains plugins du Marketplace. L'outil lui-même reste gratuit.</p>
+<div class="box note"><b>Version utilisée dans ce module</b>Les exemples s'appuient sur GLPI 10, encore très répandu en entreprise. Quand GLPI 11 change un menu ou une fonction, un encadré le signale. Vérifiez toujours la version installée : <b>Configuration</b> &gt; <b>Générale</b> &gt; onglet <b>Système</b>, ou le pied de page de l'interface.</div>
 
-<h3>Certifier des personnes, certifier une organisation</h3>
-<table class="stack"><thead><tr><th>Référence</th><th>Nature</th><th>Ce que l'on certifie</th></tr></thead><tbody>
-<tr><td data-l="Référence"><b>ITIL 4</b></td><td data-l="Nature">bonnes pratiques de gestion des services informatiques</td><td data-l="Certifie">des <b>personnes</b> : ITIL 4 Foundation, puis des niveaux avancés</td></tr>
-<tr><td data-l="Référence"><b>ISO/IEC 20000</b></td><td data-l="Nature">norme internationale de gestion des services informatiques, cohérente avec ITIL</td><td data-l="Certifie">une <b>organisation</b>, après un audit</td></tr>
-<tr><td data-l="Référence">ISO 9001</td><td data-l="Nature">management de la qualité, tous secteurs</td><td data-l="Certifie">une organisation</td></tr>
-<tr><td data-l="Référence">ISO/IEC 27001</td><td data-l="Nature">management de la sécurité de l'information</td><td data-l="Certifie">une organisation</td></tr>
-</tbody></table>
-
-<h3>« Adopt and Adapt »</h3>
-<p>C'est l'un des maîtres mots d'ITIL : <b>adopter et adapter</b>. Chaque organisation ajuste le référentiel à ses besoins, à sa culture et à son niveau de maturité du moment. Rien n'oblige à tout mettre en place d'un coup : avancer étape par étape, puis améliorer, est bien plus efficace.</p>
-<div class="box exemple"><b>Une PME qui démarre</b>Une entreprise de 80 salariés reçoit les demandes informatiques par téléphone, sur des post-it. Elle commence par un outil de tickets et une seule règle : tout passe par un ticket. Six mois plus tard, elle ajoute des délais de prise en charge, puis une base de connaissances. Elle n'a pas « appliqué ITIL » d'un bloc : elle en a adopté les morceaux utiles, au bon rythme.</div>
+<h3>Le grand intérêt : relier le parc et les demandes</h3>
+<p>Beaucoup d'entreprises utilisent un outil pour l'inventaire et un autre pour les tickets. GLPI fait les deux et les <b>relie</b> : un ticket est rattaché directement à l'ordinateur ou à l'imprimante concernés. Le technicien voit d'un coup d'œil l'historique des pannes de la machine, son contrat de maintenance, sa date d'achat et son utilisateur.</p>
+<div class="box exemple"><b>Exemple</b>Une utilisatrice d'Altis signale que son imprimante bourre. Le technicien ouvre le ticket, clique sur l'imprimante liée : c'est le troisième bourrage en un mois, et l'appareil est encore sous garantie. Il contacte directement le fournisseur indiqué dans le contrat, au lieu de démonter l'imprimante.</div>
 </section>
 
-<section class="ch" id="historique" data-toc="Historique d'ITIL">
-<h2>Historique d'ITIL</h2>
-<p>ITIL est né d'une initiative publique britannique avant de devenir une référence mondiale, puis un produit commercial.</p>
-<table class="stack"><thead><tr><th>Date</th><th>Étape</th><th>Idée clé</th></tr></thead><tbody>
-<tr><td data-l="Date">fin des années 1980</td><td data-l="Étape">La <b>CCTA</b>, agence du gouvernement britannique, recense les bonnes pratiques de gestion de l'informatique de l'administration. <b>ITIL v1</b> paraît à partir de 1989 : une trentaine d'ouvrages.</td><td data-l="Idée">standardiser les pratiques</td></tr>
-<tr><td data-l="Date">2000-2004</td><td data-l="Étape"><b>ITIL v2</b> : 8 livres organisés par domaines. <i>Service Support</i> (2000) et <i>Service Delivery</i> (2001) font connaître ITIL dans les DSI. En 2001, la CCTA est absorbée par l'<b>OGC</b>, rattaché au Trésor britannique.</td><td data-l="Idée">processus, niveaux de service</td></tr>
-<tr><td data-l="Date">2007</td><td data-l="Étape"><b>ITIL v3</b> : 5 livres qui suivent le <b>cycle de vie</b> du service : stratégie, conception, transition, exploitation, amélioration continue.</td><td data-l="Idée">le cycle de vie des services</td></tr>
-<tr><td data-l="Date">2011</td><td data-l="Étape"><b>ITIL 2011</b> : révision de la v3, qui corrige et clarifie. Elle décrit 26 processus et 4 fonctions.</td><td data-l="Idée">consolidation</td></tr>
-<tr><td data-l="Date">2013-2014</td><td data-l="Étape">ITIL est confié à <b>Axelos</b>, coentreprise entre le gouvernement britannique et la société Capita.</td><td data-l="Idée">gestion commerciale</td></tr>
-<tr><td data-l="Date">2019</td><td data-l="Étape"><b>ITIL 4</b> (ITIL 4 Foundation en février 2019) : version majeure pensée pour le numérique, le cloud, l'agilité et DevOps. Les 26 processus laissent place à <b>34 pratiques</b>.</td><td data-l="Idée">valeur, souplesse</td></tr>
-<tr><td data-l="Date">2021</td><td data-l="Étape"><b>PeopleCert</b> rachète Axelos : le gouvernement britannique se retire. Publications et certifications sont vendues par PeopleCert.</td><td data-l="Idée">référentiel privé</td></tr>
+<section class="ch" id="fonctions" data-toc="Les principales fonctionnalités">
+<h2>Les principales fonctionnalités</h2>
+<p>Voici les grandes familles de fonctions de GLPI. Chacune sera mise en pratique dans un cours du module.</p>
+<figure class="fig"><svg viewBox="0 0 760 250" role="img" aria-label="Les fonctionnalités de GLPI autour de deux pôles">
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="20" width="340" height="210" rx="14"/><text class="s-t" x="190" y="48">Gestion de parc</text>
+<rect class="s-box" x="40" y="66" width="140" height="44" rx="8"/><text class="s-m" x="110" y="93">Matériels, logiciels</text>
+<rect class="s-box" x="200" y="66" width="140" height="44" rx="8"/><text class="s-m" x="270" y="93">Inventaire auto</text>
+<rect class="s-box" x="40" y="122" width="140" height="44" rx="8"/><text class="s-m" x="110" y="149">Licences, contrats</text>
+<rect class="s-box" x="200" y="122" width="140" height="44" rx="8"/><text class="s-m" x="270" y="149">Fournisseurs, budgets</text>
+<rect class="s-box" x="40" y="178" width="300" height="38" rx="8"/><text class="s-m" x="190" y="202">Réservations, documents</text>
+<rect class="s-box" x="400" y="20" width="340" height="210" rx="14" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="570" y="48">Centre de services</text>
+<rect class="s-box" x="420" y="66" width="140" height="44" rx="8"/><text class="s-m" x="490" y="93">Incidents, demandes</text>
+<rect class="s-box" x="580" y="66" width="140" height="44" rx="8"/><text class="s-m" x="650" y="93">Problèmes</text>
+<rect class="s-box" x="420" y="122" width="140" height="44" rx="8"/><text class="s-m" x="490" y="149">Changements</text>
+<rect class="s-box" x="580" y="122" width="140" height="44" rx="8"/><text class="s-m" x="650" y="149">SLA, OLA</text>
+<rect class="s-box" x="420" y="178" width="140" height="38" rx="8"/><text class="s-m" x="490" y="202">Base de connaissances</text>
+<rect class="s-box" x="580" y="178" width="140" height="38" rx="8"/><text class="s-m" x="650" y="202">Statistiques</text>
+</g>
+<path class="s-ln" d="M360 125L400 125"/>
+</svg><figcaption><b>Figure 3.1</b> — Les deux pôles de GLPI : connaître le parc et traiter les demandes. Le lien entre les deux est au cœur de l'outil.</figcaption></figure>
+<table class="stack"><thead><tr><th>Fonction</th><th>À quoi elle sert</th><th>Cours</th></tr></thead><tbody>
+<tr><td data-l="Fonction"><b>Gestion de parc</b></td><td data-l="À quoi elle sert">recenser ordinateurs, écrans, imprimantes, matériels réseau, téléphones, logiciels et licences, avec leur lieu, leur statut et leur utilisateur</td><td data-l="Cours">5</td></tr>
+<tr><td data-l="Fonction"><b>Inventaire</b></td><td data-l="À quoi elle sert">remonter automatiquement le détail des postes (composants, logiciels installés) grâce à <b>GLPI Agent</b> et à l'inventaire natif ; il reste possible de saisir à la main</td><td data-l="Cours">6</td></tr>
+<tr><td data-l="Fonction"><b>Tickets</b></td><td data-l="À quoi elle sert">enregistrer et suivre les <b>incidents</b> (quelque chose ne marche plus) et les <b>demandes</b> (un besoin nouveau)</td><td data-l="Cours">8 et 9</td></tr>
+<tr><td data-l="Fonction"><b>Problèmes</b></td><td data-l="À quoi elle sert">rechercher la cause profonde d'incidents qui se répètent</td><td data-l="Cours">8 et 10</td></tr>
+<tr><td data-l="Fonction"><b>Changements</b></td><td data-l="À quoi elle sert">préparer, valider et tracer une modification du système d'information</td><td data-l="Cours">8 et 10</td></tr>
+<tr><td data-l="Fonction"><b>Niveaux de service</b></td><td data-l="À quoi elle sert">calculer automatiquement les délais de prise en charge et de résolution, et alerter avant le dépassement</td><td data-l="Cours">9 et 10</td></tr>
+<tr><td data-l="Fonction"><b>Base de connaissances</b></td><td data-l="À quoi elle sert">capitaliser les solutions pour les techniciens et publier une FAQ pour les utilisateurs</td><td data-l="Cours">8</td></tr>
+<tr><td data-l="Fonction"><b>Statistiques et rapports</b></td><td data-l="À quoi elle sert">piloter l'activité : nombre de tickets, délais, satisfaction, répartition par catégorie</td><td data-l="Cours">8</td></tr>
 </tbody></table>
-<div class="box note"><b>Processus ou pratique ?</b>Un <b>processus</b> est un enchaînement d'activités qui transforme des entrées en sorties. Une <b>pratique</b> ITIL 4 est plus large : elle englobe des processus, mais aussi des personnes, des outils, des informations et des partenaires. Les pratiques sont détaillées dans un prochain cours.</div>
-<div class="box retiens"><b>L'essentiel</b>ITIL est une référence internationale de bonnes pratiques de gestion des services informatiques. Tickets, parc, incidents, problèmes, niveaux de service, base de connaissances : tout cela vient d'ITIL. La version actuelle est <b>ITIL 4</b>, propriété de PeopleCert, qui continue de faire évoluer le référentiel.</div>
+<div class="box def"><b>SLA et OLA</b>Un <b>SLA</b> (<i>Service Level Agreement</i>, accord de niveau de service) est un engagement pris <b>envers les utilisateurs</b> : « un incident bloquant est pris en charge en moins d'une heure ». Un <b>OLA</b> (<i>Operational Level Agreement</i>) est un engagement <b>interne</b> entre équipes, qui permet de tenir le SLA : « l'équipe réseau répond au support en moins de 30 minutes ».</div>
+<div class="box note"><b>FusionInventory, c'est fini</b>Pendant des années, l'inventaire automatique passait par le plugin FusionInventory et son agent. Depuis GLPI 10, l'inventaire est <b>natif</b> et l'agent officiel est <b>GLPI Agent</b>. Vous croiserez encore FusionInventory sur d'anciennes installations : c'est le signe d'un GLPI à migrer.</div>
 </section>
 
-<section class="ch" id="vocabulaire" data-toc="Le vocabulaire d'ITIL">
-<h2>Le vocabulaire d'ITIL</h2>
-<p>ITIL emploie des mots du langage courant (service, client, valeur…) mais leur donne un <b>sens précis</b>. Les connaître est indispensable pour comprendre la suite, et pour parler le même langage que les outils comme GLPI.</p>
-
-<h3>Service, valeur, projet</h3>
-<div class="box def"><b>Service</b>Moyen de fournir de la <b>valeur</b> à des clients en facilitant les résultats qu'ils veulent obtenir, sans qu'ils aient à porter eux-mêmes certains coûts et certains risques.</div>
-<p>Exemple : avec le service de messagerie, les salariés échangent des courriels (le résultat voulu) sans acheter de serveur, sans gérer les sauvegardes ni les attaques (les coûts et les risques restent chez le fournisseur).</p>
-<div class="box def"><b>Valeur</b>Bénéfice, utilité et importance <b>perçus</b> par celui qui consomme le service : gain de temps, d'efficacité, de sécurité… La valeur est <b>co-créée</b> par le fournisseur et le consommateur : sans consommateur qui la perçoit et sans ses retours, il n'y a pas de valeur.</div>
-<p>Un <b>projet</b> est autre chose : c'est la capacité à mettre en œuvre de <b>nouvelles fonctionnalités</b>, pour répondre à un nouveau besoin, à une nouvelle loi ou à une avancée technologique. Le projet a un début et une fin ; le service, lui, dure et doit, au quotidien, rester aligné sur les besoins, s'améliorer et maîtriser ses coûts.</p>
-<div class="cmp"><div><h4>Projet</h4><p>« Déployer un outil de tickets d'ici juin. » Début, fin, budget, livrables.</p></div><div><h4>Service</h4><p>« Le support aux utilisateurs, tous les jours, avec des délais garantis. » Fonctionnement continu, amélioré dans le temps.</p></div></div>
-
-<h3>Utilité et garantie</h3>
-<p>Pour qu'un service ait de la valeur, il doit réunir deux qualités :</p>
-<table class="stack"><thead><tr><th>Qualité</th><th>Question</th><th>Exemple pour la messagerie</th></tr></thead><tbody>
-<tr><td data-l="Qualité"><b>Utilité</b> (<i>utility</i>)</td><td data-l="Question">Que fait le service ? Répond-il au besoin ?</td><td data-l="Exemple">envoyer et recevoir des courriels, partager des agendas</td></tr>
-<tr><td data-l="Qualité"><b>Garantie</b> (<i>warranty</i>)</td><td data-l="Question">Comment le fait-il ? Est-il fiable ?</td><td data-l="Exemple">disponible 99,9 % du temps, boîtes de 50 Go, protégée contre les virus</td></tr>
-</tbody></table>
-<p>Une messagerie très complète mais en panne un jour sur deux n'a pas de valeur ; une messagerie parfaitement stable qui ne permet pas d'envoyer de pièces jointes non plus.</p>
-
-<h3>Livrable et résultat</h3>
-<table class="stack"><thead><tr><th>Terme</th><th>Définition</th><th>Exemple</th></tr></thead><tbody>
-<tr><td data-l="Terme"><b>Livrable</b> (<i>output</i>)</td><td data-l="Définition">ce que produit une activité, tangible ou non</td><td data-l="Exemple">un poste de travail installé et configuré</td></tr>
-<tr><td data-l="Terme"><b>Résultat</b> (<i>outcome</i>)</td><td data-l="Définition">ce que le consommateur obtient grâce à un ou plusieurs livrables</td><td data-l="Exemple">le nouvel employé peut travailler dès son premier jour</td></tr>
-</tbody></table>
-<div class="box astuce"><b>Penser résultat</b>ITIL 4 insiste sur les résultats. Un technicien qui livre un poste à l'heure mais sans les droits d'accès aux dossiers partagés a produit son livrable… sans obtenir le résultat attendu.</div>
-
-<h3>Les rôles côté consommateur</h3>
-<table class="stack"><thead><tr><th>Rôle</th><th>Ce qu'il fait</th><th>Exemple</th></tr></thead><tbody>
-<tr><td data-l="Rôle"><b>Utilisateur</b></td><td data-l="Ce qu'il fait">utilise le service ; il ne le définit pas et ne le finance pas</td><td data-l="Exemple">la comptable qui saisit les factures dans l'ERP</td></tr>
-<tr><td data-l="Rôle"><b>Client</b></td><td data-l="Ce qu'il fait">définit les besoins et les spécifications du service ; il est responsable des résultats obtenus</td><td data-l="Exemple">le chef du service comptable qui exprime ce que doit faire l'ERP</td></tr>
-<tr><td data-l="Rôle"><b>Sponsor</b></td><td data-l="Ce qu'il fait">autorise le budget et finance la consommation du service</td><td data-l="Exemple">le directeur financier qui valide l'investissement</td></tr>
-</tbody></table>
-<div class="box exemple"><b>Un rôle, pas une personne</b>Le directeur financier valide le budget d'un nouvel ERP : il est <b>sponsor</b>. Un an plus tard, il consulte les tableaux de bord de ce même ERP pour son travail : il est <b>utilisateur</b>. Une même personne tient plusieurs rôles selon le moment. Le sponsor est une nouveauté d'ITIL 4 : avant, la définition et le financement relevaient tous deux du client.</div>
-
-<h3>Organisation, fournisseur, consommateur, partie prenante</h3>
-<table class="stack"><thead><tr><th>Terme</th><th>Définition</th></tr></thead><tbody>
-<tr><td data-l="Terme"><b>Organisation</b></td><td data-l="Définition">personne ou groupe disposant de ses propres fonctions et moyens pour atteindre ses objectifs : une entreprise, une DSI, une équipe</td></tr>
-<tr><td data-l="Terme"><b>Fournisseur de services</b></td><td data-l="Définition">organisation qui fournit des services à ses clients et utilisateurs ; interne (la DSI) ou externe (un prestataire, un éditeur cloud), parfois en alliance avec des partenaires</td></tr>
-<tr><td data-l="Terme"><b>Consommateur de services</b></td><td data-l="Définition">organisation qui reçoit les services ; elle regroupe les rôles d'utilisateur, de client et de sponsor</td></tr>
-<tr><td data-l="Terme"><b>Partie prenante</b> (<i>stakeholder</i>)</td><td data-l="Définition">toute personne ou organisation qui a un intérêt dans un service, un projet ou une activité : utilisateurs, direction, fournisseurs, équipes techniques…</td></tr>
-</tbody></table>
-<div class="box retiens"><b>Dans une entreprise</b>La DSI est un <b>fournisseur de services interne</b> ; les métiers (comptabilité, ventes, production) sont ses <b>consommateurs</b>. La DSI est elle-même consommatrice des services de ses propres fournisseurs : opérateur, hébergeur, éditeur de logiciels.</div>
-</section>
-
-<section class="ch" id="svs" data-toc="Le système de valeur des services">
-<h2>Le système de valeur des services (SVS)</h2>
-<p>Le <b>système de valeur des services</b> (<i>Service Value System</i>, SVS) est le cœur d'ITIL 4. Il montre comment tous les éléments d'une organisation travaillent ensemble pour transformer une <b>demande</b> en <b>valeur</b>. C'est l'un des deux piliers du référentiel, avec le modèle à quatre dimensions vu au cours suivant sur ITIL.</p>
-<figure class="fig"><svg viewBox="0 0 760 360" role="img" aria-label="Le système de valeur des services d'ITIL 4">
+<section class="ch" id="composants" data-toc="Les composants du serveur">
+<h2>Les composants du serveur GLPI</h2>
+<p>GLPI est une <b>application web</b> : elle ne s'installe pas sur les postes, mais sur un serveur que les techniciens et les utilisateurs joignent avec leur navigateur. Ce serveur réunit quatre briques.</p>
+<figure class="fig"><svg viewBox="0 0 760 240" role="img" aria-label="Architecture d'un serveur GLPI">
 <defs><marker id="ar161" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
 <g text-anchor="middle">
-<rect class="s-box" x="20" y="135" width="120" height="60" rx="10"/><text class="s-t" x="80" y="160">Opportunité</text><text class="s-m" x="80" y="178">ou demande</text>
-<rect class="s-box" x="620" y="135" width="120" height="60" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="680" y="170">Valeur</text>
-<rect class="s-dash" x="170" y="20" width="420" height="290" rx="18"/>
-<text class="s-m" x="380" y="42">Système de valeur des services</text>
-<rect class="s-box" x="190" y="56" width="380" height="36" rx="8"/><text class="s-t" x="380" y="79">Principes directeurs</text>
-<rect class="s-box" x="190" y="100" width="380" height="36" rx="8"/><text class="s-t" x="380" y="123">Gouvernance</text>
-<rect class="s-box" x="190" y="144" width="380" height="64" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="170">Chaîne de valeur des services</text><text class="s-m" x="380" y="190">6 activités</text>
-<rect class="s-box" x="190" y="216" width="380" height="36" rx="8"/><text class="s-t" x="380" y="239">Pratiques</text>
-<rect class="s-box" x="190" y="260" width="380" height="36" rx="8"/><text class="s-t" x="380" y="283">Amélioration continue</text>
+<rect class="s-box" x="20" y="90" width="140" height="64" rx="10"/><text class="s-t" x="90" y="118">Navigateur</text><text class="s-m" x="90" y="138">poste du technicien</text>
+<rect class="s-box" x="20" y="10" width="140" height="56" rx="10"/><text class="s-t" x="90" y="34">DNS</text><text class="s-m s-mono" x="90" y="52">glpi.altis.lan</text>
+<rect class="s-box s-dash" x="200" y="20" width="540" height="200" rx="14"/><text class="s-m" x="470" y="42">srv-glpi (Debian)</text>
+<rect class="s-box" x="225" y="90" width="140" height="64" rx="10"/><text class="s-t" x="295" y="118">Serveur web</text><text class="s-m" x="295" y="138">Apache ou Nginx</text>
+<rect class="s-box" x="400" y="90" width="140" height="64" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="470" y="118">PHP + GLPI</text><text class="s-m" x="470" y="138">code de l'application</text>
+<rect class="s-box" x="575" y="70" width="145" height="56" rx="10"/><text class="s-t" x="647" y="94">MariaDB</text><text class="s-m" x="647" y="112">base glpi</text>
+<rect class="s-box" x="575" y="140" width="145" height="56" rx="10"/><text class="s-t" x="647" y="164">Fichiers</text><text class="s-m" x="647" y="182">documents, config</text>
 </g>
-<path class="s-ln" d="M140 165L186 172" marker-end="url(#ar161)"/><path class="s-ln" d="M572 172L616 165" marker-end="url(#ar161)"/>
-<path class="s-dash" d="M680 196C680 385 80 385 80 197" marker-end="url(#ar161)"/>
-</svg><figcaption><b>Figure 4.1</b> — La demande entre dans le système, traverse la chaîne de valeur et en ressort sous forme de valeur. La boucle en pointillés rappelle que la valeur créée fait naître de nouvelles demandes.</figcaption></figure>
-<table class="stack"><thead><tr><th>Composant</th><th>Rôle</th></tr></thead><tbody>
-<tr><td data-l="Composant"><b>Opportunité / demande</b></td><td data-l="Rôle">point d'entrée : un client ou un sponsor exprime un besoin de service, ou une occasion d'apporter de la valeur se présente</td></tr>
-<tr><td data-l="Composant"><b>Principes directeurs</b></td><td data-l="Rôle">sept recommandations qui guident l'organisation en toutes circonstances, même quand la stratégie change</td></tr>
-<tr><td data-l="Composant"><b>Gouvernance</b></td><td data-l="Rôle">moyens de direction et de contrôle : qui décide, selon quelles règles</td></tr>
-<tr><td data-l="Composant"><b>Chaîne de valeur des services</b></td><td data-l="Rôle">organise les activités qui transforment la demande en produits et services</td></tr>
-<tr><td data-l="Composant"><b>Pratiques</b></td><td data-l="Rôle">ressources organisationnelles mobilisées pour réaliser un travail : gestion des incidents, centre de services, gestion des changements…</td></tr>
-<tr><td data-l="Composant"><b>Amélioration continue</b></td><td data-l="Rôle">activité récurrente, présente à tous les niveaux, qui capitalise sur ce qui est appris pendant la vie du service</td></tr>
-<tr><td data-l="Composant"><b>Valeur</b></td><td data-l="Rôle">point de sortie : le bénéfice réellement ressenti par le consommateur (rapidité, efficacité, sécurité…)</td></tr>
+<path class="s-ln" d="M90 90L90 68" marker-end="url(#ar161)"/>
+<path class="s-ln" d="M160 122L223 122" marker-end="url(#ar161)"/><path class="s-ln" d="M365 122L398 122" marker-end="url(#ar161)"/>
+<path class="s-ln" d="M540 112L573 100" marker-end="url(#ar161)"/><path class="s-ln" d="M540 134L573 164" marker-end="url(#ar161)"/>
+</svg><figcaption><b>Figure 4.1</b> — Le navigateur résout le nom de GLPI, le serveur web reçoit la requête, PHP exécute GLPI, qui lit et écrit dans la base et dans ses dossiers de données.</figcaption></figure>
+<table class="stack"><thead><tr><th>Brique</th><th>Rôle</th><th>Solutions</th></tr></thead><tbody>
+<tr><td data-l="Brique"><b>Serveur web</b></td><td data-l="Rôle">publie l'application et répond aux navigateurs en HTTP ou, en production, en HTTPS</td><td data-l="Solutions"><b>Apache</b> (le plus courant), <b>Nginx</b> (supporté), IIS sous Windows (rare en production)</td></tr>
+<tr><td data-l="Brique"><b>PHP</b></td><td data-l="Rôle">exécute le code de GLPI ; plusieurs <b>extensions</b> sont obligatoires</td><td data-l="Solutions">PHP 8.x ; GLPI 11 demande au moins PHP 8.2</td></tr>
+<tr><td data-l="Brique"><b>Base de données</b></td><td data-l="Rôle">stocke tous les objets : matériels, tickets, utilisateurs, configuration</td><td data-l="Solutions"><b>MariaDB</b> ou <b>MySQL</b></td></tr>
+<tr><td data-l="Brique"><b>DNS</b></td><td data-l="Rôle">permet de joindre GLPI par un nom pleinement qualifié (<b>FQDN</b>) plutôt que par une adresse IP</td><td data-l="Solutions">enregistrement A ou CNAME sur le DNS interne, par exemple <code>glpi.altis.lan</code></td></tr>
 </tbody></table>
-<div class="box note"><b>Pourquoi « opportunité » ?</b>Un service rendu génère souvent de nouveaux besoins : un service voisin, une amélioration, une extension à d'autres équipes. L'entrée du système n'est donc pas toujours une demande explicite : c'est parfois une occasion de faire mieux.</div>
+<p>Cette association Linux, Apache, MariaDB (ou MySQL) et PHP porte un nom : la pile <b>LAMP</b>. C'est le socle de très nombreuses applications web.</p>
+
+<h3>Les extensions PHP</h3>
+<p>GLPI vérifie leur présence au moment de l'installation et refuse de continuer s'il en manque une obligatoire. Chacune a un rôle précis :</p>
+<table class="stack"><thead><tr><th>Extension</th><th>Utilité pour GLPI</th></tr></thead><tbody>
+<tr><td data-l="Extension"><code>mysql</code></td><td data-l="Utilité">dialoguer avec MariaDB ou MySQL</td></tr>
+<tr><td data-l="Extension"><code>mbstring</code>, <code>intl</code></td><td data-l="Utilité">gérer les caractères accentués et les langues</td></tr>
+<tr><td data-l="Extension"><code>curl</code></td><td data-l="Utilité">joindre des services extérieurs (Marketplace, collecte, API)</td></tr>
+<tr><td data-l="Extension"><code>gd</code></td><td data-l="Utilité">générer les images (photos, graphiques)</td></tr>
+<tr><td data-l="Extension"><code>xml</code>, <code>zip</code>, <code>bz2</code></td><td data-l="Utilité">lire les inventaires et manipuler les archives (plugins, exports)</td></tr>
+<tr><td data-l="Extension"><code>ldap</code></td><td data-l="Utilité">se connecter à un annuaire Active Directory ou LDAP (cours 3)</td></tr>
+<tr><td data-l="Extension"><code>apcu</code></td><td data-l="Utilité">mettre en cache des données pour accélérer l'application (recommandée)</td></tr>
+</tbody></table>
+<p>Sous Debian, toute la pile s'installe avec le gestionnaire de paquets :</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-glpi:~#}apt update &amp;&amp; apt full-upgrade&#10;#serveur web, SGBD et PHP avec ses extensions&#10;{root@srv-glpi:~#}apt install apache2 mariadb-server php libapache2-mod-php php-mysql php-mbstring php-intl php-curl php-gd php-xml php-zip php-bz2 php-ldap php-apcu&#10;{root@srv-glpi:~#}php -v"></div>
+
+<h3>Une base, un utilisateur dédié</h3>
+<p>Dans MariaDB, on crée une <b>base</b> réservée à GLPI et un <b>utilisateur</b> qui n'a de droits que sur elle. On n'utilise jamais le compte <code>root</code> du SGBD pour une application.</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-glpi:~#}mysql&#10;{MariaDB [(none)]>}CREATE DATABASE glpi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;&#10;{MariaDB [(none)]>}CREATE USER 'glpi'@'localhost' IDENTIFIED BY 'MotDePasseRobuste';&#10;{MariaDB [(none)]>}GRANT ALL PRIVILEGES ON glpi.* TO 'glpi'@'localhost';&#10;{MariaDB [(none)]>}FLUSH PRIVILEGES;"></div>
+<div class="box danger"><b>Moindre privilège</b>Si une faille de l'application est exploitée, l'attaquant obtient les droits du compte qu'elle utilise. Avec un utilisateur dédié limité à <code>glpi.*</code>, il ne peut ni lire les autres bases du serveur, ni créer de comptes.</div>
+
+<h3>Les dossiers de GLPI</h3>
+<p>Une installation propre sépare le <b>code</b>, la <b>configuration</b> et les <b>données</b>, pour faciliter les mises à jour et les sauvegardes :</p>
+<table class="stack"><thead><tr><th>Dossier (exemple sous Debian)</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Dossier"><code>/var/www/glpi</code></td><td data-l="Contenu">le code de l'application ; seul son sous-dossier <code>public</code> est publié par le serveur web</td></tr>
+<tr><td data-l="Dossier"><code>/etc/glpi</code></td><td data-l="Contenu">la configuration, dont le fichier de connexion à la base</td></tr>
+<tr><td data-l="Dossier"><code>/var/lib/glpi</code></td><td data-l="Contenu">les données : documents joints, cache, sessions, fichiers d'inventaire</td></tr>
+<tr><td data-l="Dossier"><code>/var/log/glpi</code></td><td data-l="Contenu">les journaux de l'application</td></tr>
+</tbody></table>
+<div class="box astuce"><b>Sauvegarder GLPI</b>Une sauvegarde complète comprend la <b>base de données</b> (avec <code>mysqldump</code> ou <code>mariadb-dump</code>), le dossier de <b>configuration</b> et le dossier des <b>données</b>. Le code, lui, se retélécharge.</div>
 </section>
 
-<section class="ch" id="chaine" data-toc="La chaîne de valeur des services">
-<h2>La chaîne de valeur des services</h2>
-<p>La <b>chaîne de valeur des services</b> (<i>Service Value Chain</i>) est l'élément central du SVS. Elle décrit les activités nécessaires pour répondre à une demande et produire de la valeur. Elle compte <b>six activités</b> qui s'échangent en permanence des informations : contrairement aux schémas fléchés d'ITIL 2011, il n'y a pas d'ordre imposé.</p>
-<figure class="fig"><svg viewBox="0 0 760 300" role="img" aria-label="Les six activités de la chaîne de valeur des services">
-<defs><marker id="ar162" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
-<g text-anchor="middle">
-<rect class="s-box" x="250" y="20" width="260" height="46" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="48">Planifier</text>
-<rect class="s-box" x="20" y="110" width="170" height="80" rx="10"/><text class="s-t" x="105" y="146">Impliquer</text><text class="s-m" x="105" y="166">les parties prenantes</text>
-<rect class="s-box" x="230" y="96" width="300" height="108" rx="12"/>
-<text class="s-t" x="380" y="122">Conception et transition</text>
-<text class="s-t" x="380" y="154">Obtenir / construire</text>
-<text class="s-t" x="380" y="186">Fournir et soutenir</text>
-<rect class="s-box" x="250" y="234" width="260" height="46" rx="10"/><text class="s-t" x="380" y="262">Améliorer</text>
-<text class="s-m" x="640" y="138">Produits</text><text class="s-m" x="640" y="154">et services</text>
-<text class="s-t" x="705" y="200">Valeur</text>
-</g>
-<path class="s-ln" d="M190 150L226 150" marker-end="url(#ar162)"/><path class="s-ln" d="M380 66L380 92" marker-end="url(#ar162)"/><path class="s-ln" d="M380 230L380 208" marker-end="url(#ar162)"/>
-<path class="s-ln" d="M530 150L590 150" marker-end="url(#ar162)"/><path class="s-ln" d="M640 165L695 186" marker-end="url(#ar162)"/>
-<path class="s-dash" d="M190 120L250 50M190 180L250 252M510 43L560 100M510 257L560 205"/>
-</svg><figcaption><b>Figure 5.1</b> — Planifier donne la direction, Impliquer recueille les besoins, le bloc central construit et fait vivre le service, Améliorer agit sur tout. Les trois activités du centre sont si imbriquées qu'on les représente souvent en un seul bloc.</figcaption></figure>
-
-<h3>Les six activités</h3>
-<p>Pour les illustrer, prenons un exemple fil rouge : la DSI d'une entreprise reçoit la demande « <i>Mettre en place une solution d'ITSM : gestion de parc, suivi des incidents et des problèmes, demandes informatiques, base de connaissances et suivi des contrats des prestataires.</i> »</p>
-<table class="stack"><thead><tr><th>Activité</th><th>Objectif</th><th>Ce qu'elle produit</th><th>Dans l'exemple</th></tr></thead><tbody>
-<tr><td data-l="Activité"><b>Planifier</b></td><td data-l="Objectif">partager une vision commune de l'état actuel, de la direction à prendre et des améliorations, pour tous les services</td><td data-l="Produit">plans stratégiques et opérationnels, décisions sur le portefeuille de services, architectures, politiques</td><td data-l="Exemple">la direction décide qu'un outil d'ITSM unique sera la référence de toute la DSI, avec un budget et un calendrier</td></tr>
-<tr><td data-l="Activité"><b>Impliquer</b></td><td data-l="Objectif">comprendre les besoins et garantir l'implication continue de toutes les parties prenantes ; entretenir de bonnes relations avec elles</td><td data-l="Produit">exigences sur les services, demandes de changement ou de projet, retours et opportunités d'amélioration</td><td data-l="Exemple">on associe le DSI, les responsables de toutes les équipes, quelques techniciens du support, le responsable financier pour les contrats, les développeurs</td></tr>
-<tr><td data-l="Activité"><b>Conception et transition</b></td><td data-l="Objectif">garantir que les services répondent aux attentes de délai, de qualité et de coût</td><td data-l="Produit">exigences et spécifications, services nouveaux ou modifiés, besoins en contrats</td><td data-l="Exemple">on liste les exigences (compatibilité ITIL, parc, tickets, base de connaissances, contrats, connexion à l'Active Directory), on compare plusieurs produits, éventuellement avec une preuve de concept, et on retient GLPI</td></tr>
-<tr><td data-l="Activité"><b>Obtenir / construire</b></td><td data-l="Objectif">rendre les composants du service disponibles quand et là où il le faut, conformes aux spécifications</td><td data-l="Produit">composants de service, documentation, exigences de contrats, informations de performance</td><td data-l="Exemple">on installe GLPI et sa base de données, on prépare les gabarits, on teste la connexion à l'annuaire, on sécurise, on rédige les documentations ; on signe un contrat de support avec l'éditeur si besoin</td></tr>
-<tr><td data-l="Activité"><b>Fournir et soutenir</b></td><td data-l="Objectif">garantir que les services sont fournis et maintenus conformément aux engagements et aux attentes</td><td data-l="Produit">services rendus aux utilisateurs, informations sur le support et la performance, demandes de changement</td><td data-l="Exemple">GLPI est en production : les techniciens traitent les tickets, les utilisateurs déclarent leurs demandes, le support de l'outil est assuré</td></tr>
-<tr><td data-l="Activité"><b>Améliorer</b></td><td data-l="Objectif">améliorer en continu les produits, les services et les pratiques, dans toutes les activités</td><td data-l="Produit">initiatives et plans d'amélioration, rapports d'avancement, informations de performance</td><td data-l="Exemple">après trois mois, l'analyse des tickets montre trop de demandes de mot de passe : on ajoute une réinitialisation en libre-service</td></tr>
-</tbody></table>
-<div class="box danger"><b>Attention à la traduction</b>« Planifier » traduit l'anglais <i>Plan</i>, mais au sens anglo-saxon : il s'agit de la <b>direction stratégique</b> des services, pas d'un simple planning. Cette activité est proche du composant Gouvernance du SVS.</div>
-
-<h3>Ce qu'il faut comprendre</h3>
+<section class="ch" id="prod" data-toc="Bonnes pratiques de production">
+<h2>Bonnes pratiques de production</h2>
 <ul>
-<li><b>Planifier</b> porte la vision, fixe les grands axes, fournit les moyens et garantit l'ensemble de la chaîne.</li>
-<li>Tout commence par <b>impliquer</b> les bonnes personnes : un service conçu sans ses utilisateurs a peu de chances de leur apporter de la valeur.</li>
-<li><b>Conception et transition</b>, <b>Obtenir/construire</b> et <b>Fournir et soutenir</b> interagissent sans cesse : une demande de changement remontée par le support relance la construction, qui relance la conception.</li>
-<li><b>Améliorer</b> est relié à tous les niveaux.</li>
-<li>Les produits et services créent de la <b>valeur</b>, qui génère à son tour de nouvelles demandes.</li>
+<li><b>Publier en HTTPS</b> : sinon les identifiants des techniciens circulent en clair sur le réseau. Un certificat de l'autorité interne suffit pour un usage interne.</li>
+<li><b>Accéder par un nom</b> : <code>https://glpi.altis.lan</code> se retient mieux qu'une adresse IP et survit à un changement d'adresse du serveur.</li>
+<li><b>Changer les mots de passe par défaut</b> : l'installation crée les comptes <code>glpi</code>, <code>tech</code>, <code>normal</code> et <code>post-only</code> avec des mots de passe connus de tous. GLPI affiche une alerte tant qu'ils ne sont pas changés ou désactivés.</li>
+<li><b>Supprimer le script d'installation</b> une fois l'installation terminée, comme GLPI le demande.</li>
+<li><b>Planifier les tâches automatiques</b> par le planificateur du système (cron) plutôt que par les visites des utilisateurs (cours 9).</li>
+<li><b>Sauvegarder</b> régulièrement la base et les dossiers de données, et tester la restauration.</li>
 </ul>
-<div class="box retiens"><b>Le technicien dans la chaîne</b>Un technicien support travaille surtout dans <b>Fournir et soutenir</b> : il traite les tickets, aide les utilisateurs, alimente la base de connaissances. Mais il nourrit aussi <b>Améliorer</b> (il voit les incidents qui se répètent) et <b>Impliquer</b> (il est au contact quotidien des utilisateurs).</div>
-</section>
-
-<section class="ch" id="amelioration" data-toc="L'amélioration continue">
-<h2>L'amélioration continue</h2>
-<p>L'amélioration continue est à la fois un composant du SVS et une activité de la chaîne de valeur. ITIL 4 propose un <b>modèle en sept étapes</b>, qui se répète sans fin :</p>
-<ol class="steps">
-<li><b>Quelle est la vision ?</b> La mission, les buts et les objectifs métier.</li>
-<li><b>Où en sommes-nous ?</b> Évaluer objectivement la situation de départ.</li>
-<li><b>Où voulons-nous être ?</b> Fixer des cibles mesurables.</li>
-<li><b>Comment y parvenir ?</b> Établir un plan d'amélioration.</li>
-<li><b>Agir.</b> Exécuter les actions prévues.</li>
-<li><b>Y sommes-nous parvenus ?</b> Mesurer avec des métriques et des indicateurs clés de performance (KPI).</li>
-<li><b>Comment maintenir l'élan ?</b> Consolider les acquis et repartir au début du cycle.</li>
-</ol>
-<div class="box exemple"><b>Le modèle appliqué au support</b>Vision : des utilisateurs autonomes et satisfaits. Situation : 40 % des tickets sont des mots de passe oubliés. Cible : passer sous 10 % en six mois. Plan : portail de réinitialisation et fiche dans la base de connaissances. Action : déploiement. Mesure : 12 % après six mois. Élan : on communique, on ajuste, et on s'attaque au sujet suivant.</div>
-
-<h3>La roue de Deming (PDCA)</h3>
-<p>Plus simple à retenir, la <b>roue de Deming</b> fonctionne exactement sur le même principe, en quatre temps.</p>
-<figure class="fig"><svg viewBox="0 -20 760 280" role="img" aria-label="La roue de Deming qui monte la pente de la qualité">
-<defs><marker id="ar163" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
-<path class="s-ln" d="M40 250L720 90"/>
-<text class="s-m" x="650" y="58" text-anchor="middle">Qualité</text>
-<path class="s-ac" d="M600 70L700 70" marker-end="url(#ar163)"/>
-<circle class="s-box" cx="360" cy="80" r="92"/>
-<path class="s-ln" d="M360 -12L360 172M268 80L452 80"/>
-<g text-anchor="middle">
-<text class="s-t" x="410" y="43">Plan</text><text class="s-m" x="410" y="59">planifier</text>
-<text class="s-t" x="410" y="113">Do</text><text class="s-m" x="410" y="129">réaliser</text>
-<text class="s-t" x="310" y="113">Check</text><text class="s-m" x="310" y="129">vérifier</text>
-<text class="s-t" x="310" y="43">Act</text><text class="s-m" x="310" y="59">corriger</text>
-</g>
-<path d="M250 201L322 184L322 163Z" class="s-acf"/>
-<text class="s-m" x="262" y="226" text-anchor="middle">Standard</text>
-</svg><figcaption><b>Figure 6.1</b> — La roue gravit la pente de la qualité. La cale « Standard » représente les acquis formalisés à chaque tour (procédures, documentation) qui l'empêchent de redescendre.</figcaption></figure>
-<table class="stack"><thead><tr><th>Étape</th><th>Ce qu'on fait</th><th>Exemple</th></tr></thead><tbody>
-<tr><td data-l="Étape"><b>Plan</b> (planifier)</td><td data-l="Ce qu'on fait">fixer les objectifs et les moyens</td><td data-l="Exemple">réduire de moitié le délai moyen de résolution des incidents</td></tr>
-<tr><td data-l="Étape"><b>Do</b> (réaliser)</td><td data-l="Ce qu'on fait">mettre en œuvre les actions</td><td data-l="Exemple">créer des catégories de tickets et des groupes de techniciens spécialisés</td></tr>
-<tr><td data-l="Étape"><b>Check</b> (vérifier)</td><td data-l="Ce qu'on fait">mesurer les résultats et repérer les écarts avec l'objectif</td><td data-l="Exemple">le délai a baissé de 30 % seulement</td></tr>
-<tr><td data-l="Étape"><b>Act</b> (agir)</td><td data-l="Ce qu'on fait">analyser la cause des écarts, corriger et standardiser ce qui fonctionne</td><td data-l="Exemple">les tickets mal catégorisés sont la cause : on ajoute un gabarit, puis on relance un tour</td></tr>
-</tbody></table>
-<div class="box astuce"><b>Pour un entretien ou l'examen</b>ITIL = bonnes pratiques, pas une norme ; on l'adopte et on l'adapte. ITIL 4 date de 2019 et appartient à PeopleCert. Le SVS transforme une demande en valeur ; sa chaîne de valeur compte six activités ; la valeur est co-créée avec le consommateur. Utilisateur, client et sponsor sont des rôles, pas des personnes.</div>
+<div class="box retiens"><b>À retenir</b>GLPI est une application web : un serveur web la publie, PHP l'exécute, MariaDB stocke ses données, et un nom DNS permet de la joindre. Chaque brique se sécurise : HTTPS, utilisateur de base dédié, comptes par défaut neutralisés.</div>
 </section>
 
 <section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
 <h2>Synthèse</h2>
 <div class="recap">
-<div><code>ITIL</code><p>bonnes pratiques de gestion des services, pas une norme</p></div><div><code>ITSM</code><p>gestion des services informatiques ; GLPI en est un outil</p></div><div><code>ISO/IEC 20000</code><p>norme qui certifie une organisation</p></div><div><code>Adopt and Adapt</code><p>prendre l'utile, avancer par étapes</p></div>
-<div><code>ITIL 4 · 2019</code><p>34 pratiques ; PeopleCert depuis 2021</p></div><div><code>Service</code><p>apporter de la valeur sans les coûts ni les risques</p></div><div><code>Valeur</code><p>bénéfice perçu, co-créé avec le consommateur</p></div><div><code>Utilité · garantie</code><p>ce que fait le service · comment il le fait</p></div>
-<div><code>Livrable · résultat</code><p>ce qu'on produit · ce que le consommateur obtient</p></div><div><code>Utilisateur · client · sponsor</code><p>utilise · définit · finance</p></div><div><code>SVS</code><p>de la demande à la valeur</p></div><div><code>Chaîne de valeur</code><p>6 activités qui interagissent</p></div>
-<div><code>PDCA</code><p>Plan, Do, Check, Act</p></div>
+<div><code>GLPI</code><p>Gestionnaire Libre de Parc Informatique, outil d'ITSM</p></div><div><code>GPL</code><p>libre et gratuit ; piloté par Teclib' depuis 2015</p></div><div><code>ITSM · ITIL</code><p>gestion des services · référentiel de bonnes pratiques</p></div><div><code>Deux pôles</code><p>parc et centre de services, reliés entre eux</p></div>
+<div><code>Inventaire</code><p>natif depuis GLPI 10, avec GLPI Agent</p></div><div><code>SLA · OLA</code><p>engagement envers les utilisateurs · entre équipes</p></div><div><code>LAMP</code><p>Linux, Apache, MariaDB, PHP</p></div><div><code>Base dédiée</code><p>un utilisateur limité à la base glpi</p></div>
+<div><code>FQDN</code><p>glpi.altis.lan plutôt qu'une adresse IP</p></div><div><code>GLPI 11</code><p>formulaires natifs, PHP 8.2 minimum</p></div>
 </div>
-<h3>Quiz : 10 questions</h3>
+<h3>Quiz : 9 questions</h3>
 <div id="quiz"></div>
 <p id="score" style="font-weight:700"></p>
 <button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
-<p style="margin-top:22px;font-size:13px;color:var(--mu)">ITIL® est une marque déposée de PeopleCert. Les exemples de ce cours sont fictifs.</p>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">GLPI est une marque de Teclib'. ITIL® est une marque déposée de PeopleCert. Les exemples de ce cours sont fictifs.</p>
 </section>
 </main></div>
 <script src="kit.js"></script>

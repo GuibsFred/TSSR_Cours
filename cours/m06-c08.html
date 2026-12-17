@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Découverte de l'assistance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m06-c08',module:'ITIL et gestion de parc',chapter:'Cours 8',short:'ticket, incident, demande, canaux, ticket anonyme, interface simplifiée, interface standard, collecteur, urgence, impact, priorité, acteurs, suivi, tâche, solution, privé, statuts, clôture, règles métier, statistiques',quiz:[
+['Une utilisatrice demande l’installation d’un logiciel prévu au catalogue. C’est :',['un incident','une demande','un problème','un changement'],1,'Une demande est une sollicitation normale, prévue dans l’offre de services ; un incident est une interruption ou dégradation non planifiée.'],
+['Comment un courriel envoyé à support@altis.lan devient-il un ticket ?',['Un technicien le recopie toujours à la main','Un collecteur relève la boîte et crée le ticket','Le serveur de messagerie l’envoie dans la base','C’est impossible'],1,'Le collecteur, paramétré dans Configuration > Collecteurs, transforme chaque nouveau message en ticket et les réponses en suivis.'],
+['Quel est le principal inconvénient des tickets anonymes ?',['Ils sont lents','On ne sait pas toujours qui est le demandeur et la page peut servir au spam','Ils ne gèrent pas les pièces jointes','Ils sont payants'],1,'Sans authentification, le demandeur n’est pas identifié ; on désactive souvent cette page au profit de l’interface simplifiée et du courriel.'],
+['Comment GLPI calcule-t-il la priorité d’un ticket ?',['Au hasard','À partir de l’urgence et de l’impact, selon la matrice de priorité','Selon l’ancienneté du demandeur','Selon le nombre de pièces jointes'],1,'La matrice de Configuration > Générale, onglet Assistance, croise impact et urgence.'],
+['Comment escalade-t-on un ticket vers le niveau 2 ?',['En le supprimant','En modifiant le champ « Attribué à »','En changeant sa date d’ouverture','En le passant en Clos'],1,'L’escalade consiste à réattribuer le ticket à un technicien ou un groupe de niveau supérieur.'],
+['Un suivi marqué du cadenas est :',['visible par tous','visible seulement par les techniciens','supprimé à la clôture','envoyé au fournisseur'],1,'Le cadenas rend le suivi privé : une note technique interne ne doit pas être visible par l’utilisateur.'],
+['Que se passe-t-il quand un technicien planifie une tâche dans un ticket ?',['Le ticket passe En cours (planifié) et la tâche apparaît dans son planning','Le ticket est clos','Le ticket est supprimé','Rien'],0,'La planification place la tâche dans le planning et change le statut du ticket.'],
+['Le temps passé « En attente » :',['est compté dans le délai du SLA','repousse l’échéance du SLA','clôt le ticket','supprime le SLA'],1,'Pendant l’attente (réponse de l’utilisateur, d’un fournisseur), l’horloge du SLA est suspendue.'],
+['Qui peut clore un ticket résolu ?',['Seulement l’administrateur','L’utilisateur en approuvant, un responsable, ou automatiquement après un délai','Personne, il reste résolu','Le fournisseur'],1,'La clôture automatique, réglée dans l’entité, évite l’accumulation de tickets résolus.'],
+['Dans les règles métier pour les tickets, plusieurs règles vérifiées modifient le même champ. Laquelle l’emporte ?',['La première de la liste','La dernière appliquée','La plus récente créée','Aucune'],1,'Toutes les règles vérifiées sont appliquées dans l’ordre : l’ordre de la liste n’est donc pas neutre.'],
+['Quelle statistique aide à repérer un matériel défaillant ?',['Tickets par équipement','Tickets par technicien','Enquêtes de satisfaction','Durée réelle totale'],0,'Le bilan par équipement trie les objets par nombre de tickets ouverts.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">ITIL et gestion de parc · Cours 8</div>
+<h1>Découverte de l'assistance</h1>
+<p class="lead">Après le parc, place au quotidien du centre de services. Toute sollicitation de la DSI doit devenir un <b>ticket</b> : c'est ce qui permet de tracer l'activité, de répartir le travail et de garder un historique exploitable. Ce cours vous fait suivre un ticket de bout en bout dans GLPI : ses canaux d'arrivée, sa création, son suivi par réponses, tâches et solutions, ses statuts jusqu'à la clôture, puis l'automatisation par les règles et le pilotage par les statistiques.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 2 h</span><span>Pratique de l'outil</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>distinguer un incident d'une demande ;</li>
+<li>citer les canaux de création d'un ticket et leurs avantages ;</li>
+<li>créer un ticket complet dans l'interface simplifiée et dans l'interface standard ;</li>
+<li>suivre un ticket avec des réponses, des tâches et une solution, publiques ou privées ;</li>
+<li>expliquer chaque statut et les trois façons de clore un ticket ;</li>
+<li>écrire une règle métier simple et exploiter les statistiques.</li></ul></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="ticket" data-toc="Le ticket">
+<h2>Le ticket</h2>
+<p>Dans une DSI organisée, aucune intervention ne se fait « de couloir » : toute remontée, panne ou demande, donne lieu à un ticket. Un outil de tickets permet :</p>
+<ul>
+<li>la <b>traçabilité</b> de ce qui arrive à l'infrastructure ;</li>
+<li>la <b>détection des problèmes</b>, en repérant les incidents qui se répètent ;</li>
+<li>la <b>répartition</b> du travail entre techniciens ;</li>
+<li>la <b>communication</b> avec les utilisateurs.</li>
+</ul>
+<div class="cmp"><div><h4>Incident</h4><p>Une <b>interruption</b> ou une <b>dégradation</b> non planifiée d'un service. « L'imprimante ne fonctionne plus », « pas d'accès à Internet », « l'application est très lente ».</p></div><div><h4>Demande</h4><p>Une sollicitation <b>normale</b>, prévue dans l'offre de services. « Installer un logiciel », « créer le compte d'un nouvel arrivant », « obtenir un renseignement ».</p></div></div>
+<p>Ces deux types correspondent aux pratiques ITIL « gestion des incidents » et « gestion des demandes de service », détaillées dans le cours 10. Regrouper des tickets semblables permet ensuite de détecter un <b>problème</b>, la cause commune d'incidents récurrents.</p>
+<div class="box retiens"><b>Un ticket bien renseigné</b>Un ticket incomplet fait perdre du temps en allers-retours. Les gabarits de tickets et les catégories (cours 9) servent précisément à guider la saisie.</div>
+</section>
+
+<section class="ch" id="canaux" data-toc="Les canaux de création">
+<h2>Les canaux de création</h2>
+<table class="stack"><thead><tr><th>Canal</th><th>Principe</th></tr></thead><tbody>
+<tr><td data-l="Canal"><b>GLPI</b></td><td data-l="Principe">l'interface des tickets anonymes, l'interface simplifiée (utilisateurs) ou l'interface standard (techniciens)</td></tr>
+<tr><td data-l="Canal"><b>Courriel</b></td><td data-l="Principe">l'utilisateur écrit à une adresse de support ; un <b>collecteur</b> relève la boîte et crée le ticket ; les réponses dans le fil deviennent des suivis</td></tr>
+<tr><td data-l="Canal"><b>Téléphone</b></td><td data-l="Principe">l'utilisateur appelle ; le technicien crée le ticket <b>au nom</b> de l'utilisateur dans l'interface standard</td></tr>
+</tbody></table>
+<p>Le canal est enregistré dans le champ <b>Source de la demande</b> (Helpdesk, E-Mail, Téléphone…), ce qui permet des statistiques par canal. Quel que soit le canal, le centre de services reste le <b>point de contact unique</b> des utilisateurs.</p>
+<h3>Les tickets anonymes</h3>
+<p>GLPI fournit une page qui permet de déposer un ticket <b>sans se connecter</b>, à l'adresse <code>/front/helpdesk.html</code> du serveur. Elle ne fonctionne que si l'option <b>Autoriser les tickets anonymes</b> est activée (<b>Configuration</b> &gt; <b>Générale</b>, onglet <b>Assistance</b>). C'est une simple page HTML, adaptable à la charte de l'entreprise ; les tickets arrivent dans l'entité racine.</p>
+<div class="box danger"><b>À manier avec précaution</b>Sans authentification, on ne sait pas toujours qui demande, et la page peut servir à envoyer du spam. En pratique, on la désactive souvent au profit de l'interface simplifiée et du courriel.</div>
+<h3>Par l'interface simplifiée</h3>
+<p>L'utilisateur au profil <b>Self-Service</b> clique sur <b>Créer un ticket</b>. Le formulaire, piloté par un <b>gabarit</b>, propose :</p>
+<table class="stack"><thead><tr><th>Champ</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Champ"><b>Type</b></td><td data-l="Rôle">incident ou demande</td></tr>
+<tr><td data-l="Champ"><b>Catégorie</b></td><td data-l="Rôle">la catégorie ITIL ; elle choisit le gabarit, et le formulaire peut changer avec elle</td></tr>
+<tr><td data-l="Champ"><b>Urgence</b></td><td data-l="Rôle">l'estimation de l'utilisateur ; souvent masquée et remplie par les règles</td></tr>
+<tr><td data-l="Champ"><b>Informez-moi des suites</b></td><td data-l="Rôle">suivi par courriel, si les notifications sont configurées</td></tr>
+<tr><td data-l="Champ"><b>Mes éléments</b></td><td data-l="Rôle">l'objet du parc concerné : son PC, son téléphone</td></tr>
+<tr><td data-l="Champ"><b>Lieu, Observateurs</b></td><td data-l="Rôle">où se trouve l'objet ; qui tenir informé</td></tr>
+<tr><td data-l="Champ"><b>Titre, Description</b></td><td data-l="Rôle">un intitulé court ; une description, éventuellement pré-remplie pour guider</td></tr>
+</tbody></table>
+<p>Un utilisateur <b>délégataire</b> peut créer un ticket pour un collègue de son groupe. Il peut joindre une capture d'écran, et retrouve tous ses tickets dès l'accueil.</p>
+<div class="box note"><b>GLPI 11</b>L'interface simplifiée s'organise autour d'un <b>catalogue de services</b> et de <b>formulaires natifs</b> (cours 11) : l'utilisateur choisit un service, puis remplit un formulaire adapté.</div>
+<h3>Par l'interface standard</h3>
+<p>C'est l'interface du technicien, par exemple après un appel : <b>Assistance</b> &gt; <b>Créer un ticket</b>, ou <b>Assistance</b> &gt; <b>Tickets</b> &gt; <b>Ajouter</b>. Vérifiez d'abord votre <b>entité de travail</b> : le ticket y sera créé.</p>
+<p>Au centre, le titre et la description. À droite, quatre blocs :</p>
+<table class="stack"><thead><tr><th>Bloc</th><th>Champs</th></tr></thead><tbody>
+<tr><td data-l="Bloc"><b>Ticket</b></td><td data-l="Champs">entité, date d'ouverture (modifiable pour une saisie après coup), type, catégorie, statut, source, urgence, impact, <b>priorité</b> calculée, lieu, contrat, durée totale, demande de validation</td></tr>
+<tr><td data-l="Bloc"><b>Acteurs</b></td><td data-l="Champs"><b>Demandeur</b>, <b>Observateur</b>, <b>Attribué à</b> (technicien ou groupe)</td></tr>
+<tr><td data-l="Bloc"><b>Éléments</b></td><td data-l="Champs">l'objet du parc concerné</td></tr>
+<tr><td data-l="Bloc"><b>Niveaux de services</b></td><td data-l="Champs">TTO et TTR, internes ou non, en général remplis par les règles (cours 9)</td></tr>
+<tr><td data-l="Bloc"><b>Tickets liés</b></td><td data-l="Champs">relie des tickets ouverts pour le même incident ; résoudre le ticket principal résout ses doublons</td></tr>
+</tbody></table>
+<div class="box def"><b>Urgence, impact, priorité</b>L'<b>urgence</b> mesure à quel point le demandeur est bloqué ; l'<b>impact</b>, combien de personnes ou d'activités sont touchées. GLPI en déduit la <b>priorité</b> grâce à la matrice de la configuration générale. C'est le mécanisme décrit par ITIL (cours 10).</div>
+<div class="box def"><b>Escalade</b>Faire passer un ticket à un niveau supérieur, plus spécialisé. Dans GLPI, on escalade en modifiant le champ <b>Attribué à</b>.</div>
+</section>
+
+<section class="ch" id="suivi" data-toc="Suivre un ticket">
+<h2>Suivre un ticket</h2>
+<p><b>Assistance</b> &gt; <b>Tickets</b> liste les tickets visibles par l'utilisateur connecté. Un clic sur le titre ouvre le ticket : l'onglet <b>Ticket</b> affiche ses informations et sa <b>chronologie</b>, le fil de tous les échanges. En bas de la chronologie, le bouton d'action propose :</p>
+<table class="stack"><thead><tr><th>Action</th><th>Usage</th></tr></thead><tbody>
+<tr><td data-l="Action"><b>Réponse</b> (suivi)</td><td data-l="Usage">informer le demandeur ou échanger avec lui ; on peut partir d'un gabarit de réponse et indiquer le canal utilisé</td></tr>
+<tr><td data-l="Action"><b>Tâche</b></td><td data-l="Usage">une action à réaliser : gabarit, catégorie, statut (Information, À faire, Fait), durée, utilisateur ou groupe chargé, et <b>planification</b> (date, durée, rappel)</td></tr>
+<tr><td data-l="Action"><b>Solution</b></td><td data-l="Usage">proposer la résolution ; la <b>loupe</b> cherche une solution déjà connue dans la base de connaissances ; gabarit et type de solution</td></tr>
+<tr><td data-l="Action"><b>Document</b></td><td data-l="Usage">joindre un fichier</td></tr>
+<tr><td data-l="Action"><b>Demande de validation</b></td><td data-l="Usage">solliciter l'approbation d'une personne ou d'un groupe (un manager pour un achat)</td></tr>
+</tbody></table>
+<p>Deux icônes accompagnent chaque ajout :</p>
+<ul>
+<li>le <b>cadenas</b> rend l'ajout <b>privé</b>, visible des seuls techniciens ;</li>
+<li>la <b>disquette</b> enregistre le contenu dans la <b>base de connaissances</b>.</li>
+</ul>
+<div class="box danger"><b>Privé ou public ?</b>Une note technique interne (« l'utilisateur avait désactivé l'antivirus ») ne doit jamais être visible du demandeur. Vérifiez le cadenas avant d'enregistrer.</div>
+<div class="box astuce"><b>Le réflexe de la disquette</b>Une solution trouvée une fois doit profiter à tous. L'enregistrer dans la base de connaissances, c'est appliquer la pratique ITIL de gestion des connaissances, et gagner du temps au prochain ticket identique.</div>
+<h3>Les autres onglets du ticket</h3>
+<table class="stack"><thead><tr><th>Onglet</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Onglet"><b>Statistiques</b></td><td data-l="Contenu">les dates de chaque étape et les délais correspondants</td></tr>
+<tr><td data-l="Onglet"><b>Validations</b></td><td data-l="Contenu">l'état des demandes de validation</td></tr>
+<tr><td data-l="Onglet"><b>Base de connaissances</b></td><td data-l="Contenu">les articles liés</td></tr>
+<tr><td data-l="Onglet"><b>Éléments</b></td><td data-l="Contenu">les objets du parc concernés</td></tr>
+<tr><td data-l="Onglet"><b>Coûts</b></td><td data-l="Contenu">temps, matériel, prestations</td></tr>
+<tr><td data-l="Onglet"><b>Projets</b></td><td data-l="Contenu">le rattachement à un projet</td></tr>
+<tr><td data-l="Onglet"><b>Problèmes</b>, <b>Changements</b></td><td data-l="Contenu">les liens, et la création d'un problème ou d'un changement <b>à partir du ticket</b></td></tr>
+<tr><td data-l="Onglet"><b>Contrats</b></td><td data-l="Contenu">les contrats concernés</td></tr>
+</tbody></table>
+<p>Ces onglets matérialisent les liens entre pratiques : un incident récurrent donne naissance à un problème, dont la résolution peut demander un changement.</p>
+</section>
+
+<section class="ch" id="statuts" data-toc="Statuts et clôture">
+<h2>Statuts et clôture</h2>
+<figure class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="Cycle de vie d'un ticket">
+<defs><marker id="ar167" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="10" y="50" width="110" height="50" rx="10"/><text class="s-t" x="65" y="80">Nouveau</text>
+<rect class="s-box" x="150" y="50" width="130" height="50" rx="10"/><text class="s-t" x="215" y="72">En cours</text><text class="s-m" x="215" y="90">attribué</text>
+<rect class="s-box" x="310" y="50" width="130" height="50" rx="10"/><text class="s-t" x="375" y="72">En cours</text><text class="s-m" x="375" y="90">planifié</text>
+<rect class="s-box" x="250" y="125" width="130" height="40" rx="10"/><text class="s-t" x="315" y="150">En attente</text>
+<rect class="s-box" x="470" y="50" width="120" height="50" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="530" y="80">Résolu</text>
+<rect class="s-box" x="630" y="50" width="120" height="50" rx="10"/><text class="s-t" x="690" y="80">Clos</text>
+</g>
+<path class="s-ln" d="M120 75L148 75" marker-end="url(#ar167)"/><path class="s-ln" d="M280 75L308 75" marker-end="url(#ar167)"/><path class="s-ln" d="M440 75L468 75" marker-end="url(#ar167)"/><path class="s-ln" d="M590 75L628 75" marker-end="url(#ar167)"/>
+<path class="s-ln" d="M230 100L270 124" marker-end="url(#ar167)"/><path class="s-ln" d="M360 124L375 102" marker-end="url(#ar167)"/>
+<path class="s-ln" d="M530 50Q450 10 375 48" marker-end="url(#ar167)"/>
+</svg><figcaption><b>Figure 4.1</b> — Le cycle de vie d'un ticket. Une solution refusée par l'utilisateur renvoie le ticket en cours.</figcaption></figure>
+<table class="stack"><thead><tr><th>Statut</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Statut"><b>Nouveau</b></td><td data-l="Signification">créé, pas encore attribué</td></tr>
+<tr><td data-l="Statut"><b>En cours (attribué)</b></td><td data-l="Signification">un technicien ou un groupe est attribué, à la main ou par une règle</td></tr>
+<tr><td data-l="Statut"><b>En cours (planifié)</b></td><td data-l="Signification">une tâche ou un rendez-vous est planifié</td></tr>
+<tr><td data-l="Statut"><b>En attente</b></td><td data-l="Signification">traitement suspendu : réponse de l'utilisateur, livraison d'une pièce, intervention d'un fournisseur ; le temps d'attente <b>repousse l'échéance</b> des SLA</td></tr>
+<tr><td data-l="Statut"><b>Résolu</b></td><td data-l="Signification">une solution a été proposée</td></tr>
+<tr><td data-l="Statut"><b>Clos</b></td><td data-l="Signification">la solution est approuvée ou la clôture a été prononcée</td></tr>
+</tbody></table>
+<h3>Trois façons de clore</h3>
+<ol class="steps">
+<li><b>L'utilisateur approuve</b> la solution : le ticket est clos. S'il la refuse, le ticket est rouvert et repasse en cours.</li>
+<li><b>Un responsable</b> clôt le ticket à la main.</li>
+<li><b>Automatiquement</b>, après le délai fixé dans <b>Administration</b> &gt; <b>Entités</b>, onglet <b>Assistance</b>. Cela évite d'accumuler des tickets résolus sans réponse ; l'action automatique <code>closeticket</code> doit fonctionner (cours 9).</li>
+</ol>
+<p>Le même onglet de l'entité active l'<b>enquête de satisfaction</b> envoyée à la clôture, dont les résultats remontent dans les statistiques.</p>
+<div class="box retiens"><b>Résolu n'est pas clos</b>Le passage de Résolu à Clos traduit un principe ITIL : c'est l'utilisateur qui confirme que le service est rétabli, pas le technicien.</div>
+</section>
+
+<section class="ch" id="regles" data-toc="Les règles métier">
+<h2>Les règles métier</h2>
+<p><b>Administration</b> &gt; <b>Règles</b> &gt; <b>Règles métier pour les tickets</b>. Elles automatisent le traitement : attribuer à un groupe, fixer une catégorie, une urgence, un niveau de service, ajouter une tâche…</p>
+<table class="stack"><thead><tr><th>Paramètre</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Paramètre"><b>Opérateur logique</b></td><td data-l="Signification">ET : tous les critères ; OU : un seul suffit</td></tr>
+<tr><td data-l="Paramètre"><b>Actif</b></td><td data-l="Signification">Oui pour que la règle soit évaluée</td></tr>
+<tr><td data-l="Paramètre"><b>Utilisée pour</b></td><td data-l="Signification"><b>Ajouter</b> (à la création), <b>Mettre à jour</b> (à chaque modification, y compris par une escalade automatique) ou les deux</td></tr>
+<tr><td data-l="Paramètre"><b>Critères</b></td><td data-l="Signification">est, n'est pas, contient, commence par, finit par, expression rationnelle, existe, et <b>sous</b> / <b>pas sous</b> pour les catégories arborescentes</td></tr>
+<tr><td data-l="Paramètre"><b>Actions</b></td><td data-l="Signification">les modifications appliquées aux tickets sélectionnés</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Règle « Imprimantes vers proximité »</b>Utilisée pour : Ajouter. Critère : la catégorie <b>est sous</b> « Matériel &gt; Impression ». Actions : <b>Attribué à</b> le groupe « Support de proximité », <b>Impact</b> Bas. Chaque ticket d'impression part directement à la bonne équipe.</div>
+<div class="box danger"><b>L'ordre compte</b>Contrairement à d'autres familles de règles, les règles métier ne s'arrêtent pas à la première règle vérifiée : <b>toutes</b> celles qui correspondent s'appliquent, dans l'ordre de la liste. Si deux règles modifient le même champ, la <b>dernière</b> l'emporte. Et en mise à jour, une règle n'est rejouée que si un champ de ses critères a changé.</div>
+<p>Automatiser les tâches répétitives, c'est appliquer le principe ITIL « optimiser et automatiser ».</p>
+</section>
+
+<section class="ch" id="stats" data-toc="Les statistiques">
+<h2>Les statistiques</h2>
+<p>Au niveau d'un ticket, l'onglet <b>Statistiques</b> montre ses délais de prise en charge et de résolution, à comparer aux engagements. Au niveau global, <b>Assistance</b> &gt; <b>Statistiques</b> propose, sur une période choisie et avec export :</p>
+<table class="stack"><thead><tr><th>Vue</th><th>Indicateurs</th></tr></thead><tbody>
+<tr><td data-l="Vue"><b>Tickets – Global</b></td><td data-l="Indicateurs">tickets ouverts, résolus, en retard, clos ; durées moyennes ; enquêtes de satisfaction et taux de satisfaction</td></tr>
+<tr><td data-l="Vue"><b>Tickets – Par ticket</b></td><td data-l="Indicateurs">les mêmes indicateurs par demandeur, caractéristique, technicien ou groupe ; durées de prise en compte, de résolution, de clôture ; durée réelle de traitement</td></tr>
+<tr><td data-l="Vue"><b>Par caractéristiques matérielles</b></td><td data-l="Indicateurs">selon un intitulé, un composant, un technicien</td></tr>
+<tr><td data-l="Vue"><b>Par équipement</b></td><td data-l="Indicateurs">le nombre de tickets par équipement, trié : idéal pour repérer un matériel défaillant</td></tr>
+<tr><td data-l="Vue"><b>Problèmes, Changements</b></td><td data-l="Indicateurs">mêmes logiques, globales et par élément</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Les KPI du centre de services</b>Ces indicateurs alimentent l'amélioration continue (la roue de Deming du cours 4) et le suivi des niveaux de service (cours 10). Un indicateur que personne ne regarde ne sert à rien : choisissez-en quelques-uns et suivez-les chaque mois.</div>
+<div class="box astuce"><b>Pour un entretien ou l'examen</b>Incident = interruption non planifiée ; demande = sollicitation prévue. Canaux : GLPI, courriel (collecteur), téléphone. Priorité = impact × urgence. Escalader = réattribuer. Statuts : Nouveau, En cours, En attente, Résolu, Clos. Les règles métier s'appliquent toutes, la dernière l'emporte.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>Incident · demande</code><p>interruption non prévue · sollicitation prévue</p></div><div><code>Collecteur</code><p>un courriel devient un ticket</p></div><div><code>helpdesk.html</code><p>tickets anonymes, souvent désactivés</p></div><div><code>Priorité</code><p>impact × urgence</p></div>
+<div><code>Attribué à</code><p>prise en charge et escalade</p></div><div><code>Réponse · tâche · solution</code><p>échanger · agir · résoudre</p></div><div><code>Cadenas</code><p>privé, réservé aux techniciens</p></div><div><code>Disquette</code><p>vers la base de connaissances</p></div>
+<div><code>En attente</code><p>suspend l'horloge des SLA</p></div><div><code>Résolu → Clos</code><p>l'utilisateur confirme</p></div><div><code>Règles métier</code><p>toutes appliquées, la dernière gagne</p></div><div><code>Par équipement</code><p>repérer le matériel défaillant</p></div>
+</div>
+<h3>Quiz : 11 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">GLPI est une marque de Teclib'. Les exemples de ce cours sont fictifs.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

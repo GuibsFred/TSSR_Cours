@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paramétrage avancé de l'assistance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m06-c09',module:'ITIL et gestion de parc',chapter:'Cours 9',short:'gabarits de tickets, champs obligatoires, prédéfinis, masqués, catégories ITIL, gabarits de tâches, types de solution, sources, gabarits de suivi, raisons d’attente, calendriers, périodes de fermeture, base de connaissances, FAQ, cibles, niveaux de services, SLA, OLA, TTO, TTR, escalade, cron',quiz:[
+['Dans un gabarit de ticket, un champ masqué :',['est supprimé de la base','n’apparaît pas dans le formulaire et est rempli par les règles','est toujours obligatoire','n’est visible que de l’administrateur'],1,'Urgence, impact ou SLA sont souvent masqués puis renseignés automatiquement.'],
+['Qu’est-ce qui détermine le gabarit utilisé à la création d’un ticket ?',['Le navigateur','La catégorie ITIL choisie et le type de ticket','La date','Le profil du technicien'],1,'Chaque catégorie désigne un gabarit pour les incidents, les demandes, les problèmes et les changements.'],
+['Un ticket est résolu par un contournement. Quel type de solution choisir ?',['Solution définitive','Solution temporaire','Sans solution','Aucun'],1,'Une solution temporaire signale qu’un problème reste à traiter.'],
+['Que fait une raison d’attente bien paramétrée ?',['Elle supprime le ticket','Elle relance automatiquement l’utilisateur puis résout le ticket faute de réponse','Elle change le technicien','Elle envoie le ticket au fournisseur'],1,'Fréquence des relances, nombre de relances, gabarit de suivi et gabarit de solution sont prédéfinis.'],
+['Un SLA de résolution de 4 h ouvrées, ticket ouvert vendredi à 12 h, centre fermé à 13 h et le week-end. L’échéance est :',['vendredi 16 h','samedi 12 h','lundi, 3 h après l’ouverture','dimanche 16 h'],2,'Le délai se décompte selon le calendrier : 1 h vendredi, les 3 h restantes lundi.'],
+['Le lundi de Pâques est une période de fermeture :',['récurrente','non récurrente, à ressaisir chaque année','inutile','automatique'],1,'Sa date change chaque année, contrairement au 1er janvier ou au 14 juillet.'],
+['Un article de la base de connaissances sans cible est visible :',['par tout le monde','par son seul auteur','par tous les techniciens','dans la FAQ'],1,'Il faut ajouter des cibles (utilisateurs, groupes, profils, entités) pour le rendre visible.'],
+['Que signifient TTO et TTR ?',['Délai de prise en charge et délai de résolution','Ticket ouvert et ticket résolu','Temps total et temps réel','Deux types de contrats'],0,'Time To Own et Time To Resolve.'],
+['Dans GLPI, les OLA alimentent :',['les champs TTO et TTR','les champs TTO interne et TTR interne','les statistiques financières','les contrats'],1,'L’OLA est l’engagement interne qui permet de tenir le SLA.'],
+['Comment exprime-t-on le moment d’exécution d’un niveau d’escalade ?',['En heures après l’ouverture','En temps restant avant l’échéance, en négatif','En jours calendaires','Il n’a pas de moment'],1,'Par exemple « - 2 heures » : deux heures avant l’échéance.'],
+['Pourquoi passer les actions automatiques en mode CLI avec une crontab ?',['Pour gagner de la place','Pour qu’escalades, relances et clôtures s’exécutent même sans visite d’utilisateur','Pour désactiver les SLA','Pour changer de base de données'],1,'En mode GLPI, elles ne tournent que pendant la navigation des utilisateurs.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">ITIL et gestion de parc · Cours 9</div>
+<h1>Paramétrage avancé de l'assistance</h1>
+<p class="lead">Un centre de services efficace ne repose pas que sur la bonne volonté des techniciens : il repose sur un outil bien réglé. Ce cours parcourt tout ce qui rend l'assistance de GLPI performante : des gabarits pour guider la saisie, des catégories pour qualifier les tickets, des modèles de réponses, des relances automatiques, des calendriers, une base de connaissances, et enfin les niveaux de services avec leurs escalades automatiques.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 2 h 15</span><span>Configuration</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>construire un gabarit de ticket et l'associer à des catégories ITIL ;</li>
+<li>préparer des gabarits de tâches, de solutions et de suivis ;</li>
+<li>paramétrer les sources, les raisons d'attente, les calendriers et les fermetures ;</li>
+<li>organiser une base de connaissances et une FAQ ;</li>
+<li>créer un niveau de services avec ses SLA, OLA et escalades ;</li>
+<li>faire exécuter les actions automatiques par la crontab.</li></ul></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="gabarits" data-toc="Gabarits et catégories">
+<h2>Gabarits et catégories</h2>
+<p>La plupart des réglages de ce cours se trouvent dans <b>Configuration</b> &gt; <b>Intitulés</b>, rangés par familles (Assistance, Calendrier, Outils). Les niveaux de services ont leur propre menu.</p>
+<h3>Les gabarits de tickets</h3>
+<p><b>Assistance</b> &gt; <b>Tickets</b> &gt; <b>Gabarits</b>. Un gabarit personnalise le formulaire de création. Il peut être <b>global</b> (récursif, pour toutes les sous-entités) ou <b>local</b> (une entité).</p>
+<table class="stack"><thead><tr><th>Onglet</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Onglet"><b>Champs obligatoires</b></td><td data-l="Rôle">une réponse est exigée (astérisque rouge)</td></tr>
+<tr><td data-l="Onglet"><b>Champs prédéfinis</b></td><td data-l="Rôle">une valeur déjà présente : le type, une description à compléter</td></tr>
+<tr><td data-l="Onglet"><b>Champs masqués</b></td><td data-l="Rôle">invisibles dans les deux interfaces, puis remplis par les règles : urgence, impact, SLA</td></tr>
+<tr><td data-l="Onglet"><b>Interface standard / simplifiée</b></td><td data-l="Rôle">l'aperçu du formulaire côté technicien et côté utilisateur</td></tr>
+<tr><td data-l="Onglet"><b>Catégories ITIL</b></td><td data-l="Rôle">les catégories qui utilisent ce gabarit</td></tr>
+</tbody></table>
+<div class="box exemple"><b>Gabarit « Problème d'impression »</b>Champ obligatoire : <b>Lieu</b>. Description prédéfinie : « Nom de l'imprimante : … / Message affiché : … / Une seule personne touchée ou tout le service ? ». Champs masqués : urgence et impact. Le technicien reçoit d'emblée tout ce qu'il faut pour diagnostiquer.</div>
+<h3>Les catégories ITIL</h3>
+<p><b>Configuration</b> &gt; <b>Intitulés</b> &gt; <b>Assistance</b> &gt; <b>Catégories ITIL</b>. Elles qualifient tickets, problèmes et changements, en arborescence (« Matériel &gt; Impression »). Une catégorie prédéfinit beaucoup de choses :</p>
+<ul>
+<li>le <b>technicien</b> et le <b>groupe responsables</b>, notifiés et attribués automatiquement selon le réglage de l'entité ;</li>
+<li>la <b>catégorie de base de connaissances</b> associée ;</li>
+<li>sa visibilité dans l'interface simplifiée, et pour quels objets (incident, demande, problème, changement) ;</li>
+<li>le <b>gabarit</b> à utiliser pour chaque type d'objet.</li>
+</ul>
+<figure class="fig"><svg viewBox="0 0 760 180" role="img" aria-label="Ce que déclenche le choix d'une catégorie">
+<defs><marker id="ar168" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="65" width="200" height="50" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="120" y="87">Catégorie choisie</text><text class="s-m" x="120" y="105">Matériel &gt; Impression</text>
+<rect class="s-box" x="320" y="10" width="200" height="40" rx="10"/><text class="s-m" x="420" y="35">Gabarit du formulaire</text>
+<rect class="s-box" x="320" y="70" width="200" height="40" rx="10"/><text class="s-m" x="420" y="95">Groupe responsable</text>
+<rect class="s-box" x="320" y="130" width="200" height="40" rx="10"/><text class="s-m" x="420" y="155">Catégorie de la base</text>
+<rect class="s-box" x="580" y="65" width="160" height="50" rx="10"/><text class="s-t" x="660" y="87">Règles</text><text class="s-m" x="660" y="105">urgence, SLA</text>
+</g>
+<path class="s-ln" d="M220 80L318 32M220 90L318 90M220 100L318 148" marker-end="url(#ar168)"/>
+<path class="s-ln" d="M520 90L578 90" marker-end="url(#ar168)"/>
+</svg><figcaption><b>Figure 1.1</b> — Le choix d'une catégorie par l'utilisateur détermine le formulaire, le groupe destinataire et, par les règles, l'urgence et le SLA.</figcaption></figure>
+<div class="box astuce"><b>Une arborescence lisible</b>Si l'utilisateur ne trouve pas sa catégorie, tout le reste déraille. Gardez une arborescence claire, avec des mots d'utilisateur (« Je n'arrive pas à imprimer »), et pas plus de deux ou trois niveaux.</div>
+</section>
+
+<section class="ch" id="modeles" data-toc="Tâches, solutions, suivis">
+<h2>Tâches, solutions, suivis</h2>
+<h3>Catégories et gabarits de tâches</h3>
+<p>Les <b>catégories de tâches</b> (contact téléphonique, intervention sur site, prise en main à distance) permettent ensuite d'analyser où passe le temps des techniciens.</p>
+<p>Un <b>gabarit de tâche</b> prédéfinit le contenu (avec des variables GLPI remplacées automatiquement), la catégorie, la durée, le statut (Information, À faire, Fait), le technicien ou le groupe et la visibilité. Une règle métier peut l'ajouter automatiquement à chaque nouveau ticket : une véritable check-list de prise en charge.</p>
+<h3>Types et gabarits de solution</h3>
+<p>Les <b>types de solution</b> qualifient la façon dont le ticket a été résolu :</p>
+<div class="cmp"><div><h4>Solution définitive</h4><p>La cause est traitée : le dysfonctionnement ne se reproduira pas.</p></div><div><h4>Solution temporaire</h4><p>Un <b>contournement</b> (<i>workaround</i>) rend le service, mais la cause reste : un problème est à ouvrir (cours 10).</p></div></div>
+<p>Les <b>gabarits de solution</b> prédéfinissent le type et le message : formule de politesse, rappel du délai de clôture automatique, invitation à approuver ou refuser la solution.</p>
+<h3>Sources et gabarits de suivi</h3>
+<p>Les <b>sources des demandes</b> (Helpdesk, E-Mail, Téléphone, Direct) définissent les canaux. Pour chacune : active ou non, source par défaut pour les tickets, pour les suivis, pour les collecteurs, et visibilité. Elles alimentent les statistiques par canal, utiles pour dimensionner l'accueil téléphonique ou promouvoir le libre-service.</p>
+<p>Les <b>gabarits de suivi</b> prédéfinissent la source et le contenu d'une réponse : accusé de prise en charge, demande d'information, annonce d'escalade, relance.</p>
+</section>
+
+<section class="ch" id="attente" data-toc="Raisons d'attente et calendriers">
+<h2>Raisons d'attente et calendriers</h2>
+<h3>Les raisons d'attente</h3>
+<p>Quand le technicien passe un ticket <b>En attente</b>, il choisit une <b>raison</b>. Celle-ci prédéfinit :</p>
+<table class="stack"><thead><tr><th>Champ</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Champ"><b>Fréquence des suivis automatiques</b></td><td data-l="Rôle">l'intervalle entre deux relances</td></tr>
+<tr><td data-l="Champ"><b>Suivis avant résolution automatique</b></td><td data-l="Rôle">le nombre de relances avant que GLPI résolve le ticket</td></tr>
+<tr><td data-l="Champ"><b>Gabarit de suivi</b></td><td data-l="Rôle">le texte des relances</td></tr>
+<tr><td data-l="Champ"><b>Gabarit de solution</b></td><td data-l="Rôle">le texte de la résolution automatique</td></tr>
+</tbody></table>
+<div class="box exemple"><b>« Attente de réponse de l'utilisateur »</b>Relance tous les 2 jours, 3 relances, puis résolution automatique avec le message « Sans nouvelles de votre part, nous considérons l'incident comme résolu. Vous pouvez refuser cette solution pour rouvrir le ticket. » Fini les tickets dormants qui faussent les indicateurs.</div>
+<h3>Les calendriers</h3>
+<p><b>Configuration</b> &gt; <b>Intitulés</b> &gt; <b>Calendrier</b> &gt; <b>Calendriers</b>. Un calendrier décrit les jours et heures d'ouverture du centre de services, d'un client ou d'un niveau de service : onglet <b>Plages horaires</b> (jour par jour, ou demi-journée par demi-journée) et onglet <b>Périodes de fermeture</b>.</p>
+<div class="box def"><b>Heures ouvrées</b>Un délai de résolution de 4 heures se compte en <b>heures ouvrées</b>, selon le calendrier. Un ticket ouvert le vendredi à 12 h, avec un centre fermant à 13 h et fermé le week-end, consomme 1 heure le vendredi : son échéance tombe le lundi, 3 heures après l'ouverture.</div>
+<h3>Les périodes de fermeture</h3>
+<p>Chaque période a un début, une fin, et un réglage <b>Récurrent</b> :</p>
+<ul>
+<li><b>Oui</b> pour une date identique chaque année : 1<sup>er</sup> janvier, 1<sup>er</sup> mai, 14 juillet, 25 décembre ;</li>
+<li><b>Non</b> pour une date mobile, à ressaisir chaque année : lundi de Pâques, Ascension, lundi de Pentecôte.</li>
+</ul>
+</section>
+
+<section class="ch" id="kb" data-toc="La base de connaissances">
+<h2>La base de connaissances</h2>
+<div class="cmp"><div><h4>Pour les techniciens</h4><p>Centraliser et partager le savoir-faire, enregistrer les incidents et leurs solutions. Une solution trouvée par un expert de niveau 3 doit pouvoir être appliquée par un technicien de niveau 1.</p></div><div><h4>Pour les utilisateurs (FAQ)</h4><p>Donner accès à des articles pour résoudre seul les incidents simples. Chaque réponse trouvée seul, c'est un ticket de moins.</p></div></div>
+<p>Un article vit avec l'infrastructure : il se modifie, garde ses <b>révisions</b> (on peut revenir à une version antérieure), peut contenir des fichiers et être lié à des objets du parc, de l'assistance ou de la gestion financière. Lié à un modèle d'imprimante, il se retrouve depuis la fiche de l'imprimante.</p>
+<p>Les <b>catégories de la base</b> (<b>Configuration</b> &gt; <b>Intitulés</b> &gt; <b>Outils</b>) s'organisent en arborescence. Conseil : construisez-la en parallèle des catégories ITIL, chaque catégorie ITIL pointant vers « sa » catégorie de base.</p>
+<h3>Les onglets d'un article</h3>
+<p><b>Outils</b> &gt; <b>Base de connaissances</b> :</p>
+<table class="stack"><thead><tr><th>Onglet</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Onglet"><b>Cibles</b></td><td data-l="Contenu">les utilisateurs, groupes, profils ou entités autorisés à le lire</td></tr>
+<tr><td data-l="Onglet"><b>Éditer</b></td><td data-l="Contenu">catégorie, présence dans la <b>FAQ</b>, dates de début et de fin de visibilité, contenu, fichiers</td></tr>
+<tr><td data-l="Onglet"><b>Éléments associés, Documents</b></td><td data-l="Contenu">les objets et fichiers liés</td></tr>
+<tr><td data-l="Onglet"><b>Révisions, Commentaires</b></td><td data-l="Contenu">l'historique et les échanges sur l'article</td></tr>
+</tbody></table>
+<div class="box danger"><b>Le piège des cibles</b>Un article <b>sans cible</b> n'est visible que de son auteur. C'est la cause la plus fréquente du « je l'ai écrit mais personne ne le voit ».</div>
+<p>Côté ITIL, c'est la pratique de <b>gestion des connaissances</b>, et l'auto-assistance est un levier majeur d'efficacité du centre de services.</p>
+</section>
+
+<section class="ch" id="slm" data-toc="Niveaux de services">
+<h2>Niveaux de services</h2>
+<p><b>Configuration</b> &gt; <b>Niveaux de services</b>. Un <b>niveau de services</b> (SLM) est un conteneur qui regroupe les SLA et OLA d'un même contrat ou d'un même client. On lui donne un nom et un <b>calendrier</b>, sur lequel tous les délais sont décomptés.</p>
+<div class="cmp"><div><h4>SLA</h4><p>L'accord de niveau de service passé avec le <b>client</b>. Il alimente les champs <b>TTO</b> et <b>TTR</b> du ticket.</p></div><div><h4>OLA</h4><p>L'accord passé avec une <b>équipe interne</b> pour tenir le SLA. Il alimente <b>TTO interne</b> et <b>TTR interne</b>.</p></div></div>
+<h3>Créer un SLA ou un OLA</h3>
+<table class="stack"><thead><tr><th>Champ</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Champ"><b>Type</b></td><td data-l="Rôle"><b>TTO</b> (<i>Time To Own</i>), délai de prise en charge, ou <b>TTR</b> (<i>Time To Resolve</i>), délai de résolution</td></tr>
+<tr><td data-l="Champ"><b>Durée maximale</b></td><td data-l="Rôle">en minutes, heures ou jours ; en jours, l'option <b>Fin de jour ouvré</b> place l'échéance en fin de journée</td></tr>
+<tr><td data-l="Champ"><b>Onglets</b></td><td data-l="Rôle">Niveaux d'escalade, Règles (qui attribuent ce SLA), Tickets concernés</td></tr>
+</tbody></table>
+<p>L'échéance suit le calendrier du niveau de services, et le temps passé <b>en attente</b> la repousse.</p>
+<h3>Les niveaux d'escalade</h3>
+<p>Dans l'onglet <b>Niveaux d'escalade</b> d'un SLA, on prévoit des actions automatiques <b>avant</b> l'échéance. Le moment d'exécution s'exprime en <b>temps restant</b>, en négatif : « - 2 heures ». Chaque niveau a ses <b>critères</b> (quels tickets) et ses <b>actions</b> (relever l'urgence, recalculer la priorité, ajouter un groupe ou un observateur).</p>
+<figure class="fig"><svg viewBox="0 0 760 150" role="img" aria-label="Escalades avant l'échéance d'un SLA">
+<g text-anchor="middle">
+<path class="s-ln" d="M40 70L720 70"/>
+<circle cx="40" cy="70" r="7" class="s-box"/><text class="s-m" x="40" y="100">Ouverture</text>
+<circle cx="440" cy="70" r="7" class="s-box"/><text class="s-t" x="440" y="45">- 2 h</text><text class="s-m" x="440" y="100">ajout du groupe N2</text>
+<circle cx="600" cy="70" r="7" class="s-box"/><text class="s-t" x="600" y="45">- 30 min</text><text class="s-m" x="600" y="100">responsable en observateur</text>
+<circle cx="720" cy="70" r="9" class="s-box" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="720" y="45">Échéance</text><text class="s-m" x="720" y="125">TTR atteint</text>
+</g>
+</svg><figcaption><b>Figure 5.1</b> — Deux escalades automatiques : fonctionnelle à 2 heures de l'échéance, hiérarchique à 30 minutes.</figcaption></figure>
+<p>On retrouve les deux escalades d'ITIL : <b>fonctionnelle</b> (vers un groupe plus compétent) et <b>hiérarchique</b> (un responsable informé), détaillées au cours 10.</p>
+<h3>Le planificateur de tâches</h3>
+<p>Escalades, relances des raisons d'attente, clôture automatique et relève des collecteurs sont des <b>actions automatiques</b> (<b>Configuration</b> &gt; <b>Actions automatiques</b> : <code>slaticket</code>, <code>olaticket</code>, <code>closeticket</code>, <code>pendingreason_autobump_autosolve</code>, <code>mailgate</code>…). Par défaut, elles tournent en mode <b>GLPI</b>, c'est-à-dire pendant la navigation des utilisateurs : la nuit, rien ne se passe. En production, on les passe en mode <b>CLI</b> et on fait lancer GLPI chaque minute par la crontab de l'utilisateur du serveur web.</p>
+<div class="cb" data-sh="bash" data-code="{root@srv-glpi:~#}crontab -u www-data -e&#10;#ligne à ajouter : cron.php chaque minute&#10;>* * * * * /usr/bin/php /var/www/glpi/front/cron.php &gt; /dev/null 2&gt;&amp;1&#10;{root@srv-glpi:~#}crontab -u www-data -l&#10;#chemin de l'interpréteur PHP&#10;{root@srv-glpi:~#}which php"></div>
+<p>Le service <code>cron</code> relit tout seul les crontabs modifiées. On vérifie ensuite la date de dernière exécution dans <b>Configuration</b> &gt; <b>Actions automatiques</b>.</p>
+<div class="box retiens"><b>Sans cron, rien d'automatique</b>Ni escalade, ni relance, ni clôture, ni collecte de courriels. C'est la première chose à vérifier quand « les SLA ne marchent pas ».</div>
+<div class="box astuce"><b>Pour un entretien ou l'examen</b>Gabarit = champs obligatoires, prédéfinis, masqués. Catégorie = gabarit + groupe + base. Raison d'attente = relances puis résolution automatique. SLA (client) → TTO/TTR ; OLA (interne) → TTO/TTR internes ; délais en heures ouvrées selon le calendrier ; escalades en temps négatif ; cron obligatoire.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>Gabarit de ticket</code><p>obligatoire, prédéfini, masqué</p></div><div><code>Catégorie ITIL</code><p>gabarit, groupe, base de connaissances</p></div><div><code>Gabarits</code><p>de tâche, de solution, de suivi</p></div><div><code>Solution temporaire</code><p>un contournement, un problème à ouvrir</p></div>
+<div><code>Raison d'attente</code><p>relances puis résolution automatique</p></div><div><code>Calendrier</code><p>délais en heures ouvrées</p></div><div><code>Fermeture récurrente</code><p>même date chaque année</p></div><div><code>Cibles</code><p>sans cible, article invisible</p></div>
+<div><code>SLA · OLA</code><p>engagement client · engagement interne</p></div><div><code>TTO · TTR</code><p>prise en charge · résolution</p></div><div><code>Escalade</code><p>en temps restant, « - 2 heures »</p></div><div><code>cron.php</code><p>chaque minute par www-data</p></div>
+</div>
+<h3>Quiz : 11 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">GLPI est une marque de Teclib'. Les exemples de ce cours sont fictifs.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

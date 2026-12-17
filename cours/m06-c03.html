@@ -3,38 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Authentification AD - Habilitations</title>
+<title>Gestion des utilisateurs et des groupes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="kit.css">
-<script>window.COURS={v:2,id:'m06-c03',module:'ITIL et gestion de parc',chapter:'Cours 3',short:'Entités, profils, lieux, annuaire LDAP, règles d’habilitation',quiz:[
-['À quoi servent les entités dans GLPI ?',['À classer les tickets par priorité','À cloisonner les données, par exemple par client ou par filiale','À définir les mots de passe','À créer les lieux'],1,'Chaque entité ne voit que ses propres éléments, sauf récursivité.'],
-['Un fournisseur commun à toutes les filiales doit être déclaré :',['dans chaque entité','dans l’entité la plus haute, avec la récursivité','dans l’entité la plus basse','dans aucune entité'],1,'La récursivité rend l’objet visible dans toutes les sous-entités.'],
-['Quel profil donne l’interface simplifiée, limitée à la création et au suivi de ses tickets ?',['Super-Admin','Technician','Self-Service','Observer'],2,'Self-Service est le profil par défaut des utilisateurs finaux.'],
-['Une habilitation dans GLPI associe :',['un utilisateur et un mot de passe','un profil et une entité (avec ou sans récursivité)','un lieu et un groupe','un ticket et un technicien'],1,'Le profil définit les droits ; l’entité, leur portée.'],
-['Que doit contenir le champ « BaseDN » de l’annuaire LDAP ?',['L’adresse IP du contrôleur de domaine','Le nom distinctif du point de départ des recherches, par exemple DC=entreprise,DC=lan','Le nom du compte de service','Le port 389'],1,'Le BaseDN indique où, dans l’arbre de l’annuaire, chercher les comptes.'],
-['Quel attribut AD sert d’identifiant de connexion dans la préconfiguration Active Directory ?',['mail','cn','samaccountname','objectGUID'],2,'samaccountname est l’identifiant d’ouverture de session « pré-Windows 2000 ».'],
-['Pourquoi utiliser un compte de service dédié plutôt qu’un administrateur du domaine pour la liaison LDAP ?',['Parce que c’est plus rapide','Parce qu’un simple compte utilisateur suffit pour lire l’annuaire, et limite les dégâts en cas de fuite','Parce qu’un administrateur ne peut pas lire l’annuaire','Parce que GLPI l’impose'],1,'Principe du moindre privilège : le mot de passe de ce compte est stocké sur le serveur GLPI.'],
-['Quel critère utiliser dans une règle pour tester l’appartenance à un groupe AD ?',['(LDAP) MemberOf','Lieu','Adresse IP','Entité'],0,'MemberOf contient le nom distinctif de chaque groupe dont l’utilisateur est membre.'],
-['Quand les règles d’affectation d’habilitations sont-elles évaluées ?',['Une fois par jour','À chaque connexion ou synchronisation de l’utilisateur','À la création du ticket','Jamais automatiquement'],1,'Les droits suivent donc les changements de groupes dans l’AD.'],
-['Pourquoi désactiver les comptes tech, normal et post-only après la liaison à l’AD ?',['Pour libérer de la place','Parce que leurs identifiants sont publics et qu’ils ne servent plus','Parce qu’ils bloquent l’AD','Pour activer la marketplace'],1,'Des comptes aux mots de passe connus de tous sont une porte d’entrée.']]}</script>
+<script>window.COURS={v:2,id:'m06-c03',module:'ITIL et gestion de parc',chapter:'Cours 3',short:'base locale, annuaire LDAP, Active Directory, compte de service, BaseDN, import, synchronisation, groupes, profils, interfaces, entités, récursivité, habilitations, règles',quiz:[
+['Où GLPI stocke-t-il les utilisateurs importés de l’Active Directory ?',['Nulle part, il interroge l’AD à chaque clic','Dans sa base locale, comme les comptes créés à la main','Dans un fichier CSV','Dans le registre du serveur'],1,'Tous les utilisateurs ayant des droits dans GLPI sont dans sa base locale ; ceux de l’annuaire y sont créés puis synchronisés.'],
+['Dans la fiche d’un utilisateur, l’option « Délégataire » d’un groupe permet :',['de gérer le groupe','d’ouvrir un ticket au nom d’un autre membre du groupe','de supprimer le groupe','de voir tous les tickets de GLPI'],1,'Le délégataire déclare des tickets pour ses collègues du groupe ; le responsable, lui, est le manager du groupe.'],
+['À quoi sert le compte de service indiqué dans la liaison LDAP ?',['À se connecter à GLPI en super-administrateur','À interroger l’annuaire pour rechercher et lire les comptes','À sauvegarder l’AD','À envoyer les courriels'],1,'GLPI se « lie » (bind) à l’annuaire avec ce compte pour y chercher les utilisateurs et les groupes.'],
+['Que contient le champ BaseDN ?',['L’adresse IP du contrôleur de domaine','L’endroit de l’annuaire à partir duquel GLPI cherche les comptes','Le mot de passe du compte de service','Le nom de la base MariaDB'],1,'Par exemple OU=Utilisateurs,OU=Altis,DC=altis,DC=lan : GLPI ne cherche que sous cette unité d’organisation.'],
+['Quel port faut-il préférer en production pour la liaison LDAP ?',['389 en clair','636 (LDAPS) ou StartTLS','80','3306'],1,'LDAPS ou StartTLS chiffrent l’échange : les mots de passe ne circulent pas en clair.'],
+['Un nouvel utilisateur de l’AD se connecte pour la première fois à GLPI. Que se passe-t-il ?',['La connexion est refusée tant qu’un administrateur ne l’a pas créé','Son compte est créé automatiquement dans la base locale','Il doit remplir un formulaire','GLPI envoie un courriel à l’administrateur'],1,'À la première connexion par une source externe, GLPI crée le compte et le synchronise avec l’annuaire.'],
+['Quel profil est attribué par défaut aux nouveaux utilisateurs ?',['Technician','Observer','Self-Service','Read-only'],2,'Self-Service, avec l’interface simplifiée : l’utilisateur peut créer et suivre ses tickets.'],
+['Quel profil gère les tickets mais n’a aucun droit sur le parc ?',['Hotliner','Supervisor','Observer','Admin'],0,'Le Hotliner traite les tickets (créer, suivre, résoudre, clôturer) sans accès au parc.'],
+['Une habilitation associe :',['un utilisateur et un mot de passe','un profil, une entité et la récursivité','un groupe et un ticket','une règle et un dictionnaire'],1,'Le profil donne les droits, l’entité leur périmètre, la récursivité étend ce périmètre aux sous-entités.'],
+['Quand les règles d’affectation d’habilitations sont-elles évaluées ?',['Une fois par jour','À chaque ouverture de session de l’utilisateur','Seulement à l’import','Quand l’administrateur clique sur Tester'],1,'Les habilitations dynamiques sont recalculées à chaque connexion : elles suivent automatiquement les évolutions de l’annuaire.']]}</script>
 </head>
 <body>
 
 <section class="hero">
 <div>
 <div class="kick">ITIL et gestion de parc · Cours 3</div>
-<h1>Authentification Active Directory et habilitations</h1>
-<p class="lead">Dans une entreprise, les utilisateurs ne doivent pas avoir un mot de passe de plus pour GLPI : ils se connectent avec leur compte du domaine. Ce cours présente l'organisation de GLPI (entités, profils, intitulés, lieux), la liaison avec Active Directory et l'attribution automatique des droits selon les groupes de l'annuaire.</p>
-<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 15</span><span>Théorie et méthode</span><span>Quiz final</span></div>
+<h1>Gestion des utilisateurs et des groupes</h1>
+<p class="lead">Dans GLPI, tout part de l'identité : qui se connecte, que voit-il, que peut-il modifier ? Ce cours couvre la gestion des comptes et des groupes, la liaison avec l'Active Directory pour ne pas gérer deux fois les mêmes comptes, puis les trois notions qui décident des droits : le <b>profil</b>, l'<b>entité</b> et l'<b>habilitation</b>, attribuée à la main ou par des règles.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 2 h</span><span>Théorie et configuration</span><span>Quiz final</span></div>
 <div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
-<li>expliquer les entités et la récursivité ;</li>
-<li>choisir entre interface standard et simplifiée, et entre les profils ;</li>
-<li>structurer les intitulés et les lieux ;</li>
-<li>déclarer un annuaire Active Directory comme source d'authentification ;</li>
-<li>distinguer habilitations statiques et dynamiques ;</li>
-<li>écrire une règle qui donne un profil selon un groupe AD.</li></ul></div>
-<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+<li>lire et compléter la fiche d'un utilisateur et d'un groupe ;</li>
+<li>relier GLPI à l'Active Directory et importer utilisateurs et groupes ;</li>
+<li>choisir le bon profil parmi ceux fournis et lire une grille de droits ;</li>
+<li>distinguer l'interface standard et l'interface simplifiée ;</li>
+<li>expliquer le rôle des entités et de la récursivité ;</li>
+<li>attribuer des habilitations statiques et dynamiques par des règles.</li></ul></div>
 </div>
 </section>
 
@@ -42,139 +41,203 @@
 <nav class="toc" id="toc" aria-label="Sommaire"></nav>
 <main>
 
-<section class="ch" id="entites" data-toc="Entités et récursivité">
-<h2>Les entités et la récursivité</h2>
-<p>Une <b>entité</b> est un compartiment de GLPI. Chaque élément (ordinateur, ticket, utilisateur, fournisseur) appartient à une entité, et un utilisateur ne voit que les entités auxquelles il a accès. Les entités forment un arbre, sous l'<b>entité racine</b>.</p>
-<figure class="fig"><svg viewBox="0 0 760 220" role="img" aria-label="Arbre des entités">
-<defs><marker id="ar67" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<section class="ch" id="utilisateurs" data-toc="Les utilisateurs">
+<h2>Les utilisateurs</h2>
+<p><b>Administration</b> &gt; <b>Utilisateurs</b> liste tous les comptes qui ont des droits dans GLPI. Qu'ils aient été créés à la main ou importés d'un annuaire, ils sont tous enregistrés dans la <b>base locale</b> de GLPI.</p>
+<h3>La fiche d'un utilisateur</h3>
+<table class="stack"><thead><tr><th>Onglet</th><th>Contenu</th></tr></thead><tbody>
+<tr><td data-l="Onglet"><b>Utilisateur</b></td><td data-l="Contenu">identité (nom, prénom, courriel, téléphone), mot de passe pour un compte local, lieu de travail, et le <b>profil</b>, l'<b>entité</b> et le <b>groupe</b> par défaut</td></tr>
+<tr><td data-l="Onglet"><b>Habilitations</b></td><td data-l="Contenu">les profils de l'utilisateur, entité par entité</td></tr>
+<tr><td data-l="Onglet"><b>Groupes</b></td><td data-l="Contenu">les groupes auxquels il appartient, avec deux options : <b>Responsable</b> et <b>Délégataire</b></td></tr>
+<tr><td data-l="Onglet"><b>Préférences</b></td><td data-l="Contenu">un aperçu de ses réglages personnels</td></tr>
+<tr><td data-l="Onglet"><b>Éléments utilisés</b></td><td data-l="Contenu">les objets du parc qu'il utilise (son PC, son téléphone)</td></tr>
+<tr><td data-l="Onglet"><b>Éléments gérés</b></td><td data-l="Contenu">les objets dont il est le technicien responsable</td></tr>
+<tr><td data-l="Onglet"><b>Tickets, Problèmes, Changements</b></td><td data-l="Contenu">ceux qu'il a ouverts ou qui le concernent</td></tr>
+<tr><td data-l="Onglet"><b>Documents, Réservations</b></td><td data-l="Contenu">ce qu'il a déposé ou réservé</td></tr>
+<tr><td data-l="Onglet"><b>Synchronisation</b></td><td data-l="Contenu">la méthode de synchronisation avec l'annuaire</td></tr>
+<tr><td data-l="Onglet"><b>Historique</b></td><td data-l="Contenu">toutes les modifications de la fiche</td></tr>
+</tbody></table>
+<div class="cmp"><div><h4>Responsable</h4><p>L'utilisateur est le <b>manager</b> du groupe. Il peut, par exemple, valider les demandes de ses collaborateurs ou suivre leurs tickets.</p></div><div><h4>Délégataire</h4><p>L'utilisateur peut <b>ouvrir un ticket au nom</b> d'un autre membre du groupe. Pratique pour une assistante qui déclare les problèmes de toute son équipe.</p></div></div>
+</section>
+
+<section class="ch" id="ldap" data-toc="La liaison avec l'Active Directory">
+<h2>La liaison avec l'Active Directory</h2>
+<p>Gérer les comptes deux fois, dans l'AD et dans GLPI, est source d'erreurs : un départ oublié, un mot de passe différent. GLPI sait s'appuyer sur un <b>annuaire LDAP</b>, dont l'Active Directory est le plus répandu. Les utilisateurs se connectent alors avec leur compte Windows, et GLPI récupère leurs informations dans l'annuaire.</p>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="Authentification de GLPI auprès de l'Active Directory">
+<defs><marker id="ar162" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
 <g text-anchor="middle">
-<rect class="s-box" x="290" y="15" width="180" height="44" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="42">Entité racine</text>
-<rect class="s-box" x="120" y="90" width="180" height="44" rx="8"/><text class="s-t" x="210" y="117">Client 1</text>
-<rect class="s-box" x="460" y="90" width="180" height="44" rx="8"/><text class="s-t" x="550" y="117">Client 2</text>
-<rect class="s-box" x="30" y="165" width="150" height="40" rx="8"/><text class="s-t" x="105" y="190">Filiale A</text>
-<rect class="s-box" x="240" y="165" width="150" height="40" rx="8"/><text class="s-t" x="315" y="190">Filiale B</text>
-<rect class="s-box" x="475" y="165" width="150" height="40" rx="8"/><text class="s-t" x="550" y="190">Filiale A</text>
+<rect class="s-box" x="20" y="70" width="160" height="64" rx="10"/><text class="s-t" x="100" y="98">Utilisateur</text><text class="s-m" x="100" y="118">login + mot de passe AD</text>
+<rect class="s-box" x="300" y="70" width="160" height="64" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="98">GLPI</text><text class="s-m" x="380" y="118">base locale</text>
+<rect class="s-box" x="580" y="70" width="160" height="64" rx="10"/><text class="s-t" x="660" y="98">Contrôleur de domaine</text><text class="s-m s-mono" x="660" y="118">altis.lan</text>
+<text class="s-m" x="520" y="58">1. recherche avec le compte de service</text>
+<text class="s-m" x="520" y="160">2. vérification du mot de passe</text>
 </g>
-<path class="s-ln" d="M340 59L230 88" marker-end="url(#ar67)"/><path class="s-ln" d="M420 59L530 88" marker-end="url(#ar67)"/>
-<path class="s-ln" d="M180 134L115 163" marker-end="url(#ar67)"/><path class="s-ln" d="M240 134L305 163" marker-end="url(#ar67)"/><path class="s-ln" d="M550 134L550 163" marker-end="url(#ar67)"/>
-</svg><figcaption><b>Figure 1.1</b> — Un prestataire qui gère plusieurs clients crée une entité par client, puis par filiale.</figcaption></figure>
-<p>Le cloisonnement entre entités est étanche. La <b>récursivité</b> permet une exception : un objet déclaré « récursif » dans une entité est visible dans toutes ses sous-entités. Elle répond à la question des objets <b>globaux</b> et <b>locaux</b>.</p>
-<div class="box exemple"><b>Fournisseur global ou local</b>Un fabricant de PC qui fournit tous les clients se déclare une seule fois dans l'entité racine, avec la récursivité : tout le monde le voit. Le petit réparateur qui n'intervient que pour la filiale B se déclare dans cette seule entité, sans récursivité.</div>
-<div class="box astuce"><b>Une seule entreprise ?</b>Pour une entreprise unique, l'entité racine suffit souvent. Créer des entités sans besoin réel complique la gestion des droits ; on en ajoute pour des sites ou des sociétés réellement séparés.</div>
-</section>
+<path class="s-ln" d="M180 102L298 102" marker-end="url(#ar162)"/>
+<path class="s-ln" d="M460 90L578 90" marker-end="url(#ar162)"/><path class="s-ln" d="M460 116L578 116" marker-end="url(#ar162)"/>
+</svg><figcaption><b>Figure 2.1</b> — GLPI cherche le compte dans l'annuaire avec son compte de service, puis fait vérifier le mot de passe par le contrôleur de domaine.</figcaption></figure>
 
-<section class="ch" id="profils" data-toc="Interfaces et profils">
-<h2>Interfaces et profils</h2>
-<div class="cmp"><div><h4>Interface simplifiée</h4><p>Destinée aux utilisateurs finaux. Elle ne permet que de créer et suivre ses tickets, réserver du matériel et consulter la foire aux questions.</p></div><div><h4>Interface standard</h4><p>Celle des techniciens et administrateurs. Tous les menus y sont disponibles selon les droits, avec trois vues de travail : personnelle, de groupe et globale.</p></div></div>
-<p>Un <b>profil</b> fixe le type d'interface et les droits sur chaque fonction. Un utilisateur peut avoir plusieurs profils et passer de l'un à l'autre.</p>
-<table class="stack"><thead><tr><th>Profil prédéfini</th><th>Interface</th><th>Droits</th></tr></thead><tbody>
-<tr><td data-l="Profil"><b>Super-Admin</b></td><td data-l="Interface">standard</td><td data-l="Droits">tous les droits, y compris la configuration générale</td></tr>
-<tr><td data-l="Profil"><b>Admin</b></td><td data-l="Interface">standard</td><td data-l="Droits">administration courante, sans la configuration générale</td></tr>
-<tr><td data-l="Profil"><b>Supervisor</b></td><td data-l="Interface">standard</td><td data-l="Droits">technicien qui peut aussi attribuer les tickets à l'équipe</td></tr>
-<tr><td data-l="Profil"><b>Technician</b></td><td data-l="Interface">standard</td><td data-l="Droits">traite les tickets qui lui sont attribués, consulte et met à jour l'inventaire</td></tr>
-<tr><td data-l="Profil"><b>Hotliner</b></td><td data-l="Interface">standard</td><td data-l="Droits">crée et suit les tickets (centre de services N1), sans en être chargé</td></tr>
-<tr><td data-l="Profil"><b>Observer</b></td><td data-l="Interface">standard</td><td data-l="Droits">consultation de l'inventaire et de l'assistance</td></tr>
-<tr><td data-l="Profil"><b>Self-Service</b></td><td data-l="Interface">simplifiée</td><td data-l="Droits">profil par défaut : créer et suivre ses tickets</td></tr>
+<h3>Déclarer l'annuaire</h3>
+<p><b>Configuration</b> &gt; <b>Authentification</b> &gt; <b>Annuaires LDAP</b>, puis <b>Ajouter</b>. La <b>préconfiguration Active Directory</b> remplit déjà les champs techniques. Il reste à compléter :</p>
+<table class="stack"><thead><tr><th>Champ</th><th>Exemple pour Altis</th><th>Explication</th></tr></thead><tbody>
+<tr><td data-l="Champ"><b>Nom</b></td><td data-l="Exemple"><code>altis.lan</code></td><td data-l="Explication">le nom affiché, en général celui du domaine</td></tr>
+<tr><td data-l="Champ"><b>Serveur par défaut / Actif</b></td><td data-l="Exemple">Oui / Oui</td><td data-l="Explication">l'annuaire proposé par défaut et pris en compte</td></tr>
+<tr><td data-l="Champ"><b>Serveur / Port</b></td><td data-l="Exemple"><code>10.0.10.10</code> / <code>389</code></td><td data-l="Explication">l'adresse du contrôleur de domaine ; 636 pour LDAPS</td></tr>
+<tr><td data-l="Champ"><b>Filtre de connexion</b></td><td data-l="Exemple">celui de la préconfiguration</td><td data-l="Explication">ne retient que les comptes d'<b>utilisateurs actifs</b> ; la dernière condition exclut les comptes désactivés</td></tr>
+<tr><td data-l="Champ"><b>BaseDN</b></td><td data-l="Exemple"><code>OU=Utilisateurs,OU=Altis,DC=altis,DC=lan</code></td><td data-l="Explication">l'endroit de l'annuaire à partir duquel GLPI cherche les comptes</td></tr>
+<tr><td data-l="Champ"><b>Utiliser bind</b></td><td data-l="Exemple">Oui</td><td data-l="Explication">GLPI s'authentifie auprès de l'annuaire avant de chercher</td></tr>
+<tr><td data-l="Champ"><b>DN du compte / Mot de passe</b></td><td data-l="Exemple"><code>CN=svc-glpi,OU=Services,OU=Altis,DC=altis,DC=lan</code></td><td data-l="Explication">le <b>compte de service</b> utilisé pour interroger l'AD</td></tr>
+<tr><td data-l="Champ"><b>Champ de l'identifiant</b></td><td data-l="Exemple"><code>samaccountname</code></td><td data-l="Explication">l'attribut qui contient le login Windows</td></tr>
+<tr><td data-l="Champ"><b>Champ de synchronisation</b></td><td data-l="Exemple"><code>objectguid</code></td><td data-l="Explication">l'identifiant unique et invariable du compte, qui survit à un changement de nom</td></tr>
 </tbody></table>
-<p>On peut modifier un profil ou en créer un (<b>Administration &gt; Profils</b>). Les droits sont rangés par domaine (Parc, Assistance, Cycles de vie, Gestion, Outils, Administration, Configuration) et se cochent par action : <b>Lire</b>, <b>Mettre à jour</b>, <b>Créer</b>, <b>Supprimer</b> (mise à la corbeille), <b>Purger</b> (suppression définitive).</p>
-<div class="box danger"><b>Ne pas modifier Super-Admin</b>Retirer un droit au profil Super-Admin peut vous empêcher d'administrer GLPI. Pour un besoin particulier, clonez un profil existant et modifiez la copie.</div>
-</section>
-
-<section class="ch" id="intitules" data-toc="Intitulés et lieux">
-<h2>Intitulés et lieux</h2>
-<p>Les <b>intitulés</b> (<b>Configuration &gt; Intitulés</b>) sont les listes déroulantes de GLPI : statuts de matériel, fabricants, types, modèles, catégories de tickets, calendriers, prises réseau… Ils existent sous deux formes :</p>
+<div class="box def"><b>Compte de service</b>Un compte de l'annuaire créé uniquement pour une application. Pour GLPI, un simple compte utilisateur sans droit particulier suffit : la lecture de l'annuaire est ouverte à tout compte authentifié. Son mot de passe ne doit pas expirer sans prévenir, sinon toutes les connexions tombent.</div>
+<div class="box astuce"><b>Trouver le DN exact</b>Dans la console <b>Utilisateurs et ordinateurs Active Directory</b>, activez <b>Affichage</b> &gt; <b>Fonctionnalités avancées</b>, ouvrez le compte, onglet <b>Éditeur d'attributs</b>, attribut <code>distinguishedName</code>. En PowerShell : <code>Get-ADUser svc-glpi | Select-Object DistinguishedName</code>.</div>
+<p>Les autres onglets de l'annuaire :</p>
 <ul>
-<li>une <b>liste à plat</b>, comme les fabricants ;</li>
-<li>une <b>liste arborescente</b>, avec des parents et des enfants, comme les lieux ou les catégories de tickets (<code>Logiciel &gt; Bureautique &gt; Tableur</code>).</li>
+<li><b>Tester</b> : vérifie la communication avec le contrôleur de domaine, à faire immédiatement ;</li>
+<li><b>Utilisateurs</b> : la correspondance entre les attributs de l'AD (<code>sn</code>, <code>givenname</code>, <code>mail</code>, <code>telephonenumber</code>…) et les champs de GLPI ;</li>
+<li><b>Groupes</b> : la façon d'associer les utilisateurs aux groupes importés ;</li>
+<li><b>Informations avancées</b> : fuseau horaire, pagination des résultats, déréférencement.</li>
 </ul>
-<p>Les <b>lieux</b> placent géographiquement le matériel et les utilisateurs. Leur arbre suit l'organisation physique : site, bâtiment, étage, salle.</p>
-<table class="stack"><thead><tr><th>Niveau</th><th>Exemple</th></tr></thead><tbody>
-<tr><td data-l="Niveau">Site</td><td data-l="Exemple"><code>Nantes</code></td></tr>
-<tr><td data-l="Niveau">Bâtiment</td><td data-l="Exemple"><code>Nantes &gt; Bât A</code></td></tr>
-<tr><td data-l="Niveau">Salle</td><td data-l="Exemple"><code>Nantes &gt; Bât A &gt; A-104 Comptabilité</code></td></tr>
-<tr><td data-l="Niveau">Local technique</td><td data-l="Exemple"><code>Nantes &gt; Bât A &gt; A-001 Salle serveur</code></td></tr>
-</tbody></table>
-<div class="box retiens"><b>Une convention de nommage, d'abord</b>Décidez des règles de nommage avant de saisir quoi que ce soit : majuscules, abréviations, numérotation. Des doublons comme « Salle serveur », « salle serveurs » et « SALLE-SRV » rendent l'inventaire inexploitable. Le bouton <b>+</b> à côté d'un champ permet de créer un intitulé sans quitter la fiche en cours.</div>
+<div class="box danger"><b>Chiffrer l'échange</b>Sur le port 389, le mot de passe du compte de service et ceux des utilisateurs circulent <b>en clair</b>. En production, utilisez <b>LDAPS</b> (port 636) ou <b>StartTLS</b>, avec le certificat du contrôleur de domaine reconnu par le serveur GLPI.</div>
+<div class="box retiens"><b>Toujours un compte de secours</b>Gardez au moins un compte <b>Super-Admin local</b> (base interne GLPI). Si l'annuaire est injoignable ou mal configuré, c'est le seul moyen de vous reconnecter pour réparer.</div>
 </section>
 
-<section class="ch" id="comptes" data-toc="Sources d'authentification">
-<h2>Comptes locaux et sources externes</h2>
-<table class="stack"><thead><tr><th>Source</th><th>Fonctionnement</th><th>Usage</th></tr></thead><tbody>
-<tr><td data-l="Source">Base interne</td><td data-l="Fonctionnement">compte et mot de passe stockés dans la base de GLPI</td><td data-l="Usage">compte d'administration de secours, prestataires externes</td></tr>
-<tr><td data-l="Source">Annuaire LDAP / Active Directory</td><td data-l="Fonctionnement">GLPI vérifie le mot de passe auprès du contrôleur de domaine</td><td data-l="Usage">tous les salariés : un seul mot de passe, désactivation centralisée</td></tr>
-<tr><td data-l="Source">Serveur de messagerie (IMAP, POP)</td><td data-l="Fonctionnement">authentification par la boîte aux lettres</td><td data-l="Usage">sans annuaire</td></tr>
-<tr><td data-l="Source">SSO, certificats, CAS</td><td data-l="Fonctionnement">authentification déléguée</td><td data-l="Usage">connexion transparente, environnements avancés</td></tr>
-</tbody></table>
-<p>Avant de lier l'annuaire, créez un <b>compte local nominatif</b> au profil Super-Admin (<b>Administration &gt; Utilisateurs &gt; Ajouter</b>, puis onglet <b>Habilitations</b>) : c'est le compte de secours si la liaison LDAP tombe en panne.</p>
-<p>Avec une source externe, l'utilisateur est créé dans GLPI soit par un <b>import manuel</b> préalable, soit <b>automatiquement à sa première connexion</b>. Ses champs (nom, prénom, courriel, téléphone) sont remplis à partir des attributs de l'annuaire.</p>
+<section class="ch" id="import" data-toc="Importer les comptes">
+<h2>Importer les comptes</h2>
+<h3>Import individuel</h3>
+<p>Le plus simple : l'utilisateur se connecte avec la source « altis.lan ». À cette première connexion, GLPI <b>crée</b> automatiquement son compte dans la base locale et le <b>synchronise</b> avec l'annuaire. Dans sa fiche, le champ <b>Authentification</b> n'indique plus « Base interne GLPI » mais l'annuaire, avec la date de la dernière synchronisation.</p>
+<p>On peut aussi importer un compte sans attendre qu'il se connecte : <b>Administration</b> &gt; <b>Utilisateurs</b> &gt; <b>Liaison annuaire LDAP</b>, puis recherche de son login. C'est utile pour lui affecter un matériel ou un ticket avant son arrivée.</p>
+<h3>Import et synchronisation en masse</h3>
+<p>Toujours dans <b>Liaison annuaire LDAP</b>, deux opérations :</p>
+<ul>
+<li><b>Importation de nouveaux utilisateurs</b> : liste les comptes de l'annuaire absents de GLPI ; on coche, puis <b>Actions</b> &gt; <b>Importer</b> ;</li>
+<li><b>Synchronisation des utilisateurs déjà importés</b> : met à jour les comptes existants à partir de l'annuaire (nouveau service, nouveau téléphone, compte désactivé).</li>
+</ul>
+<p>Les deux peuvent être filtrées par entité, restreintes à un compte, ou limitées aux comptes modifiés depuis une date.</p>
+<h3>Automatiser la synchronisation</h3>
+<p>Plutôt que de lancer la synchronisation à la main, on la planifie : l'action automatique <b>ldapsync</b> dans <b>Configuration</b> &gt; <b>Actions automatiques</b>, ou la commande de la console GLPI appelée régulièrement par le planificateur du serveur.</p>
+<div class="cb" data-sh="bash" data-code="#synchroniser les comptes déjà importés depuis l'annuaire&#10;{root@srv-glpi:~#}cd /var/www/glpi&#10;{root@srv-glpi:/var/www/glpi#}php bin/console ldap:synchronize_users"></div>
+<div class="box exemple"><b>Exemple</b>Une collaboratrice d'Altis quitte l'entreprise ; son compte AD est désactivé. À la synchronisation suivante, GLPI peut à son tour désactiver le compte : elle ne peut plus se connecter, mais son historique de tickets et le matériel qui lui était attribué restent consultables.</div>
 </section>
 
-<section class="ch" id="ldap" data-toc="Lier Active Directory">
-<h2>Lier GLPI à Active Directory</h2>
-<h3>Préparer l'annuaire</h3>
-<p>GLPI a besoin d'un compte pour interroger l'annuaire. Un <b>simple compte utilisateur</b> suffit : tout utilisateur du domaine peut lire l'annuaire. On crée donc un compte de service dédié, au mot de passe long, plutôt que d'utiliser un administrateur du domaine dont le mot de passe serait stocké sur le serveur GLPI.</p>
-<div class="cb" data-sh="ps" data-code="#sur le contrôleur de domaine : compte de service, puis son nom distinctif&#10;New-ADUser -Name svc-glpi -Path &quot;OU=Comptes_service,DC=entreprise,DC=lan&quot; -AccountPassword (Read-Host -AsSecureString) -Enabled $true -PasswordNeverExpires $true&#10;Get-ADUser svc-glpi | Select-Object DistinguishedName&#10;&gt;CN=svc-glpi,OU=Comptes_service,DC=entreprise,DC=lan&#10;#groupes qui porteront les droits GLPI&#10;New-ADGroup -Name GG_GLPI_Technician -GroupScope Global -Path &quot;OU=Groupes_GLPI,DC=entreprise,DC=lan&quot;&#10;Add-ADGroupMember GG_GLPI_Technician -Members user01,user02"></div>
-<div class="box note"><b>Sans PowerShell</b>Dans <b>Utilisateurs et ordinateurs Active Directory</b>, menu <i>Affichage &gt; Fonctionnalités avancées</i>, propriétés du compte, onglet <b>Éditeur d'attributs</b> : l'attribut <code>distinguishedName</code> donne le nom distinctif à recopier.</div>
-<h3>Déclarer l'annuaire dans GLPI</h3>
-<p>Menu <b>Configuration &gt; Authentification &gt; Annuaires LDAP &gt; Ajouter</b>, puis cliquez sur la préconfiguration <b>Active Directory</b> : elle remplit les filtres et les correspondances d'attributs.</p>
-<table class="stack"><thead><tr><th>Champ</th><th>Valeur</th><th>Explication</th></tr></thead><tbody>
-<tr><td data-l="Champ">Nom</td><td data-l="Valeur"><code>AD entreprise.lan</code></td><td data-l="Explication">libellé libre</td></tr>
-<tr><td data-l="Champ">Serveur par défaut / Actif</td><td data-l="Valeur">Oui / Oui</td><td data-l="Explication">non cochés par défaut : à activer</td></tr>
-<tr><td data-l="Champ">Serveur, Port</td><td data-l="Valeur"><code>192.168.1.1</code>, <code>389</code></td><td data-l="Explication">contrôleur de domaine ; 636 pour LDAPS chiffré</td></tr>
-<tr><td data-l="Champ">Filtre de connexion</td><td data-l="Valeur"><code>(&amp;(objectClass=user)(objectCategory=person)(!(userAccountControl:1.2.840.113556.1.4.803:=2)))</code></td><td data-l="Explication">les personnes, sauf les comptes désactivés</td></tr>
-<tr><td data-l="Champ">BaseDN</td><td data-l="Valeur"><code>DC=entreprise,DC=lan</code></td><td data-l="Explication">point de départ des recherches ; une OU plus précise accélère et filtre</td></tr>
-<tr><td data-l="Champ">Utiliser bind</td><td data-l="Valeur">Oui</td><td data-l="Explication">l'AD refuse les recherches anonymes</td></tr>
-<tr><td data-l="Champ">DN du compte (RootDN)</td><td data-l="Valeur"><code>CN=svc-glpi,OU=Comptes_service,DC=entreprise,DC=lan</code></td><td data-l="Explication">compte qui interroge l'annuaire</td></tr>
-<tr><td data-l="Champ">Mot de passe du compte</td><td data-l="Valeur">celui de <code>svc-glpi</code></td><td data-l="Explication">stocké chiffré dans GLPI</td></tr>
-<tr><td data-l="Champ">Champ de l'identifiant</td><td data-l="Valeur"><code>samaccountname</code></td><td data-l="Explication">identifiant d'ouverture de session (<code>user01</code>)</td></tr>
-<tr><td data-l="Champ">Champ de synchronisation</td><td data-l="Valeur"><code>objectguid</code></td><td data-l="Explication">identifiant unique : suit l'utilisateur même s'il est renommé</td></tr>
+<section class="ch" id="groupes" data-toc="Les groupes">
+<h2>Les groupes</h2>
+<p><b>Administration</b> &gt; <b>Groupes</b>. Dans GLPI, un groupe sert à deux choses très différentes :</p>
+<div class="cmp"><div><h4>Groupe technique</h4><p>Une équipe à qui l'on <b>attribue</b> des tickets ou qui <b>gère</b> du matériel : « Support niveau 1 », « Équipe réseau ».</p></div><div><h4>Groupe d'utilisateurs</h4><p>Un service qui <b>demande</b> ou <b>utilise</b> : « Comptabilité », « Commerciaux ». Il sert à filtrer, à notifier, à rattacher du matériel partagé.</p></div></div>
+<h3>Les paramètres d'un groupe</h3>
+<table class="stack"><thead><tr><th>Paramètre</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Paramètre"><b>Comme enfant de</b></td><td data-l="Signification">la place du groupe dans l'arborescence (un groupe peut avoir des sous-groupes)</td></tr>
+<tr><td data-l="Paramètre"><b>Visible dans un ticket : Demandeur</b></td><td data-l="Signification">le groupe peut être demandeur d'un ticket</td></tr>
+<tr><td data-l="Paramètre"><b>Observateur</b></td><td data-l="Signification">le groupe peut suivre un ticket sans le traiter</td></tr>
+<tr><td data-l="Paramètre"><b>Attribué à</b></td><td data-l="Signification">des tickets peuvent lui être attribués (indispensable pour une équipe technique)</td></tr>
+<tr><td data-l="Paramètre"><b>Tâche</b></td><td data-l="Signification">une tâche d'un ticket peut lui être confiée</td></tr>
+<tr><td data-l="Paramètre"><b>Peut être notifié</b></td><td data-l="Signification">le groupe reçoit les notifications par courriel</td></tr>
+<tr><td data-l="Paramètre"><b>Visible dans un projet</b></td><td data-l="Signification">le groupe peut superviser un projet</td></tr>
+<tr><td data-l="Paramètre"><b>Peut contenir</b></td><td data-l="Signification">des éléments du parc, des utilisateurs, ou les deux</td></tr>
 </tbody></table>
-<p>Enregistrez, puis utilisez l'onglet <b>Tester</b>. En cas d'échec, vérifiez dans l'ordre : la connectivité (<code>nc -zv 192.168.1.1 389</code> depuis le serveur GLPI), l'extension <code>php-ldap</code>, le DN du compte, puis le mot de passe.</p>
-<h3>Importer les utilisateurs et les groupes</h3>
-<p><b>Administration &gt; Utilisateurs &gt; Liaison annuaire LDAP</b> permet d'importer de nouveaux utilisateurs, de synchroniser ceux qui existent déjà et d'importer les groupes (<b>Administration &gt; Groupes &gt; Liaison annuaire LDAP</b>). La synchronisation peut être automatisée par cron :</p>
-<div class="cb" data-sh="bash" data-code="#synchroniser les comptes existants chaque nuit à 2 h&#10;{root@srv-glpi:~#}vim /etc/cron.d/glpi-ldap&#10;&gt;0 2 * * *  www-data  /usr/bin/php /var/www/glpi/bin/console ldap:synchronize_users --no-interaction"></div>
+<p>Les onglets de la fiche montrent les <b>sous-groupes</b>, les <b>éléments utilisés</b> par le groupe lui-même (une imprimante de service, à distinguer des PC de ses membres), les <b>éléments gérés</b>, les <b>utilisateurs</b>, et les tickets, problèmes et changements liés.</p>
+<h3>Importer les groupes de l'AD</h3>
+<p><b>Administration</b> &gt; <b>Groupes</b> &gt; <b>Liaison annuaire LDAP</b> &gt; <b>Importation de nouveaux groupes</b> : la liste des groupes de l'annuaire s'affiche, filtrable par nom. On coche ceux utiles, on choisit l'entité de destination et la récursivité s'il existe des entités, puis <b>Actions</b> &gt; <b>Importer</b>. Ensuite, l'appartenance des utilisateurs à ces groupes est mise à jour à chaque connexion ou synchronisation.</p>
+<div class="box astuce"><b>N'importez que l'utile</b>Un annuaire contient des dizaines de groupes techniques (groupes de sécurité, de partages, de GPO). Importez seulement ceux qui ont un sens dans GLPI : les services et les équipes techniques.</div>
 </section>
 
-<section class="ch" id="habilitations" data-toc="Habilitations">
+<section class="ch" id="profils" data-toc="Les profils et les interfaces">
+<h2>Les profils et les interfaces</h2>
+<div class="box def"><b>Profil</b>Un ensemble de <b>droits</b> sur les fonctions de GLPI, associé à une <b>interface</b>. Le profil dit <i>ce que</i> l'utilisateur peut faire ; l'entité dira <i>où</i>.</div>
+<h3>Les profils fournis</h3>
+<table class="stack"><thead><tr><th>Profil</th><th>Droits principaux</th><th>Interface</th></tr></thead><tbody>
+<tr><td data-l="Profil"><b>Super-Admin</b></td><td data-l="Droits">toutes les permissions ; ne jamais le supprimer</td><td data-l="Interface">standard</td></tr>
+<tr><td data-l="Profil"><b>Admin</b></td><td data-l="Droits">toute l'administration, avec quelques restrictions sur les règles et les entités</td><td data-l="Interface">standard</td></tr>
+<tr><td data-l="Profil"><b>Supervisor</b></td><td data-l="Droits">les droits du technicien, plus l'organisation des équipes (attribution des tickets)</td><td data-l="Interface">standard</td></tr>
+<tr><td data-l="Profil"><b>Technician</b></td><td data-l="Droits">gestion du parc (créer, modifier, supprimer) et des tickets (créer, suivre, résoudre, clore)</td><td data-l="Interface">standard</td></tr>
+<tr><td data-l="Profil"><b>Hotliner</b></td><td data-l="Droits">gestion des tickets, <b>aucun droit sur le parc</b></td><td data-l="Interface">standard</td></tr>
+<tr><td data-l="Profil"><b>Observer</b></td><td data-l="Droits">lecture du parc ; peut prendre en charge des tickets</td><td data-l="Interface">standard</td></tr>
+<tr><td data-l="Profil"><b>Read-only</b></td><td data-l="Droits">lecture seule de GLPI</td><td data-l="Interface">standard</td></tr>
+<tr><td data-l="Profil"><b>Self-Service</b></td><td data-l="Droits">créer et suivre ses propres tickets ; <b>profil par défaut</b> des nouveaux utilisateurs</td><td data-l="Interface">simplifiée</td></tr>
+</tbody></table>
+<div class="box note"><b>Adapter plutôt que supprimer</b>Les profils fournis peuvent être modifiés, mais évitez de les supprimer. Pour un besoin particulier, créez un nouveau profil : vous gardez ainsi une référence connue.</div>
+<h3>Le contenu d'un profil</h3>
+<p>Dans <b>Administration</b> &gt; <b>Profils</b>, chaque onglet correspond à un domaine (Parc, Assistance, Cycles de vie, Gestion, Outils, Administration, Configuration). Chaque onglet est une <b>grille</b> : les lignes sont les objets, les colonnes les types de droits.</p>
+<table class="stack"><thead><tr><th>Droit</th><th>Permet de</th></tr></thead><tbody>
+<tr><td data-l="Droit"><b>Lire</b></td><td data-l="Permet de">voir l'objet</td></tr>
+<tr><td data-l="Droit"><b>Mettre à jour</b></td><td data-l="Permet de">modifier un objet existant</td></tr>
+<tr><td data-l="Droit"><b>Créer</b></td><td data-l="Permet de">ajouter un nouvel objet</td></tr>
+<tr><td data-l="Droit"><b>Supprimer</b></td><td data-l="Permet de">mettre l'objet à la corbeille (réversible)</td></tr>
+<tr><td data-l="Droit"><b>Purger</b></td><td data-l="Permet de">effacer définitivement l'objet</td></tr>
+</tbody></table>
+<p>L'onglet <b>Cycles de vie</b> est particulier : il fixe les <b>changements de statut autorisés</b> pour les tickets, problèmes et changements. Par exemple, interdire à un profil de passer directement un ticket de « Nouveau » à « Clos ».</p>
+<h3>Les deux interfaces</h3>
+<div class="cmp"><div><h4>Interface standard</h4><p>Celle des techniciens et des administrateurs. Les menus affichés dépendent des droits du profil. L'accueil propose trois vues : <b>personnelle</b> (mes tickets), <b>groupe</b> (ceux de mon équipe) et <b>globale</b>.</p></div><div><h4>Interface simplifiée</h4><p>Celle des utilisateurs finaux, la plus restreinte : créer un ticket, suivre ses tickets, réserver du matériel, consulter la FAQ. Rien sur le parc ni la configuration.</p></div></div>
+</section>
+
+<section class="ch" id="entites" data-toc="Les entités">
+<h2>Les entités</h2>
+<div class="box def"><b>Entité</b>Une subdivision de l'organisation dans GLPI. Elle peut représenter un <b>site</b>, un <b>service</b> (comptabilité, direction) ou, dans une entreprise de services numériques, un <b>client</b>. Les entités forment une <b>arborescence</b> sous l'<b>entité racine</b>, qui existe toujours.</div>
+<p>Les entités <b>cloisonnent</b> : chaque objet (ordinateur, ticket, contrat) appartient à une entité, et un technicien ne voit que les entités sur lesquelles il est habilité.</p>
+<figure class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="Arborescence d'entités">
+<g text-anchor="middle">
+<rect class="s-box" x="300" y="15" width="160" height="48" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="44">Entité racine</text>
+<rect class="s-box" x="120" y="90" width="160" height="48" rx="10"/><text class="s-t" x="200" y="119">Altis Annecy</text>
+<rect class="s-box" x="480" y="90" width="160" height="48" rx="10"/><text class="s-t" x="560" y="119">Altis Lyon</text>
+<rect class="s-box" x="30" y="160" width="160" height="40" rx="10"/><text class="s-m" x="110" y="185">Comptabilité</text>
+<rect class="s-box" x="210" y="160" width="160" height="40" rx="10"/><text class="s-m" x="290" y="185">Production</text>
+<rect class="s-box" x="480" y="160" width="160" height="40" rx="10"/><text class="s-m" x="560" y="185">Agence commerciale</text>
+</g>
+<path class="s-ln" d="M380 63L200 90M380 63L560 90M200 138L110 160M200 138L290 160M560 138L560 160"/>
+</svg><figcaption><b>Figure 5.1</b> — Une arborescence d'entités : chaque niveau cloisonne ses objets et ses utilisateurs.</figcaption></figure>
+<h3>La fiche d'une entité</h3>
+<p><b>Administration</b> &gt; <b>Entités</b>. Ses onglets montrent que beaucoup de réglages peuvent varier d'une entité à l'autre :</p>
+<ul>
+<li><b>Entités</b> : création et liste des sous-entités ;</li>
+<li><b>Adresse</b> : coordonnées postales et position sur une carte ;</li>
+<li><b>Informations avancées</b> : les critères qui rattachent automatiquement un élément à l'entité lors de l'inventaire, des règles ou de la liaison LDAP ;</li>
+<li><b>Notifications</b> : adresse d'expéditeur et réglages propres à l'entité ;</li>
+<li><b>Assistance</b> : gabarits de tickets, calendrier, enquête de satisfaction ;</li>
+<li><b>Parc</b> : remplissage automatique des dates, modèle de transfert ;</li>
+<li><b>Personnalisation de l'interface</b> : une feuille de style propre à l'entité ;</li>
+<li><b>Utilisateurs</b>, <b>Règles</b>, <b>Documents</b>, <b>Base de connaissances</b>, <b>Historique</b>.</li>
+</ul>
+<p>La création d'entités et le transfert d'objets entre entités sont détaillés dans le cours 12.</p>
+</section>
+
+<section class="ch" id="habilitations" data-toc="Les habilitations">
 <h2>Les habilitations</h2>
-<div class="box def"><b>Habilitation</b>Association d'un <b>profil</b> (les droits) et d'une <b>entité</b> (leur portée), avec ou sans récursivité sur les entités filles. Un utilisateur peut avoir plusieurs habilitations, par exemple Technician sur « Client 1 » et Self-Service sur la racine.</div>
-<div class="cmp"><div><h4>Habilitations statiques</h4><p>Ajoutées à la main dans l'onglet <b>Habilitations</b> de chaque utilisateur. Simple pour quelques comptes, mais pas de gestion centralisée, et des oublis fréquents quand un salarié change de poste.</p></div><div><h4>Habilitations dynamiques</h4><p>Attribuées automatiquement par des <b>règles</b> évaluées à chaque connexion ou synchronisation. Les droits GLPI se gèrent alors dans l'AD, par l'appartenance aux groupes.</p></div></div>
-<h3>Les règles d'affectation</h3>
-<p>Menu <b>Administration &gt; Règles &gt; Règles d'affectation d'habilitations et de groupes à un utilisateur</b>. Une règle comporte :</p>
+<div class="box def"><b>Habilitation</b>L'association d'un <b>profil</b>, d'une <b>entité</b> et d'une option de <b>récursivité</b>. Un même utilisateur peut avoir plusieurs habilitations : Technician sur un site, Observer sur un autre.</div>
+<div class="box def"><b>Récursivité</b>Une habilitation <b>récursive</b> donne accès à l'entité <b>et à toutes ses sous-entités</b>. Sans récursivité, l'accès se limite à l'entité elle-même.</div>
+<div class="box exemple"><b>Exemple</b>Le responsable informatique d'Altis est Technician, <b>récursif</b>, sur l'entité racine : il voit tout le parc. La technicienne de Lyon est Technician, récursive, sur « Altis Lyon » : elle voit Lyon et l'agence commerciale, mais rien d'Annecy. Un hotliner sans récursivité sur « Altis Annecy » ne voit que les objets rattachés directement à Annecy, pas ceux de la comptabilité ni de la production.</div>
+<h3>Habilitations statiques</h3>
+<p>Ajoutées à la main : fiche de l'utilisateur, onglet <b>Habilitations</b>, choix de l'entité, du profil et de la récursivité. Elles ne sont pas recalculées. Elles conviennent à quelques comptes particuliers (comptes d'administration locaux), mais deviennent ingérables sur des centaines d'utilisateurs.</p>
+<h3>Habilitations dynamiques : les règles</h3>
+<p><b>Administration</b> &gt; <b>Règles</b> &gt; <b>Règles d'affectation d'habilitations à un utilisateur</b>. Une règle examine les informations du compte (son groupe AD, l'OU où il se trouve, son attribut <code>department</code>…) et lui attribue une habilitation.</p>
 <ul>
-<li>des <b>critères</b>, combinés par ET ou par OU. Le plus utile est <b>(LDAP) MemberOf</b>, qui contient les noms distinctifs des groupes de l'utilisateur ; avec l'opérateur <b>contient</b> et le seul nom du groupe, la règle reste valable si le groupe change d'OU ;</li>
-<li>des <b>actions</b> : au minimum un <b>profil</b> et une <b>entité</b> pour former une habilitation, plus éventuellement la récursivité, un groupe GLPI, ou le refus d'import.</li>
+<li>Les règles sont évaluées à <b>chaque ouverture de session</b> : un utilisateur qui change de service dans l'AD change de droits dans GLPI sans intervention.</li>
+<li><b>Toutes</b> les règles sont interprétées, quel que soit leur ordre : un utilisateur peut cumuler plusieurs habilitations.</li>
+<li>Une règle correspond à une habilitation.</li>
 </ul>
-<table class="stack"><thead><tr><th>Règle</th><th>Critère</th><th>Actions</th></tr></thead><tbody>
-<tr><td data-l="Règle">GLPI - Super-Admin</td><td data-l="Critère">(LDAP) MemberOf contient <code>GG_GLPI_SuperAdmin</code></td><td data-l="Actions">Profil Super-Admin, entité racine, récursif Oui</td></tr>
-<tr><td data-l="Règle">GLPI - Technicien</td><td data-l="Critère">(LDAP) MemberOf contient <code>GG_GLPI_Technician</code></td><td data-l="Actions">Profil Technician, entité racine, récursif Oui</td></tr>
-<tr><td data-l="Règle">GLPI - Hotliner</td><td data-l="Critère">(LDAP) MemberOf contient <code>GG_GLPI_Hotliner</code></td><td data-l="Actions">Profil Hotliner, entité racine, récursif Oui</td></tr>
-<tr><td data-l="Règle">GLPI - Observateur</td><td data-l="Critère">(LDAP) MemberOf contient <code>GG_GLPI_Observer</code></td><td data-l="Actions">Profil Observer, entité racine, récursif Oui</td></tr>
+<table class="stack"><thead><tr><th>Élément de la règle</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Élément"><b>Nom</b></td><td data-l="Rôle">explicite : « Techniciens Lyon »</td></tr>
+<tr><td data-l="Élément"><b>Opérateur logique</b></td><td data-l="Rôle"><b>ET</b> : tous les critères doivent être vrais ; <b>OU</b> : un seul suffit</td></tr>
+<tr><td data-l="Élément"><b>Actif</b></td><td data-l="Rôle">Oui pour qu'elle soit évaluée</td></tr>
+<tr><td data-l="Élément"><b>Critères</b></td><td data-l="Rôle">les conditions : est, n'est pas, contient, commence par, finit par, expression rationnelle vérifie, existe, n'existe pas…</td></tr>
+<tr><td data-l="Élément"><b>Actions</b></td><td data-l="Rôle">ce qui est attribué : profil, entité, récursivité, groupe, entité par défaut</td></tr>
 </tbody></table>
-<p>Toutes les règles sont lues à chaque connexion et leurs actions s'additionnent : un membre de deux groupes reçoit deux habilitations. Les utilisateurs qui ne correspondent à aucune règle reçoivent le profil par défaut, Self-Service.</p>
-<h3>La démarche complète</h3>
-<ol class="steps">
-<li><b>Recenser les besoins</b> : qui doit avoir quel profil, sur quelle entité.</li>
-<li><b>Créer les groupes AD</b> dédiés : <code>GG_GLPI_Technician</code>, <code>GG_GLPI_Hotliner</code>…</li>
-<li><b>Y placer les utilisateurs</b>, ou mieux leurs groupes de service (stratégie AGDLP du module 8).</li>
-<li><b>Créer une règle</b> par habilitation dans GLPI.</li>
-<li><b>Vérifier</b> : connexion d'un utilisateur test, puis onglet <b>Habilitations</b> de sa fiche ; le bouton <b>Tester le moteur de règles</b> simule le résultat sans connexion.</li>
-</ol>
-<div class="box danger"><b>Après la liaison</b>Désactivez les comptes par défaut <code>tech</code>, <code>normal</code> et <code>post-only</code> (fiche de l'utilisateur, champ <b>Actif</b> à Non) : leurs identifiants sont connus de tous. Conservez seulement votre compte local d'administration nominatif.</div>
+<div class="box exemple"><b>Règle « Techniciens Lyon »</b>Critère : le groupe de l'annuaire <b>est</b> <code>GG_Techniciens_Lyon</code>. Actions : profil <b>Technician</b>, entité <b>Altis Lyon</b>, récursivité <b>Oui</b>. Toute personne ajoutée à ce groupe dans l'AD devient technicienne de Lyon dans GLPI à sa prochaine connexion.</div>
+<div class="box astuce"><b>Tester sans se reconnecter</b>Le bouton <b>Tester</b> d'une règle, ou <b>Tester le moteur de règles</b> depuis la liste, simule le résultat pour un utilisateur donné. Indispensable avant d'activer une règle qui touche des centaines de comptes.</div>
+<div class="box retiens"><b>À retenir</b>Profil = quoi, entité = où, récursivité = jusqu'où. Une habilitation réunit les trois. À grande échelle, on les attribue par des règles fondées sur l'annuaire, évaluées à chaque connexion.</div>
 </section>
 
 <section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
 <h2>Synthèse</h2>
 <div class="recap">
-<div><code>Entité</code><p>cloisonnement des données</p></div><div><code>Récursivité</code><p>visible dans les sous-entités</p></div><div><code>Simplifiée · standard</code><p>utilisateur, technicien</p></div><div><code>Self-Service</code><p>profil par défaut</p></div>
-<div><code>Intitulés</code><p>listes à plat ou arborescentes</p></div><div><code>Lieux</code><p>convention de nommage obligatoire</p></div><div><code>Compte local nominatif</code><p>secours si le LDAP tombe</p></div><div><code>svc-glpi</code><p>compte de service de lecture</p></div>
-<div><code>BaseDN · RootDN</code><p>où chercher, avec quel compte</p></div><div><code>samaccountname</code><p>identifiant de connexion</p></div><div><code>Profil + entité</code><p>une habilitation</p></div><div><code>(LDAP) MemberOf</code><p>règle selon le groupe AD</p></div>
+<div><code>Base locale</code><p>tous les comptes de GLPI, locaux ou importés</p></div><div><code>Annuaires LDAP</code><p>Configuration &gt; Authentification</p></div><div><code>Compte de service</code><p>interroge l'annuaire (bind)</p></div><div><code>BaseDN</code><p>point de départ de la recherche</p></div>
+<div><code>objectguid</code><p>identifiant stable de synchronisation</p></div><div><code>LDAPS 636</code><p>chiffrer l'échange en production</p></div><div><code>ldapsync</code><p>synchronisation planifiée</p></div><div><code>Responsable · délégataire</code><p>manager · déclare pour les autres</p></div>
+<div><code>Self-Service</code><p>profil par défaut, interface simplifiée</p></div><div><code>Supprimer · purger</code><p>corbeille · définitif</p></div><div><code>Entité</code><p>cloisonne objets et utilisateurs</p></div><div><code>Habilitation</code><p>profil + entité + récursivité</p></div>
 </div>
 <h3>Quiz : 10 questions</h3>
 <div id="quiz"></div>
 <p id="score" style="font-weight:700"></p>
 <button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
-<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms de domaine, de comptes, de groupes et de lieux de ce cours sont des exemples.</p>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">GLPI est une marque de Teclib'. Active Directory est une marque de Microsoft. Les exemples de ce cours sont fictifs.</p>
 </section>
 </main></div>
 <script src="kit.js"></script>

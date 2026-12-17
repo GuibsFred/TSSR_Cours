@@ -3,38 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gestion de parc - Inventaire informatique</title>
+<title>ITIL 4 : introduction, terminologie et système de valeur</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="kit.css">
-<script>window.COURS={v:2,id:'m06-c04',module:'ITIL et gestion de parc',chapter:'Cours 4',short:'Plan de nommage, ordinateurs, logiciels, ports, gabarits, datacenter',quiz:[
-['À quoi sert un plan de nommage ?',['À choisir les mots de passe','À donner aux éléments des noms qui portent une information utile et cohérente','À trier les tickets','À configurer le DNS'],1,'Par exemple type, service, date d’achat et numéro : PC-DIR-2203-012.'],
-['Où crée-t-on les composants (processeurs, mémoires, disques) ?',['Dans les intitulés','Dans Configuration > Composants','Dans l’onglet Tickets','Dans l’annuaire LDAP'],1,'Les composants ne sont pas des intitulés : ce sont des objets avec leurs propres caractéristiques.'],
-['Dans quel ordre gère-t-on un logiciel et ses licences ?',['Licence, puis logiciel','Catégorie, logiciel, version, licences, puis affectation aux ordinateurs','Ordinateur, puis licence','L’ordre n’a pas d’importance'],1,'La licence se rattache à un logiciel et à ses versions, qu’il faut donc créer avant.'],
-['Quelle différence entre l’onglet Connexions et l’onglet Ports réseau d’un ordinateur ?',['Aucune','Connexions : liaison directe (USB, HDMI) avec un périphérique ; Ports réseau : liaison réseau avec un autre équipement','Connexions concerne le Wi-Fi uniquement','Ports réseau concerne les imprimantes uniquement'],1,'Un écran se connecte directement ; un switch se relie par un port réseau.'],
-['À quoi sert l’intitulé « prise réseau » ?',['À décrire la prise murale entre le poste et le switch, rattachée à un lieu','À compter les câbles','À configurer le DHCP','À créer un VLAN'],0,'On documente ainsi le chemin physique complet : port du PC, prise murale, port du switch.'],
-['Que permet un gabarit ?',['De pré-remplir les champs communs à un même modèle de matériel','De supprimer des éléments','De créer des tickets','De sauvegarder la base'],0,'On crée un élément standard, puis autant d’éléments qu’on veut à partir de lui.'],
-['Dans un gabarit, que produit le format <PC-####> ?',['PC-####','PC-0001, PC-0002…','PC-2026','Une erreur'],1,'Entre < et >, chaque # est un chiffre d’un numéro incrémenté automatiquement.'],
-['Pour que des cartouches s’installent sur une imprimante, il faut :',['que le modèle de cartouche soit associé au modèle de l’imprimante','que l’imprimante soit en réseau','que la cartouche soit dans le même lieu','rien de particulier'],0,'GLPI ne propose que les cartouches compatibles avec le modèle de l’imprimante.'],
-['Dans quel ordre décrit-on un centre de données ?',['Baie, salle, centre de données','Centre de données, salle serveur, baie, puis équipements dans la baie','Équipements, puis baie','Salle, puis centre de données'],1,'On descend du contenant vers le contenu ; le modèle des équipements porte le nombre d’unités et les images.'],
-['Comment rendre un portable réservable ?',['En le passant en statut « en stock »','Par l’option « Autoriser les réservations » de l’élément','En le mettant dans un gabarit','En le connectant à une prise'],1,'Il apparaît alors dans Outils > Réservations.']]}</script>
+<script>window.COURS={v:2,id:'m06-c04',module:'ITIL et gestion de parc',chapter:'Cours 4',short:'ITIL, ITSM, Adopt and Adapt, ISO/IEC 20000, historique, PeopleCert, service, valeur, utilisateur, client, sponsor, livrable, résultat, SVS, chaîne de valeur, amélioration continue, PDCA',quiz:[
+['ITIL est :',['une norme qui certifie les entreprises','un logiciel de tickets','un recueil de bonnes pratiques de gestion des services informatiques','une loi européenne'],2,'ITIL est un référentiel de bonnes pratiques. Une organisation qui veut une certification vise la norme ISO/IEC 20000.'],
+['Qui peut être certifié ITIL ?',['Une entreprise','Une personne','Un logiciel','Une DSI entière'],1,'Ce sont les personnes qui passent ITIL 4 Foundation puis les niveaux supérieurs ; les organisations se certifient ISO/IEC 20000.'],
+['« Adopt and Adapt » signifie :',['appliquer tout ITIL d’un coup','choisir ce qui apporte de la valeur et l’introduire progressivement','racheter ITIL tous les ans','remplacer ITIL par l’agilité'],1,'Chaque organisation adapte le référentiel à ses besoins, à sa culture et à sa maturité, étape par étape.'],
+['En quelle année ITIL 4 est-il paru ?',['2007','2011','2019','2023'],2,'ITIL 4 paraît en 2019 : les 26 processus d’ITIL 2011 laissent place à 34 pratiques.'],
+['Depuis 2021, ITIL appartient à :',['l’OGC','la CCTA','PeopleCert','Teclib’'],2,'PeopleCert a racheté Axelos en 2021 ; le gouvernement britannique ne participe plus au référentiel.'],
+['Le directeur financier valide le budget d’un nouvel ERP. Dans ce rôle, il est :',['utilisateur','client','sponsor','fournisseur'],2,'Le sponsor autorise et finance la consommation du service. Plus tard, en utilisant l’ERP, il sera utilisateur.'],
+['Selon ITIL 4, la valeur est :',['fixée par le fournisseur','co-créée par le fournisseur et le consommateur','égale au prix','mesurée par la seule disponibilité'],1,'La valeur est le bénéfice perçu par le consommateur : sans lui, il n’y a pas de valeur.'],
+['« Un poste configuré » est un livrable. Le résultat correspondant est :',['la facture','le nouvel employé peut travailler dès son arrivée','le ticket','le numéro d’inventaire'],1,'Le livrable (output) est ce que produit l’activité ; le résultat (outcome) est ce que le consommateur obtient grâce à lui.'],
+['Combien d’activités compte la chaîne de valeur des services ?',['4','6','7','34'],1,'Planifier, Améliorer, Impliquer, Conception et transition, Obtenir/construire, Fournir et soutenir.'],
+['Quelle activité assure le fonctionnement quotidien du service et le support ?',['Planifier','Conception et transition','Fournir et soutenir','Impliquer'],2,'Fournir et soutenir garantit que les services sont fournis et maintenus selon les engagements.'],
+['Dans la roue de Deming, l’étape « Check » consiste à :',['réaliser les actions','fixer les objectifs','mesurer les résultats et repérer les écarts','acheter du matériel'],2,'Plan (planifier), Do (réaliser), Check (vérifier), Act (corriger et standardiser).']]}</script>
 </head>
 <body>
 
 <section class="hero">
 <div>
 <div class="kick">ITIL et gestion de parc · Cours 4</div>
-<h1>Gestion de parc : l'inventaire informatique</h1>
-<p class="lead">Savoir ce que l'on possède, où il se trouve, qui l'utilise et à quoi il est relié : c'est la base de toute gestion de parc, et la CMDB d'ITIL. Ce cours présente les éléments d'inventaire de GLPI, du poste de travail au centre de données, ainsi que les outils qui évitent les saisies répétitives : plan de nommage et gabarits.</p>
-<div class="meta"><span>Niveau intermédiaire</span><span>≈ 1 h 30</span><span>Théorie et méthode</span><span>Quiz final</span></div>
+<h1>ITIL 4 : introduction, terminologie et système de valeur</h1>
+<p class="lead">Un service informatique ne se contente pas d'installer des machines : il rend des <b>services</b> aux utilisateurs, avec des engagements de qualité et de coût. ITIL rassemble les bonnes pratiques de cette gestion des services. Ce premier cours ITIL pose les bases : ce qu'est ITIL et ce qu'il n'est pas, son histoire jusqu'à ITIL 4, le vocabulaire à employer dans son sens précis, puis le cœur du référentiel, le <b>système de valeur des services</b> et sa <b>chaîne de valeur</b>.</p>
+<div class="meta"><span>Niveau débutant</span><span>≈ 1 h 45</span><span>Théorie</span><span>Quiz final</span></div>
 <div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
-<li>bâtir un plan de nommage ;</li>
-<li>décrire un ordinateur avec ses composants, son système et ses logiciels ;</li>
-<li>gérer des logiciels, leurs versions et leurs licences ;</li>
-<li>documenter les connexions directes et réseau ;</li>
-<li>inventorier moniteurs, matériel réseau, imprimantes, consommables et centres de données ;</li>
-<li>créer des gabarits avec numérotation automatique.</li></ul></div>
-<div class="lgd"><span>Code couleur des commandes :</span><span class="k-c">commande</span><span class="k-o">-option</span><span class="k-a">argument</span><span class="k-op">| &gt;</span></div>
+<li>définir ITIL et expliquer pourquoi ce n'est pas une norme ;</li>
+<li>retracer les grandes étapes d'ITIL, de la v1 à ITIL 4 ;</li>
+<li>employer correctement service, valeur, projet, utilisateur, client, sponsor, fournisseur, consommateur, livrable et résultat ;</li>
+<li>décrire les composants du système de valeur des services (SVS) ;</li>
+<li>présenter les six activités de la chaîne de valeur à travers un exemple concret ;</li>
+<li>expliquer l'amélioration continue et la roue de Deming.</li></ul></div>
 </div>
 </section>
 
@@ -42,158 +42,188 @@
 <nav class="toc" id="toc" aria-label="Sommaire"></nav>
 <main>
 
-<section class="ch" id="inventaire" data-toc="L'inventaire dans GLPI">
-<h2>L'inventaire dans GLPI</h2>
-<p>Le menu <b>Parc</b> regroupe tous les types d'éléments. Pour chacun, GLPI conserve bien plus qu'une simple liste :</p>
-<table class="stack"><thead><tr><th>Information</th><th>Exemple</th></tr></thead><tbody>
-<tr><td data-l="Information">Caractéristiques</td><td data-l="Exemple">fabricant, modèle, type, numéro de série, numéro d'inventaire</td></tr>
-<tr><td data-l="Information">Composants et système</td><td data-l="Exemple">processeur, mémoire, disques, carte réseau ; Windows 11 Pro 64 bits</td></tr>
-<tr><td data-l="Information">Gestion</td><td data-l="Exemple">lieu, statut (en stock, en service, en réparation, rebut), utilisateur, technicien responsable</td></tr>
-<tr><td data-l="Information">Informations financières</td><td data-l="Exemple">date d'achat, fournisseur, garantie, valeur, amortissement</td></tr>
-<tr><td data-l="Information">Liens</td><td data-l="Exemple">logiciels et licences, connexions, ports réseau, contrats, documents, tickets</td></tr>
-<tr><td data-l="Information">Historique</td><td data-l="Exemple">chaque modification, avec sa date et son auteur</td></tr>
+<section class="ch" id="itil" data-toc="Qu'est-ce qu'ITIL ?">
+<h2>Qu'est-ce qu'ITIL ?</h2>
+<div class="box def"><b>ITIL</b><i>Information Technology Infrastructure Library</i>. Un <b>recueil de bonnes pratiques</b> de gestion des services informatiques (ITSM). Il sert de cadre pour s'organiser afin de délivrer à l'utilisateur un service de qualité, conforme aux accords passés avec le client.</div>
+<p>ITIL ne dit pas comment configurer un serveur : il dit comment s'<b>organiser</b>. On le retrouve dans la plupart des directions des systèmes d'information (DSI), par exemple pour :</p>
+<ul>
+<li>le traitement des <b>incidents</b> et des <b>problèmes</b> sous forme de tickets ;</li>
+<li>la <b>gestion du parc</b> matériel et logiciel ;</li>
+<li>les <b>niveaux de service</b> (SLA) ;</li>
+<li>les <b>bases de connaissances</b>.</li>
+</ul>
+<p>Ce sont exactement les fonctions de GLPI : l'outil met en œuvre ce que le référentiel recommande.</p>
+<h3>Le mot « service »</h3>
+<p>Dans ITIL, un service n'est pas un département avec sa hiérarchie (le « service RH ») : c'est un <b>service rendu</b> à quelqu'un. La messagerie, l'accès à Internet, la fourniture d'un poste ou le support aux utilisateurs sont des services.</p>
+<div class="cmp"><div><h4>Logique « moyens »</h4><p>L'informatique fournit des PC, des serveurs, un réseau. On mesure la charge des serveurs et le taux de panne du matériel.</p></div><div><h4>Logique « service »</h4><p>L'informatique s'engage : « messagerie disponible 99,5 % du temps », « poste neuf livré en 5 jours ouvrés ». On mesure ce que vit réellement l'utilisateur.</p></div></div>
+<h3>Une référence, pas une norme</h3>
+<table class="stack"><thead><tr><th>Référence</th><th>Nature</th><th>Ce que l'on certifie</th></tr></thead><tbody>
+<tr><td data-l="Référence"><b>ITIL 4</b></td><td data-l="Nature">bonnes pratiques de gestion des services informatiques</td><td data-l="Certifie">des <b>personnes</b> : ITIL 4 Foundation, puis les niveaux avancés</td></tr>
+<tr><td data-l="Référence"><b>ISO/IEC 20000</b></td><td data-l="Nature">norme internationale de gestion des services, cohérente avec ITIL</td><td data-l="Certifie">une <b>organisation</b>, après audit</td></tr>
 </tbody></table>
-<p>Le <b>statut</b> suit le <b>cycle de vie</b> du matériel : commande, stock, mise en service, réparation, réaffectation, mise au rebut. La <b>réservation</b> permet de prêter du matériel (portables, vidéoprojecteurs).</p>
-<p>L'inventaire peut se remplir à la main, à partir de <b>gabarits</b>, par import de fichiers, ou automatiquement par un <b>agent d'inventaire</b> installé sur les postes (cours 7). Même avec un agent, il faut comprendre la structure des fiches pour les exploiter.</p>
+<h3>« Adopt and Adapt »</h3>
+<p>C'est l'un des maîtres mots d'ITIL : <b>adopter et adapter</b>. Chaque organisation choisit dans le référentiel ce qui lui apporte de la valeur, selon ses besoins, sa culture et sa maturité du moment. Rien n'oblige à tout mettre en place d'un coup : avancer <b>étape par étape</b>, puis améliorer, est bien plus efficace.</p>
+<div class="box exemple"><b>Exemple</b>Une PME de 40 postes n'a pas besoin d'un comité des changements. Elle commence par un outil de tickets, quelques catégories et un engagement simple (« réponse sous 4 heures »). Une fois ces bases solides, elle ajoute une base de connaissances, puis une gestion des problèmes.</div>
 </section>
 
-<section class="ch" id="nommage" data-toc="Plan de nommage">
-<h2>Le plan de nommage</h2>
-<p>Un <b>plan de nommage</b> est une règle qui construit le nom d'un élément à partir d'informations utiles pour le retrouver. Il se décide avant la première saisie et s'applique partout : inventaire, nom d'hôte Windows, étiquette collée sur la machine.</p>
-<table class="stack"><thead><tr><th>Partie</th><th>Code</th><th>Signification</th></tr></thead><tbody>
-<tr><td data-l="Partie">Type</td><td data-l="Code"><code>PC</code></td><td data-l="Sens">ordinateur fixe (<code>PO</code> portable, <code>SRV</code> serveur, <code>IMP</code> imprimante…)</td></tr>
-<tr><td data-l="Partie">Service</td><td data-l="Code"><code>DIR</code></td><td data-l="Sens">direction</td></tr>
-<tr><td data-l="Partie">Date d'achat</td><td data-l="Code"><code>2203</code></td><td data-l="Sens">mars 2022</td></tr>
-<tr><td data-l="Partie">Index</td><td data-l="Code"><code>012</code></td><td data-l="Sens">numéro d'ordre</td></tr>
-<tr><td data-l="Partie">Résultat</td><td data-l="Code"><code>PC-DIR-2203-012</code></td><td data-l="Sens">12<sup>e</sup> PC fixe de la direction, acheté en mars 2022</td></tr>
+<section class="ch" id="histoire" data-toc="L'histoire d'ITIL">
+<h2>L'histoire d'ITIL</h2>
+<table class="stack"><thead><tr><th>Date</th><th>Version</th><th>Ce qu'il faut retenir</th></tr></thead><tbody>
+<tr><td data-l="Date">fin des années 1980</td><td data-l="Version"><b>ITIL v1</b></td><td data-l="Retenir">initiative de la CCTA, agence du gouvernement britannique, pour standardiser la gestion informatique de l'administration ; une trentaine d'ouvrages à partir de 1989</td></tr>
+<tr><td data-l="Date">2000-2004</td><td data-l="Version"><b>ITIL v2</b></td><td data-l="Retenir">8 livres par domaines ; « Service Support » et « Service Delivery » font connaître ITIL dans les DSI ; la CCTA est absorbée par l'OGC en 2001</td></tr>
+<tr><td data-l="Date">2007</td><td data-l="Version"><b>ITIL v3</b></td><td data-l="Retenir">5 livres qui suivent le <b>cycle de vie</b> du service : stratégie, conception, transition, exploitation, amélioration continue</td></tr>
+<tr><td data-l="Date">2011</td><td data-l="Version"><b>ITIL 2011</b></td><td data-l="Retenir">révision de la v3 : clarifications, 26 processus et 4 fonctions</td></tr>
+<tr><td data-l="Date">2013</td><td data-l="Version">—</td><td data-l="Retenir">ITIL est confié à <b>Axelos</b>, coentreprise entre le gouvernement britannique et la société Capita</td></tr>
+<tr><td data-l="Date">2019</td><td data-l="Version"><b>ITIL 4</b></td><td data-l="Retenir">version majeure pensée pour le numérique, le cloud, l'agilité et DevOps ; les processus laissent place à <b>34 pratiques</b></td></tr>
+<tr><td data-l="Date">2021</td><td data-l="Version">—</td><td data-l="Retenir"><b>PeopleCert</b> rachète Axelos ; l'État britannique se retire ; publications et certifications sont vendues par PeopleCert</td></tr>
 </tbody></table>
-<div class="box astuce"><b>Ce qu'il ne faut pas mettre dans un nom</b>Le nom de l'utilisateur : il change de poste, la machine change d'utilisateur. De même, un nom d'hôte Windows est limité à 15 caractères (nom NetBIOS) : gardez des codes courts.</div>
-<h3>Les champs communs</h3>
-<p>Quel que soit l'élément, on retrouve les mêmes champs. Tous ceux qui sont des listes sont des <b>intitulés</b> (cours 3), à créer à l'avance ou à la volée avec le bouton <b>+</b>.</p>
-<table class="stack"><thead><tr><th>Champ</th><th>Rôle</th></tr></thead><tbody>
-<tr><td data-l="Champ">Nom, numéro d'inventaire, numéro de série</td><td data-l="Rôle">identification</td></tr>
-<tr><td data-l="Champ">Type</td><td data-l="Rôle">distingue fixe, portable, serveur… au sein des ordinateurs : essentiel pour filtrer</td></tr>
-<tr><td data-l="Champ">Fabricant, modèle</td><td data-l="Rôle">le modèle porte aussi le poids, la consommation, le nombre d'unités de baie et les images</td></tr>
-<tr><td data-l="Champ">Lieu, statut</td><td data-l="Rôle">où il est, dans quel état de son cycle de vie</td></tr>
-<tr><td data-l="Champ">Utilisateur et groupe</td><td data-l="Rôle">qui l'utilise</td></tr>
-<tr><td data-l="Champ">Responsable technique et groupe technique</td><td data-l="Rôle">qui s'en occupe ; utilisé pour attribuer les tickets</td></tr>
-</tbody></table>
+<div class="box note"><b>Un référentiel qui vit</b>ITIL 4 reste la version de référence, mais PeopleCert continue de publier des compléments et des révisions. Avant une certification, vérifiez la version des examens en vigueur.</div>
+<div class="box retiens"><b>L'essentiel</b>ITIL est la référence internationale des bonnes pratiques de gestion des services. Tickets, parc, incidents, problèmes, SLA, base de connaissances : tout s'y trouve. Version actuelle : ITIL 4.</div>
 </section>
 
-<section class="ch" id="ordinateur" data-toc="L'élément Ordinateur">
-<h2>L'élément Ordinateur</h2>
-<p><b>Parc &gt; Ordinateurs</b> regroupe les postes fixes, les portables et les serveurs, différenciés par le champ <b>Type</b>. Une fiche ordinateur comporte de nombreux onglets :</p>
-<table class="stack"><thead><tr><th>Onglet</th><th>Contenu</th></tr></thead><tbody>
-<tr><td data-l="Onglet">Systèmes d'exploitation</td><td data-l="Contenu">nom, version, édition, architecture, numéro de produit</td></tr>
-<tr><td data-l="Onglet">Composants</td><td data-l="Contenu">processeur, mémoire, disques, cartes réseau, carte graphique…</td></tr>
-<tr><td data-l="Onglet">Volumes</td><td data-l="Contenu">partitions et systèmes de fichiers : <code>C:</code>, <code>/home</code>, taille et espace libre</td></tr>
-<tr><td data-l="Onglet">Logiciels</td><td data-l="Contenu">versions installées et licences affectées</td></tr>
-<tr><td data-l="Onglet">Connexions</td><td data-l="Contenu">moniteurs, imprimantes, périphériques reliés directement</td></tr>
-<tr><td data-l="Onglet">Ports réseau</td><td data-l="Contenu">interfaces réseau, adresses, et liaison vers les autres équipements</td></tr>
-<tr><td data-l="Onglet">Gestion, Contrats, Documents</td><td data-l="Contenu">informations financières, garanties, factures, notices</td></tr>
-<tr><td data-l="Onglet">Virtualisation, Antivirus, Certificats</td><td data-l="Contenu">machines virtuelles hébergées, protection, certificats installés</td></tr>
-<tr><td data-l="Onglet">Tickets, Problèmes, Changements</td><td data-l="Contenu">historique d'assistance de la machine</td></tr>
-<tr><td data-l="Onglet">Historique</td><td data-l="Contenu">journal de toutes les modifications</td></tr>
+<section class="ch" id="vocabulaire" data-toc="La terminologie">
+<h2>La terminologie</h2>
+<p>ITIL emploie des mots du langage courant avec un <b>sens précis</b>. Dans GLPI comme en entretien, il faut les utiliser dans ce sens.</p>
+<h3>Service, valeur, projet</h3>
+<div class="box def"><b>Service</b>Un moyen de fournir de la <b>valeur</b> aux clients en facilitant les résultats qu'ils souhaitent obtenir, <b>sans qu'ils aient à porter</b> eux-mêmes certains coûts et risques.</div>
+<div class="box exemple"><b>Exemple</b>Le service de messagerie permet aux commerciaux d'échanger avec leurs clients (le résultat voulu) sans qu'ils aient à acheter, installer et sécuriser un serveur (les coûts et les risques portés par la DSI).</div>
+<div class="box def"><b>Valeur</b>Le bénéfice, l'utilité, l'importance <b>perçus par le consommateur</b> du service. La valeur est <b>co-créée</b> par le fournisseur et le consommateur : sans consommateur qui la perçoit, il n'y a pas de valeur. Ses retours sont donc essentiels.</div>
+<div class="cmp"><div><h4>Projet</h4><p>Mettre en œuvre de <b>nouvelles fonctionnalités</b> pour répondre à un nouveau besoin, une nouvelle loi ou une avancée technologique. Il a un début et une fin.</p></div><div><h4>Service</h4><p>Produire durablement ce qui est demandé, en alignant l'informatique sur les besoins, en améliorant la qualité et en maîtrisant les coûts.</p></div></div>
+<h3>Utilisateur, client, sponsor</h3>
+<table class="stack"><thead><tr><th>Rôle</th><th>Définition</th></tr></thead><tbody>
+<tr><td data-l="Rôle"><b>Utilisateur</b></td><td data-l="Définition">utilise le service ; il ne le spécifie pas et ne le finance pas</td></tr>
+<tr><td data-l="Rôle"><b>Client</b></td><td data-l="Définition">définit les besoins et les spécifications du service, et répond des résultats obtenus</td></tr>
+<tr><td data-l="Rôle"><b>Sponsor</b></td><td data-l="Définition">autorise le budget et <b>finance</b> la consommation du service (nouveauté d'ITIL 4)</td></tr>
 </tbody></table>
-<h3>Les composants</h3>
-<p>Un ordinateur est un assemblage de <b>composants</b>. Ce ne sont pas des intitulés : ils se créent dans <b>Configuration &gt; Composants</b>, chacun avec ses caractéristiques (fabricant, fréquence, nombre de cœurs, capacité, type de mémoire…). La liste des types de composants est fixe : processeur, mémoire, disque dur, carte réseau, carte graphique, carte son, contrôleur, alimentation, boîtier, lecteur, carte mère, batterie, capteur…</p>
-<div class="box exemple"><b>Décrire un portable</b>Processeur <code>Intel Core i7-1255U</code>, 10 cœurs ; 2 × mémoire <code>DDR4 8 Gio 3200</code> ; disque <code>SSD NVMe 512 Go</code>, interface PCIe ; carte réseau <code>Intel Ethernet I219-V</code> ; carte Wi-Fi <code>Intel AX211</code>. Une fois créés, ces composants se réutilisent pour tous les portables du même modèle, surtout via un gabarit.</div>
-<div class="box note"><b>Unités</b>GLPI exprime les capacités en mébioctets (Mio) : 8 Gio de mémoire = 8192 Mio ; un disque vendu 512 Go (512 × 10<sup>9</sup> octets) fait environ 488 281 Mio.</div>
+<div class="box retiens"><b>Ce sont des rôles</b>Une même personne peut tenir plusieurs rôles. Le directeur financier qui valide le budget d'un nouvel ERP est <b>sponsor</b> ; quand il utilise ensuite cet ERP pour son travail, il est <b>utilisateur</b>.</div>
+<h3>Organisation, fournisseur, consommateur</h3>
+<ul>
+<li><b>Organisation</b> : une personne ou un groupe disposant de ses propres fonctions et moyens pour atteindre ses objectifs.</li>
+<li><b>Fournisseur de services</b> : l'organisation qui fournit des services, <b>interne</b> (la DSI) ou <b>externe</b> (un prestataire). Il peut faire partie d'une alliance de partenaires.</li>
+<li><b>Consommateur de services</b> : l'organisation qui reçoit les services ; elle regroupe les rôles d'<b>utilisateur</b>, de <b>client</b> et de <b>sponsor</b>.</li>
+</ul>
+<p>Dans une entreprise, la DSI est un fournisseur interne ; les services métier (comptabilité, production) sont ses consommateurs.</p>
+<h3>Partie prenante, livrable, résultat</h3>
+<ul>
+<li><b>Partie prenante</b> (<i>stakeholder</i>) : toute personne ou organisation qui a un intérêt dans un projet, un service, une activité.</li>
+<li><b>Livrable</b> (<i>output</i>) : ce que <b>produit</b> une activité, tangible ou non.</li>
+<li><b>Résultat</b> (<i>outcome</i>) : ce que le consommateur <b>obtient</b> grâce aux livrables.</li>
+</ul>
+<div class="box exemple"><b>Livrable ou résultat ?</b>Livrable : un poste de travail configuré. Résultat : le nouvel employé peut travailler dès son premier jour. On ne mesure pas la qualité d'un service à ses livrables, mais aux résultats obtenus.</div>
 </section>
 
-<section class="ch" id="logiciels" data-toc="Logiciels et licences">
-<h2>Logiciels et licences</h2>
-<p><b>Parc &gt; Logiciels</b> recense les logiciels, rangés par <b>catégorie</b> et décrits par leur <b>éditeur</b>. Chaque logiciel a une ou plusieurs <b>versions</b>, et c'est une version que l'on installe sur un ordinateur. Les <b>licences</b> décrivent les droits achetés.</p>
-<ol class="steps">
-<li><b>Créer la catégorie</b> de logiciel, par exemple <code>Bureautique</code> (intitulé).</li>
-<li><b>Créer le logiciel</b> : nom <code>Microsoft 365 Apps</code>, éditeur <code>Microsoft</code>, catégorie <code>Bureautique</code>.</li>
-<li><b>Créer la version</b> depuis la fiche du logiciel (onglet Versions) : <code>Entreprise</code>, avec le système d'exploitation concerné.</li>
-<li><b>Créer les licences</b> (onglet Licences) : nombre, type (volume, OEM, abonnement), version achetée, date d'expiration, et refuser ou non le dépassement de quota.</li>
-<li><b>Installer la version</b> sur les ordinateurs (onglet Logiciels de l'ordinateur) et <b>affecter une licence</b>.</li>
-</ol>
-<p>GLPI compare alors le nombre d'installations au nombre de licences : un dépassement signale un risque de non-conformité lors d'un audit de l'éditeur.</p>
-</section>
-
-<section class="ch" id="connexions" data-toc="Connexions et réseau">
-<h2>Connexions directes et ports réseau</h2>
-<div class="cmp"><div><h4>Onglet Connexions</h4><p>Liaison <b>physique directe</b> (USB, HDMI, série) entre l'ordinateur et un moniteur, une imprimante locale, un téléphone ou un périphérique.</p></div><div><h4>Onglet Ports réseau</h4><p>Sortie d'une <b>interface réseau</b> : Ethernet, Wi-Fi, fibre, agrégat. Elle peut être reliée au port d'un autre équipement disposant de ports : switch, routeur, serveur.</p></div></div>
-<p>Un port réseau a un <b>numéro</b> et un <b>nom</b> (selon une convention), peut être associé à la carte réseau correspondante, et porte les informations réseau : adresse MAC, adresse IP, nom DNS, VLAN. On peut créer plusieurs ports d'un coup : pratique pour un switch de 48 ports.</p>
-<figure class="fig"><svg viewBox="0 0 760 160" role="img" aria-label="Chemin réseau physique">
-<defs><marker id="ar68" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<section class="ch" id="svs" data-toc="Le système de valeur des services">
+<h2>Le système de valeur des services</h2>
+<p>Le <b>SVS</b> (<i>Service Value System</i>) est le cœur d'ITIL 4. Avec le modèle à quatre dimensions (cours 7), c'est l'un de ses deux composants clés. Il montre comment une demande devient de la valeur.</p>
+<figure class="fig"><svg viewBox="0 0 760 270" role="img" aria-label="Le système de valeur des services">
+<defs><marker id="ar163" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
 <g text-anchor="middle">
-<rect class="s-box" x="20" y="40" width="190" height="70" rx="10"/><text class="s-t" x="115" y="68">PC-COM-2405-003</text><text class="s-m" x="115" y="92">port réseau 0 (RJ45)</text>
-<rect class="s-box" x="285" y="40" width="190" height="70" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="68">Prise P-A104-02</text><text class="s-m" x="380" y="92">lieu : salle A-104</text>
-<rect class="s-box" x="550" y="40" width="190" height="70" rx="10"/><text class="s-t" x="645" y="68">SW-A-01</text><text class="s-m" x="645" y="92">port 12</text>
-<text class="s-m" x="380" y="145">le port du PC est connecté au port 12 du switch, via la prise murale</text>
+<rect class="s-box" x="15" y="105" width="120" height="60" rx="10"/><text class="s-t" x="75" y="130">Opportunité</text><text class="s-m" x="75" y="150">demande</text>
+<rect class="s-box s-dash" x="165" y="15" width="430" height="240" rx="14"/>
+<rect class="s-box" x="185" y="30" width="390" height="34" rx="8"/><text class="s-m" x="380" y="52">Principes directeurs</text>
+<rect class="s-box" x="185" y="72" width="390" height="34" rx="8"/><text class="s-m" x="380" y="94">Gouvernance</text>
+<rect class="s-box" x="185" y="114" width="390" height="50" rx="8" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="380" y="144">Chaîne de valeur des services</text>
+<rect class="s-box" x="185" y="172" width="390" height="34" rx="8"/><text class="s-m" x="380" y="194">Pratiques</text>
+<rect class="s-box" x="185" y="214" width="390" height="34" rx="8"/><text class="s-m" x="380" y="236">Amélioration continue</text>
+<rect class="s-box" x="625" y="105" width="120" height="60" rx="10"/><text class="s-t" x="685" y="140">Valeur</text>
 </g>
-<path class="s-ln" d="M210 75L283 75" marker-end="url(#ar68)"/><path class="s-ln" d="M475 75L548 75" marker-end="url(#ar68)"/>
-</svg><figcaption><b>Figure 5.1</b> — Le chemin physique d'un poste jusqu'au switch.</figcaption></figure>
-<p>Les <b>prises réseau</b> sont des intitulés rattachés à un <b>lieu</b> (<b>Configuration &gt; Intitulés &gt; Prises réseau</b>). Renseignées sur les ports, elles permettent de retrouver, depuis le switch, quel bureau est branché sur quel port : précieux pour un dépannage ou un déménagement.</p>
+<path class="s-ln" d="M135 135L163 135" marker-end="url(#ar163)"/><path class="s-ln" d="M595 135L623 135" marker-end="url(#ar163)"/>
+</svg><figcaption><b>Figure 4.1</b> — Le SVS : une opportunité ou une demande entre, traverse la chaîne de valeur, encadrée par les autres composants, et ressort sous forme de valeur.</figcaption></figure>
+<table class="stack"><thead><tr><th>Composant</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Composant"><b>Opportunité / demande</b></td><td data-l="Rôle">point d'entrée : un besoin exprimé par un client ou un sponsor, ou une occasion d'apporter de la valeur</td></tr>
+<tr><td data-l="Composant"><b>Chaîne de valeur</b></td><td data-l="Rôle">organise les activités qui transforment la demande en valeur</td></tr>
+<tr><td data-l="Composant"><b>Pratiques</b></td><td data-l="Rôle">ressources organisationnelles pour réaliser un travail : processus, mais aussi personnes, outils, informations et partenaires (34 dans ITIL 4)</td></tr>
+<tr><td data-l="Composant"><b>Gouvernance</b></td><td data-l="Rôle">moyens de direction et de contrôle de l'organisation</td></tr>
+<tr><td data-l="Composant"><b>Amélioration continue</b></td><td data-l="Rôle">activité récurrente, à tous les niveaux, pour capitaliser sur ce qui est appris</td></tr>
+<tr><td data-l="Composant"><b>Principes directeurs</b></td><td data-l="Rôle">sept recommandations valables en toutes circonstances (cours 7)</td></tr>
+<tr><td data-l="Composant"><b>Valeur</b></td><td data-l="Rôle">point de sortie : le bénéfice perçu par le consommateur</td></tr>
+</tbody></table>
+<p>Le mouvement ne va pas que dans un sens : un service rendu fait naître de nouvelles demandes, des besoins d'amélioration, des services voisins. C'est pourquoi ITIL parle d'<b>opportunité</b> autant que de demande.</p>
 </section>
 
-<section class="ch" id="elements" data-toc="Les autres éléments">
-<h2>Les autres éléments d'inventaire</h2>
-<table class="stack"><thead><tr><th>Élément</th><th>Particularités</th></tr></thead><tbody>
-<tr><td data-l="Élément"><b>Moniteurs</b></td><td data-l="Particularités">taille, connectique (HDMI, DisplayPort…), gestion <b>unitaire</b> (chaque écran suivi) ou <b>globale</b> (un seul élément pour un lot)</td></tr>
-<tr><td data-l="Élément"><b>Matériel réseau</b></td><td data-l="Particularités">switchs, routeurs, pare-feu, bornes Wi-Fi, différenciés par le type ; nombreux ports réseau</td></tr>
-<tr><td data-l="Élément"><b>Imprimantes</b></td><td data-l="Particularités">connexion directe ou réseau, compteur de pages, cartouches installées</td></tr>
-<tr><td data-l="Élément"><b>Cartouches et consommables</b></td><td data-l="Particularités">stocks, seuil d'alerte, installation, fin de vie ; papier, câbles, souris</td></tr>
-<tr><td data-l="Élément"><b>Téléphones</b></td><td data-l="Particularités">fixe, mobile, combiné ; composants, usagers, lignes</td></tr>
-<tr><td data-l="Élément"><b>Périphériques</b></td><td data-l="Particularités">tout ce qui n'a pas de type dédié : webcam, scanner, casque</td></tr>
-<tr><td data-l="Élément"><b>Centres de données</b></td><td data-l="Particularités">salles serveur, baies, équipements en baie, PDU (bandeaux d'alimentation)</td></tr>
+<section class="ch" id="chaine" data-toc="La chaîne de valeur">
+<h2>La chaîne de valeur</h2>
+<p>La <b>chaîne de valeur des services</b> est l'élément central du SVS. Elle compte <b>six activités</b> qui interagissent toutes entre elles : chacune reçoit des éléments des autres et leur en fournit. Il n'y a pas d'ordre imposé, contrairement aux processus fléchés d'ITIL 2011.</p>
+<figure class="fig"><svg viewBox="0 0 760 250" role="img" aria-label="Les six activités de la chaîne de valeur">
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="20" width="720" height="46" rx="10"/><text class="s-t" x="380" y="49">Planifier</text>
+<rect class="s-box" x="20" y="80" width="150" height="150" rx="10"/><text class="s-t" x="95" y="160">Impliquer</text>
+<rect class="s-box" x="185" y="80" width="390" height="150" rx="10" style="stroke:var(--ac);stroke-width:2"/>
+<rect class="s-box" x="200" y="95" width="360" height="36" rx="8"/><text class="s-m" x="380" y="118">Conception et transition</text>
+<rect class="s-box" x="200" y="139" width="360" height="36" rx="8"/><text class="s-m" x="380" y="162">Obtenir / construire</text>
+<rect class="s-box" x="200" y="183" width="360" height="36" rx="8"/><text class="s-m" x="380" y="206">Fournir et soutenir</text>
+<rect class="s-box" x="590" y="80" width="150" height="150" rx="10"/><text class="s-t" x="665" y="160">Améliorer</text>
+</g>
+</svg><figcaption><b>Figure 5.1</b> — Les six activités. Les trois activités centrales sont si imbriquées qu'on les représente souvent comme un seul bloc.</figcaption></figure>
+<p>Pour les comprendre, suivons un exemple : la DSI d'Altis reçoit la demande « mettre en place une solution d'ITSM qui gère le parc, les incidents et les problèmes, les demandes, la connaissance et les contrats des prestataires ».</p>
+<table class="stack"><thead><tr><th>Activité</th><th>Rôle</th><th>Dans l'exemple</th></tr></thead><tbody>
+<tr><td data-l="Activité"><b>Impliquer</b></td><td data-l="Rôle">comprendre les besoins, impliquer et entretenir de bonnes relations avec toutes les parties prenantes</td><td data-l="Exemple">associer le DSI, les responsables de toutes les équipes, des techniciens du support, le responsable financier et l'équipe de développement</td></tr>
+<tr><td data-l="Activité"><b>Conception et transition</b></td><td data-l="Rôle">garantir que les services répondent aux attentes de délai, de qualité et de coût ; choisir comment créer le service</td><td data-l="Exemple">lister les exigences (compatible ITIL, parc, tickets, base de connaissances, contrats, liaison AD), comparer plusieurs outils du marché, éventuellement par une preuve de concept, et retenir GLPI</td></tr>
+<tr><td data-l="Activité"><b>Obtenir / construire</b></td><td data-l="Rôle">rendre les composants disponibles, quand et où il le faut, conformes aux spécifications</td><td data-l="Exemple">installer le serveur et la base, créer les gabarits, tester la liaison AD, sécuriser, rédiger la documentation d'exploitation, signer un contrat de support si besoin</td></tr>
+<tr><td data-l="Activité"><b>Fournir et soutenir</b></td><td data-l="Rôle">fournir et maintenir les services selon les engagements</td><td data-l="Exemple">GLPI en production, utilisé chaque jour par les techniciens et les utilisateurs, avec son support</td></tr>
+<tr><td data-l="Activité"><b>Planifier</b></td><td data-l="Rôle">partager l'état actuel, la vision et la direction d'amélioration ; produire plans, politiques et décisions de portefeuille</td><td data-l="Exemple">la direction décide que tous les services internes passeront par un guichet unique d'ici un an</td></tr>
+<tr><td data-l="Activité"><b>Améliorer</b></td><td data-l="Rôle">améliorer en continu les produits, les services et les pratiques, dans toutes les activités</td><td data-l="Exemple">après trois mois, les retours montrent que les catégories de tickets sont trop nombreuses : on les simplifie</td></tr>
 </tbody></table>
-<h3>Gérer les cartouches</h3>
-<ol class="steps">
-<li>Créer le <b>modèle d'imprimante</b> (intitulé), puis l'imprimante avec ce modèle.</li>
-<li>Créer le <b>modèle de cartouche</b> (<b>Parc &gt; Cartouches</b>) et l'associer au modèle d'imprimante compatible.</li>
-<li>Ajouter des <b>cartouches</b> au stock de ce modèle, par exemple 20 cartouches neuves, avec un seuil d'alerte.</li>
-<li><b>Installer</b> une cartouche sur l'imprimante : GLPI ne propose que les modèles compatibles et décompte le stock. À l'usure, la cartouche passe en fin de vie.</li>
-</ol>
-<h3>Décrire un centre de données</h3>
-<ol class="steps">
-<li>Créer le <b>centre de données</b> (<b>Parc &gt; Centres de données</b>) et son lieu.</li>
-<li>Créer une <b>salle serveur</b>, avec la grille d'emplacements de baies (colonnes et lignes).</li>
-<li>Créer la <b>baie</b> : nombre d'unités (42 U), dimensions, orientation de la porte, position dans la salle.</li>
-<li>Décrire les <b>modèles</b> des équipements : nombre d'unités occupées, profondeur, images de face avant et arrière.</li>
-<li>Placer les équipements (serveurs, switchs, PDU) dans la baie, à leur position en unités : GLPI dessine la baie.</li>
-</ol>
-<h3>Les réservations</h3>
-<p>De nombreux éléments peuvent être prêtés. Dans la fiche, <b>Autoriser les réservations</b> les rend réservables ; ils apparaissent alors dans <b>Outils &gt; Réservations</b>, avec un calendrier. On peut ensuite les <b>rendre indisponibles</b> temporairement, puis <b>disponibles</b>, ou <b>ne plus autoriser</b> les réservations.</p>
+<div class="box note"><b>« Planifier », une traduction trompeuse</b>L'anglais <i>Plan</i> désigne ici une <b>direction stratégique</b>, pas un calendrier. Cette activité est proche du composant Gouvernance du SVS : elle porte la vision et fournit les moyens à toute la chaîne.</div>
+<h3>Ce qui circule entre les activités</h3>
+<p>Chaque activité produit des livrables utiles aux autres. Quelques exemples :</p>
+<ul>
+<li><b>Impliquer</b> transmet les exigences à <b>Conception et transition</b>, les demandes de changement à <b>Obtenir/construire</b> et les retours des parties prenantes à <b>Améliorer</b> ;</li>
+<li><b>Conception et transition</b> transmet les spécifications à <b>Obtenir/construire</b> et les services nouveaux ou modifiés à <b>Fournir et soutenir</b> ;</li>
+<li><b>Fournir et soutenir</b> renvoie des informations de performance et des demandes de changement ;</li>
+<li><b>Améliorer</b> envoie ses plans d'amélioration à toutes les activités et ses informations de performance à <b>Planifier</b>.</li>
+</ul>
 </section>
 
-<section class="ch" id="gabarits" data-toc="Les gabarits">
-<h2>Les gabarits</h2>
-<p>Un <b>gabarit</b> est un élément modèle, en général un par modèle de matériel, dont les champs communs sont pré-remplis : fabricant, modèle, type, lieu de stock, statut, composants, système, logiciels, ports réseau. On crée ensuite chaque nouvel élément <b>à partir du gabarit</b>, et il ne reste qu'à saisir le numéro de série et l'utilisateur.</p>
-<p>Les gabarits se gèrent depuis la liste de chaque type d'élément (bouton <b>Gabarits</b>). Ils peuvent être créés dans une entité, avec récursivité.</p>
-<h3>La numérotation automatique</h3>
-<p>Les champs marqués d'une petite baguette (nom, numéro d'inventaire) acceptent un <b>format</b> que GLPI remplit automatiquement à la création :</p>
-<table class="stack"><thead><tr><th>Élément de format</th><th>Signification</th></tr></thead><tbody>
-<tr><td data-l="Élément"><code>&lt;</code> … <code>&gt;</code></td><td data-l="Sens">début et fin du format à interpréter</td></tr>
-<tr><td data-l="Élément">texte fixe</td><td data-l="Sens">recopié tel quel</td></tr>
-<tr><td data-l="Élément"><code>#</code></td><td data-l="Sens">un chiffre du compteur ; autant de <code>#</code> que de chiffres</td></tr>
-<tr><td data-l="Élément"><code>\Y</code>, <code>\y</code></td><td data-l="Sens">année sur 4 ou 2 chiffres</td></tr>
-<tr><td data-l="Élément"><code>\m</code>, <code>\d</code></td><td data-l="Sens">mois, jour</td></tr>
+<section class="ch" id="amelioration" data-toc="L'amélioration continue">
+<h2>L'amélioration continue</h2>
+<p>ITIL 4 propose un <b>modèle d'amélioration continue</b> en sept questions, que l'on parcourt en boucle :</p>
+<ol class="steps">
+<li><b>Quelle est la vision ?</b> La mission, les buts et les objectifs métier.</li>
+<li><b>Où sommes-nous ?</b> L'évaluation de la situation de départ.</li>
+<li><b>Où voulons-nous être ?</b> Des cibles mesurables.</li>
+<li><b>Comment y parvenir ?</b> Le plan d'amélioration.</li>
+<li><b>Agir</b> : réaliser les actions.</li>
+<li><b>Y sommes-nous parvenus ?</b> La mesure des indicateurs clés de performance (KPI).</li>
+<li><b>Comment maintenir l'élan ?</b> Retour au début du cycle.</li>
+</ol>
+<h3>La roue de Deming (PDCA)</h3>
+<p>Plus simple à retenir, la roue de Deming suit exactement la même logique.</p>
+<figure class="fig"><svg viewBox="0 0 760 230" role="img" aria-label="La roue de Deming">
+<defs><marker id="ar164" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<path class="s-ln" d="M60 210L700 60"/>
+<g text-anchor="middle">
+<circle class="s-box" cx="380" cy="100" r="80" style="stroke:var(--ac);stroke-width:2"/>
+<path class="s-ln" d="M380 20L380 180M300 100L460 100"/>
+<text class="s-t" x="345" y="70">Plan</text><text class="s-t" x="415" y="70">Do</text>
+<text class="s-t" x="415" y="140">Check</text><text class="s-t" x="345" y="140">Act</text>
+<rect class="s-box" x="250" y="160" width="70" height="34" rx="6"/><text class="s-m" x="285" y="182">Standard</text>
+<text class="s-m" x="640" y="110">qualité</text>
+</g>
+<path class="s-ln" d="M470 40Q500 70 470 100" marker-end="url(#ar164)"/>
+</svg><figcaption><b>Figure 6.1</b> — La roue gravit la pente de la qualité ; la cale « Standard », ce que l'on formalise à chaque tour, l'empêche de redescendre.</figcaption></figure>
+<table class="stack"><thead><tr><th>Étape</th><th>Ce qu'on fait</th><th>Exemple : réduire le délai de résolution</th></tr></thead><tbody>
+<tr><td data-l="Étape"><b>Plan</b> (planifier)</td><td data-l="Ce qu'on fait">fixer les objectifs et les moyens</td><td data-l="Exemple">objectif : passer de 3 jours à 1 jour en moyenne</td></tr>
+<tr><td data-l="Étape"><b>Do</b> (réaliser)</td><td data-l="Ce qu'on fait">mettre en œuvre les actions</td><td data-l="Exemple">créer des catégories et des groupes de techniciens spécialisés</td></tr>
+<tr><td data-l="Étape"><b>Check</b> (vérifier)</td><td data-l="Ce qu'on fait">mesurer et repérer les écarts</td><td data-l="Exemple">le délai n'a baissé que de 30 %</td></tr>
+<tr><td data-l="Étape"><b>Act</b> (agir)</td><td data-l="Ce qu'on fait">chercher la cause première, corriger, standardiser ce qui marche</td><td data-l="Exemple">beaucoup de tickets sont mal catégorisés : on ajoute un gabarit, puis on relance un tour</td></tr>
 </tbody></table>
-<table class="stack"><thead><tr><th>Format</th><th>Résultats successifs</th></tr></thead><tbody>
-<tr><td data-l="Format"><code>&lt;PO-COM-####&gt;</code></td><td data-l="Résultats"><code>PO-COM-0001</code>, <code>PO-COM-0002</code>…</td></tr>
-<tr><td data-l="Format"><code>&lt;PC-\y\m-###&gt;</code></td><td data-l="Résultats"><code>PC-2612-001</code>, <code>PC-2612-002</code>… en décembre 2026</td></tr>
-<tr><td data-l="Format"><code>&lt;SW-48P-##&gt;</code></td><td data-l="Résultats"><code>SW-48P-01</code>, <code>SW-48P-02</code>…</td></tr>
-</tbody></table>
-<div class="box retiens"><b>Ordre de travail</b>Intitulés (lieux, statuts, types, fabricants, modèles), puis composants, logiciels et licences, puis gabarit, et enfin les éléments eux-mêmes. Respecter cet ordre évite de revenir sur chaque fiche.</div>
+<div class="box retiens"><b>Synthèse de la chaîne de valeur</b>Planifier porte la vision et les moyens ; on commence par impliquer les parties prenantes ; conception, construction et fourniture s'enchaînent en permanence ; Améliorer est en lien avec tout. Le résultat : des produits et services qui créent de la valeur, laquelle génère à son tour de nouvelles demandes.</div>
+<div class="box astuce"><b>Pour un entretien ou l'examen</b>ITIL = bonnes pratiques, pas une norme ; on l'adopte et on l'adapte. ITIL 4 date de 2019 et appartient à PeopleCert. Le SVS transforme une demande en valeur ; sa chaîne compte six activités ; la valeur est co-créée. Utilisateur, client et sponsor sont des rôles.</div>
 </section>
 
 <section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
 <h2>Synthèse</h2>
 <div class="recap">
-<div><code>PC-DIR-2203-012</code><p>plan de nommage</p></div><div><code>Type · Modèle · Statut</code><p>champs communs</p></div><div><code>Configuration &gt; Composants</code><p>processeur, mémoire, disques</p></div><div><code>Volumes · Système</code><p>onglets de l'ordinateur</p></div>
-<div><code>Logiciel &gt; Version &gt; Licence</code><p>conformité des licences</p></div><div><code>Connexions</code><p>liaisons directes</p></div><div><code>Ports réseau</code><p>liaisons réseau</p></div><div><code>Prise réseau</code><p>intitulé lié à un lieu</p></div>
-<div><code>Modèle de cartouche</code><p>associé au modèle d'imprimante</p></div><div><code>Centre &gt; salle &gt; baie</code><p>centre de données</p></div><div><code>Gabarit</code><p>élément modèle pré-rempli</p></div><div><code>&lt;PC-####&gt;</code><p>numérotation automatique</p></div>
+<div><code>ITIL</code><p>bonnes pratiques d'ITSM, pas une norme</p></div><div><code>ISO/IEC 20000</code><p>norme qui certifie une organisation</p></div><div><code>Adopt and Adapt</code><p>prendre l'utile, avancer par étapes</p></div><div><code>ITIL 4 · 2019</code><p>34 pratiques ; PeopleCert depuis 2021</p></div>
+<div><code>Service</code><p>de la valeur sans les coûts ni les risques</p></div><div><code>Valeur</code><p>perçue par le consommateur, co-créée</p></div><div><code>Utilisateur · client · sponsor</code><p>utilise · définit · finance</p></div><div><code>Livrable · résultat</code><p>ce qu'on produit · ce qu'on obtient</p></div>
+<div><code>SVS</code><p>de la demande à la valeur</p></div><div><code>Chaîne de valeur</code><p>6 activités qui interagissent</p></div><div><code>Planifier</code><p>direction stratégique, pas calendrier</p></div><div><code>PDCA</code><p>Plan, Do, Check, Act</p></div>
 </div>
-<h3>Quiz : 10 questions</h3>
+<h3>Quiz : 11 questions</h3>
 <div id="quiz"></div>
 <p id="score" style="font-weight:700"></p>
 <button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
-<p style="margin-top:22px;font-size:13px;color:var(--mu)">Les noms d'éléments, de lieux et les modèles cités dans ce cours sont des exemples.</p>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">ITIL® est une marque déposée de PeopleCert. Les exemples de ce cours sont fictifs.</p>
 </section>
 </main></div>
 <script src="kit.js"></script>

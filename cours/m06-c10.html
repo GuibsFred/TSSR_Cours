@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ITIL 4 : centre de services, niveaux de service, incidents, problèmes et changements</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<script>window.COURS={v:2,id:'m06-c10',module:'ITIL et gestion de parc',chapter:'Cours 10',short:'centre de services, SPOC, local, centralisé, virtuel, follow the sun, SVI, CTI, SLR, SLA, OLA, UC, KPI, effet pastèque, événement, supervision, incident, matrice de priorité, niveaux de support, escalade, incident majeur, problème, erreur connue, KEDB, contournement, RFC, CAB, ECAB, changement standard normal urgent, risque, RACI, ISO 20000, FitSM',quiz:[
+['Que signifie SPOC pour le centre de services ?',['Un logiciel de supervision','Le point de contact unique des utilisateurs','Un type de SLA','Une base des erreurs connues'],1,'Single Point of Contact : l’utilisateur n’a pas à savoir quelle équipe traitera sa demande.'],
+['Plusieurs centres répartis sur des fuseaux horaires se passent les tickets au fil de la journée. C’est :',['un centre local','un centre centralisé','le modèle follow the sun','un ECAB'],2,'Le support est assuré 24 h/24 sans travail de nuit.'],
+['Dans quel ordre la démarche des niveaux de service se construit-elle ?',['SLA, puis SLR','SLR (besoin du client), puis SLA (accord signé)','UC, puis SLR','KPI, puis SLR'],1,'Le client exprime ses besoins, puis client et fournisseur négocient et signent l’accord.'],
+['Le SLA engage la DSI à rétablir la messagerie en 4 h. L’engagement interne de l’équipe système doit être :',['plus long que 4 h','plus court que 4 h','égal à 8 h','inexistant'],1,'OLA et UC sont des accords d’appui : ils doivent être plus courts que l’engagement client.'],
+['Qu’est-ce que l’« effet pastèque » ?',['Des indicateurs au vert alors que les utilisateurs sont mécontents','Une panne de climatisation','Un type de RAID','Un incident majeur'],0,'Vert dehors, rouge dedans : les SLA doivent refléter les résultats attendus par le client.'],
+['Un disque tombe en panne dans un RAID 5, le service fonctionne toujours. C’est :',['un incident majeur','un événement qui exige une action rapide','un problème','un changement urgent'],1,'Le RAID 5 supporte la perte d’un disque : pas de dégradation, donc pas d’incident, mais il faut remplacer le disque vite.'],
+['Avec la matrice du cours, impact élevé et urgence moyenne donnent la priorité :',['1','2','3','5'],1,'Ligne impact élevé : 1 pour urgence élevée, 2 pour moyenne, 3 pour faible.'],
+['Transférer un ticket du N1 vers le N2 parce qu’il faut plus de compétences, c’est :',['une escalade hiérarchique','une escalade fonctionnelle','un changement standard','une clôture'],1,'L’escalade fonctionnelle fait appel aux compétences, l’escalade hiérarchique à l’autorité.'],
+['Chaque lundi, plusieurs utilisateurs signalent les mêmes lenteurs. Que faut-il ouvrir ?',['Un nouveau SLA','Un problème','Un changement urgent','Rien'],1,'La répétition d’incidents justifie un problème pour en trouver la cause.'],
+['Qu’est-ce qu’une erreur connue ?',['Une faute de frappe','Un problème dont la cause est identifiée mais pas encore corrigée','Un incident clos','Un changement refusé'],1,'Elle est enregistrée dans la KEDB, souvent avec une solution de contournement.'],
+['Attribuer un poste avec deux écrans à un nouvel arrivant selon la procédure habituelle est :',['un changement normal','un changement urgent','un changement standard','un incident'],2,'Il est pré-autorisé, documenté, à faible risque.'],
+['Combien de A doit compter chaque ligne d’une matrice RACI ?',['Aucun','Exactement un','Au moins deux','Autant que de R'],1,'Si plusieurs personnes sont accountable, personne ne l’est vraiment.']]}</script>
+</head>
+<body>
+
+<section class="hero">
+<div>
+<div class="kick">ITIL et gestion de parc · Cours 10</div>
+<h1>ITIL 4 : centre de services, niveaux de service, incidents, problèmes et changements</h1>
+<p class="lead">Voici le cœur du métier de technicien vu par ITIL. Ce cours détaille les six pratiques que vous rencontrerez tous les jours : le <b>centre de services</b>, point d'entrée des utilisateurs ; la <b>gestion des niveaux de service</b>, qui fixe les engagements ; la <b>surveillance des événements</b> ; la <b>gestion des incidents</b> ; la <b>gestion des problèmes</b> ; l'<b>habilitation des changements</b>. Chaque notion est reliée à ce que vous avez configuré dans GLPI.</p>
+<div class="meta"><span>Niveau intermédiaire</span><span>≈ 3 h</span><span>Théorie essentielle</span><span>Quiz final</span></div>
+<div class="obj"><b>À la fin de ce cours, vous saurez :</b><ul>
+<li>décrire le rôle du centre de services et ses quatre organisations ;</li>
+<li>distinguer SLR, SLA, OLA, UC et KPI ;</li>
+<li>distinguer événement, incident et problème ;</li>
+<li>calculer une priorité et dérouler le traitement d'un incident avec ses escalades ;</li>
+<li>expliquer erreur connue, KEDB et contournement ;</li>
+<li>classer un changement (standard, normal, urgent), évaluer son risque et lire une matrice RACI.</li></ul></div>
+</div>
+</section>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Sommaire"></nav>
+<main>
+
+<section class="ch" id="desk" data-toc="Le centre de services">
+<h2>Le centre de services</h2>
+<p>Le centre de services (<i>service desk</i>) capte les demandes de résolution d'incidents et les demandes de service. C'est le <b>point de contact unique</b> (SPOC, <i>Single Point of Contact</i>) : l'utilisateur n'a pas à savoir quelle équipe traitera son sujet.</p>
+<ul>
+<li>premier niveau de diagnostic ;</li>
+<li>rétablissement du service dans le respect des SLA ;</li>
+<li>pilotage du ticket jusqu'à sa clôture, escalades comprises ;</li>
+<li>communication avec les utilisateurs.</li>
+</ul>
+<div class="box retiens"><b>La vitrine de la DSI</b>La perception de tout le service informatique passe par le centre de services. Un excellent réseau ne compense pas un accueil désagréable ou un utilisateur jamais rappelé.</div>
+<h3>Quatre organisations possibles</h3>
+<table class="stack"><thead><tr><th>Organisation</th><th>Principe</th><th>Avantages</th><th>Limites</th></tr></thead><tbody>
+<tr><td data-l="Organisation"><b>Local</b></td><td data-l="Principe">sur le site des utilisateurs ; transmet au besoin aux équipes spécialisées ou à un tiers</td><td data-l="Avantages">proximité, connaissance du contexte, intervention physique rapide</td><td data-l="Limites">coûteux et difficile à homogénéiser sur de nombreux sites</td></tr>
+<tr><td data-l="Organisation"><b>Centralisé</b></td><td data-l="Principe">un site unique, éventuellement externalisé, joint par téléphone, courriel, portail</td><td data-l="Avantages">économies d'échelle, pratiques homogènes, connaissances capitalisées</td><td data-l="Limites">éloignement ; besoin de prise en main à distance et de techniciens de proximité</td></tr>
+<tr><td data-l="Organisation"><b>Virtuel</b></td><td data-l="Principe">des équipes dispersées vues comme un seul centre ; routage selon l'heure, le site, le profil, le métier</td><td data-l="Avantages">le bon technicien pour chaque appel</td><td data-l="Limites">exige un outil commun et des procédures identiques</td></tr>
+<tr><td data-l="Organisation"><b>Distribué</b> (« follow the sun »)</td><td data-l="Principe">plusieurs centres sur des fuseaux horaires différents se passent les tickets au fil de la journée</td><td data-l="Avantages">support 24 h/24 sans travail de nuit</td><td data-l="Limites">tickets parfaitement documentés, langue de travail commune</td></tr>
+</tbody></table>
+<h3>Les outils du centre de services</h3>
+<ul>
+<li>un <b>IPBX</b> (autocommutateur) avec <b>SVI</b>, le serveur vocal interactif (« tapez 1, tapez 2 ») ;</li>
+<li>le <b>CTI</b> (couplage téléphonie-informatique) : la fiche de l'appelant et ses tickets s'ouvrent à la prise d'appel ;</li>
+<li>l'outil de gestion des services intégré au <b>CMS</b> (système de gestion des configurations, qui contient la CMDB), à la <b>KEDB</b> (base des erreurs connues) et au <b>SKMS</b> (système de gestion des connaissances) ;</li>
+<li>le <b>libre-service</b> : portail, FAQ, catalogue. Dans GLPI, l'interface simplifiée et la FAQ jouent ce rôle.</li>
+</ul>
+</section>
+
+<section class="ch" id="slm" data-toc="Gestion des niveaux de service">
+<h2>Gestion des niveaux de service</h2>
+<p>Objectif : fixer des objectifs de performance clairs, fondés sur les besoins métier, puis mesurer et piloter la fourniture des services au regard de ces objectifs.</p>
+<table class="stack"><thead><tr><th>Terme</th><th>Définition</th></tr></thead><tbody>
+<tr><td data-l="Terme"><b>SLR</b> (<i>Service Level Requirement</i>)</td><td data-l="Définition">l'expression des besoins du client</td></tr>
+<tr><td data-l="Terme"><b>SLA</b> (<i>Service Level Agreement</i>)</td><td data-l="Définition">l'accord écrit, négocié, entre le fournisseur et le client ; il fixe objectifs et responsabilités et se rattache à un service du <b>catalogue</b></td></tr>
+<tr><td data-l="Terme"><b>OLA</b> (<i>Operational Level Agreement</i>)</td><td data-l="Définition">l'accord avec une équipe <b>interne</b> ; même structure qu'un SLA, rarement de pénalités</td></tr>
+<tr><td data-l="Terme"><b>UC</b> (<i>Underpinning Contract</i>)</td><td data-l="Définition">le contrat avec un prestataire <b>externe</b> ; clauses juridiques et pénalités applicables</td></tr>
+<tr><td data-l="Terme"><b>KPI</b> (<i>Key Performance Indicator</i>)</td><td data-l="Définition">l'indicateur clé qui mesure le respect des engagements</td></tr>
+</tbody></table>
+<figure class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="SLA, OLA et UC">
+<defs><marker id="ar169" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-acf"/></marker></defs>
+<g text-anchor="middle">
+<rect class="s-box" x="20" y="70" width="150" height="56" rx="10"/><text class="s-t" x="95" y="95">Client</text><text class="s-m" x="95" y="113">exprime un SLR</text>
+<rect class="s-box" x="300" y="70" width="170" height="56" rx="10" style="stroke:var(--ac);stroke-width:2"/><text class="s-t" x="385" y="95">DSI</text><text class="s-m" x="385" y="113">fournisseur</text>
+<rect class="s-box" x="590" y="15" width="150" height="56" rx="10"/><text class="s-t" x="665" y="40">Équipe système</text><text class="s-m" x="665" y="58">interne</text>
+<rect class="s-box" x="590" y="130" width="150" height="56" rx="10"/><text class="s-t" x="665" y="155">Hébergeur</text><text class="s-m" x="665" y="173">externe</text>
+<text class="s-t" x="235" y="88">SLA · 4 h</text>
+<text class="s-t" x="530" y="40">OLA · 2 h</text>
+<text class="s-t" x="530" y="178">UC · 1 h</text>
+</g>
+<path class="s-ln" d="M170 98L298 98" marker-end="url(#ar169)"/>
+<path class="s-ln" d="M470 88L588 48" marker-end="url(#ar169)"/><path class="s-ln" d="M470 108L588 150" marker-end="url(#ar169)"/>
+</svg><figcaption><b>Figure 2.1</b> — Pour tenir son SLA de 4 heures, la DSI s'appuie sur des engagements internes et externes plus courts.</figcaption></figure>
+<h3>Que contient un SLA ?</h3>
+<p>Il n'existe pas de modèle unique, mais on y trouve généralement : l'identification des parties et la période de validité ; la description du service, son périmètre et ses exclusions ; les horaires (heures ouvrées <b>HO</b>, non ouvrées <b>HNO</b>, astreintes) ; les responsabilités de chacun ; les niveaux de service (disponibilité, délais de prise en charge et de résolution par priorité) ; les priorités, escalades et fenêtres de maintenance ; les indicateurs et la fréquence des rapports ; les pénalités ; la procédure de révision. Il doit rester lisible par le client, sans jargon.</p>
+<h3>Les SLA sur le terrain</h3>
+<p>Pour un technicien, ce sont des délais à tenir. Par exemple, la <b>prise en charge</b> d'un incident : P1 en 15 minutes, P2 en 30 minutes, P3 en 2 heures, P4 en 8 heures ouvrées.</p>
+<div class="box danger"><b>Prise en charge ≠ résolution</b>Prendre en charge, c'est attribuer le ticket et établir le premier contact. Résoudre, c'est rétablir le service. Deux engagements distincts, mesurés séparément : le TTO et le TTR de GLPI.</div>
+<div class="box note"><b>L'effet pastèque</b>Vert à l'extérieur, rouge à l'intérieur : tous les indicateurs sont au vert, et pourtant les utilisateurs sont mécontents. Un SLA doit refléter les résultats attendus par le client, pas seulement des mesures techniques.</div>
+</section>
+
+<section class="ch" id="events" data-toc="Surveillance et événements">
+<h2>Surveillance et événements</h2>
+<div class="box def"><b>Événement</b>Un changement d'état significatif pour la gestion d'un service ou d'un élément de configuration. Il s'observe surtout grâce à la <b>supervision</b> (Centreon, Zabbix, Nagios, PRTG), qui surveille des indicateurs et alerte quand un seuil est franchi.</div>
+<p>Les événements sont surtout traités en coulisses. Tous ne donnent pas lieu à une intervention, et un événement n'est pas forcément un incident.</p>
+<div class="box exemple"><b>Le disque du RAID 5</b>Un disque tombe en panne dans une grappe RAID 5. Le RAID supporte la perte d'un disque : les données restent accessibles, le service n'est pas dégradé. Il n'y a donc <b>pas d'incident</b>, mais un événement qui exige d'agir vite : si un second disque lâche avant le remplacement, le volume est perdu.</div>
+<table class="stack"><thead><tr><th>Type</th><th>Signification</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Informatif</b></td><td data-l="Signification">fonctionnement normal, conforme à la référence</td></tr>
+<tr><td data-l="Type"><b>Avertissement</b></td><td data-l="Signification">situation inhabituelle : approche d'un seuil, pic d'activité</td></tr>
+<tr><td data-l="Type"><b>Exception</b></td><td data-l="Signification">fonctionnement anormal ; devient un incident si la qualité de service est touchée</td></tr>
+</tbody></table>
+<p>Une <b>alerte</b> est une exception pour laquelle un seuil et une consigne d'intervention ont été prévus à l'avance.</p>
+<div class="box astuce"><b>Bien régler les seuils</b>Trop bas, les équipes croulent sous les alertes et finissent par les ignorer. Trop hauts, on découvre les pannes trop tard. Les outils de supervision confirment aussi une anomalie avant d'alerter : un état « SOFT » est rejoué plusieurs fois avant de passer « HARD » et de notifier, ce qui évite les fausses alertes.</div>
+<p>Quand le même phénomène se répète à la même heure plusieurs jours de suite, c'est typiquement le point de départ d'un <b>problème</b>.</p>
+</section>
+
+<section class="ch" id="incidents" data-toc="Gestion des incidents">
+<h2>Gestion des incidents</h2>
+<div class="box def"><b>Incident</b>Une interruption non planifiée d'un service, ou une réduction de sa qualité. La gestion des incidents vise à <b>rétablir le service le plus vite possible</b> ; chercher la cause profonde relève de la gestion des problèmes.</div>
+<h3>Incident, demande ou changement ?</h3>
+<table class="stack"><thead><tr><th>Situation</th><th>Classement</th></tr></thead><tbody>
+<tr><td data-l="Situation">Un collaborateur veut remplacer son écran 19" par un 23"</td><td data-l="Classement">demande de service (changement standard)</td></tr>
+<tr><td data-l="Situation">La synchronisation des courriels est très lente</td><td data-l="Classement">incident</td></tr>
+<tr><td data-l="Situation">L'accès Internet d'une agence est coupé</td><td data-l="Classement">incident</td></tr>
+<tr><td data-l="Situation">Le responsable d'agence veut un accès Internet plus rapide</td><td data-l="Classement">demande de changement (changement normal)</td></tr>
+</tbody></table>
+<h3>La priorité</h3>
+<p>La priorité croise l'<b>impact</b> (combien d'utilisateurs bloqués, quelle perte d'exploitation, quel risque légal) et l'<b>urgence</b> (en combien de temps les conséquences deviennent inacceptables).</p>
+<table class="stack"><thead><tr><th>Impact / Urgence</th><th>Élevée</th><th>Moyenne</th><th>Faible</th></tr></thead><tbody>
+<tr><td data-l="Impact"><b>Élevé</b></td><td data-l="Élevée">1</td><td data-l="Moyenne">2</td><td data-l="Faible">3</td></tr>
+<tr><td data-l="Impact"><b>Moyen</b></td><td data-l="Élevée">2</td><td data-l="Moyenne">3</td><td data-l="Faible">4</td></tr>
+<tr><td data-l="Impact"><b>Faible</b></td><td data-l="Élevée">3</td><td data-l="Moyenne">4</td><td data-l="Faible">5</td></tr>
+</tbody></table>
+<p>Exemple de délais associés : 1 critique en 30 minutes, 2 élevée en 2 heures, 3 moyenne en 12 heures, 4 faible en 48 heures, 5 planifiée « au mieux ». Ces matrices varient d'une organisation à l'autre et sont négociées dans le SLA.</p>
+<div class="box exemple"><b>Calculer</b>La messagerie de toute l'entreprise est en panne : impact élevé, urgence élevée, priorité 1. La souris d'un comptable est défectueuse : impact faible, urgence moyenne, priorité 4. L'imprimante de la paie est en panne la veille de la paie : impact faible, mais urgence élevée, priorité 3.</div>
+<h3>Niveaux de support et escalades</h3>
+<table class="stack"><thead><tr><th>Niveau</th><th>Qui</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Niveau"><b>N0</b></td><td data-l="Qui">standard, accueil</td><td data-l="Rôle">prise d'appel, saisie, catégorisation, sans action technique (souvent assuré par le N1)</td></tr>
+<tr><td data-l="Niveau"><b>N1</b></td><td data-l="Qui">techniciens</td><td data-l="Rôle">incidents simples, accompagnement des utilisateurs</td></tr>
+<tr><td data-l="Niveau"><b>N2</b></td><td data-l="Qui">administrateurs</td><td data-l="Rôle">incidents avancés, résolution de problèmes</td></tr>
+<tr><td data-l="Niveau"><b>N3</b></td><td data-l="Qui">ingénieurs, architectes, éditeurs, constructeurs</td><td data-l="Rôle">expertise pointue</td></tr>
+</tbody></table>
+<div class="cmp"><div><h4>Escalade fonctionnelle</h4><p>Horizontale : le ticket passe à un niveau plus <b>compétent</b> (N1 → N2 → N3).</p></div><div><h4>Escalade hiérarchique</h4><p>Verticale : on sollicite l'<b>autorité</b>, quand le SLA est menacé, qu'un arbitrage est nécessaire ou qu'un utilisateur sensible se plaint.</p></div></div>
+<p>Les deux peuvent se combiner, à tout moment. Le centre de services garde toujours le contact avec l'utilisateur. ITIL 4 évoque aussi le <b>swarming</b> : les experts utiles travaillent ensemble dès le départ plutôt que de se passer le ticket.</p>
+<h3>Le traitement d'un incident</h3>
+<ol class="steps">
+<li><b>Identifier</b> l'appelant, la personne touchée (pas toujours la même) et l'objet de l'appel.</li>
+<li><b>Enregistrer</b> le ticket, même si l'incident est résolu tout de suite : statistiques et détection des problèmes en dépendent.</li>
+<li><b>Catégoriser</b> ; si c'est en réalité une demande, la requalifier et l'orienter.</li>
+<li><b>Prioriser</b> ; un incident majeur bascule sur la procédure dédiée.</li>
+<li>Établir le <b>diagnostic initial</b>.</li>
+<li><b>Escalader</b> si nécessaire, sinon poursuivre au N1.</li>
+<li><b>Résoudre</b> et rétablir le service, en consignant les actions.</li>
+<li><b>Clôturer</b> après confirmation de l'utilisateur.</li>
+</ol>
+<div class="box danger"><b>L'incident majeur</b>Hors grille de priorité : panne complète du SI, cyberattaque, application critique indisponible pour toute l'entreprise. On active une procédure de crise : cellule de crise et responsable désigné, communication régulière, moyens prioritaires, puis retour d'expérience et ouverture d'un problème.</div>
+</section>
+
+<section class="ch" id="problemes" data-toc="Gestion des problèmes">
+<h2>Gestion des problèmes</h2>
+<div class="box def"><b>Problème</b>La cause, réelle ou potentielle, d'un ou plusieurs incidents. La gestion des problèmes vise à réduire la probabilité et l'impact des incidents en identifiant leurs causes.</div>
+<div class="cmp"><div><h4>Incident</h4><p>Traité en temps réel, en <b>front-office</b>. But : rétablir le service.</p></div><div><h4>Problème</h4><p>Traité en <b>back-office</b>. But : trouver et supprimer la cause. On l'ouvre pour des incidents récurrents ou après un incident majeur.</p></div></div>
+<div class="box exemple"><b>Les lundis lents</b>Chaque lundi matin, plusieurs utilisateurs signalent des lenteurs sur l'application de gestion. Chaque ticket est traité et clos, mais la répétition justifie un problème. L'analyse révèle une sauvegarde hebdomadaire qui déborde sur les heures ouvrées.</div>
+<h3>Erreur connue, contournement, KEDB</h3>
+<ul>
+<li><b>Erreur connue</b> : un problème analysé, dont la cause est connue, mais pas encore corrigé ;</li>
+<li><b>Solution de contournement</b> : réduit ou supprime l'impact en attendant la correction définitive ;</li>
+<li><b>KEDB</b> (<i>Known Error Database</i>) : la base des erreurs connues, mise à disposition du centre de services. Le N1 y trouve de quoi rétablir le service sans attendre.</li>
+</ul>
+<h3>Le processus</h3>
+<ol class="steps">
+<li><b>Détecter</b> : de façon réactive (incidents récurrents, incident majeur) ou proactive (tendances, événements, bulletins des fournisseurs).</li>
+<li><b>Enregistrer</b>, <b>catégoriser</b>, <b>prioriser</b>.</li>
+<li><b>Investiguer</b> en s'appuyant sur la CMDB.</li>
+<li>Un contournement existe ? L'enregistrer comme <b>erreur connue</b> dans la KEDB.</li>
+<li>Un changement est nécessaire ? Passer par l'<b>habilitation des changements</b>.</li>
+<li><b>Résoudre</b> puis <b>clôturer</b>.</li>
+</ol>
+<div class="box retiens"><b>La chaîne logique</b>Événement → incident → problème → erreur connue → changement. Dans GLPI : <b>Assistance</b> &gt; <b>Problèmes</b>, auxquels on lie les tickets ; la base de connaissances peut servir de KEDB.</div>
+</section>
+
+<section class="ch" id="changements" data-toc="Habilitation des changements">
+<h2>Habilitation des changements</h2>
+<div class="box def"><b>Changement</b>L'ajout, la modification ou le retrait de tout élément pouvant avoir un effet, direct ou indirect, sur les services. Il est demandé par une <b>RFC</b> (<i>Request For Change</i>), à ne pas confondre avec les RFC qui normalisent les protocoles réseau.</div>
+<p>ITIL 4 a renommé la « gestion des changements » en <b>habilitation des changements</b> : le but est de maximiser les changements réussis en les facilitant, tout en maîtrisant les risques, pas de freiner les évolutions.</p>
+<table class="stack"><thead><tr><th>Terme</th><th>Définition</th></tr></thead><tbody>
+<tr><td data-l="Terme"><b>Autorité de changement</b></td><td data-l="Définition">la personne ou le groupe qui autorise ; selon le risque, une personne, une équipe, un comité ou un pipeline automatisé</td></tr>
+<tr><td data-l="Terme"><b>CAB</b></td><td data-l="Définition">le comité consultatif des changements (terme hérité d'ITIL v3, toujours courant)</td></tr>
+<tr><td data-l="Terme"><b>ECAB</b></td><td data-l="Définition">le comité restreint qui autorise les changements urgents</td></tr>
+<tr><td data-l="Terme"><b>Calendrier des changements</b></td><td data-l="Définition">évite les conflits et informe les utilisateurs des interventions prévues</td></tr>
+</tbody></table>
+<h3>Trois types de changements</h3>
+<table class="stack"><thead><tr><th>Type</th><th>Caractéristiques</th><th>Exemple</th></tr></thead><tbody>
+<tr><td data-l="Type"><b>Standard</b></td><td data-l="Caractéristiques">pré-autorisé, faible risque, procédure connue et testée, coûts connus ; souvent traité comme une demande de service</td><td data-l="Exemple">préparer le poste avec deux écrans d'un nouvel arrivant</td></tr>
+<tr><td data-l="Type"><b>Normal</b></td><td data-l="Caractéristiques">planifié, évalué et autorisé par l'autorité de changement, avec un suivi proportionné au risque</td><td data-l="Exemple">ajouter une baie de stockage de 200 To au centre de données</td></tr>
+<tr><td data-l="Type"><b>Urgent</b></td><td data-l="Caractéristiques">à faire au plus vite, autorisé par l'autorité d'urgence ; documentation après coup, tests réduits, retour arrière obligatoire ; doit rester rare</td><td data-l="Exemple">corriger la faille Log4Shell (CVE-2021-44228) de la bibliothèque Java Log4j</td></tr>
+</tbody></table>
+<h3>Évaluer le risque</h3>
+<p>Le risque croise l'<b>impact</b> s'il se réalisait et sa <b>probabilité</b>. La matrice a la même forme que celle des priorités (1 = risque le plus élevé). Un risque faible et maîtrisé peut justifier un changement standard ; un risque élevé, une évaluation approfondie. Et sans CMDB à jour, impossible d'évaluer l'impact : on ne sait pas quels services dépendent de l'élément modifié.</p>
+<h3>La matrice RACI</h3>
+<table class="stack"><thead><tr><th>Lettre</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Lettre"><b>R</b> – Responsible</td><td data-l="Rôle">réalise l'action ; au moins un par activité</td></tr>
+<tr><td data-l="Lettre"><b>A</b> – Accountable</td><td data-l="Rôle">autorise et rend des comptes ; <b>un seul</b> par activité</td></tr>
+<tr><td data-l="Lettre"><b>C</b> – Consulted</td><td data-l="Rôle">donne un avis qui doit être pris en compte</td></tr>
+<tr><td data-l="Lettre"><b>I</b> – Informed</td><td data-l="Rôle">est tenu informé</td></tr>
+</tbody></table>
+<table class="stack"><thead><tr><th>Activité : déployer GLPI chez Altis</th><th>Resp. infra</th><th>Système</th><th>Réseau</th><th>Support</th><th>Direction</th></tr></thead><tbody>
+<tr><td data-l="Activité">Installer le serveur</td><td data-l="Resp. infra">A</td><td data-l="Système">R</td><td data-l="Réseau">C</td><td data-l="Support">I</td><td data-l="Direction">I</td></tr>
+<tr><td data-l="Activité">Installer et configurer GLPI</td><td data-l="Resp. infra">I</td><td data-l="Système">R, A</td><td data-l="Réseau">—</td><td data-l="Support">C</td><td data-l="Direction">—</td></tr>
+<tr><td data-l="Activité">Recette</td><td data-l="Resp. infra">I</td><td data-l="Système">C</td><td data-l="Réseau">—</td><td data-l="Support">R</td><td data-l="Direction">A</td></tr>
+<tr><td data-l="Activité">Mise en production</td><td data-l="Resp. infra">A</td><td data-l="Système">R</td><td data-l="Réseau">C</td><td data-l="Support">R</td><td data-l="Direction">I</td></tr>
+</tbody></table>
+<div class="box retiens"><b>Un seul A</b>Si plusieurs personnes sont « accountable », personne ne l'est vraiment. Vérifiez toujours : un seul A et au moins un R par ligne. La matrice RACI n'est pas propre à ITIL : on la retrouve en gestion de projet.</div>
+</section>
+
+<section class="ch" id="autres" data-toc="Les autres référentiels">
+<h2>Les autres référentiels</h2>
+<p>ITIL est le plus connu, mais pas le seul :</p>
+<ul>
+<li><b>ISO/IEC 20000</b> : la norme internationale de gestion des services, très proche d'ITIL 4, qui permet de <b>certifier</b> une organisation ;</li>
+<li><b>FitSM</b> : un référentiel léger, gratuit et ouvert, adapté aux petites structures.</li>
+</ul>
+<p>Depuis le rachat d'Axelos, propriétaire d'ITIL, par PeopleCert en 2021, certaines organisations ont préféré s'appuyer sur ces alternatives.</p>
+<div class="box astuce"><b>Pour un entretien ou l'examen</b>Centre de services = SPOC, local, centralisé, virtuel ou follow the sun. SLR → SLA, appuyé sur OLA (interne) et UC (externe), mesuré par des KPI. Événement ≠ incident ≠ problème. Priorité = impact × urgence ; risque = impact × probabilité. Escalade fonctionnelle (compétence) ou hiérarchique (autorité). Changement standard, normal, urgent. RACI : un seul A.</div>
+</section>
+
+<section class="ch" id="synthese" data-toc="Synthèse et quiz" style="border:0">
+<h2>Synthèse</h2>
+<div class="recap">
+<div><code>SPOC</code><p>le centre de services, point de contact unique</p></div><div><code>Follow the sun</code><p>support 24 h/24 sans nuit</p></div><div><code>SLR → SLA</code><p>besoin, puis accord signé</p></div><div><code>OLA · UC</code><p>appui interne · appui externe</p></div>
+<div><code>Prise en charge ≠ résolution</code><p>TTO ≠ TTR</p></div><div><code>Événement</code><p>changement d'état significatif</p></div><div><code>Priorité</code><p>impact × urgence</p></div><div><code>Escalade</code><p>fonctionnelle ou hiérarchique</p></div>
+<div><code>Problème</code><p>la cause d'incidents</p></div><div><code>KEDB</code><p>erreurs connues et contournements</p></div><div><code>Standard · normal · urgent</code><p>les trois types de changements</p></div><div><code>RACI</code><p>un seul A par activité</p></div>
+</div>
+<h3>Quiz : 12 questions</h3>
+<div id="quiz"></div>
+<p id="score" style="font-weight:700"></p>
+<button class="done-btn" id="done" type="button">Marquer le cours comme terminé</button>
+<p style="margin-top:22px;font-size:13px;color:var(--mu)">ITIL® est une marque déposée de PeopleCert. Les exemples de ce cours sont fictifs.</p>
+</section>
+</main></div>
+<script src="kit.js"></script>
+</body>
+</html>

@@ -86,13 +86,18 @@ window.TSSR = {
       ], msp: true },
     { n: 6,  bloc: 2, titre: 'Sensibilisation ITIL et gestion de parc',                theme: 'itil',     href: 'module.html?n=6',
       chapitres: [
-        { t: 'ITIL 4 : introduction, vocabulaire et système de valeur', src: 'pdf', href: 'cours-chapitre.html?m=6&c=1' },
-        { t: 'Présentation de l\'environnement - Installation de GLPI', src: 'pdf', href: 'cours-chapitre.html?m=6&c=2' },
-        { t: 'Authentification AD - Habilitations', src: 'pdf', href: 'cours-chapitre.html?m=6&c=3' },
-        { t: 'Gestion de parc - Inventaire informatique', src: 'pdf', href: 'cours-chapitre.html?m=6&c=4' },
-        { t: 'Assistance - Traitements automatisés des tickets', src: 'pdf', href: 'cours-chapitre.html?m=6&c=5' },
-        { t: 'Les bases de MySQL/MariaDB', src: 'pdf', href: 'cours-chapitre.html?m=6&c=6' },
-        { t: 'Présentation des plugins – Inventaire automatique', src: 'pdf', href: 'cours-chapitre.html?m=6&c=7' }
+        { t: 'Présentation de GLPI', src: 'complet', href: 'cours-chapitre.html?m=6&c=1' },
+        { t: 'Découverte et paramétrage de GLPI', src: 'complet', href: 'cours-chapitre.html?m=6&c=2' },
+        { t: 'Gestion des utilisateurs et des groupes', src: 'complet', href: 'cours-chapitre.html?m=6&c=3' },
+        { t: 'ITIL 4 : introduction, terminologie et système de valeur', src: 'complet', href: 'cours-chapitre.html?m=6&c=4' },
+        { t: 'Découverte de la gestion de parc', src: 'complet', href: 'cours-chapitre.html?m=6&c=5' },
+        { t: 'Gestion de parc avancée et inventaire', src: 'complet', href: 'cours-chapitre.html?m=6&c=6' },
+        { t: 'ITIL 4 : quatre dimensions, principes directeurs et gestion des actifs', src: 'complet', href: 'cours-chapitre.html?m=6&c=7' },
+        { t: 'Découverte de l\'assistance', src: 'complet', href: 'cours-chapitre.html?m=6&c=8' },
+        { t: 'Paramétrage avancé de l\'assistance', src: 'complet', href: 'cours-chapitre.html?m=6&c=9' },
+        { t: 'ITIL 4 : centre de services, niveaux de service, incidents, problèmes et changements', src: 'complet', href: 'cours-chapitre.html?m=6&c=10' },
+        { t: 'Création de formulaires avec Formcreator', src: 'complet', href: 'cours-chapitre.html?m=6&c=11' },
+        { t: 'Création d\'entités et plugins complémentaires', src: 'complet', href: 'cours-chapitre.html?m=6&c=12' }
       ] },
     { n: 7,  bloc: 2, titre: 'Les infrastructures réseau',                             theme: 'reseau',   href: 'module.html?n=7',
       chapitres: [
