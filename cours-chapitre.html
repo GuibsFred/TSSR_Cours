@@ -63,6 +63,7 @@ var MOD=((window.TSSR||{}).cours||[]).filter(function(x){return x.n===MN})[0],CH
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var BACK=MOD?'module.html?n='+MN:'cours.html';
 if(MOD&&CH){$('crumb').innerHTML='<a href="cours.html">Cours</a> › <a href="'+BACK+'">Module '+MN+' · '+esc(MOD.titre)+'</a> › <b>'+esc(CH.t)+'</b>';document.title='TSSR.lab — '+CH.t;cf.title='Cours : '+CH.t}
+if(MOD&&window.TSSR_VERROU&&TSSR_VERROU.ferme(MN)){cf.parentNode.innerHTML='<div style="padding:48px 24px;text-align:center"><h2>🔒 Cours verrouillé</h2><p>Ce module n\'est pas encore commencé ('+esc(TSSR_VERROU.libelle(MN).toLowerCase())+').</p><a class="btn" href="'+BACK+'" style="display:inline-flex">← Retour au module</a></div>';$('txt').textContent='Cours verrouillé';document.getElementById('vg').style.display='none';return}
 var COURS_FILES=['cours/m'+pad(MN)+'-c'+pad(CN)+'.html','cours/kit.css','cours/kit.js'];
 /* Progression : mémorisée sur le site (le cours tourne dans un cadre isolé) */
 var ID='m'+pad(MN)+'-c'+pad(CN),PR=window.TSSR_PROG,lastQ='',prevDone=null;
@@ -80,7 +81,7 @@ new MutationObserver(sendTheme).observe(H,{attributes:true,attributeFilter:['dat
 cf.addEventListener('load',sendTheme);
 
 /* Cours précédent / suivant : tous les cours publiés, dans l'ordre des modules */
-var ALL=[];((window.TSSR||{}).cours||[]).forEach(function(m){(m.chapitres||[]).forEach(function(c,i){if(c.href)ALL.push({m:m.n,c:i+1,t:c.t,mt:m.titre,href:c.href})})});
+var ALL=[];((window.TSSR||{}).cours||[]).forEach(function(m){(m.chapitres||[]).forEach(function(c,i){if(c.href&&!(window.TSSR_VERROU&&TSSR_VERROU.ferme(m.n)))ALL.push({m:m.n,c:i+1,t:c.t,mt:m.titre,href:c.href})})});
 var POS=ALL.findIndex(function(x){return x.m===MN&&x.c===CN});
 function avecEtat(x){if(!x)return null;var o={};for(var k in x)o[k]=x[k];if(PR&&PR.etatCours)o.f=PR.etatCours('m'+pad(x.m)+'-c'+pad(x.c));return o}
 function sendPN(){if(POS<0)return;try{cf.contentWindow.postMessage({tssr:'pn',prev:avecEtat(ALL[POS-1]),next:avecEtat(ALL[POS+1])},'*')}catch(e){}}

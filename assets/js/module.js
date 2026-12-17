@@ -67,16 +67,19 @@
         <div class="md-bar" role="img" aria-label="Ma progression : ${nbFait} cours terminés sur ${nbDispo}" title="Ma progression : ${pct} %"><i style="width:${pct}%"></i></div>
       </div>`;
 
-    $('leg').textContent = ch.length ? 'Clique sur un cours disponible pour l\'ouvrir.' : '';
+    const verrou = !!(window.TSSR_VERROU && window.TSSR_VERROU.ferme(m.n));
+    $('leg').textContent = verrou ? '🔒 Module pas encore commencé : ' + window.TSSR_VERROU.libelle(m.n).toLowerCase() + '.' : ch.length ? 'Clique sur un cours disponible pour l\'ouvrir.' : '';
     $('list').innerHTML = ch.length ? ch.map((c, i) => {
       const e = etatDe(c);
       let [lib, cls] = ETAT[e];
       const pe = etats[i], sc = c.href ? PG.score(idDe(i)) : null;
-      if (c.href) [lib, cls] = pe === 'fait' ? ['✓ Terminé', 'ok'] : pe === 'encours' ? ['Commencé', 'en'] : ['À lire', 'lire'];
+      if (c.href && verrou) [lib, cls] = ['🔒 Verrouillé', 'lock'];
+      else if (c.href) [lib, cls] = pe === 'fait' ? ['✓ Terminé', 'ok'] : pe === 'encours' ? ['Commencé', 'en'] : ['À lire', 'lire'];
       const inner = `<span class="md-num">${String(i + 1).padStart(2, '0')}</span>
         <span class="md-t">${esc(c.t)}</span>
-        ${sc && sc.tot ? `<span class="md-sc" title="Meilleur score au quiz">${sc.best}/${sc.tot}</span>` : ''}<span class="md-pill ${cls}">${lib}</span>${c.href ? ARROW : '<span class="md-gap"></span>'}`;
-      return `<li class="md-row${c.href ? ' on' : ''}${pe ? ' is-' + pe : ''}" style="animation-delay:${(0.2 + i * 0.03).toFixed(2)}s">${c.href ? `<a href="${esc(c.href)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
+        ${sc && sc.tot ? `<span class="md-sc" title="Meilleur score au quiz">${sc.best}/${sc.tot}</span>` : ''}<span class="md-pill ${cls}">${lib}</span>${c.href && !verrou ? ARROW : '<span class="md-gap"></span>'}`;
+      const lien = c.href && !verrou;
+      return `<li class="md-row${lien ? ' on' : ''}${pe ? ' is-' + pe : ''}" style="animation-delay:${(0.2 + i * 0.03).toFixed(2)}s">${lien ? `<a href="${esc(c.href)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
     }).join('') : '<li class="md-empty">Aucun cours importé pour ce module.</li>';
 
     /* Modules précédent / suivant, dans l'ordre de la formation */

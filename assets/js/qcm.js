@@ -25,7 +25,9 @@
   /* ---------- Catalogue : un QCM par cours publié ---------- */
   const MODS = [];
   const COURS = {};
+  const VR = window.TSSR_VERROU; /* modules pas encore commencés : ni fiches ni QCM */
   (D.cours || []).forEach((m) => {
+    if (VR && VR.ferme(m.n)) return;
     const list = [];
     (m.chapitres || []).forEach((c, i) => {
       const id = `m${pad(m.n)}-c${pad(i + 1)}`;

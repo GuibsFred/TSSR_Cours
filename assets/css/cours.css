@@ -108,3 +108,7 @@
 }
 .co .tn .pill{margin-left:10px}
 .c-raz{margin-left:auto;padding:6px 10px;border:0;border-radius:9px;background:none;color:var(--mu);font:600 12.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.c-raz:hover{color:#E0705C}
+/* Modules pas encore commencés (TSSR_VERROU) */
+.pill.lock,.md-pill.lock{border:1px solid rgba(150,160,175,.35);background:rgba(150,160,175,.12);color:#A9B2BE}
+.card.co.verrou{opacity:.55;filter:grayscale(.6);cursor:not-allowed}
+.card.co.verrou .go{display:none}

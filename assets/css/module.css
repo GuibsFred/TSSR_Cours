@@ -70,3 +70,4 @@
 .md-row.is-encours .md-num{color:#F7A766}
 .md-stats .md-ok b{color:#4CC38A}.md-stats .md-en b{color:#F7A766}
 .md-bar i{background:linear-gradient(90deg,#4CC38A,#40E0D0)}
+.md-pill.lock{border:1px solid rgba(150,160,175,.35);background:rgba(150,160,175,.12);color:#A9B2BE}

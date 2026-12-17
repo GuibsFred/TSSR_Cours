@@ -18,12 +18,40 @@
 <span class="ni" style="background:linear-gradient(135deg,#C9CED3,#5C6166)"><svg class="nia" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
 <h1>Admin</h1>
 <p>Espace d'administration du site.</p>
-<p>Onglet en construction : il sera développé dans une prochaine étape.</p>
+<div id="adm" style="margin:18px auto;display:grid;gap:10px;max-width:420px"></div>
 <p><a class="btn" href="index.html" style="display:inline-flex">← Retour à l'accueil</a></p>
 </section>
 </main>
 </div>
 <script src="assets/data/donnees.js"></script>
 <script src="assets/js/site.js"></script>
+<script>
+/* Mode admin : ouvre sur ce navigateur les modules pas encore commencés (voir TSSR_VERROU dans donnees.js). */
+(function () {
+  var V = window.TSSR_VERROU, el = document.getElementById('adm');
+  if (!V || !el) return;
+  function rendu() {
+    if (V.admin()) {
+      el.innerHTML = '<p><b>Mode admin actif sur ce navigateur.</b> Tous les cours sont ouverts, même ceux qui ne sont pas encore commencés.</p>'
+        + '<button class="btn" id="adm-off" type="button">Désactiver le mode admin</button>';
+      document.getElementById('adm-off').onclick = function () { V.desactiver(); rendu(); };
+      return;
+    }
+    el.innerHTML = '<p>Les modules pas encore commencés sont verrouillés. Le mode admin les ouvre sur ce navigateur.</p>'
+      + '<form id="adm-f" style="display:grid;gap:10px">'
+      + '<label for="adm-mdp">Mot de passe admin</label>'
+      + '<input id="adm-mdp" type="password" autocomplete="current-password" required style="padding:10px;border-radius:10px;border:1px solid rgba(150,160,175,.35);background:transparent;color:inherit">'
+      + '<button class="btn" type="submit">Activer le mode admin</button>'
+      + '<p id="adm-msg" role="alert" style="min-height:1.4em"></p></form>';
+    document.getElementById('adm-f').onsubmit = function (e) {
+      e.preventDefault();
+      V.activer(document.getElementById('adm-mdp').value).then(function (ok) {
+        if (ok) rendu(); else document.getElementById('adm-msg').textContent = 'Mot de passe incorrect.';
+      });
+    };
+  }
+  rendu();
+})();
+</script>
 </body>
 </html>

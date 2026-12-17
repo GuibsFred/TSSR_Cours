@@ -239,11 +239,22 @@ window.TSSR = {
      enCours : numéro du cours en cours (null si aucun)
      dates   : { numéro: 'texte libre' }, ex. { 7: 'du 6 au 17 janv.' } */
   formation: {
-    ordre: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+    ordre: [18, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 9, 17],  /* planning des sessions ; 9 et 17 sans date */
     faits: [],
     enCours: null,
-    dates: {}
+    dates: {},
+    /* Verrouillage en lecture : un module s'ouvre le premier jour de sa session (AAAA-MM-JJ).
+       Un module absent de cette liste reste verrouillé. Le mode admin (admin.html) ouvre tout. */
+    ouvertures: {
+      18: '2026-10-12', 1: '2026-10-19', 2: '2026-10-26', 3: '2026-11-09', 4: '2026-11-16',
+      5: '2026-11-30', 6: '2026-12-07', 7: '2026-12-21', 8: '2027-01-11', 10: '2027-01-25',
+      11: '2027-02-01', 12: '2027-02-08', 13: '2027-02-22', 14: '2027-03-01', 15: '2027-03-08',
+      16: '2027-03-15'
+    }
   },
+
+  /* Mode admin : empreinte SHA-256 du mot de passe (le mot de passe lui-même n'est jamais stocké). */
+  admin: { empreinte: 'f7fb9f9240f95143ee3794d5b0a18f9b9865eb69018e67bd91912a9a5ceb1f65' },
 
   /* Encart « Ma progression » du menu et 7e compteur */
   progression: { pourcent: 0, dernier: 'Chapitre en cours' },
@@ -355,4 +366,30 @@ window.TSSR = {
     var a = (D.journalArticles || []).filter(function (x) { return x.cat === j.cat; })[0];
     if (a) { j.titre = a.titre; j.source = a.source; j.date = a.date; j.url = 'journal.html#' + encodeURIComponent(j.cat); }
   });
+})(window.TSSR);
+
+/* Verrouillage des modules non commencés (affichage uniquement : le site est statique).
+   TSSR_VERROU.ferme(n) : vrai si le module n n'est pas encore ouvert et que le mode admin est inactif. */
+window.TSSR_VERROU = (function (D) {
+  var O = (D.formation || {}).ouvertures || {}, E = (D.admin || {}).empreinte || '';
+  var admin = function () { try { return !!E && localStorage.getItem('tssr-admin') === E; } catch (e) { return false; } };
+  var jour = function () { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  var ferme = function (n) { if (admin()) return false; var d = O[n]; return !d || jour() < d; };
+  var libelle = function (n) {
+    var d = O[n]; if (!d) return 'Verrouillé · date à venir';
+    var p = d.split('-'); return 'Ouvre le ' + p[2] + '/' + p[1] + '/' + p[0];
+  };
+  return {
+    ferme: ferme, libelle: libelle, admin: admin,
+    activer: function (mdp) {
+      if (!E || !(window.crypto && crypto.subtle)) return Promise.resolve(false);
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(mdp)).then(function (b) {
+        var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+        if (h !== E) return false;
+        try { localStorage.setItem('tssr-admin', E); } catch (e) { return false; }
+        return true;
+      });
+    },
+    desactiver: function () { try { localStorage.removeItem('tssr-admin'); } catch (e) {} }
+  };
 })(window.TSSR);

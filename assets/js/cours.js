@@ -49,17 +49,18 @@
   const card = (c, i, vue) => {
     const n = BC[c.bloc] || BC[1];
     const ch = c.chapitres || [];
-    const tag = c.href ? 'a' : 'article';
+    const VR = window.TSSR_VERROU, verrou = !!(VR && VR.ferme(c.n));
+    const tag = c.href && !verrou ? 'a' : 'article';
     const e = etat(c);
     const date = (F.dates || {})[c.n];
     const dispo = ch.filter((x) => x.href).length;
     const pr = prog(c);
     const suite = pr.touche ? ` · ${pr.fait}/${pr.total} terminé${pr.fait > 1 ? "s" : ""}` : dispo && dispo < ch.length ? ` · ${dispo} disponible${dispo > 1 ? "s" : ""}` : "";
     const meta = [ch.length ? `${ch.length} cours${suite}` : "Cours à importer", date].filter(Boolean).map(esc).join(" · ");
-    const pill = vue === 'formation' ? `<span class="pill e-${e}">${ETAT[e]}</span>` : `<span class="pill${c.href ? ' ok' : ''}">${c.href ? 'Disponible' : 'À rédiger'}</span>`;
+    const pill = verrou ? `<span class="pill lock" title="Module pas encore commencé">🔒 ${esc(VR.libelle(c.n))}</span>` : vue === 'formation' ? `<span class="pill e-${e}">${ETAT[e]}</span>` : `<span class="pill${c.href ? ' ok' : ''}">${c.href ? 'Disponible' : 'À rédiger'}</span>`;
     const memeOrdre = ORDRE.every((x, k) => x === k + 1);
     const etape = vue === 'formation' && planning && !memeOrdre ? `<span class="co-step">Étape ${ORDRE.indexOf(c.n) + 1}</span>` : '';
-    return `<${tag} class="card tc co up${c.msp ? ' msp' : ''} e-${e}${vue === 'formation' && PG.dernierMod === c.n ? ' now' : ''}" id="cours-${c.n}"${c.href ? ` href="${esc(c.href)}"` : ''} style="--n:${n};--nb:${rgba(n, .2)};animation-delay:${(i * 0.05).toFixed(2)}s">
+    return `<${tag} class="card tc co up${c.msp ? ' msp' : ''} e-${e}${vue === 'formation' && PG.dernierMod === c.n ? ' now' : ''}${verrou ? ' verrou' : ''}" id="cours-${c.n}"${c.href && !verrou ? ` href="${esc(c.href)}"` : ''} style="--n:${n};--nb:${rgba(n, .2)};animation-delay:${(i * 0.05).toFixed(2)}s">
       ${visuel(c, i)}
       <div class="tb">
         <span class="tt">${esc(c.titre)}</span>

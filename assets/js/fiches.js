@@ -28,7 +28,9 @@
   const MODS = [];
   const COURS = {};
   const ORDRE = [];
+  const VR = window.TSSR_VERROU; /* modules pas encore commencés : ni fiches ni QCM */
   (D.cours || []).forEach((m) => {
+    if (VR && VR.ferme(m.n)) return;
     const list = [];
     (m.chapitres || []).forEach((c, i) => {
       const id = `m${pad(m.n)}-c${pad(i + 1)}`;
@@ -39,7 +41,7 @@
     });
     if (list.length) MODS.push({ m, list });
   });
-  const GL = (FI.glossaire || []).map(([terme, def, ids]) => ({ terme, def, ids: ids.filter((x) => COURS[x]), cle: plie(terme).replace(/^(le |la |les |l'|l’|un |une )/, ''), txt: plie(terme + ' ' + brut(def)) }));
+  const GL = (FI.glossaire || []).map(([terme, def, ids]) => ({ terme, def, ids: ids.filter((x) => COURS[x]), cle: plie(terme).replace(/^(le |la |les |l'|l’|un |une )/, ''), txt: plie(terme + ' ' + brut(def)) })).filter((g) => g.ids.length);
   const defsDe = (id) => GL.filter((g) => g.ids.includes(id));
   const NB = { notions: Object.values(COURS).reduce((s, c) => s + c.r.length, 0), retenir: Object.values(COURS).reduce((s, c) => s + c.a.length, 0) };
 

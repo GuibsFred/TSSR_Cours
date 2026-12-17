@@ -2,6 +2,8 @@
 (function(){
 'use strict';
 var C=window.COURS||{id:'cours',title:document.title,quiz:[]},D=document,H=D.documentElement;
+/* Ouvert directement (hors du cadre du site) : passer par la page du cours, qui applique le verrouillage. */
+(function(){var m=/^m(\d\d)-c(\d\d)$/.exec(C.id||'');if(m&&window.top===window)location.replace('../cours-chapitre.html?m='+(+m[1])+'&c='+(+m[2]))})();
 function $(s,r){return (r||D).querySelector(s)}function $$(s,r){return [].slice.call((r||D).querySelectorAll(s))}
 /* Ancres internes : défiler dans la page (en srcdoc, href="#x" chargerait la page parente). */
 D.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||a.hasAttribute('data-href'))return;var id=decodeURIComponent(a.getAttribute('href').slice(1));if(!id)return;var t=D.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'})},true);
